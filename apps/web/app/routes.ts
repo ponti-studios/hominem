@@ -17,6 +17,7 @@ export default [
       route('tasks/completed', 'routes/tasks/tasks.completed.tsx'),
       route('tasks/all', 'routes/tasks/tasks.all.tsx'),
       route('tasks/:taskId', 'routes/tasks/tasks.$taskId.tsx'),
+      route('proactivity', 'routes/proactivity/proactivity.tsx'),
 
       // Finance sub-app (contract in app/domains.tsx)
       route('finance', 'routes/finance/layout.tsx', [
