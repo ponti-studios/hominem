@@ -9,7 +9,7 @@ export function asRecord(value: unknown): Record<string, unknown> | null {
 }
 
 /** A list field that may be absent. Anything else that isn't an array is a broken payload. */
-export function list(value: unknown): unknown[] {
+function list(value: unknown): unknown[] {
   if (value === null || value === undefined) return [];
   if (!Array.isArray(value)) throw new TypeError('expected an array in the response');
   return value;
