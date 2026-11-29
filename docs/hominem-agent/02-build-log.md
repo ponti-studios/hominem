@@ -560,4 +560,4 @@ exit — success or failure. `hominem instagram profile <handle>` /
 `hominem instagram me`, every invocation one events row;
 live-verified same evening (rows 159/160, ok). 5 mock-CLI tests, the
 suite at 153/153, typecheck clean.
-`connectors/instagram/CONNECTOR.md` holds the whole route record.
+`connectors/instagram/README.md` holds the whole route record.
