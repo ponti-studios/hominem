@@ -38,6 +38,8 @@ function findFont(): string {
     '/System/Library/Fonts/Supplemental/Arial.ttf',
     '/System/Library/Fonts/Geneva.ttf',
     '/Library/Fonts/Arial.ttf',
+    // Linux (CI), from fonts-dejavu-core
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
   ];
   const fontPath = candidates.find((candidate) => existsSync(candidate));
   if (!fontPath) throw new Error('no system font available for nameplate test');

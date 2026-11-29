@@ -13,6 +13,14 @@ on:
         description: Turbo package filter, for example @hominem/api
         type: string
         required: true
+      bun-version:
+        description: Bun version to install, for packages that build or test with it. Empty skips it.
+        type: string
+        default: ''
+      python-requirements:
+        description: pip requirements file for packages whose tests run Python. Empty skips it.
+        type: string
+        default: ''
       mobile-export:
         description: Run the fixed iOS embed export check for Omiro.
         type: boolean
@@ -77,6 +85,16 @@ jobs:
         uses: ./.github/actions/setup-pnpm-workspace
         with:
           node-version: ${{ inputs.node-version }}
+
+      - name: setup-bun
+        if: inputs.bun-version
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ inputs.bun-version }}
+
+      - name: install-python-requirements
+        if: inputs.python-requirements
+        run: python3 -m pip install --break-system-packages -r "${{ inputs.python-requirements }}"
 
       - name: setup-goose
         uses: ./.github/actions/setup-goose
