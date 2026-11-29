@@ -155,12 +155,27 @@ const VERSION_WORDS = new Set([
   'version',
 ]);
 
+/**
+ * Version tokens keep bracketed text: `normalize` drops `[...]` for title comparison, which
+ * would hide `[Live]` and let a live recording pass as the original.
+ */
+const signatureTokens = (value: string): Set<string> =>
+  new Set(
+    value
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .split(' ')
+      .filter((token) => token.length > 1 || /\d/.test(token))
+      .map(stem),
+  );
+
 export const versionSignature = (value: string): Set<string> => {
   const cleaned = value
     .toLowerCase()
     .replace(/\boriginal (?:mix|version)\b/g, ' ')
     .replace(/\balbum version\b/g, ' ');
-  return new Set([...tokens(cleaned)].filter((token) => VERSION_WORDS.has(token)));
+  return new Set([...signatureTokens(cleaned)].filter((token) => VERSION_WORDS.has(token)));
 };
 
 const sameSet = (a: Set<string>, b: Set<string>): boolean =>
@@ -254,6 +269,13 @@ const accepted = (score: PortScore): boolean =>
 
 const firstArtist = (track: PortTrack): string => track.artists.split(',')[0]?.trim() ?? '';
 
+const toMatch = (candidate: Candidate): PortMatch => ({
+  title: candidate.title,
+  artists: candidate.artists,
+  videoId: candidate.videoId!,
+  duration: candidate.duration,
+});
+
 const VERSION_WORD = /\b(?:remix|mix|version|edit|dub|live)\b/i;
 
 /** Drops a trailing ` - <version word>` segment. Linear scan: no regex backtracking. */
@@ -316,35 +338,25 @@ export async function resolvePlaylist(
       }
     }
 
+    // The top total can fail a gate the next one clears (a too-long exact title, an
+    // official-audio upload at the right length), so choose the match independently.
     const best = ranked[0];
-    const matched = Boolean(best && accepted(best.score));
+    const match = ranked.find((entry) => accepted(entry.score));
     results.push({
       spotify: track,
-      accepted: matched,
-      best: best
-        ? {
-            title: best.candidate.title,
-            artists: best.candidate.artists,
-            videoId: best.candidate.videoId!,
-            duration: best.candidate.duration,
-          }
-        : null,
-      match:
-        matched && best
-          ? {
-              title: best.candidate.title,
-              artists: best.candidate.artists,
-              videoId: best.candidate.videoId!,
-              duration: best.candidate.duration,
-            }
-          : null,
-      score: best?.score ?? null,
-      alternates: ranked.slice(1, 3).map((entry) => ({
-        title: entry.candidate.title,
-        artists: entry.candidate.artists,
-        videoId: entry.candidate.videoId!,
-        total: Number(entry.score.total.toFixed(3)),
-      })),
+      accepted: Boolean(match),
+      best: best ? toMatch(best.candidate) : null,
+      match: match ? toMatch(match.candidate) : null,
+      score: (match ?? best)?.score ?? null,
+      alternates: ranked
+        .filter((entry) => entry !== best && entry !== match)
+        .slice(0, 2)
+        .map((entry) => ({
+          title: entry.candidate.title,
+          artists: entry.candidate.artists,
+          videoId: entry.candidate.videoId!,
+          total: Number(entry.score.total.toFixed(3)),
+        })),
     });
   }
 

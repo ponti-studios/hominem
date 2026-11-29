@@ -107,6 +107,17 @@ test('port scoring: a trailing version segment is stripped for the query, and no
   assert.equal(stripVersionSuffix('Song - Extended-Version'), 'Song - Extended-Version');
 });
 
+test('port scoring: a bracketed version marker is a version marker, not noise', () => {
+  assert.deepEqual([...versionSignature('Song [Live]')], ['live']);
+  const score = scoreCandidate(spotifyTrack({ title: 'Song', duration_ms: 200_000 }), {
+    title: 'Song [Live]',
+    artists: 'Artist',
+    videoId: 'v1',
+    duration: '3:32',
+  });
+  assert.ok(score.total < 0.7, `expected the live take to be rejected, got ${score.total}`);
+});
+
 test('port scoring: a wrong-length recording is rejected by the duration gate', () => {
   assert.equal(durationScore(188_000, '4:40'), 0);
 });
@@ -198,6 +209,26 @@ test('port resolve: falls back to the videos filter for official-audio uploads',
   const report = await resolvePlaylist(ytm, playlistOf([spotifyTrack()]), { pauseMs: 0 });
   assert.equal(report.results[0]!.match?.videoId, 'vid');
   assert.ok(filters.includes('videos'));
+});
+
+test('port resolve: a lower-ranked candidate that clears every gate wins the match', async () => {
+  const ytm = fakeYtm({
+    search: async () => [
+      candidate({ videoId: 'too-long', duration: '4:00' }),
+      candidate({
+        videoId: 'fits',
+        title: 'Song (Official Audio)',
+        artists: 'Other Artist',
+        duration: '3:31',
+      }),
+    ],
+  });
+  const report = await resolvePlaylist(ytm, playlistOf([spotifyTrack()]), { pauseMs: 0 });
+  const [result] = report.results;
+  assert.equal(result!.accepted, true);
+  assert.equal(result!.match?.videoId, 'fits');
+  // The rejected top total is still reported, so the guess is visible.
+  assert.equal(result!.best?.videoId, 'too-long');
 });
 
 test('port resolve: duplicate videos are reported once', async () => {
@@ -325,6 +356,7 @@ const makeReport = (count: number): PortReport => ({
   results: Array.from({ length: count }, (_, index) => ({
     spotify: spotifyTrack({ id: `s${index}`, uri: `spotify:track:s${index}` }),
     accepted: true,
+    best: { title: 'Song', artists: 'Artist', videoId: `v${index}`, duration: '2:00' },
     match: { title: 'Song', artists: 'Artist', videoId: `v${index}`, duration: '2:00' },
     score: { title: 1, artist: 1, duration: 1, total: 1 },
     alternates: [],
@@ -373,6 +405,24 @@ test('port command: dry run writes nothing and audits the run', async () => {
   assert.equal(created, 0);
   assert.equal(h.logs[0]!.service, 'port');
   assert.deepEqual(h.logs[0]!.params, ['PLSPOT']);
+});
+
+test('port command: an unmatched track reports its top candidate as bestGuess', async () => {
+  resetClientCache();
+  const client = fakeYtm({
+    search: async () => [
+      candidate({ videoId: 'guess', title: 'Different Song', artists: 'Nobody', duration: '1:00' }),
+      candidate({ videoId: 'worse', title: 'Zzz', artists: 'Nobody', duration: '1:10' }),
+    ],
+  });
+  const h = harness(client);
+  assert.equal(await main(['port', 'PLSPOT'], h.deps), 0);
+  const body = JSON.parse(h.stdout[0]!);
+  assert.equal(body.matched, 0);
+  assert.equal(body.tracks[0].videoId, null);
+  assert.equal(body.tracks[0].bestGuess.videoId, 'guess');
+  assert.equal(body.tracks[0].bestGuess.title, 'Different Song');
+  assert.equal(body.tracks[0].bestGuess.total, body.tracks[0].score);
 });
 
 test('port command: --write creates, verifies, and reports the receipt', async () => {

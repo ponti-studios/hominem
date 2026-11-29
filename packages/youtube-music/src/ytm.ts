@@ -205,18 +205,28 @@ async function dispatch(argv: string[], deps: YtmDeps): Promise<unknown> {
         : undefined;
       const report = await call((yt) => resolvePlaylist(yt, playlist, { onProgress }));
       if (process.stderr.isTTY && playlist.tracks.length) deps.stderr('\n');
-      const tracks = report.results.map((result) => ({
-        title: result.spotify.title,
-        artists: result.spotify.artists,
-        videoId: result.match?.videoId ?? null,
-        ytmTitle: result.match?.title ?? null,
-        ytmArtists: result.match?.artists ?? null,
-        score: result.score ? Number(result.score.total.toFixed(3)) : null,
-        accepted: result.accepted,
-        ...(result.accepted || !result.alternates.length
-          ? {}
-          : { bestGuess: result.alternates[0] }),
-      }));
+      const tracks = report.results.map((result) => {
+        const score = result.score ? Number(result.score.total.toFixed(3)) : null;
+        return {
+          title: result.spotify.title,
+          artists: result.spotify.artists,
+          videoId: result.match?.videoId ?? null,
+          ytmTitle: result.match?.title ?? null,
+          ytmArtists: result.match?.artists ?? null,
+          score,
+          accepted: result.accepted,
+          ...(result.accepted || !result.best
+            ? {}
+            : {
+                bestGuess: {
+                  title: result.best.title,
+                  artists: result.best.artists,
+                  videoId: result.best.videoId,
+                  total: score,
+                },
+              }),
+        };
+      });
       const summary = {
         ok: true,
         playlist: report.playlist,
