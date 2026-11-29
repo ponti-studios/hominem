@@ -724,7 +724,8 @@ export class R2StorageService {
 
   async deleteFile(fileId: string, userId: string): Promise<boolean> {
     try {
-      const files = await this.listUserFiles(userId);
+      // Narrowed to the id, because one listing page stops at 1000 keys.
+      const files = await this.listUserFiles(userId, fileId);
       const file = files.find((f) => f.name.startsWith(fileId));
 
       if (!file) {
@@ -812,13 +813,13 @@ export class R2StorageService {
     return filePath.startsWith(`users/${userId}/${this.category}/`);
   }
 
-  async listUserFiles(userId: string): Promise<FileObject[]> {
+  async listUserFiles(userId: string, namePrefix = ''): Promise<FileObject[]> {
     const prefix = `users/${userId}/${this.category}/`;
     const client = this.client;
 
     const command = new ListObjectsV2Command({
       Bucket: this.bucketName,
-      Prefix: prefix,
+      Prefix: `${prefix}${namePrefix}`,
     });
 
     const response = await client.send(command);
