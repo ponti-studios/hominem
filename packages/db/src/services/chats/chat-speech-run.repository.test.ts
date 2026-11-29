@@ -63,9 +63,11 @@ describe('ChatSpeechRunRepository', () => {
     });
 
     expect(first.id).not.toBe(second.id);
+    // Unique per run, so a killed run's leftover row can't trip the unique index.
+    const providerGenerationId = `gen-tts-${randomUUID()}`;
     await ChatSpeechRunRepository.setProviderGenerationId(db, {
       id: first.id,
-      providerGenerationId: 'gen-tts-1',
+      providerGenerationId,
     });
     await ChatSpeechRunRepository.markComplete(db, { id: first.id, status: 'succeeded' });
     await ChatSpeechRunRepository.markReconciliation(db, { id: first.id, status: 'succeeded' });
@@ -73,7 +75,7 @@ describe('ChatSpeechRunRepository', () => {
     await expect(
       ChatSpeechRunRepository.setProviderGenerationId(db, {
         id: second.id,
-        providerGenerationId: 'gen-tts-1',
+        providerGenerationId,
       }),
     ).rejects.toThrow();
 
@@ -85,7 +87,7 @@ describe('ChatSpeechRunRepository', () => {
       succeededCount: baseline.succeededCount + 1,
     });
     expect(await ChatSpeechRunRepository.getById(db, first.id, fixture.userId)).toMatchObject({
-      providerGenerationId: 'gen-tts-1',
+      providerGenerationId,
       status: 'succeeded',
       reconciliationStatus: 'succeeded',
     });
