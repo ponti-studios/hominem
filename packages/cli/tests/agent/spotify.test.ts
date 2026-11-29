@@ -20,6 +20,7 @@ let port: number;
 const track = (name: string, id: string) => ({
   name,
   artists: [{ name: 'Synthetic Artist' }],
+  album: { name: 'Synthetic Album' },
   uri: `spotify:track:${id}`,
   id,
   duration_ms: 180_000,
@@ -92,12 +93,25 @@ beforeEach(async () => {
     }
     if (req.method === 'GET' && url.pathname === '/v1/me/playlists') {
       send(res, 200, {
-        items: [{ name: 'Synthetic List', id: 'PL1', public: false, tracks: { total: 7 } }],
+        items: [{ name: 'Synthetic List', id: 'PL1', public: false, items: { total: 7 } }],
       });
       return;
     }
-    if (req.method === 'GET' && url.pathname === '/v1/playlists/PL1/tracks') {
-      send(res, 200, { items: [{ track: track('Synthetic Song', 'T1') }] });
+    if (req.method === 'GET' && url.pathname === '/v1/playlists/PL1/items') {
+      send(res, 200, { items: [{ item: track('Synthetic Song', 'T1') }], total: 1 });
+      return;
+    }
+    if (req.method === 'GET' && url.pathname === '/v1/playlists/PL2/items') {
+      // two pages: the second has no `next`
+      if (url.searchParams.get('offset') === '0') {
+        send(res, 200, {
+          items: [{ item: track('Page One', 'P1') }],
+          total: 2,
+          next: 'http://127.0.0.1/v1/playlists/PL2/items?offset=1&limit=100',
+        });
+      } else {
+        send(res, 200, { items: [{ item: track('Page Two', 'P2') }], total: 2 });
+      }
       return;
     }
     if (req.method === 'GET' && url.pathname === '/v1/search') {
@@ -108,7 +122,7 @@ beforeEach(async () => {
       }
       return;
     }
-    if (req.method === 'GET' && url.pathname === '/v1/playlists/MISSING/tracks') {
+    if (req.method === 'GET' && url.pathname === '/v1/playlists/MISSING/items') {
       send(res, 404, { error: { message: 'synthetic not found' } });
       return;
     }
@@ -117,14 +131,14 @@ beforeEach(async () => {
       send(res, 201, { id: 'NEWPL', name: body.name, public: body.public });
       return;
     }
-    if (req.method === 'POST' && url.pathname === '/v1/playlists/PL1/tracks') {
+    if (req.method === 'POST' && url.pathname === '/v1/playlists/PL1/items') {
       const body = JSON.parse((await readBody(req)) || '{}');
       send(res, 201, { snapshot_id: 'snap-add', added: body.uris?.length ?? 0 });
       return;
     }
-    if (req.method === 'DELETE' && url.pathname === '/v1/playlists/PL1/tracks') {
+    if (req.method === 'DELETE' && url.pathname === '/v1/playlists/PL1/items') {
       const body = JSON.parse((await readBody(req)) || '{}');
-      send(res, 200, { snapshot_id: 'snap-remove', removed: body.uris?.length ?? 0 });
+      send(res, 200, { snapshot_id: 'snap-remove', removed: body.items?.length ?? 0 });
       return;
     }
     send(res, 404, { error: { message: `no mock route for ${req.method} ${url.pathname}` } });
@@ -205,7 +219,17 @@ test('spotify: playlist tracks normalized', async () => {
   assert.equal(p.status, 0);
   const body = JSON.parse(p.stdout);
   assert.equal(body[0].title, 'Synthetic Song');
+  assert.equal(body[0].album, 'Synthetic Album');
   assert.equal(body[0].uri, 'spotify:track:T1');
+});
+
+test('spotify: playlist follows item pagination past 100', async () => {
+  const p = await runWrapper(SPOTIFY, apiEnv(), ['playlist', 'PL2']);
+  assert.equal(p.status, 0);
+  assert.deepEqual(
+    JSON.parse(p.stdout).map((t: { title: string }) => t.title),
+    ['Page One', 'Page Two'],
+  );
 });
 
 test('spotify: search passes the query verbatim', async () => {
@@ -249,7 +273,7 @@ test('spotify: add and remove playlist items', async () => {
 
   const removeRow = rows(dbFile, 'events').find((r) => r['service'] === 'remove')!;
   assert.equal(j(removeRow['command'])[0], 'DELETE');
-  assert.deepEqual(j(removeRow['json_body']).uris, ['spotify:track:T1']);
+  assert.deepEqual(j(removeRow['json_body']).items, [{ uri: 'spotify:track:T1' }]);
   assert.equal(removeRow['http_status'], 200);
 });
 

@@ -67,7 +67,8 @@ Hosts contacted: `api.spotify.com`, `accounts.spotify.com`.
 
 ## Limits and failure behaviour
 
-- Official API: playlists cap at 10k tracks; reads page at 50 —
+- Official API: playlists cap at 10k tracks; playlist items page at 100
+  (`/playlists/{id}/items`, the 2025 replacement for `/tracks`) —
   larger libraries page in v1.1.
 - A failed or empty result is a result: report it, never invent
   content.
