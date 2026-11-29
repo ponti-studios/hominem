@@ -24,6 +24,9 @@ export const syncRowSchema = z.object({
   orderNumber: z.string(),
   category: z.string(),
   externalId: z.string().nullable().optional(),
+  pending: z.boolean().optional(),
+  /** The ID this transaction had while it was pending, when the bank gives it a new one. */
+  pendingExternalId: z.string().optional(),
 });
 
 export type SyncRow = z.infer<typeof syncRowSchema>;
@@ -83,6 +86,11 @@ export const starlingFeedSchema = z.object({
 export type StarlingFeed = z.infer<typeof starlingFeedSchema>;
 
 export const plaidBodySchema = z.object({
+  /**
+   * Every transaction ID in the whole pull, which may be sent in several chunks. Only when it's
+   * here can a pending row that's missing be treated as cancelled.
+   */
+  present_ids: z.array(z.string()).max(200_000).optional(),
   institutions: z
     .array(z.object({ display_name: z.string().optional(), credential_id: z.string().optional() }))
     .optional(),
@@ -103,6 +111,7 @@ export const plaidBodySchema = z.object({
         transaction_id: z.string().optional(),
         date: z.iso.date(),
         pending: z.boolean().optional(),
+        pending_transaction_id: z.string().nullable().optional(),
         merchant_name: z.string().nullable().optional(),
         name: z.string(),
         amount: z.number().finite(),
@@ -285,7 +294,7 @@ export function starlingItemsToRows(
 ): SyncRow[] {
   const rows: SyncRow[] = [];
   for (const item of items) {
-    if (item.status !== 'SETTLED') continue;
+    if (item.status !== 'SETTLED' && item.status !== 'PENDING') continue;
     const uid = item.accountUid ?? '';
     const label = uid ? `Starling ${uid.slice(0, 8)}` : 'Starling (no account uid)';
     const route: RouteIdentity | undefined = uid
@@ -315,6 +324,7 @@ export function starlingItemsToRows(
       orderNumber: '',
       category,
       externalId: item.feedItemUid,
+      pending: item.status === 'PENDING',
     });
   }
   return rows;
@@ -359,7 +369,6 @@ export function plaidItemsToRows(body: PlaidBody, doctrine: SyncDoctrine): SyncR
   );
   const rows: SyncRow[] = [];
   for (const transaction of body.transactions ?? []) {
-    if (transaction.pending) continue;
     const account = accounts.get(transaction.account_id) ?? {
       institution: '',
       name: '',
@@ -383,6 +392,8 @@ export function plaidItemsToRows(body: PlaidBody, doctrine: SyncDoctrine): SyncR
       orderNumber: '',
       category,
       externalId: transaction.transaction_id ?? null,
+      pending: transaction.pending ?? false,
+      pendingExternalId: transaction.pending_transaction_id ?? undefined,
     });
   }
   return rows;

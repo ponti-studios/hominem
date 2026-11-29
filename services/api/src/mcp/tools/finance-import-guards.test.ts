@@ -97,7 +97,7 @@ describe('replace guards', () => {
 });
 
 describe('pending rows', () => {
-  it('rejects pending rows loudly in batch and single paths', async () => {
+  it('stores pending rows as pending in batch and single paths', async () => {
     const batch = await callTool(allowUser, 'finance_transactions_import', {
       mode: 'append',
       transactions: [
@@ -105,13 +105,23 @@ describe('pending rows', () => {
         { ...oneRow('Guard Checking'), description: 'Pending Coffee', pending: true },
       ],
     });
-    expect(content(batch)).toMatchObject({ received: 2, upserted: 1, created: 1 });
-    expect(content(batch).rejected).toEqual([{ index: 1, reason: 'pending_row' }]);
-    const single = await callTool(allowUser, 'finance_transaction_upsert', {
+    expect(content(batch)).toMatchObject({ received: 2, created: 2, rejected: [] });
+    await callTool(allowUser, 'finance_transaction_upsert', {
       ...oneRow('Guard Checking'),
+      description: 'Pending Lunch',
       pending: true,
     });
-    expect(content(single)).toMatchObject({ id: null, reason: 'pending_row' });
+    const rows = await db
+      .selectFrom('app.financeTransactions')
+      .select(['description', 'pending'])
+      .where('userId', '=', allowUser)
+      .orderBy('description')
+      .execute();
+    expect(rows).toEqual([
+      { description: 'Guard Row', pending: false },
+      { description: 'Pending Coffee', pending: true },
+      { description: 'Pending Lunch', pending: true },
+    ]);
   });
 });
 

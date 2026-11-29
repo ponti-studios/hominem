@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { z } from 'zod';
 
+import { asRecord } from './agent/guards.js';
 import { applyEnvDefaults } from './env.js';
 import { describeError } from './errors.js';
 import { writeFileAtomic } from './files.js';
@@ -33,6 +34,15 @@ import { accountKey } from './wealth-state.js';
 const OVERLAP_DAYS = 14;
 const FIRST_RUN_DAYS = 364;
 const BATCH_SIZE = 1000;
+
+function plaidTransactionIds(transactions: unknown[]): string[] {
+  return transactions.flatMap((entry) => {
+    const row = asRecord(entry);
+    return [row?.['transaction_id'], row?.['pending_transaction_id']].filter(
+      (id): id is string => typeof id === 'string',
+    );
+  });
+}
 
 const stateSchema = z
   .object({
@@ -339,9 +349,16 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
     if (batch.length) batches.push({ starling: batch });
   }
   if (plaid) {
-    for (let offset = 0; offset < plaid.transactions.length; offset += 1000) {
+    // Every chunk lists the whole pull, so the server can spot pending rows the bank dropped.
+    const present_ids = plaidTransactionIds(plaid.transactions);
+    // An empty pull still goes out: that's how a lone cancelled authorization gets noticed.
+    for (let offset = 0; offset === 0 || offset < plaid.transactions.length; offset += 1000) {
       batches.push({
-        plaid: { ...plaid, transactions: plaid.transactions.slice(offset, offset + 1000) },
+        plaid: {
+          ...plaid,
+          present_ids,
+          transactions: plaid.transactions.slice(offset, offset + 1000),
+        },
       });
     }
   }

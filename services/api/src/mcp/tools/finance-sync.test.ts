@@ -64,6 +64,150 @@ afterAll(() => removeUsers(userId, otherUserId));
 
 const windows = { starling_since: '2026-01-01', plaid_since: '2026-01-01', until: '2026-01-05' };
 
+const pendingRows = () =>
+  db
+    .selectFrom('app.financeTransactions')
+    .select(['externalId', 'amount', 'postedOn', 'pending', 'excluded', 'notes'])
+    .where('userId', '=', userId)
+    .orderBy('externalId')
+    .execute();
+
+const plaidSync = (
+  transactions: Array<Record<string, unknown>>,
+  presentIds = transactions.map((transaction) => String(transaction.transaction_id)),
+) =>
+  callTool(userId, 'finance_sync', {
+    windows,
+    plaid: {
+      present_ids: presentIds,
+      accounts: [{ account_id: 'p-account', name: 'Card', mask: '4242' }],
+      transactions: transactions.map((transaction) => ({
+        account_id: 'p-account',
+        date: '2026-01-03',
+        name: 'Synthetic purchase',
+        amount: 3,
+        iso_currency_code: 'USD',
+        ...transaction,
+      })),
+    },
+  });
+
+describe('finance_sync pending transactions', () => {
+  it('stores a Starling pending row, posts it in place, and keeps the hand note', async () => {
+    const first = await callTool(userId, 'finance_sync', {
+      windows,
+      starling: [starlingFeed({ status: 'PENDING' })],
+    });
+    expect(first.structuredContent).toMatchObject({
+      added: 1,
+      watermarks: { starling_max: null },
+    });
+    const [held] = await db
+      .selectFrom('app.financeTransactions')
+      .select('id')
+      .where('userId', '=', userId)
+      .execute();
+    await updateFinanceTransactions(userId, [held.id], { action: 'notes', value: 'Mine' });
+
+    const posted = { windows, starling: [starlingFeed({ amount: -6 })] };
+    const second = await callTool(userId, 'finance_sync', posted);
+    expect(second.structuredContent).toMatchObject({
+      added: 0,
+      updated: 1,
+      warnings: [expect.stringContaining('Posted:')],
+    });
+    const third = await callTool(userId, 'finance_sync', posted);
+    expect(third.structuredContent).toMatchObject({ added: 0, updated: 0, warnings: [] });
+    const rows = await pendingRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ pending: false, excluded: false, notes: 'Mine' });
+    expect(Number(rows[0].amount)).toBe(-6);
+  });
+
+  it('excludes a declined Starling pending row and says so once', async () => {
+    await callTool(userId, 'finance_sync', {
+      windows,
+      starling: [starlingFeed({ status: 'PENDING' })],
+    });
+    const declined = { windows, starling: [starlingFeed({ status: 'DECLINED' })] };
+    const result = await callTool(userId, 'finance_sync', declined);
+    expect(result.structuredContent).toMatchObject({
+      added: 0,
+      warnings: [
+        'Not stored: 1 Starling item(s) with status DECLINED.',
+        expect.stringContaining('Cancelled by the bank:'),
+      ],
+    });
+    const replay = await callTool(userId, 'finance_sync', declined);
+    expect(replay.structuredContent).toMatchObject({
+      warnings: ['Not stored: 1 Starling item(s) with status DECLINED.'],
+    });
+    expect(await pendingRows()).toMatchObject([{ pending: true, excluded: true }]);
+  });
+
+  it('leaves a retrying Starling row alone', async () => {
+    await callTool(userId, 'finance_sync', {
+      windows,
+      starling: [starlingFeed({ status: 'PENDING' })],
+    });
+    await callTool(userId, 'finance_sync', {
+      windows,
+      starling: [starlingFeed({ status: 'RETRYING' })],
+    });
+    expect(await pendingRows()).toMatchObject([{ pending: true, excluded: false }]);
+  });
+
+  it('says so when a row that posts is still excluded', async () => {
+    await plaidSync([{ transaction_id: 'p-back', pending: true }]);
+    await plaidSync([]);
+    const result = await plaidSync([{ transaction_id: 'p-back' }]);
+    expect(result.structuredContent).toMatchObject({
+      warnings: [expect.stringContaining('still excluded')],
+    });
+    expect(await pendingRows()).toMatchObject([{ pending: false, excluded: true }]);
+  });
+
+  it('moves a Plaid pending row onto its posted ID instead of adding a twin', async () => {
+    await plaidSync([{ transaction_id: 'p-pending', pending: true }]);
+    const posted = await plaidSync([
+      { transaction_id: 'p-posted', pending_transaction_id: 'p-pending', amount: 3.5 },
+    ]);
+    expect(posted.structuredContent).toMatchObject({ added: 0, updated: 1 });
+    const rows = await pendingRows();
+    expect(rows).toMatchObject([{ externalId: 'p-posted', pending: false, excluded: false }]);
+    expect(Number(rows[0].amount)).toBe(-3.5);
+  });
+
+  it('excludes a Plaid pending row that vanishes from the feed', async () => {
+    await plaidSync([
+      { transaction_id: 'p-stays', pending: true },
+      { transaction_id: 'p-vanishes', pending: true, amount: 9 },
+    ]);
+    const result = await plaidSync([{ transaction_id: 'p-stays', pending: true }]);
+    expect(result.structuredContent).toMatchObject({
+      added: 0,
+      warnings: [expect.stringContaining('(-900 USD)')],
+    });
+    expect(await pendingRows()).toMatchObject([
+      { externalId: 'p-stays', excluded: false },
+      { externalId: 'p-vanishes', excluded: true },
+    ]);
+  });
+
+  it('keeps a Plaid pending row that is listed in another chunk of the same pull', async () => {
+    await plaidSync([{ transaction_id: 'p-other-chunk', pending: true }]);
+    const result = await plaidSync([], ['p-other-chunk']);
+    expect(result.structuredContent).toMatchObject({ warnings: [] });
+    expect(await pendingRows()).toMatchObject([{ excluded: false }]);
+  });
+
+  it('excludes the last Plaid pending row when the pull comes back empty', async () => {
+    await plaidSync([{ transaction_id: 'p-only', pending: true }]);
+    await plaidSync([]);
+    expect(await pendingRows()).toMatchObject([{ excluded: true }]);
+  });
+});
+
 describe('finance_sync', () => {
   it('routes and classifies on the server, preserves provider IDs and never rewrites rows on resync', async () => {
     const input = {

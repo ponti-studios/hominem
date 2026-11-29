@@ -10,8 +10,10 @@ import {
 } from './sheet-import';
 
 /**
- * Append-only import for bank feeds. A re-sync never rewrites what's already in
- * the ledger: the bank's copy only ever creates rows that are missing.
+ * Append-only import for bank feeds. A re-sync never rewrites a posted row:
+ * the bank's copy only creates rows that are missing. Pending rows are the one
+ * exception, since the bank hasn't made up its mind yet: they follow the bank
+ * until they post, and keep your category, tags and notes along the way.
  *
  * Each incoming row is matched against stored rows on the same account:
  *   1. same provider ID: already here, leave it alone.
@@ -22,7 +24,10 @@ import {
  *      renamed it or typed it in by hand. Stamp the ID, keep their words.
  *   4. nothing: insert.
  * Every stored row can only be claimed once, and exact matches claim first.
+ * Pending rows skip steps 2 and 3, so they never grab an older posted import.
  */
+
+export type ProviderTransactionInput = SheetTransactionInput & { pendingExternalId?: string };
 
 interface StoredRow {
   id: string;
@@ -33,6 +38,8 @@ interface StoredRow {
   amountCents: number;
   currencyCode: string;
   description: string | null;
+  pending: boolean;
+  excluded: boolean;
 }
 
 interface IncomingRow {
@@ -40,6 +47,7 @@ interface IncomingRow {
   input: SheetTransactionInput;
   accountId: string;
   externalId: string;
+  pendingExternalId?: string;
 }
 
 function moneyKey(row: {
@@ -70,7 +78,11 @@ async function storedRows(userId: string, incoming: IncomingRow[]): Promise<Stor
   const accountIds = [...new Set(incoming.map((row) => row.accountId))];
   const dates = incoming.map((row) => row.input.postedOn).sort();
   // Provider IDs, plus the `sheet:` IDs an older import would've given these rows.
-  const externalIds = incoming.flatMap((row) => [row.externalId, incomingNaturalId(row)]);
+  const externalIds = incoming.flatMap((row) => [
+    row.externalId,
+    incomingNaturalId(row),
+    ...(row.pendingExternalId ? [row.pendingExternalId] : []),
+  ]);
   const rows = await db
     .selectFrom('app.financeTransactions')
     .select([
@@ -82,6 +94,8 @@ async function storedRows(userId: string, incoming: IncomingRow[]): Promise<Stor
       'amount',
       'currencyCode',
       'description',
+      'pending',
+      'excluded',
     ])
     .where('userId', '=', userId)
     .where('accountId', 'in', accountIds)
@@ -142,9 +156,18 @@ function planMatches(incoming: IncomingRow[], stored: StoredRow[]) {
   const existing: Array<{ incoming: IncomingRow; stored: StoredRow }> = [];
   const adopt: Array<{ incoming: IncomingRow; stored: StoredRow; exact: boolean }> = [];
   const unseen: IncomingRow[] = [];
+  const insert: IncomingRow[] = [];
   for (const row of incoming) {
-    const match = known.get(JSON.stringify([row.accountId, row.externalId]));
-    if (match) existing.push({ incoming: row, stored: match });
+    const match =
+      known.get(JSON.stringify([row.accountId, row.externalId])) ??
+      // Posted under a new ID: find the pending row it grew out of.
+      (row.pendingExternalId
+        ? known.get(JSON.stringify([row.accountId, row.pendingExternalId]))
+        : undefined);
+    if (match && !claimed.has(match.id)) {
+      claimed.add(match.id);
+      existing.push({ incoming: row, stored: match });
+    } else if (row.input.pending) insert.push(row);
     else unseen.push(row);
   }
   const leftover: IncomingRow[] = [];
@@ -153,7 +176,6 @@ function planMatches(incoming: IncomingRow[], stored: StoredRow[]) {
     if (match) adopt.push({ incoming: row, stored: match, exact: true });
     else leftover.push(row);
   }
-  const insert: IncomingRow[] = [];
   for (const row of leftover) {
     const match = take(
       unclaimedByMoney.get(
@@ -173,24 +195,43 @@ function planMatches(incoming: IncomingRow[], stored: StoredRow[]) {
 
 export async function appendProviderTransactions(
   userId: string,
-  options: { transactions: SheetTransactionInput[]; dryRun?: boolean },
+  options: { transactions: ProviderTransactionInput[]; dryRun?: boolean },
 ): Promise<SheetImportSummary & { warnings: string[] }> {
-  const { transactions, dryRun = false } = options;
+  const { dryRun = false } = options;
+  // The pending ID only matters here; the shared importer doesn't know the key.
+  const transactions = options.transactions.map(({ pendingExternalId: _, ...row }) => row);
   const { valid, rejected } = await validateSheetBatch(userId, transactions);
+  const warnings: string[] = [];
   // Only rows carrying a real provider ID can be matched this way; the rest keep
   // the natural-key import, which also leaves annotations alone.
   const identified: IncomingRow[] = [];
   const anonymous: IncomingRow[] = [];
   for (const row of valid) {
-    (row.input.externalId?.trim() ? identified : anonymous).push(row);
+    const pendingExternalId = options.transactions[row.index].pendingExternalId;
+    if (row.input.externalId?.trim()) identified.push({ ...row, pendingExternalId });
+    else if (row.input.pending) {
+      // With no ID there's no telling which posted row it becomes, so don't risk a twin.
+      warnings.push(
+        `Not stored: pending ${row.input.postedOn} ${row.input.description} has no bank ID; it will sync once it posts.`,
+      );
+    } else anonymous.push(row);
   }
   const plan = planMatches(identified, await storedRows(userId, identified));
 
-  const warnings: string[] = [];
+  // A row that was pending follows the bank, including the moment it posts.
+  const moving = plan.existing.filter(
+    ({ incoming, stored }) =>
+      stored.pending &&
+      (!incoming.input.pending ||
+        incoming.input.amountCents !== stored.amountCents ||
+        incoming.input.postedOn !== stored.postedOn),
+  );
   const changed = [...plan.existing, ...plan.adopt.filter(({ exact }) => exact)].filter(
     ({ incoming, stored }) =>
-      incoming.input.amountCents !== stored.amountCents ||
-      incoming.input.currencyCode.toUpperCase() !== stored.currencyCode,
+      !stored.pending &&
+      !incoming.input.pending &&
+      (incoming.input.amountCents !== stored.amountCents ||
+        incoming.input.currencyCode.toUpperCase() !== stored.currencyCode),
   );
   for (const { incoming, stored } of changed) {
     warnings.push(
@@ -213,6 +254,32 @@ export async function appendProviderTransactions(
     accountsAutoProvisioned: [],
     warnings,
   };
+
+  for (const { incoming, stored } of moving) {
+    if (!dryRun) {
+      await db
+        .updateTable('app.financeTransactions')
+        .set({
+          externalId: incoming.externalId,
+          amount: incoming.input.amountCents / 100,
+          currencyCode: incoming.input.currencyCode.toUpperCase(),
+          postedOn: incoming.input.postedOn,
+          pending: incoming.input.pending ?? false,
+        })
+        .where('userId', '=', userId)
+        .where('id', '=', stored.id)
+        .where('pending', '=', true)
+        .execute();
+    }
+    summary.updated += 1;
+    if (!incoming.input.pending) {
+      // We never undo an exclusion ourselves: it might be yours.
+      const note = stored.excluded ? ' It is still excluded; include it if it should count.' : '';
+      warnings.push(
+        `Posted: ${incoming.input.postedOn} ${stored.description ?? ''} (${incoming.input.amountCents} ${incoming.input.currencyCode.toUpperCase()}).${note}`,
+      );
+    }
+  }
 
   const inserts = [...plan.insert, ...anonymous];
   for (const { incoming, stored } of plan.adopt) {
@@ -260,4 +327,58 @@ export async function appendProviderTransactions(
     ...appended.rejected.map((row) => ({ ...row, index: pending[row.index].index })),
   );
   return summary;
+}
+
+/**
+ * Pending rows the bank has dropped (cancelled, declined, expired). They stay in
+ * the ledger, marked excluded, so nothing you wrote on them disappears.
+ */
+export async function excludeCancelledPending(
+  userId: string,
+  options: {
+    source: 'plaid' | 'starling';
+    /** IDs the bank says are dead. */
+    cancelledIds?: string[];
+    /** For feeds that just stop listing them: every pending row in range that's missing. */
+    missing?: { accountIds: string[]; from: string; to: string; presentIds: string[] };
+    dryRun?: boolean;
+  },
+): Promise<string[]> {
+  const { source, cancelledIds = [], missing, dryRun = false } = options;
+  if (!cancelledIds.length && !missing?.accountIds.length) return [];
+  let query = db
+    .selectFrom('app.financeTransactions')
+    .select(['id', 'postedOn', 'amount', 'currencyCode', 'description'])
+    .where('userId', '=', userId)
+    .where('source', '=', source)
+    .where('pending', '=', true)
+    .where('excluded', '=', false);
+  if (missing) {
+    query = query
+      .where('accountId', 'in', missing.accountIds)
+      .where('postedOn', '>=', missing.from)
+      .where('postedOn', '<=', missing.to);
+    if (missing.presentIds.length) {
+      query = query.where('externalId', 'not in', missing.presentIds);
+    }
+  } else {
+    query = query.where('externalId', 'in', cancelledIds);
+  }
+  const rows = await query.execute();
+  if (rows.length && !dryRun) {
+    await db
+      .updateTable('app.financeTransactions')
+      .set({ excluded: true })
+      .where('userId', '=', userId)
+      .where(
+        'id',
+        'in',
+        rows.map((row) => row.id),
+      )
+      .execute();
+  }
+  return rows.map(
+    (row) =>
+      `Cancelled by the bank: pending ${String(row.postedOn).slice(0, 10)} ${row.description ?? ''} (${Math.round(Number(row.amount) * 100)} ${row.currencyCode}) is now excluded.`,
+  );
 }

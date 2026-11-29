@@ -66,7 +66,6 @@ describe('sheet-import pure transforms', () => {
 
   it('classifies only recognized domain errors, never masking operational failures', () => {
     expect(toSheetRejectionReason(new Error('currency_mismatch'))).toBe('currency_mismatch');
-    expect(toSheetRejectionReason(new Error('pending_row'))).toBe('pending_row');
     expect(toSheetRejectionReason(new Error('relation "x" does not exist'))).toBeNull();
     expect(toSheetRejectionReason('bang')).toBeNull();
   });

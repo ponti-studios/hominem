@@ -22,7 +22,8 @@ re-run idempotently to resume. No checkpointing.
 - Replace safety: both guards — refuse `replace` unless a dry run passed in the
   same session (server-side per-user flag, consumed on replace), plus explicit
   `iUnderstand: true`.
-- Pending rows: reject loudly (`pending_row`). No pending state in v1.
+- Pending rows: reject loudly (`pending_row`). No pending state in v1. Replaced: they are now
+  stored as pending (`packages/finance/src/provider-append.ts`).
 - Identity: personal account (`ownerUserId` of the caller).
 - Tags: plain names, no namespacing.
 - Transfers: description contains `transfer`; autopays excluded.

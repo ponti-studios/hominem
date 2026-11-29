@@ -53,7 +53,7 @@ export interface SheetTransactionInput {
   excluded?: boolean;
   recurring?: boolean;
   transactionType?: 'adjustment' | 'debit' | 'credit' | 'transfer' | null;
-  /** v1 has no pending state — pending rows are rejected loudly. */
+  /** Not posted by the bank yet. Kept out of money totals until it posts. */
   pending?: boolean;
   /** Other leg of an internal transfer; must exist, be owned, and sit on a different account. */
   counterpartId?: string | null;
@@ -91,7 +91,6 @@ export type SheetRejectionReason =
   | 'invalid_currency'
   | 'invalid_description'
   | 'invalid_counterpart'
-  | 'pending_row'
   | 'unknown_item_key';
 
 export interface SheetImportRowResult {
@@ -217,7 +216,6 @@ export function computeSheetExternalId(
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function validateRow(input: SheetTransactionInput): SheetRejectionReason | null {
-  if (input.pending) return 'pending_row';
   if (!isIsoDate(input.postedOn)) return 'invalid_posted_on';
   if (!Number.isInteger(input.amountCents)) return 'invalid_amount';
   if (!/^[A-Za-z]{3}$/.test(input.currencyCode ?? '')) return 'invalid_currency';
@@ -255,7 +253,6 @@ const KNOWN_REJECTION_MESSAGES: readonly SheetRejectionReason[] = [
   'invalid_currency',
   'invalid_description',
   'invalid_counterpart',
-  'pending_row',
   'unknown_item_key',
 ];
 
@@ -909,6 +906,7 @@ export async function upsertSheetTransaction(
       'description',
       'postedOn',
       'currencyCode',
+      'pending',
       'orderNumber',
       'settledAmount',
       'settledCurrencyCode',
@@ -991,6 +989,7 @@ export async function upsertSheetTransaction(
   if (existing) {
     const excluded = input.excluded ?? existing.excluded;
     const recurring = input.recurring ?? existing.recurring;
+    const pending = input.pending ?? existing.pending;
     const merchantName = existing.description === description ? existing.merchantName : description;
     const currentTagIds = overwriteAnnotations
       ? await getTransactionTagIds(existing.id, userId)
@@ -1023,6 +1022,7 @@ export async function upsertSheetTransaction(
       existing.description === description &&
       String(existing.postedOn) === input.postedOn &&
       existing.currencyCode === currencyCode &&
+      existing.pending === pending &&
       (existing.settledAmount === null
         ? settledAmount === null
         : Number(existing.settledAmount) === settledAmount) &&
@@ -1045,6 +1045,7 @@ export async function upsertSheetTransaction(
         description,
         postedOn: input.postedOn,
         currencyCode,
+        pending,
         recurring,
         settledAmount,
         settledCurrencyCode,
@@ -1075,6 +1076,7 @@ export async function upsertSheetTransaction(
         merchantName: description,
         postedOn: input.postedOn,
         currencyCode,
+        pending: input.pending ?? false,
         categoryId,
         counterpartId,
         excluded: input.excluded ?? false,

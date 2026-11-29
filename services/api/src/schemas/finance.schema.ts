@@ -1093,7 +1093,7 @@ const sheetTransactionPayloadSchema = z.object({
   pending: z
     .boolean()
     .default(false)
-    .describe('v1 has no pending state — pending rows are rejected loudly.'),
+    .describe('Not posted by the bank yet. Stored, and kept out of money totals until it posts.'),
   counterpartId: z
     .string()
     .uuid()
@@ -1132,7 +1132,6 @@ const sheetRejectionReasonSchema = z.enum([
   'invalid_currency',
   'invalid_description',
   'invalid_counterpart',
-  'pending_row',
   'unknown_item_key',
 ]);
 

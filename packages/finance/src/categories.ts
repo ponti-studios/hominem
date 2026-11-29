@@ -128,7 +128,8 @@ export async function getBudgetCategoriesWithSpending(ownerUserid: string): Prom
       join
         .onRef('t.id', '=', 'ti.entityId')
         .onRef('t.userId', '=', 'tg.ownerUserid')
-        .on('t.transactionType', '=', 'debit'),
+        .on('t.transactionType', '=', 'debit')
+        .on('t.pending', '=', false),
     )
     .select([
       'tg.id',
@@ -160,6 +161,7 @@ export async function getBudgetTrackingData(
     .select(sql<number>`coalesce(sum(abs(amount)), 0)`.as('totalSpent'))
     .where('userId', '=', ownerUserid)
     .where('transactionType', '=', 'debit')
+    .where('pending', '=', false)
     .executeTakeFirst();
   const totalSpent = spentResult ? toNumber(spentResult.totalSpent) : 0;
 

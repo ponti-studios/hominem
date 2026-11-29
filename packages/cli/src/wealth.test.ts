@@ -80,7 +80,10 @@ describe('wealth sync client', () => {
       linkTransfers: false,
     });
     expect(calls[1].arguments).toMatchObject({
-      plaid: { transactions: [{ transaction_id: 'p-1' }, { transaction_id: 'p-2' }] },
+      plaid: {
+        present_ids: ['p-1', 'p-2'],
+        transactions: [{ transaction_id: 'p-1' }, { transaction_id: 'p-2' }],
+      },
       linkTransfers: false,
     });
     expect(calls[2].arguments).toMatchObject({
