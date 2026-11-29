@@ -6,9 +6,9 @@ import { asRecord, errorText, optionalString, records } from '../../guards.ts';
  * hatch sync shelled out to. The port calls the same four endpoints
  * directly, so the surrogate-injection auth (`custom.starling` via
  * /opt/muse dynamic_credentials) is replaced by the env-resolved bearer
- * token STARLING_API_TOKEN (law 4: secrets live in the environment; the
- * CONNECTOR.md lesson stays true — a 401 is a question about whether the
- * credential was attached before it is a question about the key).
+ * token STARLING_API_TOKEN (law 4: secrets live in the environment; a 401
+ * is a question about whether the credential was attached before it is a
+ * question about the key).
  *
  * Window semantics, carried faithfully from pull.py: `since` and `until`
  * are calendar dates parsed at midnight UTC, so the feed window is

@@ -23,7 +23,8 @@
     { "path": "packages/services" },
     { "path": "packages/storage" },
     { "path": "packages/telemetry" },
-    { "path": "packages/utils" }
+    { "path": "packages/utils" },
+    { "path": "packages/youtube-music" }
   ],
   "exclude": [
     "node_modules",

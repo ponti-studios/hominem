@@ -88,6 +88,17 @@ export const PossessionImageRepository = {
     return rows.map(toImage);
   },
 
+  // Every file linked to one possession, ready or not.
+  async listFileIds(handle: DbHandle, userId: string, possessionId: string): Promise<string[]> {
+    const rows = await handle
+      .selectFrom('app.possessionImages')
+      .select('fileId')
+      .where('possessionId', '=', possessionId)
+      .where('ownerUserid', '=', userId)
+      .execute();
+    return rows.flatMap((row) => (row.fileId === null ? [] : [row.fileId]));
+  },
+
   // Appends after the last photo. Attaching the same file to the same possession twice returns
   // the existing row, so a retried client request never duplicates. The caller has already
   // verified the possession and the (ready) file belong to the user.
@@ -131,7 +142,7 @@ export const PossessionImageRepository = {
     return { image: toImage(row), created: true };
   },
 
-  // Returns the removed image's file id so the caller can log it.
+  // Returns the removed image's file id so the caller can log it and clean up the file.
   async remove(
     handle: DbHandle,
     userId: string,

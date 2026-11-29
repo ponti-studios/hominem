@@ -2,7 +2,7 @@ import { isObject } from '@hominem/utils';
 import { sql, type Selectable } from 'kysely';
 
 import { NotFoundError } from '../../errors';
-import type { DbHandle } from '../../transaction';
+import type { DbHandle, TransactionHandle } from '../../transaction';
 import type { AppFiles, JsonObject } from '../../types/database';
 import {
   PAGE_DEFAULT_LIMIT,
@@ -36,6 +36,14 @@ export interface UpsertFileInput {
   mimetype: string;
   size: number;
   url: string;
+  content?: string | null;
+  textContent?: string | null;
+  metadata?: JsonObject | null;
+}
+
+export interface SaveProcessedFileInput {
+  id: string;
+  userId: string;
   content?: string | null;
   textContent?: string | null;
   metadata?: JsonObject | null;
@@ -315,6 +323,71 @@ export const FileRepository = {
       .where('ownerUserid', '=', userId)
       .where('status', '=', 'pending')
       .execute();
+  },
+
+  // Saves what processing learned about a file. Update only: a file removed while its job was
+  // running must stay removed.
+  async saveProcessed(handle: DbHandle, input: SaveProcessedFileInput): Promise<void> {
+    await handle
+      .updateTable('app.files')
+      .set({
+        content: input.content ?? null,
+        textContent: input.textContent ?? null,
+        metadata: input.metadata ?? null,
+        updatedat: new Date().toISOString(),
+      })
+      .where('id', '=', input.id)
+      .where('ownerUserid', '=', input.userId)
+      .execute();
+  },
+
+  // Of `fileIds`, drops the rows nothing points at anymore and returns their ids so the caller can
+  // delete the stored objects after commit. Call it in the same transaction that removed the link.
+  // The row lock makes a concurrent attach (whose foreign key needs the row) wait for us.
+  // Anything new that links to files has to be listed in the check below.
+  async deleteUnreferenced(
+    handle: TransactionHandle,
+    userId: string,
+    fileIds: string[],
+  ): Promise<string[]> {
+    if (fileIds.length === 0) return [];
+    const locked = await handle
+      .selectFrom('app.files')
+      .select(['id', 'storageKey'])
+      .where('id', 'in', fileIds)
+      .where('ownerUserid', '=', userId)
+      .orderBy('id')
+      .forUpdate()
+      .execute();
+
+    const deleted: string[] = [];
+    for (const file of locked) {
+      // A fresh statement after the lock, so it sees links other transactions just committed.
+      const { rows } = await sql<{ referenced: boolean }>`
+        SELECT
+          EXISTS (SELECT 1 FROM app.possession_images WHERE file_id = ${file.id}::uuid)
+          OR EXISTS (SELECT 1 FROM app.note_files WHERE file_id = ${file.id}::uuid)
+          OR EXISTS (
+            SELECT 1
+            FROM app.chat_messages m
+            JOIN app.chats c ON c.id = m.chat_id
+            WHERE (c.owner_userid = ${userId} OR m.author_userid = ${userId})
+              AND m.files::jsonb @> jsonb_build_array(jsonb_build_object('fileId', ${file.id}::text))
+          )
+          OR EXISTS (
+            SELECT 1 FROM app.career_application_files
+            WHERE strpos(file_url, ${file.storageKey}) > 0
+          )
+          OR EXISTS (
+            SELECT 1 FROM app.career_applications
+            WHERE strpos(resume_url, ${file.storageKey}) > 0
+          ) AS referenced
+      `.execute(handle);
+      if (rows[0]?.referenced !== false) continue;
+      await handle.deleteFrom('app.files').where('id', '=', file.id).execute();
+      deleted.push(file.id);
+    }
+    return deleted;
   },
 
   async delete(handle: DbHandle, command: DeleteFileCommand): Promise<void> {

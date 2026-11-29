@@ -4,7 +4,7 @@ import { db, pool } from '@hominem/db/core';
 import { NotFoundError, ValidationError } from '@hominem/db/errors';
 import { FileRepository } from '@hominem/db/files';
 import { ContainerRepository, VesselConfigRepository } from '@hominem/db/possessions';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   attachPossessionImage,
@@ -28,6 +28,12 @@ import {
   validatePossessions,
   vesselWeightReport,
 } from './possessions.service';
+
+const cleanup = vi.hoisted(() => ({ add: vi.fn() }));
+vi.mock('@hominem/queues', () => ({ chatFileCleanupQueue: cleanup }));
+
+const queuedFileIds = () =>
+  cleanup.add.mock.calls.flatMap(([, payload]) => (payload as { fileIds: string[] }).fileIds);
 
 const alice = 'd4000001-0000-4000-8000-000000000001';
 const bob = 'd4000001-0000-4000-8000-000000000002';
@@ -678,6 +684,94 @@ describe('possession photos', () => {
     await expect(removePossessionImage(bob, p.id, img.id)).rejects.toBeInstanceOf(NotFoundError);
     expect(await imagesByPossession(bob, [p.id])).toEqual({});
     await removePossession(alice, p.id);
+  });
+
+  describe('stored files', () => {
+    beforeEach(() => cleanup.add.mockReset());
+
+    const fileRow = (id: string) => FileRepository.getOwned(db, id, alice);
+
+    it('deletes a file when its photo is removed', async () => {
+      const p = await createPossession(alice, { name: 'Swap', status: 'owned' });
+      const old = await seedFile(alice);
+      const next = await seedFile(alice);
+      const img = await attachPossessionImage(alice, p.id, { fileId: old });
+      await attachPossessionImage(alice, p.id, { fileId: next });
+
+      await removePossessionImage(alice, p.id, img.id);
+
+      expect(await fileRow(old)).toBeNull();
+      expect(await fileRow(next)).not.toBeNull();
+      expect(queuedFileIds()).toEqual([old]);
+      await removePossession(alice, p.id);
+    });
+
+    it('deletes every photo file when the possession is removed', async () => {
+      const p = await createPossession(alice, { name: 'Gone', status: 'owned' });
+      const f1 = await seedFile(alice);
+      const f2 = await seedFile(alice);
+      await attachPossessionImage(alice, p.id, { fileId: f1 });
+      await attachPossessionImage(alice, p.id, { fileId: f2 });
+
+      await removePossession(alice, p.id);
+
+      expect(await fileRow(f1)).toBeNull();
+      expect(await fileRow(f2)).toBeNull();
+      expect(queuedFileIds().sort()).toEqual([f1, f2].sort());
+    });
+
+    it('keeps a file a note or chat message still uses', async () => {
+      const p = await createPossession(alice, { name: 'Borrowed', status: 'owned' });
+      const inNote = await seedFile(alice);
+      const inChat = await seedFile(alice);
+      await attachPossessionImage(alice, p.id, { fileId: inNote });
+      await attachPossessionImage(alice, p.id, { fileId: inChat });
+      const note = await pool.query<{ id: string }>(
+        `INSERT INTO app.notes (owner_userid, content) VALUES ($1, 'x') RETURNING id`,
+        [alice],
+      );
+      await pool.query(`INSERT INTO app.note_files (note_id, file_id) VALUES ($1, $2)`, [
+        note.rows[0]!.id,
+        inNote,
+      ]);
+      const chat = await pool.query<{ id: string }>(
+        `INSERT INTO app.chats (owner_userid, title) VALUES ($1, 'x') RETURNING id`,
+        [alice],
+      );
+      await pool.query(
+        `INSERT INTO app.chat_messages (chat_id, author_userid, role, content, files)
+         VALUES ($1, $2, 'user', 'x', $3)`,
+        [chat.rows[0]!.id, alice, JSON.stringify([{ type: 'image', fileId: inChat }])],
+      );
+
+      await removePossession(alice, p.id);
+
+      expect(await fileRow(inNote)).not.toBeNull();
+      expect(await fileRow(inChat)).not.toBeNull();
+      expect(queuedFileIds()).toEqual([]);
+    });
+
+    it('still removes the photo when the cleanup job cannot be queued', async () => {
+      const p = await createPossession(alice, { name: 'No queue', status: 'owned' });
+      const f = await seedFile(alice);
+      const img = await attachPossessionImage(alice, p.id, { fileId: f });
+      cleanup.add.mockImplementationOnce(async () => {
+        throw new Error('redis down');
+      });
+
+      await expect(removePossessionImage(alice, p.id, img.id)).resolves.toBeUndefined();
+      expect(await listPossessionImages(alice, p.id)).toEqual([]);
+      await removePossession(alice, p.id);
+    });
+
+    it('does not bring a removed file back when processing finishes late', async () => {
+      const f = await seedFile(alice);
+      await FileRepository.delete(db, { fileId: f, userId: alice });
+
+      await FileRepository.saveProcessed(db, { id: f, userId: alice, textContent: 'late' });
+
+      expect(await fileRow(f)).toBeNull();
+    });
   });
 
   it('drops the photo link when the file is deleted', async () => {

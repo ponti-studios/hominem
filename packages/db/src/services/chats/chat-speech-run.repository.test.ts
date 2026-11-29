@@ -63,7 +63,7 @@ describe('ChatSpeechRunRepository', () => {
     });
 
     expect(first.id).not.toBe(second.id);
-    // Unique per run, so a killed run's leftover row can't trip the unique index.
+    // Unique per run: a fixed id collides with rows left behind by an interrupted run.
     const providerGenerationId = `gen-tts-${randomUUID()}`;
     await ChatSpeechRunRepository.setProviderGenerationId(db, {
       id: first.id,
@@ -79,8 +79,9 @@ describe('ChatSpeechRunRepository', () => {
       }),
     ).rejects.toThrow();
 
+    // Scope to this fixture: the shared test DB can hold other runs.
     const pending = await ChatSpeechRunRepository.listPending(db);
-    expect(pending).toEqual([]);
+    expect(pending.filter((run) => run.ownerUserId === fixture.userId)).toEqual([]);
     await expect(ChatSpeechRunRepository.getUsageHealth(db)).resolves.toMatchObject({
       pendingCount: baseline.pendingCount + 1,
       missingUsageEventCount: baseline.missingUsageEventCount + 1,

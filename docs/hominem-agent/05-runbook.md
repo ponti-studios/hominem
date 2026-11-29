@@ -150,7 +150,6 @@ export GWS_CLI="/path/to/google-workspace-cli"
 export NOTION_CLI="/path/to/notion-cli"
 export LINEAR_CLI="/path/to/linear-cli"
 export PONTI_CLI="/path/to/ponti-mcp-client"
-export YTM_CLI="/path/to/ytm-cli"
 export IG_CLI="/path/to/ig-cli"
 export SEME_MCP_CMD="node /path/to/seme-mcp-server.js"
 export PLAID_CLIENT_ID="your-plaid-client-id"
@@ -164,6 +163,8 @@ Google OAuth lives separately in:
 - `~/.hominem/google_token.json`
 
 Missing configuration fails by variable name; paths are never guessed.
+YouTube Music has no variable: `hominem ytm` runs the in-repo
+`@hominem/youtube-music` package and harvests Chrome cookies itself.
 
 ## Audit
 

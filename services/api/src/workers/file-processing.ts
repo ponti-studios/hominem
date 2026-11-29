@@ -63,14 +63,9 @@ async function processFileUploadJob(data: FileProcessingJobData) {
     }
   }
 
-  await FileRepository.upsert(db, {
+  await FileRepository.saveProcessed(db, {
     id: data.fileId,
     userId: data.userId,
-    storageKey: data.storageKey,
-    originalName: data.originalName,
-    mimetype: data.mimetype,
-    size: data.size,
-    url: data.url,
     ...(processed.content != null ? { content: processed.content } : {}),
     ...(processed.textContent != null ? { textContent: processed.textContent } : {}),
     ...(processed.metadata != null ? { metadata: processed.metadata } : {}),
