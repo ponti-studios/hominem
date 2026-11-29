@@ -9,7 +9,7 @@
  * drives the signed-in Chrome; reads run in-page on the instagram.com
  * origin where the HttpOnly cookies ride along. The retired extension
  * route (archived custom.playwright-chrome) died with the Chrome
- * extension — see CONNECTOR.md.
+ * extension — see README.md.
  *
  * Transparent passthrough (the ytm pattern): the real CLI's stdout,
  * stderr and exit code pass through unchanged, and every invocation

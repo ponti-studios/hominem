@@ -5,11 +5,13 @@
  * The durable route, per the salvage ruling (2026-11-22): the official
  * Spotify Web API with a registered app, not the old mirror hack (that
  * connector died on playlists stuck public, edit-locked, no
- * remove/reorder — see CONNECTOR.md).
+ * remove/reorder).
  *
  * Auth is PKCE, no client secret: `hominem spotify auth` runs the whole
  * flow (authorize URL → localhost callback → code exchange → store the
- * refresh token in the machine env file). Every API invocation first
+ * refresh token in the machine env file). The app's redirect URIs must
+ * include the callback (dashboard fix if the authorize step says so);
+ * SPOTIFY_REDIRECT_URI pins a different one. Every API invocation first
  * refreshes the access token, then makes the call.
  *
  * Laws: every external HTTP call lands ONE events row in
@@ -349,15 +351,18 @@ async function apiCall(
   return parsed as Record<string, unknown>;
 }
 
-function trackLine(t: Record<string, unknown> | null | undefined): Record<string, unknown> {
+function trackLine(t: Record<string, unknown> | null | undefined): SpotifyTrack {
+  const album = t?.['album'] as Record<string, unknown> | undefined;
   return {
-    title: t?.['name'] ?? null,
+    title: typeof t?.['name'] === 'string' ? t['name'] : null,
     artists: ((t?.['artists'] as Record<string, unknown>[] | undefined) ?? [])
-      .map((artist) => artist['name'])
+      .map((artist) => (typeof artist['name'] === 'string' ? artist['name'] : ''))
+      .filter(Boolean)
       .join(', '),
-    uri: t?.['uri'] ?? null,
-    id: t?.['id'] ?? null,
-    duration_ms: t?.['duration_ms'] ?? null,
+    album: typeof album?.['name'] === 'string' ? album['name'] : null,
+    uri: typeof t?.['uri'] === 'string' ? t['uri'] : null,
+    id: typeof t?.['id'] === 'string' ? t['id'] : null,
+    duration_ms: typeof t?.['duration_ms'] === 'number' ? t['duration_ms'] : null,
   };
 }
 
@@ -461,6 +466,87 @@ async function cmdAuth(flags: string[]): Promise<number> {
   });
 }
 
+/** One authenticated Spotify session; throws NamedError when the env is incomplete. */
+async function spotifySession(): Promise<{ token: string; apiBase: string }> {
+  const clientId = process.env.SPOTIFY_CLIENT_ID;
+  if (!clientId) {
+    throw new NamedError(
+      'spotify: SPOTIFY_CLIENT_ID is not set — register an app at developer.spotify.com ' +
+        'and put its Client ID in the environment.',
+    );
+  }
+  const refreshToken = process.env.SPOTIFY_REFRESH_TOKEN;
+  if (!refreshToken) {
+    throw new NamedError(
+      'spotify: SPOTIFY_REFRESH_TOKEN is not set — run `hominem spotify auth` once.',
+    );
+  }
+  const apiBase = (process.env.SPOTIFY_API_URL ?? DEFAULT_API).replace(/\/$/, '');
+  const accountsBase = (process.env.SPOTIFY_ACCOUNTS_URL ?? DEFAULT_ACCOUNTS).replace(/\/$/, '');
+  return { token: await refreshAccessToken(clientId, refreshToken, accountsBase), apiBase };
+}
+
+/** A track as the connectors exchange it. */
+interface SpotifyTrack {
+  title: string | null;
+  artists: string;
+  album: string | null;
+  uri: string | null;
+  id: string | null;
+  duration_ms: number | null;
+}
+
+export interface SpotifyPlaylistRead {
+  id: string;
+  name: string | null;
+  tracks: SpotifyTrack[];
+}
+
+/** Reads every item of a playlist (the API paginates at 100). */
+async function readPlaylistItems(
+  token: string,
+  apiBase: string,
+  playlistId: string,
+): Promise<SpotifyTrack[]> {
+  const limit = 100;
+  const tracks: SpotifyTrack[] = [];
+  for (let offset = 0; ;) {
+    const body = await apiCall(
+      token,
+      apiBase,
+      'playlist',
+      'GET',
+      `/playlists/${encodeURIComponent(playlistId)}/items`,
+      { params: { limit: String(limit), offset: String(offset) } },
+    );
+    const page = ((body['items'] ?? []) as Record<string, unknown>[]).map((entry) =>
+      trackLine((entry['item'] ?? entry['track']) as Record<string, unknown> | null),
+    );
+    tracks.push(...page);
+    offset += page.length;
+    if (!body['next'] || page.length === 0) break;
+  }
+  return tracks;
+}
+
+/** Playlist metadata + every track. Used by `spotify playlist` and `ytm port`. */
+export async function fetchPlaylist(playlistId: string): Promise<SpotifyPlaylistRead> {
+  const { token, apiBase } = await spotifySession();
+  const meta = await apiCall(
+    token,
+    apiBase,
+    'playlist',
+    'GET',
+    `/playlists/${encodeURIComponent(playlistId)}`,
+    { params: { fields: 'id,name' } },
+  );
+  return {
+    id: typeof meta['id'] === 'string' ? meta['id'] : playlistId,
+    name: typeof meta['name'] === 'string' ? meta['name'] : null,
+    tracks: await readPlaylistItems(token, apiBase, playlistId),
+  };
+}
+
 const USAGE = `spotify <command> ...
   me | playlists | playlist <id> | search <query...> |
   create <title> [--public] | add <id> <uri...> | remove <id> <uri...> |
@@ -486,27 +572,21 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     }
   }
 
-  const clientId = process.env.SPOTIFY_CLIENT_ID;
-  if (!clientId) {
-    process.stderr.write(
-      'spotify: SPOTIFY_CLIENT_ID is not set — register an app at developer.spotify.com ' +
-        'and put its Client ID in the environment.\n',
-    );
+  let session: { token: string; apiBase: string };
+  try {
+    session = await spotifySession();
+  } catch (err) {
+    if (err instanceof NamedError) {
+      process.stderr.write(`${(err as Error).message}\n`);
+      return 2;
+    }
+    // token failures already logged their own row
+    out({ ok: false, error: String((err as Error).message).slice(0, 300) });
     return 2;
   }
-  const refreshToken = process.env.SPOTIFY_REFRESH_TOKEN;
-  if (!refreshToken) {
-    process.stderr.write(
-      'spotify: SPOTIFY_REFRESH_TOKEN is not set — run `hominem spotify auth` once.\n',
-    );
-    return 2;
-  }
-  const apiBase = (process.env.SPOTIFY_API_URL ?? DEFAULT_API).replace(/\/$/, '');
-  const accountsBase = (process.env.SPOTIFY_ACCOUNTS_URL ?? DEFAULT_ACCOUNTS).replace(/\/$/, '');
+  const { token, apiBase } = session;
 
   try {
-    const token = await refreshAccessToken(clientId, refreshToken, accountsBase);
-
     if (cmd === 'me') {
       const me = await apiCall(token, apiBase, 'me', 'GET', '/me');
       out({
@@ -528,7 +608,9 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
           name: p?.name ?? null,
           id: p?.id ?? null,
           public: p?.public ?? null,
-          tracks_total: (p?.tracks as Record<string, unknown> | undefined)?.['total'] ?? null,
+          // Spotify renamed the playlist summary object tracks -> items (2025 API).
+          tracks_total:
+            ((p?.items ?? p?.tracks) as Record<string, unknown> | undefined)?.['total'] ?? null,
         })),
       );
       return 0;
@@ -537,18 +619,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     if (cmd === 'playlist') {
       const pid = argv[1];
       if (!pid) throw new NamedError('spotify playlist: missing playlistId');
-      const body = await apiCall(
-        token,
-        apiBase,
-        'playlist',
-        'GET',
-        `/playlists/${encodeURIComponent(pid)}/tracks`,
-      );
-      out(
-        ((body['items'] ?? []) as Record<string, unknown>[]).map((item) =>
-          trackLine(item['track'] as Record<string, unknown> | null),
-        ),
-      );
+      out(await readPlaylistItems(token, apiBase, pid));
       return 0;
     }
 
@@ -599,13 +670,14 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
         throw new NamedError(`spotify ${cmd}: needs <playlistId> and at least one track uri`);
       }
       const method = cmd === 'add' ? 'POST' : 'DELETE';
+      // New items endpoint: add sends `uris`, remove sends `items: [{ uri }]`.
       const body = await apiCall(
         token,
         apiBase,
         cmd,
         method,
-        `/playlists/${encodeURIComponent(pid)}/tracks`,
-        { body: { uris } },
+        `/playlists/${encodeURIComponent(pid)}/items`,
+        { body: cmd === 'add' ? { uris } : { items: uris.map((uri) => ({ uri })) } },
       );
       out({ ok: true, snapshot_id: body['snapshot_id'] ?? null, uris: uris.length });
       return 0;

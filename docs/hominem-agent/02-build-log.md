@@ -528,7 +528,7 @@ on Chase's own app "hollywood"), the listener stored the refresh
 token in `~/.hominem/env` — values never echoed, the events rows carry
 `grant_type` only (rows 148–149). Live reads followed: `me`
 (premium) and 43 playlists through `hominem spotify playlists`
-(row 150). The flow lives in `connectors/spotify/CONNECTOR.md`.
+(row 150). The flow lives in the header of `connectors/spotify/spotify.ts`.
 
 ### Google Workspace: the live surface and the Docs API unlock (2026-11-22)
 
@@ -560,4 +560,4 @@ exit — success or failure. `hominem instagram profile <handle>` /
 `hominem instagram me`, every invocation one events row;
 live-verified same evening (rows 159/160, ok). 5 mock-CLI tests, the
 suite at 153/153, typecheck clean.
-`connectors/instagram/CONNECTOR.md` holds the whole route record.
+`connectors/instagram/README.md` holds the whole route record.
