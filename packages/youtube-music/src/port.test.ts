@@ -11,6 +11,7 @@ import {
   portTitle,
   resolvePlaylist,
   scoreCandidate,
+  stripVersionSuffix,
   titleScore,
   versionSignature,
   type PortPlaylist,
@@ -95,6 +96,15 @@ test('port scoring: "original mix" is the base version, but an extended mix is n
     versionSignature('Bar A Thym'),
     versionSignature('Bar A Thym (Extended Mix)'),
   );
+});
+
+test('port scoring: a trailing version segment is stripped for the query, and nothing else', () => {
+  assert.equal(stripVersionSuffix('Song - Extended Mix'), 'Song');
+  assert.equal(stripVersionSuffix('Song'), 'Song');
+  assert.equal(stripVersionSuffix('Song - Live - Remix'), 'Song - Live');
+  // No version word, or a hyphen inside the segment: leave the title alone.
+  assert.equal(stripVersionSuffix('Song - Part 2'), 'Song - Part 2');
+  assert.equal(stripVersionSuffix('Song - Extended-Version'), 'Song - Extended-Version');
 });
 
 test('port scoring: a wrong-length recording is rejected by the duration gate', () => {

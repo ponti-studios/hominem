@@ -28,7 +28,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { harvestFailureMessage } from './ops.ts';
 
 export const AUTH_PATH = join(homedir(), '.hominem', 'youtube-music-auth.json');
-export const CHROME_UA =
+const CHROME_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36';
 const ORIGIN = 'https://music.youtube.com';
 /** Chrome's macOS cookie key: PBKDF2-HMAC-SHA1(password, "saltysalt", 1003, 16). */
@@ -60,7 +60,7 @@ export const buildAuthHeaders = (
 };
 
 /** The Chrome Safe Storage password from the login Keychain, via the `security` CLI. */
-export const readSafeStorageKey = (): Buffer => {
+const readSafeStorageKey = (): Buffer => {
   const password = execFileSync(
     '/usr/bin/security',
     ['find-generic-password', '-w', '-s', 'Chrome Safe Storage', '-a', 'Chrome'],
@@ -101,7 +101,7 @@ const listDirs = (base: string): string[] => {
 };
 
 /** Chrome Cookies DBs, freshest first (the profile in active use wins). */
-export const cookieFileCandidates = (home = homedir()): string[] => {
+const cookieFileCandidates = (home = homedir()): string[] => {
   const base = join(home, 'Library/Application Support/Google/Chrome');
   const candidates = listDirs(base).flatMap((dir) => [
     join(base, dir, 'Cookies'),
@@ -119,6 +119,9 @@ export const cookieFileCandidates = (home = homedir()): string[] => {
  * different Google account, and a mixed jar reads the library fine but every
  * write returns 401 (found live 2026-11-28).
  */
+const isYouTubeHost = (host: string): boolean =>
+  host === 'youtube.com' || host.endsWith('.youtube.com');
+
 export const readCookieFile = (path: string, key: Buffer): CookiePairs => {
   const db = new DatabaseSync(path, { readOnly: true });
   try {
@@ -132,7 +135,7 @@ export const readCookieFile = (path: string, key: Buffer): CookiePairs => {
     }[];
     const pairs: CookiePairs = {};
     for (const row of rows) {
-      if (!row.host_key.endsWith('youtube.com')) continue;
+      if (!isYouTubeHost(row.host_key)) continue;
       if (row.value) pairs[row.name] = row.value;
       else if (row.encrypted_value?.length) {
         try {

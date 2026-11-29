@@ -1,7 +1,15 @@
 /** youtube-music harvest: Chrome cookie decryption + chmod-600 auth file. */
 import { strict as assert } from 'node:assert';
 import { createCipheriv, createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  fstatSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -53,6 +61,7 @@ test('harvest: readCookieFile reads only YouTube-domain rows from a Chrome Cooki
   // other Google domains belong to whichever account is primary there, not the YouTube account
   insert.run('.google.com', 'SID', 'google-sid', '');
   insert.run('.example.com', 'OTHER', 'other', '');
+  insert.run('evilyoutube.com', 'LOOKALIKE', 'nope', '');
   db.close();
 
   assert.deepEqual(readCookieFile(path, KEY), { '__Secure-3PAPISID': 'sap', SID: 'youtube-sid' });
@@ -70,12 +79,18 @@ test('harvest: writes an atomic chmod-600 headers file and returns the cookie co
   });
 
   assert.equal(count, 3);
-  assert.equal(statSync(authPath).mode & 0o777, 0o600);
   assert.equal(existsSync(`${authPath}.tmp`), false);
-  const written = JSON.parse(readFileSync(authPath, 'utf8'));
-  assert.equal(written.cookie, '__Secure-3PAPISID=sap; SID=sid; HSID=hsid');
-  assert.match(written.authorization, /^SAPISIDHASH \d+_[0-9a-f]{40}$/);
-  assert.equal(written['user-agent'].includes('Chrome'), true);
+  // One handle for the mode check and the read, so they describe the same file.
+  const handle = openSync(authPath, 'r');
+  try {
+    assert.equal(fstatSync(handle).mode & 0o777, 0o600);
+    const written = JSON.parse(readFileSync(handle, 'utf8'));
+    assert.equal(written.cookie, '__Secure-3PAPISID=sap; SID=sid; HSID=hsid');
+    assert.match(written.authorization, /^SAPISIDHASH \d+_[0-9a-f]{40}$/);
+    assert.equal(written['user-agent'].includes('Chrome'), true);
+  } finally {
+    closeSync(handle);
+  }
 });
 
 test('harvest: fails with the attempt log when no profile has __Secure-3PAPISID', () => {

@@ -487,7 +487,7 @@ async function spotifySession(): Promise<{ token: string; apiBase: string }> {
 }
 
 /** A track as the connectors exchange it. */
-export interface SpotifyTrack {
+interface SpotifyTrack {
   title: string | null;
   artists: string;
   album: string | null;

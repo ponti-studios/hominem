@@ -5,7 +5,7 @@
  * (`./vendor`, upstream 13bd449); this file only adapts result shapes to the
  * JSON the connector has always printed and enforces the auth-file rules.
  */
-import { readFile, stat } from 'node:fs/promises';
+import { open } from 'node:fs/promises';
 
 import type {
   AddPlaylistItemsOptions,
@@ -73,16 +73,23 @@ export class YTMusic {
 
   /** Reads a chmod-600 headers file produced by the Chrome harvest. Never logs its contents. */
   static async fromAuthFile(path: string, options: YTMusicOptions = {}): Promise<YTMusic> {
-    const { mode } = await stat(path);
-    if (mode & 0o077) throw new YTMusicUserError(`auth file must be chmod 600: ${path}`);
-    let auth: Record<string, unknown>;
+    // One handle for the permission check and the read, so the checked file is the read file.
+    const file = await open(path, 'r');
     try {
-      auth = JSON.parse(await readFile(path, 'utf8'));
-    } catch {
-      // Never surface the parser's snippet: it can quote cookie values.
-      throw new YTMusicUserError(`auth file is not valid JSON: ${path}`);
+      const { mode } = await file.stat();
+      if (mode & 0o077) throw new YTMusicUserError(`auth file must be chmod 600: ${path}`);
+      const raw = await file.readFile('utf8');
+      let auth: Record<string, unknown>;
+      try {
+        auth = JSON.parse(raw);
+      } catch {
+        // Never surface the parser's snippet: it can quote cookie values.
+        throw new YTMusicUserError(`auth file is not valid JSON: ${path}`);
+      }
+      return new YTMusic(new VendorClient({ ...options, auth }));
+    } finally {
+      await file.close();
     }
-    return new YTMusic(new VendorClient({ ...options, auth }));
   }
 
   async getLibraryPlaylists(limit = 25, signal?: AbortSignal): Promise<Playlist[]> {

@@ -62,12 +62,3 @@ export interface EditPlaylistOptions {
   privacyStatus?: PrivacyStatus;
   addPlaylistId?: string;
 }
-
-/** Passed through to the vendored client (fetch/timeout injection for tests). */
-export interface YTMusicOptions {
-  fetch?: typeof fetch;
-  timeoutMs?: number;
-  language?: string;
-  location?: string;
-  user?: string;
-}

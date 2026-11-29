@@ -92,7 +92,7 @@ const MAX_TITLE = 150;
 const READBACK_ATTEMPTS = 5;
 const READBACK_PAUSE_MS = 500;
 
-export const normalize = (value: string): string =>
+const normalize = (value: string): string =>
   value
     .toLowerCase()
     .normalize('NFKD')
@@ -254,11 +254,20 @@ const accepted = (score: PortScore): boolean =>
 
 const firstArtist = (track: PortTrack): string => track.artists.split(',')[0]?.trim() ?? '';
 
+const VERSION_WORD = /\b(?:remix|mix|version|edit|dub|live)\b/i;
+
+/** Drops a trailing ` - <version word>` segment. Linear scan: no regex backtracking. */
+export const stripVersionSuffix = (title: string): string => {
+  const marker = title.lastIndexOf(' - ');
+  if (marker === -1) return title;
+  const suffix = title.slice(marker + 3);
+  if (suffix.includes('-') || !VERSION_WORD.test(suffix)) return title;
+  return title.slice(0, marker);
+};
+
 /** Query shapes, most specific first; album context is the last resort for rare tracks. */
-export const queryVariants = (track: PortTrack): string[] => {
-  const base = (track.title ?? '')
-    .replace(/\s-\s[^-]*(?:remix|mix|version|edit|dub|live)[^-]*$/i, '')
-    .trim();
+const queryVariants = (track: PortTrack): string[] => {
+  const base = stripVersionSuffix(track.title ?? '').trim();
   const album = track.album && !/^(single|ep)$/i.test(track.album) ? track.album : null;
   return [
     `${track.title} ${firstArtist(track)}`.trim(),
