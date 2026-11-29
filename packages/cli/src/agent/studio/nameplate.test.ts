@@ -38,6 +38,8 @@ function findFont(): string {
     '/System/Library/Fonts/Supplemental/Arial.ttf',
     '/System/Library/Fonts/Geneva.ttf',
     '/Library/Fonts/Arial.ttf',
+    // Linux (CI), from fonts-dejavu-core
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
   ];
   const fontPath = candidates.find((candidate) => existsSync(candidate));
   if (!fontPath) throw new Error('no system font available for nameplate test');
@@ -128,14 +130,9 @@ describe('studio nameplate', () => {
     const db = new DatabaseSync(dbPath, { readOnly: true });
     const run = db
       .prepare('SELECT status, exit_code, message FROM runs ORDER BY id DESC LIMIT 1')
-      .get() as {
-      status: string;
-      exit_code: number;
-      message: string;
-    };
+      .get();
     db.close();
-    expect(run.status).toBe('failed');
-    expect(run.exit_code).toBe(1);
-    expect(run.message).toContain('could not start');
+    expect(run).toMatchObject({ status: 'failed', exit_code: 1 });
+    expect(String(run?.['message'])).toContain('could not start');
   });
 });

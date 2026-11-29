@@ -5,10 +5,20 @@ import { join } from 'node:path';
 import { z } from 'zod';
 
 import { applyEnvDefaults } from './env.js';
+import { describeError } from './errors.js';
 import { writeFileAtomic } from './files.js';
 import { getHominemAccessToken } from './hominem-auth.js';
 import { HominemMcp } from './hominem.js';
 import { HOMINEM_HOME } from './paths.js';
+import {
+  cancellationWatchesShape,
+  closeAnchorsShape,
+  closeCacheShape,
+  lookInputsShape,
+  manualAnchorsShape,
+  readLocal,
+  readShaped,
+} from './wealth-files.js';
 import {
   pullPlaidLiabilities,
   pullPlaidTransactions,
@@ -21,7 +31,7 @@ import { accountKey } from './wealth-state.js';
 
 /** How far behind the checkpoint to re-read, for items that settle late. Re-reads are free. */
 const OVERLAP_DAYS = 14;
-const FIRST_RUN_DAYS = 7;
+const FIRST_RUN_DAYS = 364;
 const BATCH_SIZE = 1000;
 
 const stateSchema = z
@@ -123,7 +133,7 @@ async function logRun(
   await appendFile(join(dir, `runs-${key}.jsonl`), `${JSON.stringify(entry)}\n`, { mode: 0o600 });
 }
 
-function starlingConfig() {
+export function starlingConfig() {
   const token = process.env.STARLING_API_TOKEN;
   if (!token) throw new WealthError('Set STARLING_API_TOKEN to access Starling.');
   return { token, baseUrl: process.env.STARLING_API_BASE };
@@ -147,7 +157,27 @@ function plaidConfig() {
   } as const;
 }
 
-export async function seed(): Promise<number> {
+type Identified = (userKey: string) => void;
+
+/** Logs a run that blew up, then rethrows so the CLI prints its usual failure. */
+async function recorded(
+  routine: string,
+  run: (identified: Identified) => Promise<number>,
+): Promise<number> {
+  // Nobody knows whose run this is until sign-in works.
+  let key = 'signed-out';
+  try {
+    return await run((userKey) => (key = userKey));
+  } catch (error) {
+    // The friendly message only: raw errors can carry things we don't want on disk.
+    const entry = { run_id: randomInt(1, 2 ** 48 - 1), ok: false, routine };
+    // A log that can't be written mustn't hide why the run failed.
+    await logRun(key, { ...entry, error: describeError(error) }).catch(() => undefined);
+    throw error;
+  }
+}
+
+async function runSeed(identified: Identified): Promise<number> {
   applyEnvDefaults();
   let doctrine: unknown;
   const path = process.env.WEALTH_SEED_DOCTRINE;
@@ -171,6 +201,8 @@ export async function seed(): Promise<number> {
     }
   }
   const token = await getHominemAccessToken();
+  const userKey = await accountKey(wealthDir(), token);
+  identified(userKey);
   const accounts = await starlingAccounts(starlingConfig());
   if (!accounts.length) throw new WealthError('Starling returned no accounts to seed.');
   const hominem = new HominemMcp({ token: token.access_token, url: `${token.api_url}/api/mcp` });
@@ -178,7 +210,7 @@ export async function seed(): Promise<number> {
     await hominem.call('finance_seed', { accounts, ...(doctrine ? { doctrine } : {}) }),
   );
   const result = { ...response, run_id: randomInt(1, 2 ** 48 - 1) };
-  await logRun(await accountKey(wealthDir(), token), {
+  await logRun(userKey, {
     run_id: result.run_id,
     ok: result.ok,
     accounts: accounts.length,
@@ -187,15 +219,17 @@ export async function seed(): Promise<number> {
   return result.ok ? 0 : 1;
 }
 
-export async function balances(): Promise<number> {
+async function runBalances(identified: Identified): Promise<number> {
   applyEnvDefaults();
   const token = await getHominemAccessToken();
+  const userKey = await accountKey(wealthDir(), token);
+  identified(userKey);
   const snapshot = await starlingBalances(starlingConfig());
   const hominem = new HominemMcp({ token: token.access_token, url: `${token.api_url}/api/mcp` });
   const response = z
     .object({ text: z.string() })
     .parse(await hominem.call('finance_balances', { ...snapshot, at: new Date().toISOString() }));
-  await logRun(await accountKey(wealthDir(), token), {
+  await logRun(userKey, {
     run_id: randomInt(1, 2 ** 48 - 1),
     ok: true,
     accounts: snapshot.accounts.length,
@@ -224,12 +258,13 @@ function resolveSyncOptions({ bank, from, until: end, dryRun = false }: SyncOpti
   return { bank, from, until, dryRun };
 }
 
-export async function sync(options: SyncOptions = {}): Promise<number> {
+async function runSync(options: SyncOptions, identified: Identified): Promise<number> {
   applyEnvDefaults();
   const { bank, from, until, dryRun } = resolveSyncOptions(options);
   const token = await getHominemAccessToken();
   const dir = wealthDir();
   const userKey = await accountKey(dir, token);
+  identified(userKey);
   const statePath = join(dir, `sync-${userKey}.json`);
   const state = await loadState(statePath);
   const since = (checkpoint: string | undefined) =>
@@ -415,31 +450,15 @@ function today(): string {
   return process.env.WEALTH_SYNC_TODAY ?? new Date().toLocaleDateString('en-CA');
 }
 
-async function connect() {
+async function connect(identified: Identified) {
   applyEnvDefaults();
   const token = await getHominemAccessToken();
+  const userKey = await accountKey(wealthDir(), token);
+  identified(userKey);
   return {
-    userKey: await accountKey(wealthDir(), token),
+    userKey,
     hominem: new HominemMcp({ token: token.access_token, url: `${token.api_url}/api/mcp` }),
   };
-}
-
-/** Reads an optional local JSON file: absent is `{}`, unreadable or malformed is `{ error }`. */
-async function readLocal(path: string): Promise<{ value?: unknown; error?: string }> {
-  let raw: string;
-  try {
-    raw = await readFile(path, 'utf8');
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return {};
-    return {
-      error: `could not be read (${error instanceof Error && 'code' in error ? String(error.code) : 'unknown'})`,
-    };
-  }
-  try {
-    return { value: JSON.parse(raw) };
-  } catch {
-    return { error: 'is not valid JSON' };
-  }
 }
 
 const envelopeSchema = z.object({ ok: z.boolean() }).passthrough();
@@ -458,8 +477,8 @@ const diagnosticsSchema = z
   })
   .passthrough();
 
-export async function brief(): Promise<number> {
-  const { userKey, hominem } = await connect();
+async function runBrief(identified: Identified): Promise<number> {
+  const { userKey, hominem } = await connect(identified);
   const dir = wealthDir();
   const snapshotPath = join(dir, `morning_brief_bills-${userKey}.json`);
   const previous = await readLocal(snapshotPath);
@@ -519,12 +538,12 @@ async function fetchFx(): Promise<{ fx?: Record<string, unknown>; note?: string 
   }
 }
 
-export async function look(): Promise<number> {
-  const { userKey, hominem } = await connect();
+async function runLook(identified: Identified): Promise<number> {
+  const { userKey, hominem } = await connect(identified);
   const inputsPath = join(wealthDir(), 'forward_look_inputs.json');
-  const inputs = await readLocal(inputsPath);
+  const inputs = await readShaped(inputsPath, lookInputsShape);
   const { fx, note } = await fetchFx();
-  const result = diagnosticsSchema.parse(
+  const result = diagnosticsSchema.extend({ ok: z.boolean() }).parse(
     await hominem.call('finance_wealth_look', {
       as_of: today(),
       ...(inputs.value ? { inputs: inputs.value } : {}),
@@ -537,18 +556,18 @@ export async function look(): Promise<number> {
   if (note) notes.push(note);
   diagnostics.notes = notes;
   if (inputs.error) {
+    result.ok = false;
     diagnostics.source_errors = {
       ...diagnostics.source_errors,
       inputs: `${inputsPath} ${inputs.error}`,
     };
   }
-  const ok = envelopeSchema.parse(result).ok;
-  await logRun(userKey, { run_id: randomInt(1, 2 ** 48 - 1), ok, routine: 'look' });
+  await logRun(userKey, { run_id: randomInt(1, 2 ** 48 - 1), ok: result.ok, routine: 'look' });
   console.log(JSON.stringify(result, null, 1));
-  return ok ? 0 : 1;
+  return result.ok ? 0 : 1;
 }
 
-export async function close(): Promise<number> {
+async function runClose(identified: Identified): Promise<number> {
   const date = today();
   const month =
     process.env.WEALTH_CLOSE_MONTH ??
@@ -559,16 +578,18 @@ export async function close(): Promise<number> {
     process.stderr.write('month must be YYYY-MM\n');
     return 2;
   }
-  const { userKey, hominem } = await connect();
+  const { userKey, hominem } = await connect(identified);
   const dir = wealthDir();
-  const anchors = await readLocal(join(dir, 'monthly_close_anchors.json'));
-  const cache = await readLocal(join(dir, `monthly_check_${month}_data.json`));
+  const anchors = await readShaped(join(dir, 'monthly_close_anchors.json'), closeAnchorsShape);
+  const cache = await readShaped(join(dir, `monthly_check_${month}_data.json`), closeCacheShape);
   const result = z.object({ md: z.string(), calls: z.number().int(), message: z.string() }).parse(
     await hominem.call('finance_wealth_close', {
       month,
       today: date,
       ...(anchors.value ? { anchors: anchors.value } : {}),
       ...(cache.value ? { cache: cache.value } : {}),
+      ...(anchors.error ? { anchors_error: anchors.error } : {}),
+      ...(cache.error ? { cache_error: cache.error } : {}),
     }),
   );
   await logRun(userKey, {
@@ -587,57 +608,97 @@ export async function close(): Promise<number> {
   return 0;
 }
 
-export async function integrity(): Promise<number> {
-  const { userKey, hominem } = await connect();
+/** Why a provider read failed, or a rethrow when it's a bug of ours. */
+function providerFailure(error: unknown): string {
+  if (error instanceof WealthProviderError) return error.message;
+  if (error instanceof z.ZodError || error instanceof SyntaxError) return 'invalid response';
+  throw error;
+}
+
+type LocalFlag = { check: string; account: null; detail: string; severity: 'flag' | 'info' };
+
+async function runIntegrity(identified: Identified): Promise<number> {
+  const { userKey, hominem } = await connect(identified);
   const dir = wealthDir();
   const date = today();
   const state = await loadState(join(dir, `sync-${userKey}.json`)).catch(() => undefined);
-  const anchors = await readLocal(join(dir, 'manual_anchors.json'));
-  const watches = await readLocal(join(dir, 'cancellation_watches.json'));
+  const flags: LocalFlag[] = [];
+  const flag = (check: string, detail: string, severity: LocalFlag['severity'] = 'flag') =>
+    flags.push({ check, account: null, detail, severity });
+  const readInput = async (name: string, shape: z.ZodType) => {
+    const file = await readShaped(join(dir, name), shape);
+    if (file.error) flag('local_file', `skipped: ${name} ${file.error}`, 'info');
+    return file.value;
+  };
+  const anchors = await readInput('manual_anchors.json', manualAnchorsShape);
+  const watches = await readInput('cancellation_watches.json', cancellationWatchesShape);
   const input: Record<string, unknown> = {
     date,
     run_id: randomInt(1, 2 ** 48 - 1),
     ...(state && Object.keys(state).length ? { sync_state: state } : {}),
-    ...(anchors.value ? { manual_anchors: anchors.value } : {}),
-    ...(watches.value ? { cancellation_watches: watches.value } : {}),
+    ...(anchors ? { manual_anchors: anchors } : {}),
+    ...(watches ? { cancellation_watches: watches } : {}),
   };
   const plaidOptions = plaidConfig();
   if (plaidOptions) {
     // A month before the checkpoint covers each ledger's gap window; the service reports shortfalls.
     const since = minusDays(state?.plaid_max ?? date, 30);
-    const { accounts, transactions } = await pullPlaidTransactions(since, date, plaidOptions);
+    let feed: Awaited<ReturnType<typeof pullPlaidTransactions>> | undefined;
+    try {
+      feed = await pullPlaidTransactions(since, date, plaidOptions);
+    } catch (error) {
+      flag('provider_pull', `Plaid transactions could not be read: ${providerFailure(error)}`);
+    }
+    // Liabilities are a separate read, so statements still get checked when transactions fail.
     let liabilities: Awaited<ReturnType<typeof pullPlaidLiabilities>> | undefined;
     const liabilities_skipped: Array<{ institution: string; error: string }> = [];
     try {
       liabilities = await pullPlaidLiabilities(plaidOptions);
     } catch (error) {
-      if (!(error instanceof WealthProviderError || error instanceof z.ZodError)) throw error;
-      liabilities_skipped.push({
-        institution: 'Plaid',
-        error:
-          error instanceof WealthProviderError ? error.message : 'invalid liabilities response',
-      });
+      liabilities_skipped.push({ institution: 'Plaid', error: providerFailure(error) });
     }
-    input.plaid = {
-      accounts,
-      transactions,
-      transactions_since: since,
-      ...(liabilities ? { liabilities } : {}),
-      ...(liabilities_skipped.length ? { liabilities_skipped } : {}),
-    };
+    if (feed || liabilities) {
+      input.plaid = {
+        accounts: feed?.accounts ?? [],
+        transactions: feed?.transactions ?? [],
+        ...(feed ? { transactions_since: since } : {}),
+        ...(liabilities ? { liabilities } : {}),
+        ...(liabilities_skipped.length ? { liabilities_skipped } : {}),
+      };
+    }
   }
   if (process.env.STARLING_API_TOKEN) {
     // A superset of the checked window; the service trims it to the reconciliation dates.
     const until = new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
-    const { feeds } = await pullStarlingFeeds(
-      minusDays(state?.starling_max ?? date, 8),
-      until,
-      starlingConfig(),
-    );
-    input.starling = { feeds };
+    const starling = starlingConfig();
+    try {
+      const { feeds, notes } = await pullStarlingFeeds(
+        minusDays(state?.starling_max ?? date, 8),
+        until,
+        starling,
+      );
+      input.starling = { feeds };
+      for (const note of notes) flag('provider_pull', note, 'info');
+    } catch (error) {
+      flag('provider_pull', `Starling could not be read: ${providerFailure(error)}`);
+    }
   }
-  const result = envelopeSchema.parse(await hominem.call('finance_wealth_integrity', input));
+  const result = z
+    .object({ ok: z.boolean(), flags: z.array(z.unknown()) })
+    .passthrough()
+    .parse(await hominem.call('finance_wealth_integrity', input));
+  result.flags.push(...flags);
+  result.ok &&= !flags.some((entry) => entry.severity === 'flag');
   await logRun(userKey, { run_id: Number(input.run_id), ok: result.ok, routine: 'integrity' });
   console.log(JSON.stringify(result, null, 1));
   return result.ok ? 0 : 1;
 }
+
+export const seed = () => recorded('seed', runSeed);
+export const balances = () => recorded('balances', runBalances);
+export const sync = (options: SyncOptions = {}) =>
+  recorded('sync', (identified) => runSync(options, identified));
+export const brief = () => recorded('brief', runBrief);
+export const look = () => recorded('look', runLook);
+export const close = () => recorded('close', runClose);
+export const integrity = () => recorded('integrity', runIntegrity);

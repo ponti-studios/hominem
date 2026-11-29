@@ -27,6 +27,8 @@ type Summary = Awaited<ReturnType<ReportReads['accountSummary']>>['accounts'][nu
 
 type Ctx = { flags: Flag[]; info: Record<string, unknown> };
 
+const PLAID_SETUP_HINT = 'If Plaid is not set up yet, run `hominem plaid auth`.';
+
 function note(
   ctx: Ctx,
   check: string,
@@ -83,7 +85,13 @@ function checkPlaidDrift(
   today: string,
 ) {
   if (!plaid) {
-    note(ctx, 'balance_drift', null, 'skipped: Plaid feed data was not supplied', 'info');
+    note(
+      ctx,
+      'balance_drift',
+      null,
+      `skipped: Plaid feed data was not supplied. ${PLAID_SETUP_HINT}`,
+      'info',
+    );
     return;
   }
   ctx.info.plaid_accounts = plaid.accounts.length;
@@ -317,7 +325,7 @@ async function checkStatementPayments(
       ctx,
       'payment_verification',
       null,
-      'skipped: Plaid liability data was not supplied',
+      `skipped: Plaid liability data was not supplied${plaid ? '' : `. ${PLAID_SETUP_HINT}`}`,
       'info',
     );
     return;
@@ -344,7 +352,8 @@ async function checkStatementPayments(
     const due = card.next_payment_due_date ?? card.last_payment_due_date;
     if (!account || statement === null || statement === undefined || !issue || !due) continue;
     const graceEnd = isoPlusDays(due, 3);
-    const to = graceEnd < today ? graceEnd : today;
+    // A late payment still clears the statement, so count everything paid up to today.
+    const to = graceEnd > today ? graceEnd : today;
     const rows = await searchAll(reads, { accountId: account.id, from: issue, to });
     const paid = round2(
       rows
@@ -366,7 +375,7 @@ async function checkStatementPayments(
         'payment_verification',
         account.name,
         `statement of ${statement.toFixed(2)} issued ${issue} was due ${due}; ` +
-          `payments in [issue, due+3d] sum to ${paid.toFixed(2)} — short ${short.toFixed(2)}. ` +
+          `payments from ${issue} to ${to} sum to ${paid.toFixed(2)} — short ${short.toFixed(2)}. ` +
           'Verify in the issuer app before assuming a miss.',
       );
     }

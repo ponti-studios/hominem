@@ -6502,6 +6502,16 @@
               }
             },
             "additionalProperties": false
+          },
+          "anchors_error": {
+            "description": "Why the local anchors file was skipped, such as \"is not valid JSON\".",
+            "type": "string",
+            "maxLength": 300
+          },
+          "cache_error": {
+            "description": "Why the local hygiene-check cache file was skipped.",
+            "type": "string",
+            "maxLength": 300
           }
         },
         "$schema": "http://json-schema.org/draft-07/schema#",

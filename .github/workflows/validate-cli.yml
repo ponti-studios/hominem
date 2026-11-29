@@ -1,0 +1,41 @@
+name: validate-cli
+
+on:
+  push:
+    branches: [main]
+    paths: &validation-paths
+      - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.npmrc'
+      - '.dockerignore'
+      - 'turbo.json'
+      - 'tsconfig*.json'
+      - 'tsconfig.profiles/**'
+      - 'just/**'
+      - 'justfile'
+      - 'scripts/**'
+      - '.github/actions/setup-pnpm-workspace/**'
+      - '.github/actions/setup-goose/**'
+      - '.github/workflows/validate-cli.yml'
+      - '.github/workflows/_validate-app.yml'
+  pull_request:
+    branches: [main, preview]
+    paths: *validation-paths
+
+concurrency:
+  group: validate-cli-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  validate-cli:
+    uses: ./.github/workflows/_validate-app.yml
+    with:
+      package-filter: '@hominem/cli'
+      bun-version: '1.4.5'
+      python-requirements: 'packages/cli/src/agent/studio/requirements.txt'
