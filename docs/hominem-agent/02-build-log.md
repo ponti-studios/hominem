@@ -528,7 +528,7 @@ on Chase's own app "hollywood"), the listener stored the refresh
 token in `~/.hominem/env` — values never echoed, the events rows carry
 `grant_type` only (rows 148–149). Live reads followed: `me`
 (premium) and 43 playlists through `hominem spotify playlists`
-(row 150). The flow lives in `connectors/spotify/CONNECTOR.md`.
+(row 150). The flow lives in the header of `connectors/spotify/spotify.ts`.
 
 ### Google Workspace: the live surface and the Docs API unlock (2026-11-22)
 

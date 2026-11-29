@@ -5,11 +5,13 @@
  * The durable route, per the salvage ruling (2026-11-22): the official
  * Spotify Web API with a registered app, not the old mirror hack (that
  * connector died on playlists stuck public, edit-locked, no
- * remove/reorder — see CONNECTOR.md).
+ * remove/reorder).
  *
  * Auth is PKCE, no client secret: `hominem spotify auth` runs the whole
  * flow (authorize URL → localhost callback → code exchange → store the
- * refresh token in the machine env file). Every API invocation first
+ * refresh token in the machine env file). The app's redirect URIs must
+ * include the callback (dashboard fix if the authorize step says so);
+ * SPOTIFY_REDIRECT_URI pins a different one. Every API invocation first
  * refreshes the access token, then makes the call.
  *
  * Laws: every external HTTP call lands ONE events row in
