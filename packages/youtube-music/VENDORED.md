@@ -29,3 +29,14 @@ gates plus a live `hominem ytm status`.
    `allowImportingTsExtensions` for that reason.
 4. Nothing else. Parsers, endpoints, and types are untouched: the fork is
    narrowed at the facade (`src/facade.ts`), not by editing vendor internals.
+
+## Tooling exclusions
+
+This tree is upstream's, not ours, and it is reviewed upstream. Two gates skip
+it so that findings on code nobody here wrote cannot block every pull request:
+
+- `knip.json` ignores `packages/youtube-music/src/vendor/**`. Most of upstream's
+  ~50 methods stay in source but unwired — the facade exposes eight — so its
+  exports are unused by design.
+- `.github/codeql/codeql-config.yml` ignores the same path. Findings are tracked
+  against upstream; re-check them on every sync.
