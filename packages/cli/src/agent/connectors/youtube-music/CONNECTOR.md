@@ -147,6 +147,26 @@ JSON object/array per call; never print the auth file):
   subset.
 - `delete <playlistId> --yes` — irreversible; --yes is required.
 - `reauth` — force the cookie re-harvest.
+- `port <spotifyPlaylistId> [--write]` — map a Spotify playlist onto
+  YouTube Music. Dry run by default: every track gets a scored match
+  (title/artist/duration, with version words such as remix, extended
+  and mixed treated as different recordings) and unmatched tracks are
+  reported, never written. `--write` creates a private `<name>.port`
+  playlist, adds the matched tracks in order (100 per request), and
+  verifies the readback with retries before reporting `orderVerified`.
+  It refuses an existing title, refuses an empty match set, and leaves
+  a playlist in place only when verification fails.
+
+`port` reads Spotify through the existing `spotify` connector
+(`SPOTIFY_CLIENT_ID` / `SPOTIFY_REFRESH_TOKEN`), so it lands Spotify
+events rows as well as the one `youtube-music` row for the command.
+The resolver is deliberately conservative: a 3:08 original never
+matches a 4:40 extended mix, and a remix never satisfies the base
+track — those land in `unmatched` with a `bestGuess` for review. It
+searches both the songs and videos shelves (canonical recordings are
+often only official-audio videos, while the songs shelf returns
+covers), and accepts a version-word mismatch when the durations agree
+("Radio Edit" at the same length is the same recording).
 
 ## Retired record
 

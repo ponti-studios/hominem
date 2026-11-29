@@ -27,6 +27,7 @@
  *   hominem ytm edit <pid> [--title T] [--description D] [--privacy P]
  *   hominem ytm delete <playlistId> --yes   # irreversible; --yes required
  *   hominem ytm reauth                      # force the cookie re-harvest
+ *   hominem ytm port <spotifyPlaylistId>    # dry-run report; --write to materialize
  */
 import { existsSync } from 'node:fs';
 
@@ -34,7 +35,10 @@ import { callWithRetry, isYtmCommand, trackLine, YTMusic } from '@hominem/youtub
 import type { PrivacyStatus } from '@hominem/youtube-music';
 
 import { logEvent } from '../../log/agent_log.ts';
+import { fetchPlaylist } from '../spotify/spotify.ts';
+import type { SpotifyPlaylistRead } from '../spotify/spotify.ts';
 import { AUTH_PATH, harvestChromeCookies } from './harvest.ts';
+import { materializePlaylist, portTitle, resolvePlaylist } from './port.ts';
 
 const CONNECTOR = 'youtube-music';
 export const CLIENT_TTL_S = 1800;
@@ -44,12 +48,14 @@ export const USAGE = `Usage:
   ytm add-playlist <pid> <sourcePid> | remove <playlistId> <videoId...>
   ytm edit <pid> [--title T] [--description D] [--privacy P]
   ytm delete <playlistId> --yes | reauth
+  ytm port <spotifyPlaylistId> [--write]   # dry run unless --write
 `;
 
 export interface YtmDeps {
   authPath: string;
   harvest: () => number;
   createClient: () => Promise<YTMusic>;
+  fetchSpotifyPlaylist: (playlistId: string) => Promise<SpotifyPlaylistRead>;
   log: typeof logEvent;
   stdout: (text: string) => void;
   stderr: (text: string) => void;
@@ -60,6 +66,7 @@ const defaultDeps = (): YtmDeps => ({
   authPath: AUTH_PATH,
   harvest: () => harvestChromeCookies(),
   createClient: () => YTMusic.fromAuthFile(AUTH_PATH),
+  fetchSpotifyPlaylist: (playlistId) => fetchPlaylist(playlistId),
   log: logEvent,
   stdout: (t) => process.stdout.write(t),
   stderr: (t) => process.stderr.write(t),
@@ -164,6 +171,50 @@ async function dispatch(argv: string[], deps: YtmDeps): Promise<unknown> {
       const r = await call((yt) => yt.deletePlaylist(argv[1] as string));
       return { ok: true, result: String(r).slice(0, 200) };
     }
+    case 'port': {
+      const spotifyPlaylistId = argv[1];
+      if (!spotifyPlaylistId) throw new Error('ytm port: missing spotifyPlaylistId');
+      const write = argv.includes('--write');
+      const playlist = await deps.fetchSpotifyPlaylist(spotifyPlaylistId);
+      const onProgress = process.stderr.isTTY
+        ? (done: number, total: number, title: string) =>
+            deps.stderr(`\r${done}/${total}  ${title}`.slice(0, 90).padEnd(90))
+        : undefined;
+      const report = await call((yt) => resolvePlaylist(yt, playlist, { onProgress }));
+      if (process.stderr.isTTY && playlist.tracks.length) deps.stderr('\n');
+      const tracks = report.results.map((result) => ({
+        title: result.spotify.title,
+        artists: result.spotify.artists,
+        videoId: result.match?.videoId ?? null,
+        ytmTitle: result.match?.title ?? null,
+        ytmArtists: result.match?.artists ?? null,
+        score: result.score ? Number(result.score.total.toFixed(3)) : null,
+        accepted: result.accepted,
+        ...(result.accepted || !result.alternates.length
+          ? {}
+          : { bestGuess: result.alternates[0] }),
+      }));
+      const summary = {
+        ok: true,
+        playlist: report.playlist,
+        spotifyPlaylistId: report.spotifyPlaylistId,
+        total: report.total,
+        matched: report.matched,
+        unmatched: report.unmatched,
+        rate: report.rate,
+        duplicateVideos: report.duplicateVideos,
+        tracks,
+      };
+      if (!write) return summary;
+      // No retry wrapper here: retrying a half-finished materialize could create a
+      // second playlist. A failed write is left for inspection and is safe to rerun.
+      const created = await materializePlaylist(
+        await getClient(false, deps),
+        report,
+        portTitle(report.playlist),
+      );
+      return { ...summary, created };
+    }
     default:
       throw new Error(`unknown command: ${cmd}`);
   }
@@ -185,7 +236,7 @@ export async function main(
     return 1;
   }
   const cmd = argv[0];
-  const cleanArgs = argv.slice(1).filter((a) => a !== '--yes');
+  const cleanArgs = argv.slice(1).filter((a) => a !== '--yes' && a !== '--write');
   const tsReqMs = deps.now();
   const start = performance.now();
   let body: unknown;
