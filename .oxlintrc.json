@@ -143,5 +143,14 @@
     "builtin": true
   },
   "globals": {},
+  "overrides": [
+    {
+      "files": ["packages/youtube-music/src/vendor/**"],
+      "rules": {
+        "typescript/no-explicit-any": "off",
+        "typescript/consistent-type-assertions": "off"
+      }
+    }
+  ],
   "ignorePatterns": ["**/*.config.ts", "**/*.config.js", "**/vite.config.ts", "**/next.config.ts"]
 }

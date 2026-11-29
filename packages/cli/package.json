@@ -20,6 +20,7 @@
     "lint:fix": "oxlint src --fix"
   },
   "dependencies": {
+    "@hominem/youtube-music": "workspace:*",
     "@oclif/core": "^5.1.12",
     "zod": "catalog:"
   },

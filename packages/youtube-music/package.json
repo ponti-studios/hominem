@@ -1,0 +1,26 @@
+{
+  "name": "@hominem/youtube-music",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Vendored YouTube Music client (yt-music-node / ytmusicapi port) — narrowed playlist surface",
+  "type": "module",
+  "types": "./build/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./build/index.d.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "oxlint src",
+    "lint:fix": "oxlint src --fix",
+    "typecheck": "rm -rf .cache && tsc --noEmit",
+    "format": "oxfmt src '!src/vendor/**' --write",
+    "format:check": "oxfmt src '!src/vendor/**' --check",
+    "test": "vitest run --config vitest.config.ts"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}
