@@ -189,6 +189,14 @@ export const transactionsRoutes = new Hono<AppContext>()
     const id = randomUUID();
     const transactionType = input.amount < 0 ? 'debit' : 'credit';
 
+    const account = await db
+      .selectFrom('app.financeAccounts')
+      .select('id')
+      .where('id', '=', input.accountId)
+      .where('userId', '=', userId)
+      .executeTakeFirst();
+    if (!account) throw new NotFoundError('Account not found');
+
     await db
       .insertInto('app.financeTransactions')
       .values({
