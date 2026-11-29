@@ -1,25 +1,19 @@
 #!/usr/bin/env node
 /**
- * Logged wrapper for the YouTube Music CLI (Mac-local ~/ytm-tools).
+ * YouTube Music connector — the whole surface, in-process.
  *
- * Hominem TypeScript port of custom.youtube-music, FINAL architecture:
- * the Mac-local toolkit (~/ytm-tools/ytm.py, ytmusicapi, auth = session
- * cookies harvested from this Mac's Chrome profile at runtime) — the
- * retired ytm-bridge route is gone (v1 died silently; Chase killed the
- * approach 2026-10-22).
+ * Calls @hominem/youtube-music (vendored yt-music-node client) directly: no
+ * subprocess, no Python, no $YTM_CLI. Auth is a headers file at
+ * ~/.hominem/youtube-music-auth.json (chmod 600), harvested from this Mac's
+ * Chrome profile by harvest.ts and re-harvested automatically when the
+ * session ages out (see getClient/callWithRetry).
  *
- * Transparent passthrough: the real CLI's stdout, stderr and exit code
- * pass through unchanged, and every invocation records ONE audit row in
- * ~/.hominem/agent.db (events, connector "youtube-music") — rows, not log
- * files. The CLI resolves from the YTM_CLI environment variable (law 4:
- * no machine paths); a missing variable is a named error, not a guess.
+ * Every dispatched invocation records ONE audit row in ~/.hominem/agent.db
+ * (events, connector "youtube-music"). The one policy this module owns:
+ * `delete` refuses without an explicit --yes (exit 3, named, no external
+ * call, no audit row because nothing happened).
  *
- * The one policy the wrapper owns: `delete` — the irreversible command
- * — refuses without an explicit --yes (exit 3, named, never a side
- * effect, no external call, no audit row because nothing happened).
- *
- * Per the connector doc's rule: verify every mutation by reading the
- * playlist back before reporting it done.
+ * Exit codes: 0 ok, 1 usage, 2 missing-auth/tool error, 3 delete-without---yes.
  *
  * Usage (through the launcher):
  *   hominem ytm status                      # library playlists summary
@@ -34,99 +28,200 @@
  *   hominem ytm delete <playlistId> --yes   # irreversible; --yes required
  *   hominem ytm reauth                      # force the cookie re-harvest
  */
-import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+
+import { callWithRetry, isYtmCommand, trackLine, YTMusic } from '@hominem/youtube-music';
+import type { PrivacyStatus } from '@hominem/youtube-music';
 
 import { logEvent } from '../../log/agent_log.ts';
+import { AUTH_PATH, harvestChromeCookies } from './harvest.ts';
 
 const CONNECTOR = 'youtube-music';
+export const CLIENT_TTL_S = 1800;
+export const USAGE = `Usage:
+  ytm status | playlists | playlist <playlistId> | search <query...>
+  ytm create <title> [privacy] | add <playlistId> <videoId...>
+  ytm add-playlist <pid> <sourcePid> | remove <playlistId> <videoId...>
+  ytm edit <pid> [--title T] [--description D] [--privacy P]
+  ytm delete <playlistId> --yes | reauth
+`;
 
-function now(): { iso: string; ms: number } {
-  const t = Date.now();
-  return { iso: new Date(t).toISOString(), ms: t };
+export interface YtmDeps {
+  authPath: string;
+  harvest: () => number;
+  createClient: () => Promise<YTMusic>;
+  log: typeof logEvent;
+  stdout: (text: string) => void;
+  stderr: (text: string) => void;
+  now: () => number;
 }
 
-function parseJson(raw: string): unknown {
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return raw;
+const defaultDeps = (): YtmDeps => ({
+  authPath: AUTH_PATH,
+  harvest: () => harvestChromeCookies(),
+  createClient: () => YTMusic.fromAuthFile(AUTH_PATH),
+  log: logEvent,
+  stdout: (t) => process.stdout.write(t),
+  stderr: (t) => process.stderr.write(t),
+  now: () => Date.now(),
+});
+
+let cached: YTMusic | null = null;
+let builtAtMs = 0;
+
+/** Python get_client(): 1800s TTL; harvest only when forced, unbuilt, or auth file missing. */
+export const getClient = async (force: boolean, deps: YtmDeps): Promise<YTMusic> => {
+  const stale = deps.now() - builtAtMs > CLIENT_TTL_S * 1000;
+  if (force || cached === null || stale || !existsSync(deps.authPath)) {
+    if (force || cached === null || !existsSync(deps.authPath)) deps.harvest();
+    cached = await deps.createClient();
+    builtAtMs = deps.now();
+  }
+  return cached;
+};
+
+export const resetClientCache = (): void => {
+  cached = null;
+  builtAtMs = 0;
+};
+
+const asPrivacy = (value: string | undefined): PrivacyStatus =>
+  value === 'PUBLIC' || value === 'UNLISTED' ? value : 'PRIVATE';
+
+async function dispatch(argv: string[], deps: YtmDeps): Promise<unknown> {
+  const cmd = argv[0] as string;
+  const call = <T>(fn: (yt: YTMusic) => Promise<T>): Promise<T> =>
+    callWithRetry(fn, (force) => getClient(force ?? false, deps));
+  switch (cmd) {
+    case 'status': {
+      const pls = (await call((yt) => yt.getLibraryPlaylists(100))) ?? [];
+      return {
+        ok: true,
+        library_playlists: pls.length,
+        playlists: pls.map((p) => ({ title: p.title, playlistId: p.playlistId, count: p.count })),
+      };
+    }
+    case 'playlists': {
+      const pls = (await call((yt) => yt.getLibraryPlaylists(100))) ?? [];
+      return pls.map((p) => ({ title: p.title, playlistId: p.playlistId, count: p.count }));
+    }
+    case 'playlist': {
+      const pl = await call((yt) => yt.getPlaylist(argv[1] as string, { limit: null }));
+      return { title: pl.title, count: pl.tracks.length, tracks: pl.tracks.map(trackLine) };
+    }
+    case 'search': {
+      const res =
+        (await call((yt) => yt.search(argv.slice(1).join(' '), { filter: 'songs', limit: 10 }))) ??
+        [];
+      return res.map(trackLine);
+    }
+    case 'create': {
+      const pid = await call((yt) =>
+        yt.createPlaylist(argv[1] as string, '', { privacyStatus: asPrivacy(argv[2]) }),
+      );
+      return { ok: true, playlistId: pid };
+    }
+    case 'add': {
+      const r = await call((yt) => yt.addPlaylistItems(argv[1] as string, argv.slice(2)));
+      return { ok: true, result: r };
+    }
+    case 'add-playlist': {
+      const r = await call((yt) =>
+        yt.editPlaylist(argv[1] as string, { addPlaylistId: argv[2] as string }),
+      );
+      return { ok: true, result: r };
+    }
+    case 'remove': {
+      const pid = argv[1] as string;
+      const vids = new Set(argv.slice(2));
+      return call(async (yt) => {
+        const pl = await yt.getPlaylist(pid, { limit: null });
+        const items = pl.tracks.filter((t) => t.videoId !== null && vids.has(t.videoId));
+        if (!items.length) return { ok: true, removed: 0, result: 'no matching tracks' };
+        const refs = items.flatMap((t) =>
+          t.videoId !== null && t.setVideoId !== null
+            ? [{ videoId: t.videoId, setVideoId: t.setVideoId }]
+            : [],
+        );
+        if (!refs.length)
+          return { ok: true, removed: 0, result: 'no removable tracks (missing setVideoId)' };
+        const r = await yt.removePlaylistItems(pid, refs);
+        return { ok: true, removed: refs.length, result: r };
+      });
+    }
+    case 'edit': {
+      const opts: { title?: string; description?: string; privacyStatus?: PrivacyStatus } = {};
+      const rest = argv.slice(2);
+      for (let i = 0; i < rest.length - 1; i += 2) {
+        if (rest[i] === '--title') opts.title = rest[i + 1];
+        else if (rest[i] === '--description') opts.description = rest[i + 1];
+        else if (rest[i] === '--privacy') opts.privacyStatus = asPrivacy(rest[i + 1]);
+      }
+      const r = await call((yt) => yt.editPlaylist(argv[1] as string, opts));
+      return { ok: true, result: r };
+    }
+    case 'delete': {
+      const r = await call((yt) => yt.deletePlaylist(argv[1] as string));
+      return { ok: true, result: String(r).slice(0, 200) };
+    }
+    default:
+      throw new Error(`unknown command: ${cmd}`);
   }
 }
 
-export function main(argv = process.argv.slice(2)): number {
-  const real = process.env.YTM_CLI;
-  if (!real) {
-    process.stderr.write(
-      'ytm: YTM_CLI is not set — point it at the YouTube Music CLI (the ~/ytm-tools shim).\n',
-    );
-    return 2;
-  }
-
-  // Irreversible guard: delete requires an explicit --yes, refused
-  // before any external call (nothing happened, nothing logged).
+export async function main(
+  argv = process.argv.slice(2),
+  overrides: Partial<YtmDeps> = {},
+): Promise<number> {
+  const deps: YtmDeps = { ...defaultDeps(), ...overrides };
   if (argv[0] === 'delete' && !argv.includes('--yes')) {
-    process.stderr.write(
-      'ytm delete is irreversible. Re-run with --yes to confirm:\n' +
-        '  ytm delete <playlistId> --yes\n',
+    deps.stderr(
+      'ytm delete is irreversible. Re-run with --yes to confirm:\n  ytm delete <playlistId> --yes\n',
     );
     return 3;
   }
-  const cmd = argv[0] ?? 'other';
-  const cleanArgs = argv.slice(1).filter((a) => a !== '--yes');
-
-  const tsReq = now();
-  const start = performance.now();
-  const proc = spawnSync(real, argv, { encoding: 'utf-8' });
-  const durationMs = Math.round(performance.now() - start);
-  const tsRes = now();
-
-  const stdout = proc.stdout ?? '';
-  const stderr = proc.stderr ?? '';
-  const body = parseJson(stdout);
-
-  // Error triage: a nonzero exit, or an in-band {ok:false} payload.
-  let isError = false;
-  let error: unknown = null;
-  if (proc.status !== 0) {
-    isError = true;
-    error = {
-      error: 'cli_exit_nonzero',
-      message: (stderr || (typeof body === 'string' ? body : '')).slice(0, 500),
-      requestId: null,
-    };
-  } else if (
-    body !== null &&
-    typeof body === 'object' &&
-    !Array.isArray(body) &&
-    (body as Record<string, unknown>)['ok'] === false
-  ) {
-    isError = true;
-    error = {
-      error: 'cli_error_payload',
-      message: (body as Record<string, unknown>)['error'],
-      requestId: null,
-    };
+  if (!isYtmCommand(argv[0])) {
+    deps.stdout(USAGE);
+    return 1;
   }
-
-  const ok = proc.status === 0 && !isError;
-  logEvent(CONNECTOR, argv, {
-    tsRequest: tsReq.iso,
-    tsRequestMs: tsReq.ms,
-    tsResponse: tsRes.iso,
-    tsResponseMs: tsRes.ms,
+  const cmd = argv[0];
+  const cleanArgs = argv.slice(1).filter((a) => a !== '--yes');
+  const tsReqMs = deps.now();
+  const start = performance.now();
+  let body: unknown;
+  let exitCode = 0;
+  let stderrText = '';
+  try {
+    body =
+      cmd === 'reauth'
+        ? { ok: true, harvested_cookies: deps.harvest() }
+        : await dispatch(argv, deps);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    body = { ok: false, error: message.slice(0, 500) };
+    stderrText = message.slice(0, 500);
+    exitCode = 2;
+  }
+  const durationMs = Math.round(performance.now() - start);
+  const tsResMs = deps.now();
+  const isError = exitCode !== 0;
+  deps.log(CONNECTOR, argv, {
+    tsRequest: new Date(tsReqMs).toISOString(),
+    tsRequestMs: tsReqMs,
+    tsResponse: new Date(tsResMs).toISOString(),
+    tsResponseMs: tsResMs,
     durationMs,
     service: cmd,
     params: cleanArgs,
     response: body,
-    httpStatus: ok ? 200 : undefined,
-    ok,
+    httpStatus: isError ? undefined : 200,
+    ok: !isError,
     isError,
-    error: error ?? undefined,
-    exitCode: proc.status ?? undefined,
-    stderr: stderr || undefined,
+    error: isError ? { error: 'tool_error', message: stderrText, requestId: null } : undefined,
+    exitCode,
+    stderr: stderrText || undefined,
   });
-
-  process.stdout.write(stdout);
-  process.stderr.write(stderr);
-  return proc.status ?? 1;
+  deps.stdout(`${JSON.stringify(body)}\n`);
+  if (stderrText) deps.stderr(`${stderrText}\n`);
+  return exitCode;
 }
