@@ -658,6 +658,22 @@ describe('wealth report tools', () => {
     );
     expect(noInputs.md).toContain('not supplied — no cache diff');
     expect(noInputs.md).toContain('No monthly close anchors supplied');
+
+    const brokenInputs = financeWealthCloseOutputSchema.parse(
+      (
+        await callTool(userId, 'finance_wealth_close', {
+          month: '2026-10',
+          today: date,
+          anchors_error: 'is not valid JSON',
+          cache_error: 'has an unexpected shape (at spending)',
+        })
+      ).structuredContent,
+    );
+    expect(brokenInputs.md).toContain(
+      'monthly_close_anchors.json is not valid JSON — anchors and tax-status lines skipped',
+    );
+    expect(brokenInputs.md).toContain('skipped — the file has an unexpected shape (at spending)');
+    expect(brokenInputs.md).not.toContain('not supplied — no cache diff');
   });
 
   it('states an empty month instead of printing blank figures', async () => {
@@ -846,28 +862,9 @@ describe('wealth report tools', () => {
     }
   });
 
-  it('does not count late or pending payments as paid within the statement grace window', async () => {
-    const { id: lateId } = await seedTransaction({
-      ...SPEND,
-      accountId: cardId,
-      postedOn: '2026-11-20',
-      description: 'Late card payment',
-      merchantName: 'Late card payment',
-      amount: 200,
-      currencyCode: 'USD',
-    });
-    const { id: pendingId } = await seedTransaction({
-      ...SPEND,
-      accountId: cardId,
-      postedOn: '2026-11-10',
-      description: 'Pending card payment',
-      merchantName: 'Pending card payment',
-      amount: 200,
-      currencyCode: 'USD',
-      pending: true,
-    });
-    try {
-      const result = financeWealthIntegrityOutputSchema.parse(
+  it('counts a late payment towards the statement, but not a pending one', async () => {
+    const checkStatement = async () =>
+      financeWealthIntegrityOutputSchema.parse(
         (
           await callTool(userId, 'finance_wealth_integrity', {
             date,
@@ -890,16 +887,50 @@ describe('wealth report tools', () => {
           })
         ).structuredContent,
       );
-      expect(result.flags).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            check: 'payment_verification',
-            detail: expect.stringContaining('short 200.00'),
-          }),
-        ]),
+    const { id: pendingId } = await seedTransaction({
+      ...SPEND,
+      accountId: cardId,
+      postedOn: '2026-11-10',
+      description: 'Pending card payment',
+      merchantName: 'Pending card payment',
+      amount: 200,
+      currencyCode: 'USD',
+      pending: true,
+    });
+    const added = [pendingId];
+    try {
+      expect((await checkStatement()).flags).toContainEqual(
+        expect.objectContaining({
+          check: 'payment_verification',
+          detail: expect.stringContaining('short 200.00'),
+        }),
       );
+      const { id: lateId } = await seedTransaction({
+        ...SPEND,
+        accountId: cardId,
+        postedOn: '2026-11-20',
+        description: 'Late card payment',
+        merchantName: 'Late card payment',
+        amount: 200,
+        currencyCode: 'USD',
+      });
+      added.push(lateId);
+      const paid = await checkStatement();
+      expect(paid.flags.filter((flag) => flag.check === 'payment_verification')).toEqual([]);
+      expect(paid.info.statements).toEqual([expect.objectContaining({ paid_in_window: 200 })]);
     } finally {
-      await removeTransactions(lateId, pendingId);
+      await removeTransactions(...added);
+    }
+  });
+
+  it('points at Plaid setup when no Plaid data is supplied', async () => {
+    const result = financeWealthIntegrityOutputSchema.parse(
+      (await callTool(userId, 'finance_wealth_integrity', { date })).structuredContent,
+    );
+    for (const check of ['balance_drift', 'payment_verification']) {
+      expect(result.flags).toContainEqual(
+        expect.objectContaining({ check, detail: expect.stringContaining('hominem plaid auth') }),
+      );
     }
   });
 

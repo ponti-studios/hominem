@@ -117,7 +117,13 @@ function renderCacheDiff(
   month: string,
   tables: SpendTables,
   cache: FinanceWealthCloseInput['cache'],
+  cacheError: string | undefined,
 ): string[] {
+  if (cacheError) {
+    return [
+      `- Hygiene-check cache (monthly_check_${month}_data.json): skipped — the file ${cacheError}.`,
+    ];
+  }
   if (!cache) {
     return [
       `- Hygiene-check cache (monthly_check_${month}_data.json): not supplied — no cache diff this close.`,
@@ -327,14 +333,23 @@ function render(
         'non-Income credits it counts. Definitional, not an error.',
     );
   }
-  lines.push(...renderCacheDiff(month, tables, input.cache), '', '## Net worth', '');
+  lines.push(
+    ...renderCacheDiff(month, tables, input.cache, input.cache_error),
+    '',
+    '## Net worth',
+    '',
+  );
   lines.push(
     'Hominem holds no historical net-worth snapshots, so no month-boundary delta is computed — any figure claiming ' +
       "one would be invented. The position is stated as labelled anchors plus the month's net cash flow (a movement " +
       'figure, not a net-worth change: balances also move via transfers, FX and plugs).',
     '',
   );
-  if (!input.anchors) {
+  if (input.anchors_error) {
+    lines.push(
+      `(monthly_close_anchors.json ${input.anchors_error} — anchors and tax-status lines skipped.)`,
+    );
+  } else if (!input.anchors) {
     lines.push(
       '(No monthly close anchors supplied — dated anchors and tax-status lines are not filed, so none are stated.)',
     );

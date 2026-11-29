@@ -76,7 +76,7 @@ describe('wealth sync client', () => {
     expect(calls).toHaveLength(3);
     expect(calls[0].arguments).toMatchObject({
       starling: [{ accountUid: 'bank-a', feedItems: [{ feedItemUid: 'feed-1' }] }],
-      windows: { starling_since: '2025-12-29', until: '2026-01-05' },
+      windows: { starling_since: '2025-01-06', plaid_since: '2025-01-06', until: '2026-01-05' },
       linkTransfers: false,
     });
     expect(calls[1].arguments).toMatchObject({
@@ -101,7 +101,7 @@ describe('wealth sync client', () => {
     const files = await readdir(join(home, 'wealth'));
     const stateFile = files.find((file) => file.startsWith('sync-'))!;
     const state = JSON.parse(await readFile(join(home, 'wealth', stateFile), 'utf8'));
-    expect(state).toEqual({ starling_max: '2025-12-29', plaid_max: '2026-01-04' });
+    expect(state).toEqual({ starling_max: '2025-01-06', plaid_max: '2026-01-04' });
     const logFile = files.find((file) => file.startsWith('runs-'))!;
     const log = await readFile(join(home, 'wealth', logFile), 'utf8');
     expect(log).not.toContain('fixture-');
@@ -116,7 +116,7 @@ describe('wealth sync client', () => {
     expect((await stat(pendingPath)).mode & 0o777).toBe(0o600);
     // Rows stuck on hold don't drag the checkpoint further back each run.
     expect(JSON.parse(await readFile(join(home, 'wealth', stateFile), 'utf8'))).toMatchObject({
-      starling_max: '2025-12-29',
+      starling_max: '2025-01-06',
     });
   });
 
@@ -159,6 +159,35 @@ describe('wealth sync client', () => {
       starling_max: '2026-02-18',
       plaid_max: '2026-01-01',
     });
+  });
+
+  it('splits a range longer than Starling allows and keeps one feed per category', async ({
+    home: _home,
+  }) => {
+    vi.stubEnv('WEALTH_SYNC_TODAY', '2026-01-05');
+    stubStarlingCredentials();
+    const windows: string[] = [];
+    const { calls } = stubWealthFetch(
+      { finance_sync: () => emptySyncResponse },
+      fakeStarling({
+        accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }],
+        feedItems: [{ feedItemUid: 'feed-1' }],
+        onRequest: (url) => {
+          const from = url.searchParams.get('minTransactionTimestamp');
+          if (from) windows.push(`${from} ${url.searchParams.get('maxTransactionTimestamp')}`);
+        },
+      }),
+    );
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { sync } = await import('./wealth.js');
+    expect(await sync({ bank: 'starling', from: '2024-01-01' })).toBe(0);
+    expect(windows).toEqual([
+      '2024-01-01T00:00:00+00:00 2024-12-30T23:59:59.999+00:00',
+      '2024-12-31T00:00:00+00:00 2025-12-30T23:59:59.999+00:00',
+      '2025-12-31T00:00:00+00:00 2026-01-05T23:59:59.999+00:00',
+    ]);
+    expect(calls[0].arguments.starling).toMatchObject([{ feedItems: [{}, {}, {}] }]);
   });
 
   it('ends the window on the UTC day, even when the local date is behind', async ({
@@ -343,6 +372,134 @@ describe('wealth report clients', () => {
     expect(JSON.parse(String(output.mock.calls[1][0])).sections.diagnostics.notes).toEqual([
       'fx rate unavailable (HTTP 503)',
     ]);
+  });
+
+  it('fails the look run and names a broken or wrong-shaped inputs file', async ({ home }) => {
+    const { calls } = stubWealthFetch({
+      finance_wealth_look: () => ({ ok: true, sections: { diagnostics: { notes: [] } } }),
+    });
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { look } = await import('./wealth.js');
+    const path = join(home, 'wealth', 'forward_look_inputs.json');
+    for (const [content, reason] of [
+      ['{nope', 'is not valid JSON'],
+      ['{"salary":{"query":7}}', 'has an unexpected shape (at salary.query)'],
+    ]) {
+      await writeFile(path, content);
+      expect(await look()).toBe(1);
+      const printed = JSON.parse(String(output.mock.lastCall?.[0]));
+      expect(printed.ok).toBe(false);
+      expect(printed.sections.diagnostics.source_errors.inputs).toBe(`${path} ${reason}`);
+    }
+    expect(calls.every((call) => !('inputs' in call.arguments))).toBe(true);
+  });
+
+  it('tells the close report why local files were skipped', async ({ home }) => {
+    await writeFile(join(home, 'wealth', 'monthly_close_anchors.json'), '{nope');
+    await writeFile(join(home, 'wealth', 'monthly_check_2026-02_data.json'), '{"spending":[]}');
+    const { calls } = stubWealthFetch({
+      finance_wealth_close: () => ({ md: '# Close\n', calls: 4, message: 'ok' }),
+    });
+    vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    vi.resetModules();
+    const { close } = await import('./wealth.js');
+    expect(await close()).toBe(0);
+    expect(calls[0].arguments).toEqual({
+      month: '2026-02',
+      today: '2026-03-10',
+      anchors_error: 'is not valid JSON',
+      cache_error: 'has an unexpected shape (at spending)',
+    });
+  });
+
+  it('keeps integrity running when both providers fail, and names bad local files', async ({
+    home,
+  }) => {
+    stubStarlingCredentials();
+    stubPlaidCredentials();
+    await writeFile(join(home, 'wealth', 'manual_anchors.json'), '{"Saver":"soon"}');
+    await writeFile(join(home, 'wealth', 'cancellation_watches.json'), '{nope');
+    const { calls } = stubWealthFetch(
+      {
+        finance_wealth_integrity: (args) => ({ ok: true, date: args.date, flags: [], info: {} }),
+      },
+      (url) => {
+        if (url.hostname === 'api.starlingbank.com') return new Response('', { status: 503 });
+        if (url.hostname !== 'sandbox.plaid.com') return undefined;
+        return Response.json(
+          {
+            error_code: 'ITEM_LOGIN_REQUIRED',
+            error_message: 'sign in again, fixture-plaid-access.',
+          },
+          { status: 400 },
+        );
+      },
+    );
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { integrity } = await import('./wealth.js');
+    expect(await integrity()).toBe(1);
+    expect(calls[0].arguments).not.toHaveProperty('plaid');
+    expect(calls[0].arguments).not.toHaveProperty('starling');
+    expect(calls[0].arguments).not.toHaveProperty('manual_anchors');
+    const printed = JSON.parse(String(output.mock.lastCall?.[0]));
+    expect(printed.ok).toBe(false);
+    expect(printed.flags.map((entry: { detail: string }) => entry.detail)).toEqual([
+      'skipped: manual_anchors.json has an unexpected shape (at Saver)',
+      'skipped: cancellation_watches.json is not valid JSON',
+      'Plaid transactions could not be read: Plaid request failed (HTTP 400): ITEM_LOGIN_REQUIRED: sign in again, [redacted].',
+      'Starling could not be read: Starling request failed (HTTP 503).',
+    ]);
+  });
+
+  it('still sends liabilities when only the Plaid transaction pull fails', async ({
+    home: _home,
+  }) => {
+    stubPlaidCredentials();
+    const { calls } = stubWealthFetch(
+      {
+        finance_wealth_integrity: (args) => ({ ok: true, date: args.date, flags: [], info: {} }),
+      },
+      (url) => {
+        if (url.hostname !== 'sandbox.plaid.com') return undefined;
+        if (url.pathname !== '/liabilities/get') return new Response('', { status: 500 });
+        return Response.json({ accounts: [], liabilities: { credit: [] } });
+      },
+    );
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { integrity } = await import('./wealth.js');
+    expect(await integrity()).toBe(1);
+    expect(calls[0].arguments.plaid).toEqual({
+      accounts: [],
+      transactions: [],
+      liabilities: { accounts: [], liabilities: { credit: [] } },
+    });
+  });
+
+  it('logs a failed run for every command without leaking the token', async ({ home }) => {
+    stubStarlingCredentials();
+    // Every Hominem tool and Starling call fails.
+    stubWealthFetch({}, () => new Response('', { status: 500 }));
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const wealth = await import('./wealth.js');
+    const names = ['seed', 'balances', 'sync', 'brief', 'look', 'close', 'integrity'] as const;
+    // Integrity survives a provider outage, so it's the Hominem call that sinks it here.
+    for (const name of names) await expect(wealth[name]()).rejects.toThrow();
+    const dir = join(home, 'wealth');
+    const log = (await readdir(dir)).find((file) => file.startsWith('runs-'))!;
+    const text = await readFile(join(dir, log), 'utf8');
+    const entries = text
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line));
+    expect(entries.map((entry) => [entry.routine, entry.ok])).toEqual(
+      names.map((name) => [name, false]),
+    );
+    expect(entries.every((entry) => typeof entry.error === 'string')).toBe(true);
+    expect(text).not.toContain(process.env.STARLING_API_TOKEN);
   });
 
   it('closes the previous month from local anchors and cache, and writes WEALTH_CLOSE_OUT', async ({

@@ -93,6 +93,27 @@ export async function starlingAccounts(options: StarlingConfig) {
   return starlingAccountsSchema.parse(await starlingRequest(options)('/api/v2/accounts')).accounts;
 }
 
+// Starling rejects a feed request that spans more than this.
+const STARLING_MAX_DAYS = 364;
+
+function plusDays(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Cuts an inclusive date range into feed queries Starling will accept, oldest first. */
+function starlingWindows(since: string, until: string) {
+  const windows: Array<Record<string, string>> = [];
+  for (let start = since; start <= until; start = plusDays(start, STARLING_MAX_DAYS + 1)) {
+    const last = plusDays(start, STARLING_MAX_DAYS);
+    windows.push({
+      minTransactionTimestamp: `${start}T00:00:00+00:00`,
+      // The end date is inclusive, or today's spending never shows up.
+      maxTransactionTimestamp: `${last < until ? last : until}T23:59:59.999+00:00`,
+    });
+  }
+  return windows;
+}
+
 export async function pullStarlingFeeds(since: string, until: string, options: StarlingConfig) {
   const request = starlingRequest(options);
   const accounts = starlingAccountsSchema.parse(await request('/api/v2/accounts')).accounts;
@@ -103,28 +124,23 @@ export async function pullStarlingFeeds(since: string, until: string, options: S
     feedItems: unknown[];
   }> = [];
   const notes: string[] = [];
-  const window = {
-    minTransactionTimestamp: `${since}T00:00:00+00:00`,
-    // `until` is inclusive, or today's spending never shows up.
-    maxTransactionTimestamp: `${until}T23:59:59.999+00:00`,
-  };
+  const windows = starlingWindows(since, until);
   for (const account of accounts) {
     if (!account.defaultCategory)
       throw new WealthProviderError('Starling account is missing its default category.');
     const accountUid = encodeURIComponent(account.accountUid);
     const collect = async (category: string, space: string | null) => {
-      const body = feedSchema.parse(
-        await request(
-          `/api/v2/feed/account/${accountUid}/category/${encodeURIComponent(category)}/transactions-between`,
-          window,
-        ),
-      );
-      feeds.push({
-        accountUid: account.accountUid,
-        currency: account.currency,
-        space,
-        feedItems: body.feedItems,
-      });
+      const feedItems: unknown[] = [];
+      for (const window of windows) {
+        const body = feedSchema.parse(
+          await request(
+            `/api/v2/feed/account/${accountUid}/category/${encodeURIComponent(category)}/transactions-between`,
+            window,
+          ),
+        );
+        feedItems.push(...body.feedItems);
+      }
+      feeds.push({ accountUid: account.accountUid, currency: account.currency, space, feedItems });
     };
     await collect(account.defaultCategory, null);
     try {
@@ -194,22 +210,51 @@ function plaidRequest(options: PlaidConfig) {
         : 'https://sandbox.plaid.com'),
   );
   return async (path: string, body: Record<string, unknown>) => {
-    const response = await (options.fetchImpl ?? fetch)(base + path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        client_id: options.clientId,
-        secret: options.secret,
-        access_token: options.accessToken,
-        ...body,
-      }),
-      signal: AbortSignal.timeout(300_000),
-      redirect: 'error',
-    });
-    if (!response.ok)
-      throw new WealthProviderError(`Plaid request failed (HTTP ${response.status}).`);
+    let response: Response;
+    try {
+      response = await (options.fetchImpl ?? fetch)(base + path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          client_id: options.clientId,
+          secret: options.secret,
+          access_token: options.accessToken,
+          ...body,
+        }),
+        signal: AbortSignal.timeout(300_000),
+        redirect: 'error',
+      });
+    } catch (error) {
+      if (error instanceof TypeError || error instanceof DOMException) {
+        throw new WealthProviderError('Plaid request could not be completed.');
+      }
+      throw error;
+    }
+    if (!response.ok) {
+      const reason = await plaidReason(response, [
+        options.clientId,
+        options.secret,
+        options.accessToken,
+      ]);
+      throw new WealthProviderError(`Plaid request failed (HTTP ${response.status})${reason}.`);
+    }
     return response.json();
   };
+}
+
+const plaidErrorSchema = z.object({
+  error_code: z.string().nullable().optional(),
+  error_message: z.string().nullable().optional(),
+});
+
+/** Plaid's own explanation, with our credentials scrubbed in case it ever echoes one back. */
+async function plaidReason(response: Response, secrets: string[]): Promise<string> {
+  const body = plaidErrorSchema.safeParse(await response.json().catch(() => null));
+  if (!body.success) return '';
+  let reason = [body.data.error_code, body.data.error_message].filter(Boolean).join(': ');
+  for (const secret of secrets) reason = reason.replaceAll(secret, '[redacted]');
+  reason = reason.slice(0, 200).replace(/\.+$/, '');
+  return reason && `: ${reason}`;
 }
 
 export async function pullPlaidTransactions(since: string, until: string, options: PlaidConfig) {

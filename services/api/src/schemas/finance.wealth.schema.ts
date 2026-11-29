@@ -302,6 +302,16 @@ export const financeWealthCloseInputSchema = z
           .optional(),
       })
       .optional(),
+    anchors_error: z
+      .string()
+      .max(300)
+      .optional()
+      .describe('Why the local anchors file was skipped, such as "is not valid JSON".'),
+    cache_error: z
+      .string()
+      .max(300)
+      .optional()
+      .describe('Why the local hygiene-check cache file was skipped.'),
   })
   .strict();
 
