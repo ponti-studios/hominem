@@ -15,6 +15,8 @@ import {
   type PossessionSummary,
 } from '@hominem/db/possessions';
 import { runInTransaction } from '@hominem/db/transaction';
+import { chatFileCleanupQueue } from '@hominem/queues';
+import { logger } from '@hominem/telemetry';
 
 import { signFileUrl } from '../rpc/routes/file-urls';
 import type {
@@ -120,8 +122,41 @@ export const updatePossession = (
     return after;
   });
 
-export const removePossession = (userId: string, id: string): Promise<void> =>
-  PossessionRepository.remove(db, userId, id);
+// A photo's file goes away with its last link. This runs after commit, because deleted bytes can't
+// be rolled back. The rows are already gone, so a failed enqueue is logged (with the ids, so the
+// objects can be swept) instead of failing a request that already worked.
+const queueStoredFileDeletion = async (userId: string, fileIds: string[]): Promise<void> => {
+  for (const fileId of fileIds) {
+    try {
+      await chatFileCleanupQueue.add(
+        'delete-possession-file',
+        { userId, fileIds: [fileId] },
+        {
+          attempts: 5,
+          backoff: { type: 'exponential', delay: 1_000 },
+          removeOnComplete: true,
+          removeOnFail: false,
+        },
+      );
+    } catch (error) {
+      logger.error('possession_file_cleanup_enqueue_failed', {
+        operation: 'possessions.file_cleanup',
+        fileId,
+        error,
+      });
+    }
+  }
+};
+
+export async function removePossession(userId: string, id: string): Promise<void> {
+  const orphaned = await runInTransaction(async (trx) => {
+    await requirePossession(trx, userId, id);
+    const fileIds = await PossessionImageRepository.listFileIds(trx, userId, id);
+    await PossessionRepository.remove(trx, userId, id);
+    return FileRepository.deleteUnreferenced(trx, userId, fileIds);
+  });
+  await queueStoredFileDeletion(userId, orphaned);
+}
 
 export const listContainers = (userId: string): Promise<ContainerRecord[]> =>
   ContainerRepository.list(db, userId);
@@ -735,18 +770,21 @@ export const attachPossessionImage = (
     return toImageDto(image);
   });
 
-export const removePossessionImage = (
+export async function removePossessionImage(
   userId: string,
   possessionId: string,
   imageId: string,
-): Promise<void> =>
-  runInTransaction(async (trx) => {
+): Promise<void> {
+  const orphaned = await runInTransaction(async (trx) => {
     await requirePossession(trx, userId, possessionId);
     const { fileId } = await PossessionImageRepository.remove(trx, userId, possessionId, imageId);
     await PossessionRepository.recordEvent(trx, userId, possessionId, 'updated', {
       images: { removed: fileId },
     });
+    return FileRepository.deleteUnreferenced(trx, userId, fileId ? [fileId] : []);
   });
+  await queueStoredFileDeletion(userId, orphaned);
+}
 
 export const reorderPossessionImages = (
   userId: string,
