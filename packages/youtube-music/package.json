@@ -2,7 +2,7 @@
   "name": "@hominem/youtube-music",
   "version": "0.0.0",
   "private": true,
-  "description": "Vendored YouTube Music client (yt-music-node / ytmusicapi port) — narrowed playlist surface",
+  "description": "YouTube Music connector: vendored client, Chrome auth harvest, and Spotify port mapping",
   "type": "module",
   "types": "./build/index.d.ts",
   "exports": {

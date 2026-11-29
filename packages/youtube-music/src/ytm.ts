@@ -2,8 +2,8 @@
 /**
  * YouTube Music connector — the whole surface, in-process.
  *
- * Calls @hominem/youtube-music (vendored yt-music-node client) directly: no
- * subprocess, no Python, no $YTM_CLI. Auth is a headers file at
+ * Calls the vendored yt-music-node client directly: no subprocess, no
+ * Python, no $YTM_CLI. Auth is a headers file at
  * ~/.hominem/youtube-music-auth.json (chmod 600), harvested from this Mac's
  * Chrome profile by harvest.ts and re-harvested automatically when the
  * session ages out (see getClient/callWithRetry).
@@ -31,14 +31,12 @@
  */
 import { existsSync } from 'node:fs';
 
-import { callWithRetry, isYtmCommand, trackLine, YTMusic } from '@hominem/youtube-music';
-import type { PrivacyStatus } from '@hominem/youtube-music';
-
-import { logEvent } from '../../log/agent_log.ts';
-import { fetchPlaylist } from '../spotify/spotify.ts';
-import type { SpotifyPlaylistRead } from '../spotify/spotify.ts';
+import { YTMusic } from './facade.ts';
 import { AUTH_PATH, harvestChromeCookies } from './harvest.ts';
+import { callWithRetry, isYtmCommand, trackLine } from './ops.ts';
 import { materializePlaylist, portTitle, resolvePlaylist } from './port.ts';
+import type { PortPlaylist } from './port.ts';
+import type { PrivacyStatus } from './types.ts';
 
 const CONNECTOR = 'youtube-music';
 export const CLIENT_TTL_S = 1800;
@@ -51,23 +49,48 @@ export const USAGE = `Usage:
   ytm port <spotifyPlaylistId> [--write]   # dry run unless --write
 `;
 
+/** One audit row. Mirrors the CLI's logEvent options without importing the CLI. */
+export interface AuditEvent {
+  tsRequest: string;
+  tsRequestMs: number;
+  tsResponse?: string;
+  tsResponseMs?: number;
+  durationMs?: number;
+  service?: string;
+  params?: unknown;
+  jsonBody?: unknown;
+  response?: unknown;
+  httpStatus?: number;
+  ok?: boolean;
+  isError?: boolean;
+  error?: unknown;
+  exitCode?: number;
+  stderr?: string;
+  path?: string;
+}
+
+export type AuditLogger = (connector: string, argv: string[], row: AuditEvent) => unknown;
+
 export interface YtmDeps {
   authPath: string;
   harvest: () => number;
   createClient: () => Promise<YTMusic>;
-  fetchSpotifyPlaylist: (playlistId: string) => Promise<SpotifyPlaylistRead>;
-  log: typeof logEvent;
+  fetchSpotifyPlaylist: (playlistId: string) => Promise<PortPlaylist>;
+  log: AuditLogger;
   stdout: (text: string) => void;
   stderr: (text: string) => void;
   now: () => number;
 }
 
-const defaultDeps = (): YtmDeps => ({
+/** What the host must provide; everything else has defaults inside the package. */
+export type YtmHost = Pick<YtmDeps, 'log' | 'fetchSpotifyPlaylist'>;
+
+type YtmOverrides = Partial<Omit<YtmDeps, 'log' | 'fetchSpotifyPlaylist'>>;
+
+const defaultDeps = (): Omit<YtmDeps, 'log' | 'fetchSpotifyPlaylist'> => ({
   authPath: AUTH_PATH,
   harvest: () => harvestChromeCookies(),
   createClient: () => YTMusic.fromAuthFile(AUTH_PATH),
-  fetchSpotifyPlaylist: (playlistId) => fetchPlaylist(playlistId),
-  log: logEvent,
   stdout: (t) => process.stdout.write(t),
   stderr: (t) => process.stderr.write(t),
   now: () => Date.now(),
@@ -220,11 +243,17 @@ async function dispatch(argv: string[], deps: YtmDeps): Promise<unknown> {
   }
 }
 
-export async function main(
+export async function runYtm(
   argv = process.argv.slice(2),
-  overrides: Partial<YtmDeps> = {},
+  host: YtmHost,
+  overrides: YtmOverrides = {},
 ): Promise<number> {
-  const deps: YtmDeps = { ...defaultDeps(), ...overrides };
+  const deps: YtmDeps = {
+    ...defaultDeps(),
+    ...overrides,
+    log: host.log,
+    fetchSpotifyPlaylist: host.fetchSpotifyPlaylist,
+  };
   if (argv[0] === 'delete' && !argv.includes('--yes')) {
     deps.stderr(
       'ytm delete is irreversible. Re-run with --yes to confirm:\n  ytm delete <playlistId> --yes\n',

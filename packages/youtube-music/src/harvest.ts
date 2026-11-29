@@ -25,7 +25,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { harvestFailureMessage } from '@hominem/youtube-music';
+import { harvestFailureMessage } from './ops.ts';
 
 export const AUTH_PATH = join(homedir(), '.hominem', 'youtube-music-auth.json');
 export const CHROME_UA =

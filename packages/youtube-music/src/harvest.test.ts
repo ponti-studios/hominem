@@ -5,14 +5,15 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, beforeEach, test } from 'node:test';
+
+import { afterEach, beforeEach, test } from 'vitest';
 
 import {
   buildAuthHeaders,
   decryptCookieValue,
   harvestChromeCookies,
   readCookieFile,
-} from '../../src/agent/connectors/youtube-music/harvest.ts';
+} from './harvest.ts';
 
 const KEY = randomBytes(16);
 const IV = Buffer.alloc(16, ' ');

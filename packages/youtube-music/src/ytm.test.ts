@@ -3,18 +3,16 @@ import { strict as assert } from 'node:assert';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeEach, test } from 'node:test';
 
-import type { PlaylistDetail, PrivacyStatus, YTMusic } from '@hominem/youtube-music';
+import { beforeEach, test } from 'vitest';
 
-import {
-  CLIENT_TTL_S,
-  getClient,
-  main,
-  resetClientCache,
-  USAGE,
-  type YtmDeps,
-} from '../../src/agent/connectors/youtube-music/ytm.ts';
+import type { YTMusic } from './facade.ts';
+import type { PlaylistDetail, PrivacyStatus } from './types.ts';
+import { CLIENT_TTL_S, getClient, resetClientCache, runYtm, USAGE, type YtmDeps } from './ytm.ts';
+
+/** The CLI adapter passes its audit log and Spotify read; tests keep the old call shape. */
+const main = (argv: string[], deps: Partial<YtmDeps>): Promise<number> =>
+  runYtm(argv, { log: deps.log!, fetchSpotifyPlaylist: deps.fetchSpotifyPlaylist! }, deps);
 
 interface LogRow {
   service?: string;

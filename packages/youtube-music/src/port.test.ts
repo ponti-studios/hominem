@@ -1,13 +1,9 @@
 /** `ytm port`: scoring, resolution, and the write/verify contract. */
 import { strict as assert } from 'node:assert';
-import { test } from 'node:test';
 
-import type { PlaylistDetail, YTMusic } from '@hominem/youtube-music';
+import { test } from 'vitest';
 
-import type {
-  SpotifyPlaylistRead,
-  SpotifyTrack,
-} from '../../src/agent/connectors/spotify/spotify.ts';
+import type { YTMusic } from './facade.ts';
 import {
   artistScore,
   durationScore,
@@ -17,15 +13,18 @@ import {
   scoreCandidate,
   titleScore,
   versionSignature,
+  type PortPlaylist,
   type PortReport,
-} from '../../src/agent/connectors/youtube-music/port.ts';
-import {
-  main,
-  resetClientCache,
-  type YtmDeps,
-} from '../../src/agent/connectors/youtube-music/ytm.ts';
+  type PortTrack,
+} from './port.ts';
+import type { PlaylistDetail } from './types.ts';
+import { resetClientCache, runYtm, type YtmDeps } from './ytm.ts';
 
-const spotifyTrack = (overrides: Partial<SpotifyTrack> = {}): SpotifyTrack => ({
+/** The CLI adapter passes its audit log and Spotify read; tests keep the old call shape. */
+const main = (argv: string[], deps: Partial<YtmDeps>): Promise<number> =>
+  runYtm(argv, { log: deps.log!, fetchSpotifyPlaylist: deps.fetchSpotifyPlaylist! }, deps);
+
+const spotifyTrack = (overrides: Partial<PortTrack> = {}): PortTrack => ({
   title: 'Song',
   artists: 'Artist',
   album: 'Album',
@@ -67,7 +66,7 @@ const fakeYtm = (overrides: Record<string, unknown> = {}): YTMusic =>
     ...overrides,
   }) as unknown as YTMusic;
 
-const playlistOf = (tracks: SpotifyTrack[], name = 'crate.test'): SpotifyPlaylistRead => ({
+const playlistOf = (tracks: PortTrack[], name = 'crate.test'): PortPlaylist => ({
   id: 'PLSPOT',
   name,
   tracks,
@@ -326,7 +325,7 @@ const makeReport = (count: number): PortReport => ({
 
 const harness = (
   client: YTMusic = fakeYtm(),
-  spotify: SpotifyPlaylistRead = playlistOf([spotifyTrack()]),
+  spotify: PortPlaylist = playlistOf([spotifyTrack()]),
 ) => {
   const logs: Record<string, unknown>[] = [];
   const stdout: string[] = [];

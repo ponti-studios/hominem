@@ -11,9 +11,22 @@
  * for the base track). Version-word signatures plus a duration gate catch
  * that; anything uncertain is reported, never written silently.
  */
-import type { YTMusic } from '@hominem/youtube-music';
+import type { YTMusic } from './facade.ts';
 
-import type { SpotifyPlaylistRead, SpotifyTrack } from '../spotify/spotify.ts';
+export interface PortTrack {
+  title: string | null;
+  artists: string;
+  album: string | null;
+  uri: string | null;
+  id: string | null;
+  duration_ms: number | null;
+}
+
+export interface PortPlaylist {
+  id: string;
+  name: string | null;
+  tracks: PortTrack[];
+}
 
 export interface PortScore {
   title: number;
@@ -30,7 +43,7 @@ export interface PortMatch {
 }
 
 export interface PortTrackResult {
-  spotify: SpotifyTrack;
+  spotify: PortTrack;
   accepted: boolean;
   /** The best candidate, shown even when rejected so the reason is visible. */
   best: PortMatch | null;
@@ -218,7 +231,7 @@ const withoutArtistPrefix = (title: string, artists: string): string => {
   return title;
 };
 
-export const scoreCandidate = (track: SpotifyTrack, candidate: Candidate): PortScore => {
+export const scoreCandidate = (track: PortTrack, candidate: Candidate): PortScore => {
   const candidateTitle = withoutArtistPrefix(candidate.title ?? '', candidate.artists);
   const duration = durationScore(track.duration_ms, candidate.duration);
   const sameVersion = sameSet(
@@ -239,10 +252,10 @@ const accepted = (score: PortScore): boolean =>
   score.artist >= MIN_ARTIST &&
   score.duration >= MIN_DURATION;
 
-const firstArtist = (track: SpotifyTrack): string => track.artists.split(',')[0]?.trim() ?? '';
+const firstArtist = (track: PortTrack): string => track.artists.split(',')[0]?.trim() ?? '';
 
 /** Query shapes, most specific first; album context is the last resort for rare tracks. */
-export const queryVariants = (track: SpotifyTrack): string[] => {
+export const queryVariants = (track: PortTrack): string[] => {
   const base = (track.title ?? '')
     .replace(/\s-\s[^-]*(?:remix|mix|version|edit|dub|live)[^-]*$/i, '')
     .trim();
@@ -266,7 +279,7 @@ export interface ResolveOptions {
 /** Resolves every track, best-first, stopping each track's search at a confident match. */
 export async function resolvePlaylist(
   ytm: YTMusic,
-  playlist: SpotifyPlaylistRead,
+  playlist: PortPlaylist,
   options: ResolveOptions = {},
 ): Promise<PortReport> {
   const pauseMs = options.pauseMs ?? QUERY_PAUSE_MS;
