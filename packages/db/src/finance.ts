@@ -13,6 +13,8 @@ export type {
   FinanceSpendTotal,
   UncountedForeignTransaction,
 } from './services/finance/budget.repository';
+export { FinanceCategoryRepository } from './services/finance/category.repository';
+export type { FinanceCategoryUpsert } from './services/finance/category.repository';
 export { FinanceBillRepository } from './services/finance/bill.repository';
 export { FinanceDoctrineRepository } from './services/finance/doctrine.repository';
 export type { SyncDoctrineRecord } from './services/finance/doctrine.repository';

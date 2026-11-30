@@ -5,5 +5,6 @@ export function structuredContent<Content extends object>(
   result: McpToolResult<Content>,
 ): Partial<Content> {
   // Suites declare all-optional shapes, so an empty payload still satisfies them.
-  return (result.structuredContent ?? {}) as Partial<Content>;
+  const content: Partial<Content> = {};
+  return Object.assign(content, result.structuredContent);
 }
