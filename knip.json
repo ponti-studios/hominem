@@ -41,7 +41,7 @@
     "tailwindcss",
     "tw-animate-css"
   ],
-  "ignoreBinaries": ["eas"],
+  "ignoreBinaries": ["eas", "just"],
   "ignore": ["packages/*/build/**", "packages/youtube-music/src/vendor/**"],
   "ignoreUnresolved": ["^\\./\\+types/", "^@hominem/(finance-services/rulings|db/types)$"]
 }

@@ -278,4 +278,4 @@ repository and deployment rules remain here.
 ## Environment variables
 
 - **Dev Database**: `DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5434/hominem"`. Set `DATABASE_URL` explicitly for every command rather than relying on a default.
-- **Test Database**: `DATABASE_URL_TEST="postgresql://postgres:postgres@localhost:4433/hominem-test"`
+- **Test Database**: one per checkout. `just db test-url` prints it (see [docs/database.md](../../../docs/database.md)).
