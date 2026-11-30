@@ -86,6 +86,13 @@ production reference before running the commands below.
 4. Exit `psql` and stop the proxy with `Ctrl+C`. The URL stays inside
    the short-lived shell and should not be reused.
 
+## Production backups
+
+`scripts/backup-production.sh` saves a verified dump to
+`~/.hominem/backups/prod/`. The dump holds real user data: keep it on this
+machine, outside any repository. See the backup gate in the
+[`hominem-database` skill](../.agents/skills/hominem-database/SKILL.md).
+
 ## Query and data boundaries
 
 - Use `@hominem/db` repositories in server-owned application code; do not put
