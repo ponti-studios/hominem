@@ -756,7 +756,7 @@ importers:
         specifier: 'catalog:'
         version: 5.104.5(@types/react@19.2.18)(react@19.2.8)
       hono:
-        specifier: 'catalog:'
+        specifier: 4.13.22
         version: 4.13.22
       undici:
         specifier: ^8.12.3
@@ -974,7 +974,7 @@ importers:
         specifier: 'catalog:'
         version: 18.0.10
       hono:
-        specifier: 'catalog:'
+        specifier: 4.13.22
         version: 4.13.22
       pg:
         specifier: 'catalog:'
