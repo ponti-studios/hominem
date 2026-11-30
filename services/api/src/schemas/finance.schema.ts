@@ -9,7 +9,7 @@ export const financeMonthlySummarySchema = z.object({
   month: z.string(),
   startsOn: z.string(),
   endsBefore: z.string(),
-  currencyCode: z.string(),
+  currencyCode: z.string().nullable(),
   totalSpent: z.number(),
   totalIncome: z.number(),
   transactionCount: z.number().int().nonnegative(),

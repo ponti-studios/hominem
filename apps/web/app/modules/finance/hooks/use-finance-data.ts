@@ -16,6 +16,7 @@ type RawAccountWithTransactions = {
   userId: string;
   name: string;
   accountType: AccountWithTransactions['accountType'];
+  currencyCode: string;
   currentBalance: number | null;
   transactions: AccountWithTransactions['transactions'];
 };
@@ -28,6 +29,7 @@ function normalizeAccountWithTransactions(
     userId: account.userId,
     name: account.name,
     accountType: account.accountType,
+    currencyCode: account.currencyCode,
     currentBalance: account.currentBalance,
     transactions: account.transactions,
   };

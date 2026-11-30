@@ -76,7 +76,7 @@ export function BudgetOverview({ selectedMonthYear }: BudgetOverviewProps) {
     );
   }
 
-  if (!settings || settings.budgets.length === 0) {
+  if (!settings?.currencyCode || settings.budgets.length === 0) {
     return null;
   }
 
@@ -89,7 +89,7 @@ export function BudgetOverview({ selectedMonthYear }: BudgetOverviewProps) {
       <CardHeader>
         <CardTitle>
           <Target className="size-4" />
-          Budget Performance {settings?.currencyCode ? `· ${settings.currencyCode}` : ''}
+          Budget Performance · {settings.currencyCode}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -97,7 +97,7 @@ export function BudgetOverview({ selectedMonthYear }: BudgetOverviewProps) {
           <div className="flex items-center justify-between">
             <div className="text-xs text-muted-foreground">Budgeted</div>
             <div className="text-lg font-semibold text-foreground">
-              {formatCurrency(totalBudgeted, settings?.currencyCode ?? 'USD')}
+              {formatCurrency(totalBudgeted, settings.currencyCode)}
             </div>
           </div>
           <div className="flex items-center justify-between">
@@ -105,7 +105,7 @@ export function BudgetOverview({ selectedMonthYear }: BudgetOverviewProps) {
             <div className="text-lg font-semibold">
               {totalActual === null
                 ? 'No matching-currency activity'
-                : formatCurrency(totalActual, settings?.currencyCode ?? 'USD')}
+                : formatCurrency(totalActual, settings.currencyCode)}
             </div>
           </div>
 
@@ -114,9 +114,7 @@ export function BudgetOverview({ selectedMonthYear }: BudgetOverviewProps) {
               {variance === null ? 'Status' : isOverBudget ? 'Over Budget' : 'Remaining'}
             </div>
             <div className="text-lg font-semibold">
-              {variance === null
-                ? '—'
-                : formatCurrency(Math.abs(variance), settings?.currencyCode ?? 'USD')}
+              {variance === null ? '—' : formatCurrency(Math.abs(variance), settings.currencyCode)}
             </div>
           </div>
         </div>

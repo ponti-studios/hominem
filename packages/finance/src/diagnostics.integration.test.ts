@@ -21,18 +21,25 @@ describeIntegration('finance diagnostics integration', () => {
     otherUserId = financeFixture.otherUserId;
 
     const checking = await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Checking',
       accountType: 'checking',
     });
     checkingId = checking.id;
     const savings = await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Savings',
       accountType: 'savings',
     });
     savingsId = savings.id;
-    await createAccount({ userId: ownerId, name: 'Empty', accountType: 'cash' });
+    await createAccount({
+      currencyCode: 'USD',
+      userId: ownerId,
+      name: 'Empty',
+      accountType: 'cash',
+    });
   });
 
   financeIntegrationTest('finds cross-account transfer pairs and excludes lookalikes', async () => {
@@ -192,6 +199,7 @@ describeIntegration('finance diagnostics integration', () => {
       postedOn: '2026-03-02',
     });
     const stranger = await createAccount({
+      currencyCode: 'USD',
       userId: otherUserId,
       name: 'Stranger',
       accountType: 'checking',

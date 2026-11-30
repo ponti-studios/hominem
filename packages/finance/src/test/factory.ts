@@ -124,15 +124,19 @@ export function seedCategory(input: With<AppFinanceCategories, 'userId' | 'name'
     .executeTakeFirstOrThrow();
 }
 
+type SeedTransactionInput = Omit<Parameters<typeof createTransaction>[0], 'currencyCode'> & {
+  currencyCode?: string;
+};
+
 /** Goes through the production `createTransaction`, so fixtures can't drift from the real write. */
-export function seedTransaction(input: Parameters<typeof createTransaction>[0]) {
-  return createTransaction(input);
+export function seedTransaction(input: SeedTransactionInput) {
+  return createTransaction({ currencyCode: 'USD', ...input });
 }
 
 /** Seeds rows in order, all owned by `userId` unless a row says otherwise. */
 export async function seedTransactions(
   userId: string,
-  rows: Array<Omit<Parameters<typeof createTransaction>[0], 'userId'> & { userId?: string }>,
+  rows: Array<Omit<SeedTransactionInput, 'userId'> & { userId?: string }>,
 ) {
   const created = [];
   for (const row of rows) created.push(await seedTransaction({ userId, ...row }));

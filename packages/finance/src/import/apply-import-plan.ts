@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 
+import { ValidationError } from '@hominem/db/errors';
 import { runInTransaction } from '@hominem/db/transaction';
 import type { TransactionHandle } from '@hominem/db/transaction';
 
@@ -65,6 +66,8 @@ async function findOrCreateTag(
 
 export interface ApplyImportBatchInput {
   userId: string;
+  /** The currency of every row in the file. Copilot's export doesn't say, so the caller must. */
+  currencyCode: string;
   plan: ImportPlan;
   transactions: PlannedTransaction[];
 }
@@ -78,6 +81,7 @@ export interface ApplyImportBatchResult {
 async function findOrCreateAccount(
   trx: TransactionHandle,
   userId: string,
+  currencyCode: string,
   draft: ImportPlan['accountsToCreate'][number],
 ): Promise<string> {
   const existing = await trx
@@ -96,6 +100,7 @@ async function findOrCreateAccount(
         id,
         userId,
         name: draft.name,
+        currencyCode,
         mask: draft.mask,
         provider: COPILOT_PROVIDER,
         csvImportKey: draft.importKey,
@@ -117,21 +122,25 @@ async function findOrCreateAccount(
   }
 }
 
-async function assertAccountOwnership(
+async function assertWritableAccounts(
   trx: TransactionHandle,
   userId: string,
+  currencyCode: string,
   accountIds: string[],
 ): Promise<void> {
   const uniqueIds = [...new Set(accountIds)];
   if (uniqueIds.length === 0) return;
   const owned = await trx
     .selectFrom('app.financeAccounts')
-    .select('id')
+    .select(['id', 'currencyCode'])
     .where('userId', '=', userId)
     .where('id', 'in', uniqueIds)
     .execute();
   if (owned.length !== uniqueIds.length) {
     throw new Error('Import plan contains an account outside the current user');
+  }
+  if (owned.some((account) => account.currencyCode !== currencyCode)) {
+    throw new ValidationError(`currency_mismatch: every import account must use ${currencyCode}`);
   }
 }
 
@@ -145,7 +154,7 @@ export async function applyCopilotImportBatch(
       `new:${crypto.createHash('sha256').update(importKey).digest('hex').slice(0, 24)}`;
 
     for (const draft of input.plan.accountsToCreate) {
-      const accountId = await findOrCreateAccount(trx, input.userId, draft);
+      const accountId = await findOrCreateAccount(trx, input.userId, input.currencyCode, draft);
       accountIds[draft.importKey] = accountId;
       accountIdsByTempKey[tempKeyForImportKey(draft.importKey)] = accountId;
     }
@@ -153,7 +162,6 @@ export async function applyCopilotImportBatch(
     const explicitAccountIds = input.transactions.flatMap((transaction) =>
       transaction.accountId ? [transaction.accountId] : [],
     );
-    await assertAccountOwnership(trx, input.userId, explicitAccountIds);
 
     const resolved = input.transactions.map((transaction) => {
       const accountId =
@@ -162,6 +170,11 @@ export async function applyCopilotImportBatch(
       if (!accountId) throw new Error(`No account resolved for row ${transaction.rowId}`);
       return { transaction, accountId };
     });
+    // Covers explicit ids and accounts matched by import key, which may predate this file.
+    await assertWritableAccounts(trx, input.userId, input.currencyCode, [
+      ...explicitAccountIds,
+      ...resolved.map((row) => row.accountId),
+    ]);
 
     if (resolved.length === 0) {
       return { created: 0, skipped: 0, accountIds };
@@ -211,6 +224,7 @@ export async function applyCopilotImportBatch(
       userId: input.userId,
       accountId,
       amount: transaction.amount,
+      currencyCode: input.currencyCode,
       description: transaction.description,
       merchantName: transaction.merchantName,
       postedOn: transaction.postedOn,

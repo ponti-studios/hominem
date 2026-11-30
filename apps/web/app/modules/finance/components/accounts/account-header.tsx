@@ -64,7 +64,9 @@ export function AccountHeader({
             <div className="flex items-center space-x-2">
               <span className="text-sm text-muted-foreground">Current Balance:</span>
               <span className="text-2xl font-bold">
-                {isBalanceVisible ? formatCurrency(Number(account.currentBalance ?? 0)) : '••••••'}
+                {isBalanceVisible
+                  ? formatCurrency(Number(account.currentBalance ?? 0), account.currencyCode)
+                  : '••••••'}
               </span>
             </div>
             <Button

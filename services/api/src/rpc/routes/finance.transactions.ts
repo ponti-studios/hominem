@@ -1,5 +1,3 @@
-import { randomUUID } from 'crypto';
-
 import { db } from '@hominem/db/core';
 import { replaceTransactionTags } from '@hominem/finance-services/transactions';
 import { Hono } from 'hono';
@@ -76,15 +74,6 @@ const transactionListSchema = z
 
 const transactionDeleteSchema = z.object({
   id: z.string().uuid(),
-});
-
-const transactionCreateSchema = z.object({
-  accountId: z.string().uuid(),
-  amount: z.number(),
-  description: z.string().min(1),
-  date: z.string(),
-  type: z.enum(['income', 'expense', 'transfer']).optional(),
-  tagIds: z.array(z.string().uuid()).optional(),
 });
 
 const transactionUpdateSchema = z.object({
@@ -181,60 +170,6 @@ export const transactionsRoutes = new Hono<AppContext>()
         nextCursor: result.nextCursor,
       },
       200,
-    );
-  })
-  .post('/create', authMiddleware, zValidator('json', transactionCreateSchema), async (c) => {
-    const userId = c.get('auth')!.userId;
-    const input = c.req.valid('json');
-    const id = randomUUID();
-    const transactionType = input.amount < 0 ? 'debit' : 'credit';
-
-    const account = await db
-      .selectFrom('app.financeAccounts')
-      .select('id')
-      .where('id', '=', input.accountId)
-      .where('userId', '=', userId)
-      .executeTakeFirst();
-    if (!account) throw new NotFoundError('Account not found');
-
-    await db
-      .insertInto('app.financeTransactions')
-      .values({
-        id,
-        userId: userId,
-        accountId: input.accountId,
-        amount: input.amount,
-        transactionType: transactionType,
-        description: input.description,
-        merchantName: null,
-        postedOn: input.date,
-      })
-      .execute();
-
-    const created = await db
-      .selectFrom('app.financeTransactions')
-      .selectAll()
-      .where('id', '=', id)
-      .executeTakeFirst();
-
-    if (!created) throw new Error('Failed to create transaction');
-
-    if (input.tagIds && input.tagIds.length > 0) {
-      await replaceTransactionTags(id, userId, input.tagIds);
-    }
-
-    return c.json(
-      {
-        id: created.id,
-        userId: created.userId,
-        accountId: created.accountId,
-        amount: created.amount ? Number(created.amount) : 0,
-        description: created.description ?? null,
-        postedOn: created.postedOn ? String(created.postedOn) : '',
-        merchantName: created.merchantName ?? null,
-        currencyCode: created.currencyCode,
-      },
-      201,
     );
   })
   .post('/update', authMiddleware, zValidator('json', transactionUpdateSchema), async (c) => {

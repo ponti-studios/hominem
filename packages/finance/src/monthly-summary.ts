@@ -12,7 +12,8 @@ export interface FinanceMonthlySummary {
   month: string;
   startsOn: string;
   endsBefore: string;
-  currencyCode: string;
+  /** Null when the month has no transactions. */
+  currencyCode: string | null;
   totalSpent: number;
   totalIncome: number;
   transactionCount: number;
@@ -69,7 +70,7 @@ export async function getMonthlySummary({
     month,
     startsOn,
     endsBefore,
-    currencyCode: records[0]?.currencyCode ?? 'USD',
+    currencyCode: records[0]?.currencyCode ?? null,
     totalSpent: roundMoney(totalSpent),
     totalIncome: roundMoney(totalIncome),
     transactionCount: records.length,

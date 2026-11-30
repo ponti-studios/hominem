@@ -25,6 +25,10 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return { stats };
 }
 
+function formatTagAmount(amount: number, currencyCode: string | null) {
+  return currencyCode ? formatCurrency(amount, currencyCode) : '—';
+}
+
 export default function MonthlyAnalyticsPage({ loaderData }: Route.ComponentProps) {
   const { month } = useParams<{ month: string }>();
   const { stats: initialStats } = loaderData;
@@ -90,15 +94,12 @@ export default function MonthlyAnalyticsPage({ loaderData }: Route.ComponentProp
                 <ul className="space-y-2">
                   {spendingByTag.map((tag) => (
                     <li
-                      key={`${tag.currencyCode ?? stats?.currencyCode ?? 'USD'}-${tag.name ?? 'untagged'}`}
+                      key={`${tag.currencyCode ?? stats.currencyCode}-${tag.name ?? 'untagged'}`}
                       className="flex justify-between items-center border-b pb-1"
                     >
                       <span>{tag.name}</span>
                       <span className="font-mono">
-                        {formatCurrency(
-                          tag.amount,
-                          tag.currencyCode ?? stats?.currencyCode ?? 'USD',
-                        )}
+                        {formatTagAmount(tag.amount, tag.currencyCode ?? stats.currencyCode)}
                       </span>
                     </li>
                   ))}

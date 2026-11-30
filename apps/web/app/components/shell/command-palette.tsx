@@ -220,7 +220,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       return {
         key: `transaction:${transaction.id}`,
         label: transaction.merchantName || transaction.description || 'Transaction',
-        detail: `${transaction.postedOn.slice(0, 10)} · ${transaction.accountName} · ${formatCurrency(transaction.amount, transaction.currencyCode ?? 'USD')}`,
+        detail: `${transaction.postedOn.slice(0, 10)} · ${transaction.accountName} · ${formatCurrency(transaction.amount, transaction.currencyCode)}`,
         path: `/finance/transactions?${params.toString()}`,
         kind: 'transaction' as const,
       };

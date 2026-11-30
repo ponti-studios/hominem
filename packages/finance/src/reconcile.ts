@@ -206,7 +206,7 @@ export async function postReconciliationAdjustment(
 
   const account = await db
     .selectFrom('app.financeAccounts')
-    .select(['id', 'name', 'accountType'])
+    .select(['id', 'name', 'accountType', 'currencyCode'])
     .where('id', '=', input.accountId)
     .where('userId', '=', input.userId)
     .executeTakeFirst();
@@ -268,6 +268,7 @@ export async function postReconciliationAdjustment(
       userId: input.userId,
       accountId: input.accountId,
       amount: plug,
+      currencyCode: account.currencyCode,
       transactionType: ADJUSTMENT_TYPE,
       description: 'Balance reconciliation adjustment',
       merchantName: null,
