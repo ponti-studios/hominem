@@ -2,13 +2,15 @@ import { db } from '@hominem/db/core';
 import { FinanceRulingRepository } from '@hominem/db/finance';
 import {
   patchTransactions,
+  seedCategory,
   seedTag,
   seedTransactions,
 } from '@hominem/finance-services/test/factory';
 import { describe, expect } from 'vitest';
 
 import { rulingsTest } from '../testkit/fixtures/finance-rulings';
-import { applyRulingRow, prepareRulings } from './finance.rulings.service';
+import { applyRulingRow, prepareRulings, queueRulingVerdict } from './finance.rulings.service';
+import { updateFinanceTransactions } from './finance.transactions-management.service';
 
 describe('Rulings guarded execution', () => {
   rulingsTest(
@@ -53,6 +55,54 @@ describe('Rulings guarded execution', () => {
       expect(row).toEqual({ name: 'Utilities', notes: 'Keep this note', excluded: false });
       const events = await FinanceRulingRepository.listEvents(db, f.userId);
       expect(events[1]?.details).toMatchObject({ after: { tags: ['Water'] } });
+    },
+  );
+
+  rulingsTest(
+    'keeps hand-set tags when a verdict from a category-only rule is applied',
+    async ({ rulings }) => {
+      const { userId, accountId, categoryId } = await rulings.ledger();
+      const coffee = await seedCategory({ userId, name: 'Coffee shops' });
+      const tag = await seedTag({ ownerUserid: userId, name: 'mine', path: 'mine' });
+      const [filed, waiting] = await seedTransactions(
+        userId,
+        ['filed', 'waiting'].map((externalId) => ({
+          accountId,
+          categoryId,
+          amount: -4,
+          description: 'Corner Cafe',
+          merchantName: 'Corner Cafe',
+          postedOn: '2026-10-02',
+          source: 'plaid',
+          externalId,
+        })),
+      );
+      await updateFinanceTransactions(userId, [waiting!.id], { action: 'tags', tagIds: [tag.id] });
+      // Choosing only a category saves a merchant rule that says nothing about tags.
+      await updateFinanceTransactions(userId, [filed!.id], {
+        action: 'category',
+        categoryId: coffee.id,
+      });
+      const preparation = await prepareRulings(userId);
+      const cluster = preparation.clusters.find((item) => item.merchant === 'corner cafe')!;
+      const verdict = await queueRulingVerdict(userId, {
+        preparationId: preparation.preparationId,
+        clusterId: cluster.id,
+        rowIds: [waiting!.id],
+        verdict: 'file',
+      });
+
+      await expect(applyRulingRow(userId, verdict.id, waiting!.id)).resolves.toEqual({
+        status: 'applied',
+      });
+
+      const rows = await db
+        .selectFrom('app.financeTransactions as t')
+        .innerJoin('app.tagAssignments as a', 'a.entityId', 't.id')
+        .select(['t.categoryId', 'a.tagId'])
+        .where('t.id', '=', waiting!.id)
+        .execute();
+      expect(rows).toEqual([{ categoryId: coffee.id, tagId: tag.id }]);
     },
   );
 
