@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import { db, pool } from '@hominem/db/core';
+import { refreshTransactionMoney } from '@hominem/finance-services';
 
 const SEED = 'hominem-finance-demo-v1';
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -212,7 +213,15 @@ async function main() {
       .where('userId', '=', user.id)
       .where('source', '=', SEED)
       .execute();
-    await trx.insertInto('app.financeTransactions').values(rows).execute();
+    const seeded = await trx
+      .insertInto('app.financeTransactions')
+      .values(rows)
+      .returning('id')
+      .execute();
+    await refreshTransactionMoney(
+      seeded.map((row) => row.id),
+      trx,
+    );
   });
 
   const [accountCount, transactionCount] = await Promise.all([

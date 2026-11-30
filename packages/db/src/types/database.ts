@@ -549,6 +549,13 @@ export interface AppCreditState {
   userId: string;
 }
 
+export interface AppCurrencyCatalogue {
+  code: string;
+  minorUnitScale: number;
+  name: string;
+  numericCode: string;
+}
+
 export interface AppFiles {
   content: string | null;
   createdat: Generated<ColumnType<string, Date | string, Date | string>>;
@@ -729,6 +736,8 @@ export interface AppFinanceSyncDoctrine {
 }
 
 export interface AppFinanceTransactions {
+  accountAmountMinor: Int8 | null;
+  accountCurrency: string | null;
   accountId: string;
   amount: Numeric;
   categoryId: string | null;
@@ -741,14 +750,18 @@ export interface AppFinanceTransactions {
   externalId: string | null;
   id: Generated<string>;
   merchantName: string | null;
+  needsReview: Generated<boolean>;
   notes: string | null;
   notesSetBy: string | null;
   occurredAt: ColumnType<string, Date | string, Date | string> | null;
   orderNumber: string | null;
+  originalAmountMinor: Int8 | null;
+  originalCurrency: string | null;
   pending: Generated<boolean>;
   postedOn: ColumnType<string, Date | string, Date | string>;
   providerPayload: Generated<Json>;
   recurring: Generated<boolean>;
+  reviewReason: string | null;
   settledAmount: Numeric | null;
   settledCurrencyCode: string | null;
   source: string | null;
@@ -1867,6 +1880,7 @@ export interface DB {
   'app.creditLedger': AppCreditLedger;
   'app.creditPayments': AppCreditPayments;
   'app.creditState': AppCreditState;
+  'app.currencyCatalogue': AppCurrencyCatalogue;
   'app.files': AppFiles;
   'app.financeAccounts': AppFinanceAccounts;
   'app.financeBillBalanceEntries': AppFinanceBillBalanceEntries;

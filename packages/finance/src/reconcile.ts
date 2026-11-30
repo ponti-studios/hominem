@@ -4,6 +4,7 @@ import { db } from '@hominem/db/core';
 import { ValidationError } from '@hominem/db/errors';
 import { sql } from 'kysely';
 
+import { refreshTransactionMoney } from './transaction-money';
 import { toNumber } from './utils';
 
 export const RECONCILIATION_SOURCE = 'balance-reconciliation';
@@ -261,28 +262,31 @@ export async function postReconciliationAdjustment(
       ? `balance-recon|${input.accountId}|${date}|${crypto.randomUUID().slice(0, 8)}`
       : `balance-recon|${input.accountId}|${date}`;
 
-  const inserted = await db
-    .insertInto('app.financeTransactions')
-    .values({
-      id: crypto.randomUUID(),
-      userId: input.userId,
-      accountId: input.accountId,
-      amount: plug,
-      currencyCode: account.currencyCode,
-      transactionType: ADJUSTMENT_TYPE,
-      description: 'Balance reconciliation adjustment',
-      merchantName: null,
-      postedOn: date,
-      pending: false,
-      excluded: false,
-      source: RECONCILIATION_SOURCE,
-      externalId,
-      notes: input.note ?? `Balance reconciliation as of ${date}`,
-      notesSetBy: input.note ? 'person' : 'import',
-      providerPayload: {},
-    })
-    .returning('id')
-    .executeTakeFirstOrThrow();
+  const transactionId = crypto.randomUUID();
+  await db.transaction().execute(async (trx) => {
+    await trx
+      .insertInto('app.financeTransactions')
+      .values({
+        id: transactionId,
+        userId: input.userId,
+        accountId: input.accountId,
+        amount: plug,
+        currencyCode: account.currencyCode,
+        transactionType: ADJUSTMENT_TYPE,
+        description: 'Balance reconciliation adjustment',
+        merchantName: null,
+        postedOn: date,
+        pending: false,
+        excluded: false,
+        source: RECONCILIATION_SOURCE,
+        externalId,
+        notes: input.note ?? `Balance reconciliation as of ${date}`,
+        notesSetBy: input.note ? 'person' : 'import',
+        providerPayload: {},
+      })
+      .execute();
+    await refreshTransactionMoney([transactionId], trx);
+  });
 
   return {
     accountId: account.id,
@@ -291,7 +295,7 @@ export async function postReconciliationAdjustment(
     plug,
     alreadyReconciled: false,
     committed: true,
-    transactionId: inserted.id,
+    transactionId,
     warnings,
   };
 }

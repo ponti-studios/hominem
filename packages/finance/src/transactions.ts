@@ -10,6 +10,7 @@ import z from 'zod';
 import { FINANCE_TRANSACTION_ENTITY_TYPE } from './contracts';
 import { ledgerCompositeKey } from './import/copilot-sign';
 import { COPILOT_PROVIDER } from './import/types';
+import { refreshTransactionMoney } from './transaction-money';
 import { getAffectedRows, sqlValueList, toNumber } from './utils';
 
 type TransactionRow = Selectable<AppFinanceTransactions>;
@@ -232,23 +233,27 @@ export async function getTransactionTagIds(
 export async function createTransaction(input: CreateTransactionInput): Promise<TransactionRow> {
   const amount = toNumber(input.amount);
 
-  const result = await db
-    .insertInto('app.financeTransactions')
-    // The input type is the table's columns, so spread it: nothing the caller passes gets dropped.
-    .values({
-      ...input,
-      id: input.id ?? crypto.randomUUID(),
-      amount,
-      transactionType: input.transactionType ?? (amount < 0 ? 'debit' : 'credit'),
-      postedOn: input.postedOn ?? new Date().toISOString(),
-    })
-    .returningAll()
-    .executeTakeFirst();
+  const id = input.id ?? crypto.randomUUID();
 
-  if (!result) {
-    throw new Error('Failed to create transaction');
-  }
-  return result;
+  return db.transaction().execute(async (trx) => {
+    await trx
+      .insertInto('app.financeTransactions')
+      // The input type is the table's columns, so spread it: nothing the caller passes gets dropped.
+      .values({
+        ...input,
+        id,
+        amount,
+        transactionType: input.transactionType ?? (amount < 0 ? 'debit' : 'credit'),
+        postedOn: input.postedOn ?? new Date().toISOString(),
+      })
+      .execute();
+    await refreshTransactionMoney([id], trx);
+    return trx
+      .selectFrom('app.financeTransactions')
+      .selectAll()
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow();
+  });
 }
 
 export async function updateTransaction(
@@ -277,21 +282,29 @@ export async function updateTransaction(
     input.merchantName === undefined ? existing.merchantName : input.merchantName;
   const nextType = nextAmount < 0 ? 'debit' : 'credit';
 
-  const updateResult = await db
-    .updateTable('app.financeTransactions')
-    .set({
-      amount: nextAmount,
-      description: nextDescription,
-      postedOn: nextPostedOn,
-      accountId: nextAccountId,
-      merchantName: nextMerchantName,
-      transactionType: nextType,
-    })
-    .where('id', '=', id)
-    .where('userId', '=', userId)
-    .returningAll()
-    .executeTakeFirst();
-  return updateResult ?? null;
+  return db.transaction().execute(async (trx) => {
+    const updated = await trx
+      .updateTable('app.financeTransactions')
+      .set({
+        amount: nextAmount,
+        description: nextDescription,
+        postedOn: nextPostedOn,
+        accountId: nextAccountId,
+        merchantName: nextMerchantName,
+        transactionType: nextType,
+      })
+      .where('id', '=', id)
+      .where('userId', '=', userId)
+      .returning('id')
+      .executeTakeFirst();
+    if (!updated) return null;
+    await refreshTransactionMoney([id], trx);
+    return trx
+      .selectFrom('app.financeTransactions')
+      .selectAll()
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow();
+  });
 }
 
 export async function deleteTransaction(id: string, userId?: string): Promise<boolean> {
@@ -392,29 +405,31 @@ export async function insertTransaction(input: {
   const transactionType = amount < 0 ? 'debit' : 'credit';
   const id = input.id ?? crypto.randomUUID();
 
-  const result = await db
-    .insertInto('app.financeTransactions')
-    .values({
-      id,
-      userId: input.userId,
-      accountId: input.accountId,
-      amount,
-      currencyCode: input.currencyCode,
-      transactionType,
-      description: input.description,
-      merchantName: input.merchantName ?? null,
-      postedOn,
-      pending: input.pending ?? false,
-      source: input.source ?? null,
-      externalId: input.externalId ?? null,
-    })
-    .returningAll()
-    .executeTakeFirst();
-
-  if (!result) {
-    throw new Error('Failed to insert transaction');
-  }
-  return result;
+  return db.transaction().execute(async (trx) => {
+    await trx
+      .insertInto('app.financeTransactions')
+      .values({
+        id,
+        userId: input.userId,
+        accountId: input.accountId,
+        amount,
+        currencyCode: input.currencyCode,
+        transactionType,
+        description: input.description,
+        merchantName: input.merchantName ?? null,
+        postedOn,
+        pending: input.pending ?? false,
+        source: input.source ?? null,
+        externalId: input.externalId ?? null,
+      })
+      .execute();
+    await refreshTransactionMoney([id], trx);
+    return trx
+      .selectFrom('app.financeTransactions')
+      .selectAll()
+      .where('id', '=', id)
+      .executeTakeFirstOrThrow();
+  });
 }
 
 export async function processTransactionsFromCSVBuffer(_input: {

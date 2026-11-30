@@ -5,6 +5,7 @@ import { runInTransaction } from '@hominem/db/transaction';
 import type { TransactionHandle } from '@hominem/db/transaction';
 
 import { FINANCE_TRANSACTION_ENTITY_TYPE } from '../contracts';
+import { refreshTransactionMoney } from '../transaction-money';
 import { ledgerCompositeKey } from './copilot-sign';
 import { COPILOT_PROVIDER, type ImportPlan, type PlannedTransaction } from './types';
 
@@ -255,6 +256,10 @@ export async function applyCopilotImportBatch(
       )
       .returning(['id', 'accountId', 'externalId'])
       .execute();
+    await refreshTransactionMoney(
+      inserted.map((row) => row.id),
+      trx,
+    );
 
     const insertedByExternalId = new Map(
       inserted.map((row) => [`${row.accountId}:${row.externalId}`, row.id]),
