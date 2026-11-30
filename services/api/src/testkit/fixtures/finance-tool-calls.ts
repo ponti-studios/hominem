@@ -21,6 +21,7 @@ export async function upsertTransaction<Content extends object>(
     await callTool(userId, 'finance_transaction_upsert', {
       postedOn: '2026-05-08',
       amountCents: -123400,
+      source: 'copilot-money',
       currencyCode: 'USD',
       ...input,
     }),

@@ -6006,7 +6006,7 @@
             ]
           },
           "source": {
-            "description": "plaid | starling | manual; unknown → manual.",
+            "description": "Required: plaid | starling | copilot-money. Anything else is rejected as invalid_source.",
             "type": ["string", "null"]
           },
           "excluded": {
@@ -6171,7 +6171,7 @@
                   ]
                 },
                 "source": {
-                  "description": "plaid | starling | manual; unknown → manual.",
+                  "description": "Required: plaid | starling | copilot-money. Anything else is rejected as invalid_source.",
                   "type": ["string", "null"]
                 },
                 "excluded": {
@@ -6252,7 +6252,7 @@
             "type": "boolean"
           },
           "overwriteAnnotations": {
-            "description": "When true, allow existing plaid or starling rows to replace category, tags, and notes. Defaults to false. New rows and manual-source rows retain normal import behavior.",
+            "description": "When true, allow existing plaid or starling rows to replace category, tags, and notes. Defaults to false. New rows and copilot-money rows retain normal import behavior.",
             "type": "boolean"
           },
           "iUnderstand": {

@@ -33,7 +33,7 @@ const foodId = 'f2970002-0000-4000-8000-000000000001';
 const incomeId = 'f2970002-0000-4000-8000-000000000002';
 const otherFoodId = 'f2970002-0000-4000-8000-000000000003';
 
-const SPEND = { userId, source: 'manual' };
+const SPEND = { userId, source: 'copilot-money' };
 
 beforeAll(async () => {
   await removeUsers(userId, otherUserId);

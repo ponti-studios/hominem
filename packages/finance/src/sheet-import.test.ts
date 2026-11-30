@@ -23,11 +23,13 @@ describe('sheet-import pure transforms', () => {
     expect(isIsoDate('08/24/2026')).toBe(false);
   });
 
-  it('normalizes source with manual fallback', () => {
+  it('accepts only validated sources', () => {
     expect(normalizeSource('Plaid')).toBe('plaid');
     expect(normalizeSource('Starling')).toBe('starling');
-    expect(normalizeSource('weird')).toBe('manual');
-    expect(normalizeSource(null)).toBe('manual');
+    expect(normalizeSource(' Copilot-Money ')).toBe('copilot-money');
+    expect(normalizeSource('manual')).toBeNull();
+    expect(normalizeSource('weird')).toBeNull();
+    expect(normalizeSource(null)).toBeNull();
   });
 
   it('detects transfers by description substring, else sign', () => {

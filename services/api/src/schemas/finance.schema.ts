@@ -1086,7 +1086,13 @@ const sheetTransactionPayloadSchema = z.object({
   notes: z.string().max(2000).nullable().optional().describe('Sheet Notes.'),
   orderNumber: z.string().nullable().optional().describe('Sheet Order #; appended into notes.'),
   externalId: z.string().min(1).max(500).nullable().optional(),
-  source: z.string().nullable().optional().describe('plaid | starling | manual; unknown → manual.'),
+  source: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      'Required: plaid | starling | copilot-money. Anything else is rejected as invalid_source.',
+    ),
   excluded: z.boolean().optional(),
   recurring: z.boolean().optional().describe('Sheet Recurring? column.'),
   transactionType: z.enum(['adjustment', 'debit', 'credit', 'transfer']).optional(),
@@ -1130,6 +1136,7 @@ const sheetRejectionReasonSchema = z.enum([
   'invalid_posted_on',
   'invalid_amount',
   'invalid_currency',
+  'invalid_source',
   'invalid_description',
   'invalid_counterpart',
   'unknown_item_key',
@@ -1158,7 +1165,7 @@ export const financeTransactionsImportInputSchema = z.object({
     .boolean()
     .optional()
     .describe(
-      'When true, allow existing plaid or starling rows to replace category, tags, and notes. Defaults to false. New rows and manual-source rows retain normal import behavior.',
+      'When true, allow existing plaid or starling rows to replace category, tags, and notes. Defaults to false. New rows and copilot-money rows retain normal import behavior.',
     ),
   iUnderstand: z
     .boolean()

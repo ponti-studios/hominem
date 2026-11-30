@@ -28,6 +28,7 @@ const oneRow = (account: string) => ({
   account,
   description: 'Guard Row',
   amountCents: -100,
+  source: 'copilot-money',
   currencyCode: 'USD',
 });
 
@@ -168,6 +169,7 @@ describe('multi-currency allowlist', () => {
     account: 'Guard Checking',
     description: 'London Spend',
     amountCents: -5000,
+    source: 'copilot-money',
     currencyCode: 'GBP',
   };
 

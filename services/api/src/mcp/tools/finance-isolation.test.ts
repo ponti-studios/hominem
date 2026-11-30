@@ -28,6 +28,7 @@ const importRow = (account: string, extra: Record<string, unknown> = {}) => ({
   account,
   description: 'Stranger Import',
   amountCents: -100,
+  source: 'copilot-money',
   currencyCode: 'GBP',
   ...extra,
 });

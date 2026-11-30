@@ -9,6 +9,7 @@ export function sheetRow(description: string, postedOn = '2026-10-01'): SheetTra
     account: 'Sheet Checking',
     description,
     amountCents: -100,
+    source: 'copilot-money',
     currencyCode: 'USD',
   };
 }
