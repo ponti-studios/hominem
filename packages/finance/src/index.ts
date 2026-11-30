@@ -1,5 +1,6 @@
 export * from './calculations';
 export * from './contracts';
+export * from './category-seed';
 export * from './utils';
 export * from './accounts';
 export * from './categories';

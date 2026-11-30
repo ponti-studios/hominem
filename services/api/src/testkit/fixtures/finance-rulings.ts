@@ -82,6 +82,7 @@ export const rulingsTest = test.extend<{
     verdict: (verdict: 'kill' | 'file') => ReturnType<typeof seedVerdict>;
   };
 }>({
+  // oxlint-disable-next-line eslint/no-empty-pattern -- Vitest requires a destructured first argument.
   rulings: async ({}, use) => {
     const owners: string[] = [];
     const ledger = async () => {

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { sql } from 'kysely';
 
 import type { DbHandle, TransactionHandle } from '../../transaction';
+import { FinanceCategoryRepository } from './category.repository';
 
 export type RulingLockedTransaction = {
   id: string;
@@ -108,19 +109,7 @@ export const FinanceRulingRepository = {
     category: string,
     tags: string[],
   ) {
-    let categoryRow = await handle
-      .selectFrom('app.financeCategories')
-      .select('id')
-      .where('userId', '=', userId)
-      .where(sql<boolean>`lower(name) = lower(${category})`)
-      .executeTakeFirst();
-    if (!categoryRow) {
-      categoryRow = await handle
-        .insertInto('app.financeCategories')
-        .values({ id: randomUUID(), userId, name: category })
-        .returning('id')
-        .executeTakeFirstOrThrow();
-    }
+    const categoryRow = await FinanceCategoryRepository.findOrCreate(handle, userId, category);
     const tagIds: string[] = [];
     for (const name of tags) {
       let tag = await handle
