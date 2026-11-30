@@ -98,7 +98,7 @@ describeIntegration('finance tags integration', () => {
 
   financeIntegrationTest('rejects cross-tenant tags on transaction tagging', async () => {
     await expect(replaceTransactionTags(txOneId, ownerId, [otherTagId])).rejects.toThrow(
-      'One or more tags are invalid for this user',
+      'One or more tags were not found.',
     );
   });
 

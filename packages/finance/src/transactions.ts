@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 
 import type { DbHandle, Selectable } from '@hominem/db/core';
 import { db } from '@hominem/db/core';
+import { ValidationError } from '@hominem/db/errors';
 import type { AppFinanceTransactions, DB } from '@hominem/db/types';
 import { sql, type Insertable, type SqlBool, type Transaction, type Updateable } from 'kysely';
 import z from 'zod';
@@ -186,7 +187,7 @@ export async function replaceTransactionTags(
         .execute();
       const validIds = new Set(validTagResult.map((row) => row.id));
       if (validIds.size !== uniqueTagIds.length) {
-        throw new Error('One or more tags are invalid for this user');
+        throw new ValidationError('One or more tags were not found.');
       }
     }
     await trx

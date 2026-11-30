@@ -164,13 +164,16 @@ export class ValidationError extends ServiceError {
   }
 }
 
+// Callers pass either the resource ("Chat") or the whole sentence ("Chat not found").
+const resourceName = (resource: string) => resource.replace(/ not found\.?$/, '');
+
 export class NotFoundError extends ServiceError {
   constructor(
     resource: string,
     details?: Record<string, unknown>,
-    failureType: FailureType = getNotFoundFailureType(resource),
+    failureType: FailureType = getNotFoundFailureType(resourceName(resource)),
   ) {
-    super(`${resource} not found`, 'NOT_FOUND', 404, details, failureType);
+    super(`${resourceName(resource)} not found`, 'NOT_FOUND', 404, details, failureType);
     Object.setPrototypeOf(this, NotFoundError.prototype);
   }
 }
