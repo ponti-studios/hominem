@@ -1,4 +1,4 @@
-export type PreparedCharge = {
+type PreparedCharge = {
   merchant: string;
   amount: number;
   charges: number;

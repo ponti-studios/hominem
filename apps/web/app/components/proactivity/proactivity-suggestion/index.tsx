@@ -247,4 +247,4 @@ export function ProactivitySuggestion({
   );
 }
 
-export type { PreparedCharge, SuggestionModel, SuggestionReview, SuggestionState } from './types';
+export type { SuggestionModel, SuggestionState } from './types';
