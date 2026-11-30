@@ -604,14 +604,6 @@ export async function ensureTagIds(
   return ids;
 }
 
-async function setTransactionTags(
-  transactionId: string,
-  userId: string,
-  tagIds: string[],
-): Promise<void> {
-  await replaceTransactionTags(transactionId, userId, tagIds);
-}
-
 async function resolveAccount(
   userId: string,
   account: string,
@@ -1041,84 +1033,90 @@ export async function upsertSheetTransaction(
     if (mutableSame) {
       return { id: existing.id, created: false, updated: false, accountId: resolved.accountId };
     }
-    const stored = await db
-      .updateTable('app.financeTransactions')
-      .set({
-        externalId,
-        // Only touch what changed, so an untouched value keeps whoever set it.
-        ...(categoryId === existing.categoryId
-          ? {}
-          : {
-              categoryId: unlessHandEdited(writer, 'categorySetBy', 'categoryId', categoryId),
-              categorySetBy: unlessHandEdited(writer, 'categorySetBy', 'categorySetBy', writer),
-            }),
-        ...(notes === (existing.notes ?? null)
-          ? {}
-          : {
-              notes: unlessHandEdited(writer, 'notesSetBy', 'notes', notes),
-              notesSetBy: unlessHandEdited(writer, 'notesSetBy', 'notesSetBy', writer),
-            }),
-        ...(tagsSame
-          ? {}
-          : { tagsSetBy: unlessHandEdited(writer, 'tagsSetBy', 'tagsSetBy', writer) }),
-        counterpartId: input.counterpartId === undefined ? existing.counterpartId : counterpartId,
-        excluded,
-        orderNumber,
-        transactionType,
-        merchantName,
-        amount,
-        description,
-        postedOn: input.postedOn,
-        currencyCode,
-        pending,
-        recurring,
-        settledAmount,
-        settledCurrencyCode,
-        source: effectiveSource,
-      })
-      .where('id', '=', existing.id)
-      .where('userId', '=', userId)
-      .returning('tagsSetBy')
-      .executeTakeFirstOrThrow();
+    // The update locks the row until commit, so a hand edit can't slip in before the tags change.
+    await db.transaction().execute(async (trx) => {
+      const stored = await trx
+        .updateTable('app.financeTransactions')
+        .set({
+          externalId,
+          // Only touch what changed, so an untouched value keeps whoever set it.
+          ...(categoryId === existing.categoryId
+            ? {}
+            : {
+                categoryId: unlessHandEdited(writer, 'categorySetBy', 'categoryId', categoryId),
+                categorySetBy: unlessHandEdited(writer, 'categorySetBy', 'categorySetBy', writer),
+              }),
+          ...(notes === (existing.notes ?? null)
+            ? {}
+            : {
+                notes: unlessHandEdited(writer, 'notesSetBy', 'notes', notes),
+                notesSetBy: unlessHandEdited(writer, 'notesSetBy', 'notesSetBy', writer),
+              }),
+          ...(tagsSame
+            ? {}
+            : { tagsSetBy: unlessHandEdited(writer, 'tagsSetBy', 'tagsSetBy', writer) }),
+          counterpartId: input.counterpartId === undefined ? existing.counterpartId : counterpartId,
+          excluded,
+          orderNumber,
+          transactionType,
+          merchantName,
+          amount,
+          description,
+          postedOn: input.postedOn,
+          currencyCode,
+          pending,
+          recurring,
+          settledAmount,
+          settledCurrencyCode,
+          source: effectiveSource,
+        })
+        .where('id', '=', existing.id)
+        .where('userId', '=', userId)
+        .returning('tagsSetBy')
+        .executeTakeFirstOrThrow();
+      if (!tagsSame && mayReplace(stored.tagsSetBy, writer)) {
+        await replaceTransactionTags(existing.id, userId, tagIds, trx);
+      }
+    });
     const nextCounterpartId =
       input.counterpartId === undefined ? existing.counterpartId : counterpartId;
     await applyCounterpartLink(userId, existing.id, existing.counterpartId, nextCounterpartId);
-    if (!tagsSame && mayReplace(stored.tagsSetBy, writer)) {
-      await setTransactionTags(existing.id, userId, tagIds);
-    }
     return { id: existing.id, created: false, updated: true, accountId: resolved.accountId };
   }
 
   const id = randomUUID();
   try {
-    await db
-      .insertInto('app.financeTransactions')
-      .values({
-        id,
-        userId,
-        accountId: resolved.accountId,
-        amount,
-        transactionType,
-        description,
-        merchantName: description,
-        postedOn: input.postedOn,
-        currencyCode,
-        pending: input.pending ?? false,
-        categoryId,
-        categorySetBy: namesCategory(input.category) ? writer : null,
-        counterpartId,
-        excluded: input.excluded ?? false,
-        recurring: input.recurring ?? false,
-        notes,
-        notesSetBy: notes?.trim() ? writer : null,
-        tagsSetBy: tagIds.length ? writer : null,
-        orderNumber,
-        source,
-        externalId,
-        settledAmount,
-        settledCurrencyCode,
-      })
-      .execute();
+    await db.transaction().execute(async (trx) => {
+      await trx
+        .insertInto('app.financeTransactions')
+        .values({
+          id,
+          userId,
+          accountId: resolved.accountId,
+          amount,
+          transactionType,
+          description,
+          merchantName: description,
+          postedOn: input.postedOn,
+          currencyCode,
+          pending: input.pending ?? false,
+          categoryId,
+          categorySetBy: namesCategory(input.category) ? writer : null,
+          counterpartId,
+          excluded: input.excluded ?? false,
+          recurring: input.recurring ?? false,
+          notes,
+          notesSetBy: notes?.trim() ? writer : null,
+          tagsSetBy: tagIds.length ? writer : null,
+          orderNumber,
+          source,
+          externalId,
+          settledAmount,
+          settledCurrencyCode,
+        })
+        .execute();
+      if (tagIds.length) await replaceTransactionTags(id, userId, tagIds, trx);
+    });
   } catch (error) {
     if (isSheetExternalIdConflict(error)) {
       const raced = await db
@@ -1140,7 +1138,6 @@ export async function upsertSheetTransaction(
     throw error;
   }
   await applyCounterpartLink(userId, id, null, counterpartId);
-  if (input.tags !== undefined) await setTransactionTags(id, userId, tagIds);
   return { id, created: true, updated: false, accountId: resolved.accountId };
 }
 
@@ -1385,6 +1382,31 @@ async function projectImportSplit(
   return { created, updated };
 }
 
+function replaceRefused(count: number) {
+  return new ValidationError(
+    `mode "replace" refused: ${count} transaction(s) carry hand edits it would delete (nothing was wiped).`,
+  );
+}
+
+/**
+ * Deletes first and checks what came back, all in one transaction. The delete waits for any edit
+ * in flight and sees its result, and throwing rolls the whole wipe back.
+ */
+async function wipeUnlessHandEdited(userId: string) {
+  await db.transaction().execute(async (trx) => {
+    const deleted = await trx
+      .deleteFrom('app.financeTransactions')
+      .where('userId', '=', userId)
+      .returning(['categorySetBy', 'notesSetBy', 'tagsSetBy'])
+      .execute();
+    const edited = deleted.filter((row) =>
+      [row.categorySetBy, row.notesSetBy, row.tagsSetBy].includes('person'),
+    );
+    if (edited.length) throw replaceRefused(edited.length);
+  });
+}
+
+/** The same refusal for a dry run, which mustn't delete anything. */
 async function assertNoHandEdits(userId: string) {
   const { count } = await db
     .selectFrom('app.financeTransactions')
@@ -1399,9 +1421,7 @@ async function assertNoHandEdits(userId: string) {
     )
     .executeTakeFirstOrThrow();
   if (Number(count) > 0) {
-    throw new ValidationError(
-      `mode "replace" refused: ${count} transaction(s) carry hand edits it would delete (nothing was wiped).`,
-    );
+    throw replaceRefused(Number(count));
   }
 }
 
@@ -1432,10 +1452,8 @@ export async function importSheetTransactions(
   const { valid, rejected } = await validateSheetBatch(userId, transactions, accountMap);
   summary.rejected.push(...rejected);
 
-  // Replace deletes every row, which would take hand edits with it.
-  if (mode === 'replace') await assertNoHandEdits(userId);
-
   if (dryRun) {
+    if (mode === 'replace') await assertNoHandEdits(userId);
     summary.upserted += valid.length;
     const split = await projectImportSplit(userId, valid, mode, overwriteAnnotations, existingRows);
     summary.created = split.created;
@@ -1458,7 +1476,7 @@ export async function importSheetTransactions(
         `mode "replace" refused: ${rejected.length} row(s) would be rejected; fix them and retry (nothing was wiped).`,
       );
     }
-    await db.deleteFrom('app.financeTransactions').where('userId', '=', userId).execute();
+    await wipeUnlessHandEdited(userId);
   }
 
   for (const row of valid) {

@@ -1,8 +1,4 @@
 import { db } from '@hominem/db/core';
-import {
-  getTransactionTagIds,
-  replaceTransactionTags,
-} from '@hominem/finance-services/transactions';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -15,9 +11,9 @@ import {
   listFinanceTransactionOptions,
   pairFinanceTransfers,
   unlinkFinanceTransfer,
+  updateFinanceTransaction,
   updateFinanceTransactions,
 } from '../../application/finance.transactions-management.service';
-import { NotFoundError, ValidationError } from '../errors';
 import { authMiddleware, type AppContext } from '../middleware/auth';
 import { zValidator } from '../validator';
 
@@ -115,11 +111,6 @@ const transactionBatchSchema = z.object({
 const transferPairSchema = z.object({ ids: z.array(z.string().uuid()).length(2) });
 const transferUnlinkSchema = z.object({ id: z.string().uuid() });
 
-function sameIds(left: string[], right: string[]) {
-  const ids = new Set(left);
-  return ids.size === new Set(right).size && right.every((id) => ids.has(id));
-}
-
 export const transactionsRoutes = new Hono<AppContext>()
   .get('/options', authMiddleware, async (c) =>
     c.json(await listFinanceTransactionOptions(c.get('auth')!.userId)),
@@ -182,109 +173,8 @@ export const transactionsRoutes = new Hono<AppContext>()
   })
   .post('/update', authMiddleware, zValidator('json', transactionUpdateSchema), async (c) => {
     const userId = c.get('auth')!.userId;
-    const input = c.req.valid('json');
-
-    const existing = await db
-      .selectFrom('app.financeTransactions')
-      .selectAll()
-      .where('id', '=', input.id)
-      .where('userId', '=', userId)
-      .executeTakeFirst();
-
-    if (!existing) {
-      throw new NotFoundError('Transaction not found');
-    }
-
-    if (input.data.categoryId) {
-      const category = await db
-        .selectFrom('app.financeCategories')
-        .select('id')
-        .where('id', '=', input.data.categoryId)
-        .where('userId', '=', userId)
-        .executeTakeFirst();
-      if (!category) throw new NotFoundError('Category not found');
-    }
-    if (input.data.accountId && input.data.accountId !== existing.accountId) {
-      const account = await db
-        .selectFrom('app.financeAccounts')
-        .select(['id', 'currencyCode', 'allowedCurrencies'])
-        .where('id', '=', input.data.accountId)
-        .where('userId', '=', userId)
-        .executeTakeFirst();
-      if (!account) throw new NotFoundError('Account not found');
-      if (
-        ![account.currencyCode, ...account.allowedCurrencies].some(
-          (code) => code.toUpperCase() === existing.currencyCode.toUpperCase(),
-        )
-      ) {
-        throw new ValidationError('Account currency mismatch');
-      }
-      if (existing.counterpartId) {
-        const counterpart = await db
-          .selectFrom('app.financeTransactions')
-          .select('accountId')
-          .where('userId', '=', userId)
-          .where('id', '=', existing.counterpartId)
-          .executeTakeFirst();
-        if (counterpart?.accountId === account.id)
-          throw new ValidationError('Transfer accounts must remain different');
-      }
-    }
-
-    const amount =
-      input.data.amount !== undefined
-        ? typeof input.data.amount === 'string'
-          ? Number.parseFloat(input.data.amount)
-          : input.data.amount
-        : Number(existing.amount);
-    const nextType = amount < 0 ? 'debit' : 'credit';
-
-    // Editors send fields back unchanged, so only a real change counts as a hand edit.
-    const { categoryId, notes, tagIds } = input.data;
-    const tagsChanged =
-      tagIds !== undefined && !sameIds(tagIds, await getTransactionTagIds(input.id, userId));
-
-    const updated = await db
-      .updateTable('app.financeTransactions')
-      .set({
-        amount,
-        transactionType: nextType,
-        ...(input.data.description !== undefined ? { description: input.data.description } : {}),
-        ...(input.data.date !== undefined ? { postedOn: input.data.date } : {}),
-        ...(input.data.accountId !== undefined ? { accountId: input.data.accountId } : {}),
-        ...(input.data.merchantName !== undefined ? { merchantName: input.data.merchantName } : {}),
-        ...(notes === undefined || (notes ?? '') === (existing.notes ?? '')
-          ? {}
-          : { notes, notesSetBy: 'person' }),
-        ...(input.data.excluded !== undefined ? { excluded: input.data.excluded } : {}),
-        ...(categoryId === undefined || categoryId === existing.categoryId
-          ? {}
-          : { categoryId, categorySetBy: 'person' }),
-        ...(tagsChanged ? { tagsSetBy: 'person' } : {}),
-      })
-      .where('id', '=', input.id)
-      .where('userId', '=', userId)
-      .returningAll()
-      .executeTakeFirst();
-
-    if (!updated) {
-      return c.notFound();
-    }
-
-    if (tagIds && tagsChanged) {
-      await replaceTransactionTags(updated.id, userId, tagIds);
-    }
-
-    return c.json({
-      id: updated!.id,
-      userId: updated!.userId,
-      accountId: updated!.accountId,
-      amount: updated!.amount ? Number(updated!.amount) : 0,
-      description: updated!.description ?? null,
-      postedOn: updated!.postedOn ? String(updated!.postedOn) : '',
-      merchantName: updated!.merchantName ?? null,
-      currencyCode: updated!.currencyCode,
-    });
+    const { id, data } = c.req.valid('json');
+    return c.json(await updateFinanceTransaction(userId, id, data));
   })
   .post('/batch', authMiddleware, zValidator('json', transactionBatchSchema), async (c) => {
     const userId = c.get('auth')!.userId;

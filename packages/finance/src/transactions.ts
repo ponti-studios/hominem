@@ -1,9 +1,9 @@
 import crypto from 'node:crypto';
 
-import type { Selectable } from '@hominem/db/core';
+import type { DbHandle, Selectable } from '@hominem/db/core';
 import { db } from '@hominem/db/core';
-import type { AppFinanceTransactions } from '@hominem/db/types';
-import { sql, type Insertable, type SqlBool, type Updateable } from 'kysely';
+import type { AppFinanceTransactions, DB } from '@hominem/db/types';
+import { sql, type Insertable, type SqlBool, type Transaction, type Updateable } from 'kysely';
 import z from 'zod';
 
 import { FINANCE_TRANSACTION_ENTITY_TYPE } from './contracts';
@@ -164,9 +164,11 @@ export async function replaceTransactionTags(
   transactionId: string,
   userId: string,
   tagIds: string[],
+  /** Join the caller's transaction, so a check it made stays true while the tags change. */
+  within?: Transaction<DB>,
 ): Promise<string[]> {
   const uniqueTagIds = [...new Set(tagIds)];
-  return db.transaction().execute(async (trx) => {
+  const replace = async (trx: Transaction<DB>) => {
     const ownershipResult = await trx
       .selectFrom('app.financeTransactions')
       .select('id')
@@ -204,14 +206,16 @@ export async function replaceTransactionTags(
         .execute();
     }
     return uniqueTagIds;
-  });
+  };
+  return within ? replace(within) : db.transaction().execute(replace);
 }
 
 export async function getTransactionTagIds(
   transactionId: string,
   userId: string,
+  executor: DbHandle = db,
 ): Promise<string[]> {
-  const result = await db
+  const result = await executor
     .selectFrom('app.tagAssignments as ti')
     .innerJoin('app.tags as tg', (join) =>
       join.onRef('tg.id', '=', 'ti.tagId').on('tg.ownerUserid', '=', userId),

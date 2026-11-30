@@ -3,8 +3,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import { db, runInTransaction, sql } from '@hominem/db/core';
 import { FinanceRulingRepository } from '@hominem/db/finance';
 import { normalizeRulingMerchant } from '@hominem/finance-services/rulings';
+import {
+  getTransactionTagIds,
+  replaceTransactionTags,
+} from '@hominem/finance-services/transactions';
 
-import { ValidationError } from '../errors';
+import { NotFoundError, ValidationError } from '../errors';
 import { rulingRulebookSchema } from '../schemas/finance.rulings.schema';
 
 type BatchAction =
@@ -171,6 +175,13 @@ export async function updateFinanceTransactions(userId: string, ids: string[], i
         .execute();
       if (tags.length !== new Set(input.tagIds).size)
         throw new ValidationError('One or more tags were not found.');
+      // Claim the rows first: this locks them, so an import can't change tags underneath us.
+      await trx
+        .updateTable('app.financeTransactions')
+        .set({ tagsSetBy: 'person' })
+        .where('userId', '=', userId)
+        .where('id', 'in', uniqueIds)
+        .execute();
       for (const id of uniqueIds) {
         await trx
           .deleteFrom('app.tagAssignments')
@@ -188,12 +199,6 @@ export async function updateFinanceTransactions(userId: string, ids: string[], i
             })
             .execute();
       }
-      await trx
-        .updateTable('app.financeTransactions')
-        .set({ tagsSetBy: 'person' })
-        .where('userId', '=', userId)
-        .where('id', 'in', uniqueIds)
-        .execute();
     } else if (input.action === 'merchant') {
       await trx
         .updateTable('app.financeTransactions')
@@ -236,6 +241,121 @@ export async function updateFinanceTransactions(userId: string, ids: string[], i
         .execute();
     }
     return { updated: uniqueIds.length };
+  });
+}
+
+interface TransactionEdit {
+  accountId?: string;
+  amount?: number | string;
+  description?: string | null;
+  categoryId?: string | null;
+  date?: string;
+  merchantName?: string | null;
+  tagIds?: string[];
+  notes?: string | null;
+  excluded?: boolean;
+}
+
+function sameIds(left: string[], right: string[]) {
+  const ids = new Set(left);
+  return ids.size === new Set(right).size && right.every((id) => ids.has(id));
+}
+
+/** One transaction's edit form. The row stays locked, so nothing changes between read and write. */
+export async function updateFinanceTransaction(userId: string, id: string, data: TransactionEdit) {
+  return db.transaction().execute(async (trx) => {
+    const existing = await trx
+      .selectFrom('app.financeTransactions')
+      .selectAll()
+      .where('id', '=', id)
+      .where('userId', '=', userId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (!existing) throw new NotFoundError('Transaction not found');
+
+    if (data.categoryId) {
+      const category = await trx
+        .selectFrom('app.financeCategories')
+        .select('id')
+        .where('id', '=', data.categoryId)
+        .where('userId', '=', userId)
+        .executeTakeFirst();
+      if (!category) throw new NotFoundError('Category not found');
+    }
+    if (data.accountId && data.accountId !== existing.accountId) {
+      const account = await trx
+        .selectFrom('app.financeAccounts')
+        .select(['id', 'currencyCode', 'allowedCurrencies'])
+        .where('id', '=', data.accountId)
+        .where('userId', '=', userId)
+        .executeTakeFirst();
+      if (!account) throw new NotFoundError('Account not found');
+      if (
+        ![account.currencyCode, ...account.allowedCurrencies].some(
+          (code) => code.toUpperCase() === existing.currencyCode.toUpperCase(),
+        )
+      ) {
+        throw new ValidationError('Account currency mismatch');
+      }
+      if (existing.counterpartId) {
+        const counterpart = await trx
+          .selectFrom('app.financeTransactions')
+          .select('accountId')
+          .where('userId', '=', userId)
+          .where('id', '=', existing.counterpartId)
+          .executeTakeFirst();
+        if (counterpart?.accountId === account.id)
+          throw new ValidationError('Transfer accounts must remain different');
+      }
+    }
+
+    const amount =
+      data.amount === undefined
+        ? Number(existing.amount)
+        : typeof data.amount === 'string'
+          ? Number.parseFloat(data.amount)
+          : data.amount;
+
+    // Editors send fields back unchanged, so only a real change counts as a hand edit.
+    const { categoryId, notes, tagIds } = data;
+    const tagsChanged =
+      tagIds !== undefined && !sameIds(tagIds, await getTransactionTagIds(id, userId, trx));
+
+    const updated = await trx
+      .updateTable('app.financeTransactions')
+      .set({
+        amount,
+        transactionType: amount < 0 ? 'debit' : 'credit',
+        ...(data.description !== undefined ? { description: data.description } : {}),
+        ...(data.date !== undefined ? { postedOn: data.date } : {}),
+        ...(data.accountId !== undefined ? { accountId: data.accountId } : {}),
+        ...(data.merchantName !== undefined ? { merchantName: data.merchantName } : {}),
+        ...(notes === undefined || (notes ?? '') === (existing.notes ?? '')
+          ? {}
+          : { notes, notesSetBy: 'person' }),
+        ...(data.excluded !== undefined ? { excluded: data.excluded } : {}),
+        ...(categoryId === undefined || categoryId === existing.categoryId
+          ? {}
+          : { categoryId, categorySetBy: 'person' }),
+        ...(tagsChanged ? { tagsSetBy: 'person' } : {}),
+      })
+      .where('id', '=', id)
+      .where('userId', '=', userId)
+      .returningAll()
+      .executeTakeFirstOrThrow();
+
+    if (tagIds && tagsChanged) await replaceTransactionTags(id, userId, tagIds, trx);
+
+    return {
+      id: updated.id,
+      userId: updated.userId,
+      accountId: updated.accountId,
+      amount: updated.amount ? Number(updated.amount) : 0,
+      description: updated.description ?? null,
+      postedOn: updated.postedOn ? String(updated.postedOn) : '',
+      merchantName: updated.merchantName ?? null,
+      currencyCode: updated.currencyCode,
+    };
   });
 }
 

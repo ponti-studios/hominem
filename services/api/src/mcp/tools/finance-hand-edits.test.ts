@@ -9,13 +9,20 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { updateFinanceTransactions } from '../../application/finance.transactions-management.service';
-import { openNoteEdit } from '../../testkit/fixtures/finance-row-lock';
+import {
+  holdTagRows,
+  isTransactionLocked,
+  openNoteEdit,
+} from '../../testkit/fixtures/finance-row-lock';
 import { structuredContent } from '../../testkit/fixtures/mcp-content';
 import { callTool, type McpToolResult } from '../tool-registry';
 import './finance';
 
 const userId = 'f3710000-0000-4000-8000-000000000001';
 const accountId = 'f3710001-0000-4000-8000-000000000001';
+// Replace looks at every row a person owns, so its race needs a user with no earlier hand edits.
+const replacerId = 'f3710000-0000-4000-8000-000000000002';
+const replacerAccountId = 'f3710001-0000-4000-8000-000000000002';
 
 type Content = Record<string, unknown> & {
   created?: number;
@@ -62,11 +69,14 @@ async function setBy(externalId: string) {
 }
 
 beforeAll(async () => {
-  await resetUsers(userId);
-  await seedAccounts(userId, [{ id: accountId, name: 'Hand Edit Checking' }]);
+  await resetUsers(userId, replacerId);
+  await seedAccounts(userId, [
+    { id: accountId, name: 'Hand Edit Checking' },
+    { id: replacerAccountId, userId: replacerId, name: 'Replace Checking' },
+  ]);
 });
 
-afterAll(() => removeUsers(userId));
+afterAll(() => removeUsers(userId, replacerId));
 
 describe('hand edits always win', () => {
   it('refreshes values an import set when overwrite is on', async () => {
@@ -184,6 +194,60 @@ describe('hand edits always win', () => {
 
     expect(await find('race')).toMatchObject({ amount: -20, notes: 'Typed mid-sync' });
     expect(await setBy('race')).toMatchObject({ notesSetBy: 'person' });
+  });
+
+  it('holds the row while an import replaces tags, so a hand edit waits its turn', async () => {
+    await importRows([bankRow('tag-race')]);
+    const { id } = await setBy('tag-race');
+    const blocker = await holdTagRows(id);
+    let pending: Promise<McpToolResult> | undefined;
+    try {
+      pending = importRows([bankRow('tag-race', { tags: ['late-bank-tag'] })], {
+        overwriteAnnotations: true,
+      });
+      expect(await blocker.waitForBlockedWriter()).toBe(true);
+      expect(await isTransactionLocked(id)).toBe(true);
+      await blocker.commit();
+      await pending;
+    } finally {
+      await blocker.release();
+      await pending;
+    }
+
+    expect(await find('tag-race')).toMatchObject({ tags: ['late-bank-tag'] });
+  });
+
+  it('refuses a replace when a hand edit lands while it is waiting to delete', async () => {
+    const row = bankRow('replace-race', { account: replacerAccountId });
+    await callTool(replacerId, 'finance_transactions_import', { transactions: [row] });
+    const { id } = await db
+      .selectFrom('app.financeTransactions')
+      .select('id')
+      .where('userId', '=', replacerId)
+      .executeTakeFirstOrThrow();
+    const edit = await openNoteEdit(replacerId, id, 'Typed mid-replace');
+    let outcome: Promise<unknown> | undefined;
+    try {
+      // Settle into a value right away, so the rejection is never left unhandled.
+      outcome = callTool(replacerId, 'finance_transactions_import', {
+        transactions: [row],
+        mode: 'replace',
+        iUnderstand: true,
+      }).catch((error: unknown) => error);
+      expect(await edit.waitForBlockedWriter()).toBe(true);
+      await edit.commit();
+      expect(String(await outcome)).toContain('carry hand edits');
+    } finally {
+      await edit.release();
+      await outcome;
+    }
+
+    const rows = await db
+      .selectFrom('app.financeTransactions')
+      .select(['id', 'notes'])
+      .where('userId', '=', replacerId)
+      .execute();
+    expect(rows).toEqual([{ id, notes: 'Typed mid-replace' }]);
   });
 
   it.each([{ dryRun: true }, { dryRun: false }])(
