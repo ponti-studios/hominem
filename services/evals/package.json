@@ -14,7 +14,7 @@
   "devDependencies": {
     "@types/node": "catalog:",
     "promptfoo": "0.124.1",
-    "tsx": "^4.23.15",
+    "tsx": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "zod": "catalog:"

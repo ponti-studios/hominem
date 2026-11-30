@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@hominem/utils": "workspace:*",
-    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/api": "catalog:",
     "@opentelemetry/api-logs": "^0.223.0",
     "@opentelemetry/context-async-hooks": "^3.0.0",
     "@opentelemetry/core": "^3.0.0",
