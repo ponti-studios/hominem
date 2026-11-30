@@ -82,6 +82,20 @@ describeIntegration('finance transactions integration', () => {
     expect(stillOwned[0]?.description).toBe('Protected tx');
   });
 
+  financeIntegrationTest("refuses a transaction on another user's account", async () => {
+    await expect(
+      insertTransaction({
+        currencyCode: 'USD',
+        userId: otherUserId,
+        accountId: ownerAccountId,
+        amount: -1,
+        description: 'Borrowed account',
+        postedOn: '2026-02-01',
+        source: 'plaid',
+      }),
+    ).rejects.toThrow('finance_transactions_account_owner_fkey');
+  });
+
   financeIntegrationTest('lists only copilot-sourced external ids for the user', async () => {
     await insertTransaction({
       currencyCode: 'USD',
@@ -103,10 +117,16 @@ describeIntegration('finance transactions integration', () => {
       source: 'hominem',
       externalId: 'old-ext-1',
     });
+    const otherAccount = await createAccount({
+      currencyCode: 'USD',
+      userId: otherUserId,
+      name: 'Other checking',
+      accountType: 'depository',
+    });
     await insertTransaction({
       currencyCode: 'USD',
       userId: otherUserId,
-      accountId: ownerAccountId,
+      accountId: otherAccount.id,
       amount: -7,
       description: 'Foreign row',
       postedOn: '2026-02-03',
