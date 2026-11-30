@@ -88,7 +88,7 @@ overrides:
   markdown-it: '>=12.3.2'
   '@xmldom/xmldom': '>=0.9.12'
   '@expo/plist>@xmldom/xmldom': 0.8.15
-  hono: 'catalog:'
+  hono: 4.13.22
   '@hono/node-server@<2.1.6': 2.1.6
   source-map-js@<1.2.2: 1.2.4
   zod@>=4.0.0 <4.6.6: 4.6.7
