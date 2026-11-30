@@ -8,7 +8,7 @@ export async function openNoteEdit(userId: string, transactionId: string, notes:
   const client = await pool.connect();
   await client.query('BEGIN');
   await client.query(
-    'UPDATE app.finance_transactions SET notes = $1 WHERE id = $2 AND user_id = $3',
+    "UPDATE app.finance_transactions SET notes = $1, notes_set_by = 'person' WHERE id = $2 AND user_id = $3",
     [notes, transactionId, userId],
   );
   const { rows } = await client.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');

@@ -107,11 +107,12 @@ export const FinanceRulingRepository = {
     userId: string,
     transactionId: string,
     category: string,
-    tags: string[],
+    /** Replaces the transaction's tags. Leave it out to keep them. */
+    tags?: string[],
   ) {
     const categoryRow = await FinanceCategoryRepository.findOrCreate(handle, userId, category);
     const tagIds: string[] = [];
-    for (const name of tags) {
+    for (const name of tags ?? []) {
       let tag = await handle
         .selectFrom('app.tags')
         .select('id')
@@ -129,17 +130,19 @@ export const FinanceRulingRepository = {
       }
       tagIds.push(tag.id);
     }
+    // A person picked this classification (a verdict or a bulk edit), so it's theirs now.
     await handle
       .updateTable('app.financeTransactions')
-      .set({ categoryId: categoryRow.id })
+      .set({ categoryId: categoryRow.id, categorySetBy: 'person' })
       .where('userId', '=', userId)
       .where('id', '=', transactionId)
       .executeTakeFirstOrThrow();
-    await handle
+    if (!tags) return categoryRow.id;
+    const removed = await handle
       .deleteFrom('app.tagAssignments')
       .where('entityTable', '=', sql<string>`'app.finance_transactions'::regclass`)
       .where('entityId', '=', transactionId)
-      .execute();
+      .executeTakeFirst();
     for (const tagId of tagIds)
       await handle
         .insertInto('app.tagAssignments')
@@ -150,6 +153,14 @@ export const FinanceRulingRepository = {
           entityId: transactionId,
         })
         .execute();
+    if (tagIds.length > 0 || removed.numDeletedRows > 0n) {
+      await handle
+        .updateTable('app.financeTransactions')
+        .set({ tagsSetBy: 'person' })
+        .where('userId', '=', userId)
+        .where('id', '=', transactionId)
+        .executeTakeFirstOrThrow();
+    }
     return categoryRow.id;
   },
 

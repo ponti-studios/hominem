@@ -1,5 +1,8 @@
 import { db } from '@hominem/db/core';
-import { replaceTransactionTags } from '@hominem/finance-services/transactions';
+import {
+  getTransactionTagIds,
+  replaceTransactionTags,
+} from '@hominem/finance-services/transactions';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -111,6 +114,11 @@ const transactionBatchSchema = z.object({
 });
 const transferPairSchema = z.object({ ids: z.array(z.string().uuid()).length(2) });
 const transferUnlinkSchema = z.object({ id: z.string().uuid() });
+
+function sameIds(left: string[], right: string[]) {
+  const ids = new Set(left);
+  return ids.size === new Set(right).size && right.every((id) => ids.has(id));
+}
 
 export const transactionsRoutes = new Hono<AppContext>()
   .get('/options', authMiddleware, async (c) =>
@@ -231,6 +239,11 @@ export const transactionsRoutes = new Hono<AppContext>()
         : Number(existing.amount);
     const nextType = amount < 0 ? 'debit' : 'credit';
 
+    // Editors send fields back unchanged, so only a real change counts as a hand edit.
+    const { categoryId, notes, tagIds } = input.data;
+    const tagsChanged =
+      tagIds !== undefined && !sameIds(tagIds, await getTransactionTagIds(input.id, userId));
+
     const updated = await db
       .updateTable('app.financeTransactions')
       .set({
@@ -240,9 +253,14 @@ export const transactionsRoutes = new Hono<AppContext>()
         ...(input.data.date !== undefined ? { postedOn: input.data.date } : {}),
         ...(input.data.accountId !== undefined ? { accountId: input.data.accountId } : {}),
         ...(input.data.merchantName !== undefined ? { merchantName: input.data.merchantName } : {}),
-        ...(input.data.notes !== undefined ? { notes: input.data.notes } : {}),
+        ...(notes === undefined || (notes ?? '') === (existing.notes ?? '')
+          ? {}
+          : { notes, notesSetBy: 'person' }),
         ...(input.data.excluded !== undefined ? { excluded: input.data.excluded } : {}),
-        ...(input.data.categoryId !== undefined ? { categoryId: input.data.categoryId } : {}),
+        ...(categoryId === undefined || categoryId === existing.categoryId
+          ? {}
+          : { categoryId, categorySetBy: 'person' }),
+        ...(tagsChanged ? { tagsSetBy: 'person' } : {}),
       })
       .where('id', '=', input.id)
       .where('userId', '=', userId)
@@ -253,8 +271,8 @@ export const transactionsRoutes = new Hono<AppContext>()
       return c.notFound();
     }
 
-    if (input.data.tagIds) {
-      await replaceTransactionTags(updated.id, userId, input.data.tagIds);
+    if (tagIds && tagsChanged) {
+      await replaceTransactionTags(updated.id, userId, tagIds);
     }
 
     return c.json({

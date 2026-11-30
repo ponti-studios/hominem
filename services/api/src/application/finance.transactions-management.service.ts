@@ -142,8 +142,16 @@ export async function updateFinanceTransactions(userId: string, ids: string[], i
               .execute()
           ).map(({ name }) => name)
         : [];
+      // A category change on its own leaves the tags alone.
+      const replacementTags = input.tagIds ? tagNames : undefined;
       for (const id of uniqueIds)
-        await FinanceRulingRepository.applyClassification(trx, userId, id, category.name, tagNames);
+        await FinanceRulingRepository.applyClassification(
+          trx,
+          userId,
+          id,
+          category.name,
+          replacementTags,
+        );
       const byMerchant = new Map<string, string>();
       for (const row of rows) {
         const merchant = row.merchantName?.trim() || row.description?.trim();
@@ -180,6 +188,12 @@ export async function updateFinanceTransactions(userId: string, ids: string[], i
             })
             .execute();
       }
+      await trx
+        .updateTable('app.financeTransactions')
+        .set({ tagsSetBy: 'person' })
+        .where('userId', '=', userId)
+        .where('id', 'in', uniqueIds)
+        .execute();
     } else if (input.action === 'merchant') {
       await trx
         .updateTable('app.financeTransactions')
@@ -190,7 +204,7 @@ export async function updateFinanceTransactions(userId: string, ids: string[], i
     } else if (input.action === 'notes') {
       await trx
         .updateTable('app.financeTransactions')
-        .set({ notes: input.value })
+        .set({ notes: input.value, notesSetBy: 'person' })
         .where('userId', '=', userId)
         .where('id', 'in', uniqueIds)
         .execute();
