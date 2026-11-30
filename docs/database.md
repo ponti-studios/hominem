@@ -93,6 +93,7 @@ production reference before running the commands below.
 
 ## Production backups
 
+Only a pull request that contains a migration needs a backup before it merges.
 `scripts/backup-production.sh` saves a verified dump to
 `~/.hominem/backups/prod/`. The dump holds real user data: keep it on this
 machine, outside any repository. See the backup gate in the

@@ -23,7 +23,7 @@ when:
 termination:
   - migrations and generated types are applied and verified against the live database
   - repository DTO boundaries and ownership scoping follow the documented conventions
-  - production operations are backed by a verified backup and logged evidence
+  - production migrations and maintenance are backed by a verified backup and logged evidence
 outputs:
   - Applied and verified database migrations
   - Regenerated Kysely types
@@ -92,14 +92,18 @@ out of this repository.
 
 ### Backup and recovery gate
 
+A pull request needs a production backup only when it contains a migration. Every
+other pull request merges without one, including code, CI and docs changes.
+
 Backups are taken from the owner's MacBook and stored there. Run
-`scripts/backup-production.sh` before merging any migration. It dumps and verifies
+`scripts/backup-production.sh` before merging a migration. It dumps and verifies
 the database, writes the checksum, takes a volume snapshot and records the backup
 in the GitHub `Production` environment. `deploy-db-migrations` refuses to run a
 pending migration unless that record is under 2 hours old and matches the current
 schema version. If a deploy is refused, run the script and re-run the workflow.
 
-Before an extension, collation, schema, or image mutation:
+Manual production maintenance isn't a pull request and keeps its own gate. Before
+an extension, collation, schema, or image mutation:
 
 1. Record the current successful deployment and image digest, database size,
    extension versions, migration state, active transactions, and API health.
