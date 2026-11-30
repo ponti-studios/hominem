@@ -5,6 +5,7 @@ export * from './utils';
 export * from './accounts';
 export * from './categories';
 export * from './transactions';
+export * from './transaction-money';
 export * from './institutions';
 export * from './monthly-summary';
 export * from './analytics';

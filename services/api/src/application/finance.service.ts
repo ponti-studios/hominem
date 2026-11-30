@@ -7,6 +7,7 @@ import {
   getTransactionTagNames,
   importSheetTransactions,
   listFinanceCategories,
+  refreshTransactionMoney,
   toSheetRejectionReason,
   upsertSheetTransaction,
   type SheetBatchOptions,
@@ -588,13 +589,20 @@ export async function moveFinanceTransactions(
   if (rows.some((row) => row.counterpartId && accountById.get(row.counterpartId) === account.id)) {
     throw new ValidationError('move_would_break_counterpart_accounts');
   }
-  const moved = await db
-    .updateTable('app.financeTransactions')
-    .set({ accountId: account.id })
-    .where('userId', '=', ownerUserId)
-    .where('id', 'in', ids)
-    .returning('id')
-    .execute();
+  const moved = await db.transaction().execute(async (trx) => {
+    const rows = await trx
+      .updateTable('app.financeTransactions')
+      .set({ accountId: account.id })
+      .where('userId', '=', ownerUserId)
+      .where('id', 'in', ids)
+      .returning('id')
+      .execute();
+    await refreshTransactionMoney(
+      rows.map((row) => row.id),
+      trx,
+    );
+    return rows;
+  });
   return {
     moved: moved.map((row) => row.id),
     count: moved.length,

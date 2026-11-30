@@ -7,6 +7,7 @@ import { FinanceCategoryRepository } from '@hominem/db/finance';
 
 import { FINANCE_TRANSACTION_ENTITY_TYPE } from './contracts';
 import { COPILOT_PROVIDER } from './import/types';
+import { refreshTransactionMoney } from './transaction-money';
 import { replaceTransactionTags } from './transactions';
 import { toNumber } from './utils';
 
@@ -1074,6 +1075,7 @@ export async function upsertSheetTransaction(
         .where('userId', '=', userId)
         .returning('tagsSetBy')
         .executeTakeFirstOrThrow();
+      await refreshTransactionMoney([existing.id], trx);
       if (!tagsSame && mayReplace(stored.tagsSetBy, writer)) {
         await replaceTransactionTags(existing.id, userId, tagIds, trx);
       }
@@ -1115,6 +1117,7 @@ export async function upsertSheetTransaction(
           settledCurrencyCode,
         })
         .execute();
+      await refreshTransactionMoney([id], trx);
       if (tagIds.length) await replaceTransactionTags(id, userId, tagIds, trx);
     });
   } catch (error) {

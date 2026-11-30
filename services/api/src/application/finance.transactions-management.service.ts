@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { db, runInTransaction, sql } from '@hominem/db/core';
 import { FinanceRulingRepository } from '@hominem/db/finance';
 import { normalizeRulingMerchant } from '@hominem/finance-services/rulings';
+import { refreshTransactionMoney } from '@hominem/finance-services/transaction-money';
 import {
   getTransactionTagIds,
   replaceTransactionTags,
@@ -227,6 +228,7 @@ export async function updateFinanceTransactions(userId: string, ids: string[], i
         .where('userId', '=', userId)
         .where('id', 'in', uniqueIds)
         .execute();
+      await refreshTransactionMoney(uniqueIds, trx);
     } else if (input.action === 'delete') {
       await trx
         .updateTable('app.financeTransactions')
@@ -344,6 +346,7 @@ export async function updateFinanceTransaction(userId: string, id: string, data:
       .returningAll()
       .executeTakeFirstOrThrow();
 
+    await refreshTransactionMoney([id], trx);
     if (tagIds && tagsChanged) await replaceTransactionTags(id, userId, tagIds, trx);
 
     return {

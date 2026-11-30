@@ -8,6 +8,7 @@ import {
   type SheetImportSummary,
   type SheetTransactionInput,
 } from './sheet-import';
+import { refreshTransactionMoney } from './transaction-money';
 
 /**
  * Append-only import for bank feeds. A re-sync never rewrites a posted row:
@@ -279,13 +280,16 @@ export async function appendProviderTransactions(
 
   for (const { incoming, stored } of moving) {
     if (!dryRun) {
-      await db
-        .updateTable('app.financeTransactions')
-        .set({ externalId: incoming.externalId, ...bankValues(incoming) })
-        .where('userId', '=', userId)
-        .where('id', '=', stored.id)
-        .where('pending', '=', true)
-        .execute();
+      await db.transaction().execute(async (trx) => {
+        await trx
+          .updateTable('app.financeTransactions')
+          .set({ externalId: incoming.externalId, ...bankValues(incoming) })
+          .where('userId', '=', userId)
+          .where('id', '=', stored.id)
+          .where('pending', '=', true)
+          .execute();
+        await refreshTransactionMoney([stored.id], trx);
+      });
     }
     summary.updated += 1;
     if (!incoming.input.pending) warnings.push(postedWarning(incoming, stored));
@@ -301,21 +305,25 @@ export async function appendProviderTransactions(
       continue;
     }
     // Compare-and-set: if another run claimed this row first, treat ours as new.
-    const result = await db
-      .updateTable('app.financeTransactions')
-      .set({
-        externalId: incoming.externalId,
-        source: normalizeSource(incoming.input.source),
-        ...(stored.pending ? bankValues(incoming) : {}),
-      })
-      .where('userId', '=', userId)
-      .where('id', '=', stored.id)
-      .where((expression) =>
-        stored.externalId === null
-          ? expression('externalId', 'is', null)
-          : expression('externalId', '=', stored.externalId),
-      )
-      .executeTakeFirst();
+    const result = await db.transaction().execute(async (trx) => {
+      const claimed = await trx
+        .updateTable('app.financeTransactions')
+        .set({
+          externalId: incoming.externalId,
+          source: normalizeSource(incoming.input.source),
+          ...(stored.pending ? bankValues(incoming) : {}),
+        })
+        .where('userId', '=', userId)
+        .where('id', '=', stored.id)
+        .where((expression) =>
+          stored.externalId === null
+            ? expression('externalId', 'is', null)
+            : expression('externalId', '=', stored.externalId),
+        )
+        .executeTakeFirst();
+      if (claimed.numUpdatedRows > 0n) await refreshTransactionMoney([stored.id], trx);
+      return claimed;
+    });
     if (result.numUpdatedRows > 0n) {
       summary.updated += 1;
       summary.upserted += 1;
