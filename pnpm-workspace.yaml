@@ -8,14 +8,14 @@ catalog:
   '@tanstack/react-query': 5.104.5
   '@testing-library/jest-dom': 7.0.1
   '@types/node': 25.4.0
-  dotenv: 17.4.2
+  dotenv: 18.0.10
   '@react-router/dev': 8.5.1
   '@react-router/node': 8.5.0
-  '@react-router/serve': 8.5.0
+  '@react-router/serve': 8.5.3
   better-auth: 1.7.12
   bullmq: 6.3.19
   clsx: 2.1.1
-  hono: 4.13.16
+  hono: 4.13.22
   ioredis: 6.0.0
   kysely: 0.29.7
   lucide-react: 1.62.0
@@ -32,11 +32,22 @@ catalog:
   vite: 8.3.4
   vitest: 5.0.5
   zod: 4.6.7
+  '@vitest/coverage-v8': 5.0.5
+  '@testing-library/react': 16.3.3
+  jsdom: 30.1.3
+  tsx: 4.23.15
+  react-doctor: 0.9.23
+  '@playwright/test': 1.64.1
+  '@tailwindcss/vite': 4.3.3
+  tailwindcss: 4.3.3
+  csv-parse: 7.0.3
+  undici: 8.12.3
+  '@opentelemetry/api': 1.10.0
 
 overrides:
   '@better-auth/core': 1.7.12
   '@hono/zod-validator': 0.9.1
-  '@opentelemetry/api': 1.10.0
+  '@opentelemetry/api': 'catalog:'
   fast-uri: '>=4.2.3'
   expo-modules-core: 58.0.26
   ua-parser-js: 1.0.39
@@ -45,7 +56,8 @@ overrides:
   '@xmldom/xmldom': '>=0.9.12'
   '@expo/plist>@xmldom/xmldom': 0.8.15
   # Security floors for copies pulled in by other packages.
-  'hono@<4.13.16': 4.13.16
+  # RPC client and server must share the same Hono type identity.
+  hono: 'catalog:'
   '@hono/node-server@<2.1.6': 2.1.6
   'source-map-js@<1.2.2': 1.2.4
   'zod@>=4.0.0 <4.6.6': 4.6.7

@@ -59,11 +59,11 @@
     "lint:fix": "oxlint src --fix"
   },
   "devDependencies": {
-    "@playwright/test": "^1.64.1",
+    "@playwright/test": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "@playwright/test": "^1.64.1"
+    "@playwright/test": "catalog:"
   },
   "peerDependenciesMeta": {
     "@playwright/test": {

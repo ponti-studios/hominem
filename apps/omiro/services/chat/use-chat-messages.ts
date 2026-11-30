@@ -1,4 +1,4 @@
-import type { ChatMessageItem } from '@hominem/chat';
+import { chatMessageToolCallsSchema, type ChatMessageItem } from '@hominem/chat';
 import { useApiClient } from '@hominem/rpc/react';
 import type { Chat, ChatMessageDto as RpcChatMessage } from '@hominem/rpc/types';
 import { useQuery } from '@tanstack/react-query';
@@ -25,7 +25,7 @@ export function toMessageOutput(message: RpcChatMessage): ChatMessageItem | null
     createdAt: message.createdAt,
     chatId: message.chatId,
     reasoning: message.reasoning,
-    toolCalls: message.toolCalls ?? null,
+    toolCalls: chatMessageToolCallsSchema.parse(message.toolCalls ?? null),
     isStreaming: false,
     audio:
       audioFile?.url && audioFile.mimeType

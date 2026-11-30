@@ -484,26 +484,6 @@ export const FinanceBudgetRepository = {
     return row ?? null;
   },
 
-  async findOrCreateCategory(
-    handle: DbHandle,
-    ownerUserId: string,
-    name: string,
-  ): Promise<{ id: string; name: string }> {
-    const existing = await handle
-      .selectFrom('app.financeCategories')
-      .select(['id', 'name'])
-      .where('userId', '=', ownerUserId)
-      .where(sql<string>`lower(name)`, '=', name.trim().toLowerCase())
-      .executeTakeFirst();
-    if (existing) return existing;
-    const created = await handle
-      .insertInto('app.financeCategories')
-      .values({ userId: ownerUserId, name: name.trim() })
-      .returning(['id', 'name'])
-      .executeTakeFirstOrThrow();
-    return created;
-  },
-
   /**
    * One category budget per (user, category), and one budget per tag inside that category: a
    * second create for the same scope updates the existing row. Runs inside the caller's

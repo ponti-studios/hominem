@@ -2,6 +2,7 @@ import { db, runInTransaction, type DbHandle } from '@hominem/db/core';
 import { ValidationError } from '@hominem/db/errors';
 import {
   FinanceBudgetRepository,
+  FinanceCategoryRepository,
   type FinanceBudgetCadence,
   type FinanceBudgetRecord,
   type UncountedForeignTransaction,
@@ -705,7 +706,7 @@ export async function seedBudgetsOfRecord(ownerUserId: string, primaryCurrency =
   await FinanceBudgetRepository.setPrimaryCurrency(db, ownerUserId, primaryCurrency.toUpperCase());
   const seeded: Array<{ categoryName: string; amountCents: number; cadence: string }> = [];
   for (const seed of BUDGETS_OF_RECORD) {
-    const category = await FinanceBudgetRepository.findOrCreateCategory(
+    const category = await FinanceCategoryRepository.findOrCreate(
       db,
       ownerUserId,
       seed.categoryName,

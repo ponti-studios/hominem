@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { db, sql } from '@hominem/db/core';
 import type { DbHandle } from '@hominem/db/core';
 import { ValidationError } from '@hominem/db/errors';
+import { FinanceCategoryRepository } from '@hominem/db/finance';
 
 import { FINANCE_TRANSACTION_ENTITY_TYPE } from './contracts';
 import { COPILOT_PROVIDER } from './import/types';
@@ -390,37 +391,6 @@ const SHEET_TRANSACTION_KEYS = new Set([
   'settledCurrencyCode',
 ]);
 
-export async function ensureFinanceCategoryId(
-  userId: string,
-  name: string | null | undefined,
-): Promise<string> {
-  const trimmed = (name ?? '').trim();
-  const target = trimmed || UNCATEGORIZED_NAME;
-  const existing = await db
-    .selectFrom('app.financeCategories')
-    .select('id')
-    .where('userId', '=', userId)
-    .where(sql<string>`lower(name)`, '=', target.toLowerCase())
-    .limit(1)
-    .executeTakeFirst();
-  if (existing) return existing.id;
-  const inserted = await db
-    .insertInto('app.financeCategories')
-    .values({ id: randomUUID(), userId, name: target })
-    .onConflict((oc) => oc.column('id').doNothing())
-    .returning('id')
-    .executeTakeFirst();
-  if (inserted) return inserted.id;
-  const retry = await db
-    .selectFrom('app.financeCategories')
-    .select('id')
-    .where('userId', '=', userId)
-    .where(sql<string>`lower(name)`, '=', target.toLowerCase())
-    .limit(1)
-    .executeTakeFirstOrThrow();
-  return retry.id;
-}
-
 export interface CreateFinanceCategoryResult {
   id: string | null;
   name: string;
@@ -437,21 +407,11 @@ export async function createOrGetFinanceCategory(
   name: string,
   options?: { dryRun?: boolean },
 ): Promise<CreateFinanceCategoryResult> {
+  if (!options?.dryRun) return FinanceCategoryRepository.findOrCreate(db, userId, name);
+  const existing = await FinanceCategoryRepository.findByName(db, userId, name);
+  if (existing) return { ...existing, created: false };
   const trimmed = name.trim();
-  const existing = await db
-    .selectFrom('app.financeCategories')
-    .select(['id', 'name'])
-    .where('userId', '=', userId)
-    .where(sql<string>`lower(name)`, '=', trimmed.toLowerCase())
-    .limit(1)
-    .executeTakeFirst();
-  if (existing) return { id: existing.id, name: existing.name, created: false };
-  if (options?.dryRun)
-    return { id: previewFinanceCategoryId(userId, trimmed), name: trimmed, created: true };
-
-  const id = randomUUID();
-  await db.insertInto('app.financeCategories').values({ id, userId, name: trimmed }).execute();
-  return { id, name: trimmed, created: true };
+  return { id: previewFinanceCategoryId(userId, trimmed), name: trimmed, created: true };
 }
 
 /**
@@ -967,7 +927,8 @@ export async function upsertSheetTransaction(
 
   let categoryId = existing?.categoryId ?? null;
   if (!existing || (overwriteAnnotations && input.category !== undefined)) {
-    categoryId = await ensureFinanceCategoryId(userId, input.category);
+    const name = input.category?.trim() || UNCATEGORIZED_NAME;
+    categoryId = (await FinanceCategoryRepository.findOrCreate(db, userId, name)).id;
   }
   const notes =
     (overwriteAnnotations || !existing) && input.notes !== undefined
