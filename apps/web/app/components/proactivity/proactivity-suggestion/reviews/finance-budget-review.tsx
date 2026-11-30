@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 
 import { Meter } from '~/components/design';
 
-import type { ReviewProps } from '../types';
+import type { ReviewProps, SuggestionReview } from '../types';
 import { ReviewFooter } from './review-footer';
 
 const currencyCode = (value: string) => value.toUpperCase();
@@ -31,6 +31,14 @@ function money(amount: number, code: string, cents = false): string {
 export function FinanceBudgetReview({ review, busy, onApply, onCancel }: ReviewProps) {
   if (review.kind !== 'finance.budget') return null;
 
+  return <BudgetReviewBody busy={busy} onApply={onApply} onCancel={onCancel} review={review} />;
+}
+
+type BudgetReviewBodyProps = Omit<ReviewProps, 'review'> & {
+  review: Extract<SuggestionReview, { kind: 'finance.budget' }>;
+};
+
+function BudgetReviewBody({ review, busy, onApply, onCancel }: BudgetReviewBodyProps) {
   const [amount, setAmount] = useState(review.proposedAmount);
   const inputId = useId();
   const code = currencyCode(review.currency);
