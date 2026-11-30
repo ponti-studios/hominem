@@ -58,6 +58,12 @@ jobs:
           echo 'Database tunnel did not come up'
           exit 1
 
+      - name: require-backup
+        env:
+          DATABASE_URL: postgresql://postgres:${{ secrets.FLY_POSTGRES_PASSWORD }}@localhost:15432/hominem
+          BACKUP_RECORD: ${{ vars.PRODUCTION_BACKUP }}
+        run: packages/db/scripts/require-backup.sh
+
       - name: apply-database-migrations
         env:
           DATABASE_URL: postgresql://postgres:${{ secrets.FLY_POSTGRES_PASSWORD }}@localhost:15432/hominem
