@@ -49,11 +49,11 @@
     "@hominem/chat": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "hono": "catalog:",
-    "undici": "^8.12.3",
+    "undici": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "5.0.5",
+    "@vitest/coverage-v8": "catalog:",
     "react": "catalog:"
   },
   "peerDependencies": {
