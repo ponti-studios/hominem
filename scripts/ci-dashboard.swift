@@ -525,6 +525,41 @@ struct DashboardWindow: View {
   }
 }
 
+// MARK: - Icon
+
+/// A human figure and a "CI" tag in Matrix green on black, to find in the app switcher. The colors
+/// are fixed and say nothing about build results.
+struct AppIcon: View {
+  /// The phosphor green of The Matrix.
+  private let phosphor = Color(red: 0, green: 1, blue: 0.25)
+
+  var body: some View {
+    // Sizes follow Apple's 1024-point icon grid: an 824-point tile with a clear margin around it.
+    ZStack {
+      Image(systemName: "figure.arms.open")
+        .resizable()
+        .scaledToFit()
+        .frame(height: 480)
+        .foregroundStyle(phosphor)
+        .offset(y: -128)
+      Text("CI")
+        .font(Typeface.mono(180))
+        .foregroundStyle(.black)
+        .frame(width: 400, height: 220)
+        .background(phosphor, in: .capsule)
+        .offset(y: 242)
+    }
+    .frame(width: 824, height: 824)
+    .background(
+      LinearGradient(
+        colors: [Color(red: 0, green: 0.16, blue: 0.04), .black],
+        startPoint: .top, endPoint: .bottom),
+      in: .rect(cornerRadius: 185, style: .continuous)
+    )
+    .frame(width: 1024, height: 1024)
+  }
+}
+
 // MARK: - Launch
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -568,7 +603,12 @@ if let flag = arguments.firstIndex(of: "--snapshot"), arguments.indices.contains
   window.setContentSize(NSSize(width: 980, height: 800))
   window.center()
   app.delegate = delegate
+  // A script has no app bundle to carry an icon, so it's drawn at launch: onto the binary, which
+  // macOS reads to identify the app, and onto the running app once it has joined the Dock.
+  let icon = ImageRenderer(content: AppIcon()).nsImage
+  NSWorkspace.shared.setIcon(icon, forFile: arguments[0])
   app.setActivationPolicy(.regular)
+  app.applicationIconImage = icon
   window.makeKeyAndOrderFront(nil)
   app.activate()
   app.run()
