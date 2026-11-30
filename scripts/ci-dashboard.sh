@@ -3,6 +3,7 @@
 # fails to link SwiftUI's availability checks, so it gets compiled first.
 set -euo pipefail
 source_file="$(cd "$(dirname "$0")" && pwd)/ci-dashboard.swift"
-binary="${TMPDIR:-/tmp}/hominem-ci-dashboard"
+# The app switcher shows the binary's file name.
+binary="${TMPDIR:-/tmp}/Hominem CI"
 swiftc -o "$binary" "$source_file"
 exec "$binary" "$@"
