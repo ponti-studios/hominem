@@ -9,9 +9,9 @@ updates:
       prefix: 'chore(deps)'
     # init and analyze must run the same version, so bump them in one PR.
     groups:
-      codeql-action:
+      all-updates:
         patterns:
-          - 'github/codeql-action*'
+          - '*'
 
   - package-ecosystem: npm
     directory: /
@@ -20,6 +20,10 @@ updates:
     open-pull-requests-limit: 10
     commit-message:
       prefix: 'chore(deps)'
+    groups:
+      all-updates:
+        patterns:
+          - '*'
 
   - package-ecosystem: docker
     directory: /services/api
@@ -28,3 +32,7 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: 'chore(deps)'
+    groups:
+      all-updates:
+        patterns:
+          - '*'
