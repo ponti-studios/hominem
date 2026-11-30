@@ -1,3 +1,4 @@
+import { db } from '@hominem/db/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
@@ -106,7 +107,8 @@ const cases: Case[] = [
   {
     route: 'POST /transactions/update',
     input: ({ owner: o, stranger: s }) => ({ id: s.transactionId, data: { tagIds: [o.tagId] } }),
-    status: 500,
+    status: 400,
+    body: { message: 'One or more tags were not found.' },
   },
   {
     route: 'POST /transactions/batch',
@@ -189,7 +191,7 @@ const cases: Case[] = [
   {
     route: 'POST /institutions/create',
     input: () => ({ name: 'Stranger Bank', id: 'f3590000-bank' }),
-    status: 500,
+    status: 400,
   },
   { route: 'GET /ledger/reconcile', status: 200, ownerSees: true },
   {
@@ -312,6 +314,25 @@ describe('finance RPC routes keep two users apart', () => {
       .map((route) => `${route.method} ${route.path}`);
     const covered = cases.map(({ route }) => route.replace(/\/$/, ''));
     expect([...new Set(covered)].sort()).toEqual([...new Set(registered)].sort());
+  });
+
+  it('saves nothing when an edit names a tag the caller does not own', async () => {
+    const { transactionId } = ledgers.stranger;
+    const read = () =>
+      db
+        .selectFrom('app.financeTransactions')
+        .selectAll()
+        .where('id', '=', transactionId)
+        .executeTakeFirstOrThrow();
+    const unchanged = await read();
+
+    const response = await postJson(appFor(STRANGER), `${BASE}/transactions/update`, {
+      id: transactionId,
+      data: { description: 'Half saved', tagIds: [ledgers.owner.tagId] },
+    });
+
+    expect(response.status).toBe(400);
+    expect(await read()).toEqual(unchanged);
   });
 
   it.each(cases.map((entry, index) => ({ ...entry, index })))('$route #$index', async (entry) => {

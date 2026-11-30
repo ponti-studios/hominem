@@ -64,3 +64,14 @@ describe('ServiceError', () => {
     expect(error).toBeInstanceOf(Error);
   });
 });
+
+describe('NotFoundError', () => {
+  it.each(['Chat', 'Chat not found', 'Chat not found.'])(
+    'says "not found" once for %j',
+    (given) => {
+      const error = new NotFoundError(given);
+      expect(error.message).toBe('Chat not found');
+      expect(error.failureType).toBe(new NotFoundError('Chat').failureType);
+    },
+  );
+});

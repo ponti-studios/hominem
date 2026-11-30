@@ -9,7 +9,7 @@ import type { AppContext } from '../middleware/auth';
 import { zValidator } from '../validator';
 
 const createInstitutionSchema = z.object({
-  id: z.string().optional(),
+  id: z.uuid().optional(),
   name: z.string().min(1),
   logo: z.string().optional(),
   url: z.string().optional(),
