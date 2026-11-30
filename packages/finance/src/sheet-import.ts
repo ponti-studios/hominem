@@ -3,12 +3,14 @@ import { createHash, randomUUID } from 'node:crypto';
 import { db, sql } from '@hominem/db/core';
 import type { DbHandle } from '@hominem/db/core';
 import { ValidationError } from '@hominem/db/errors';
+import { FinanceCategoryRepository } from '@hominem/db/finance';
 
 import { FINANCE_TRANSACTION_ENTITY_TYPE } from './contracts';
+import { COPILOT_PROVIDER } from './import/types';
 import { replaceTransactionTags } from './transactions';
 import { toNumber } from './utils';
 
-export const SHEET_SOURCE_VALUES = ['plaid', 'starling', 'manual'] as const;
+export const SHEET_SOURCE_VALUES = ['plaid', 'starling', 'copilot-money'] as const;
 export type SheetSource = (typeof SHEET_SOURCE_VALUES)[number];
 
 export const UNCATEGORIZED_NAME = 'Uncategorized';
@@ -53,7 +55,7 @@ export interface SheetTransactionInput {
   excluded?: boolean;
   recurring?: boolean;
   transactionType?: 'adjustment' | 'debit' | 'credit' | 'transfer' | null;
-  /** v1 has no pending state — pending rows are rejected loudly. */
+  /** Not posted by the bank yet. Kept out of money totals until it posts. */
   pending?: boolean;
   /** Other leg of an internal transfer; must exist, be owned, and sit on a different account. */
   counterpartId?: string | null;
@@ -77,6 +79,10 @@ export interface SheetBatchOptions extends SheetImportOptions {
   dryRun?: boolean;
   /** Explicit confirmation for mode: "replace". */
   iUnderstand?: boolean;
+  /** Allow provider rows to update category, tags, and notes on existing transactions. */
+  overwriteAnnotations?: boolean;
+  /** `keep` makes the import insert-only: rows that already exist are never written. */
+  existingRows?: 'update' | 'keep';
 }
 
 export type SheetRejectionReason =
@@ -85,9 +91,9 @@ export type SheetRejectionReason =
   | 'invalid_posted_on'
   | 'invalid_amount'
   | 'invalid_currency'
+  | 'invalid_source'
   | 'invalid_description'
   | 'invalid_counterpart'
-  | 'pending_row'
   | 'unknown_item_key';
 
 export interface SheetImportRowResult {
@@ -118,10 +124,38 @@ export function isIsoDate(value: string): boolean {
   return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-export function normalizeSource(value: string | null | undefined): SheetSource {
+/** Only validated sources count. Anything else is `null`, and the row gets rejected. */
+export function normalizeSource(value: string | null | undefined): SheetSource | null {
   const normalized = (value ?? '').trim().toLowerCase();
-  if (normalized === 'plaid' || normalized === 'starling') return normalized;
-  return 'manual';
+  return SHEET_SOURCE_VALUES.find((source) => source === normalized) ?? null;
+}
+
+function canOverwriteAnnotations(input: SheetTransactionInput, overwriteAnnotations: boolean) {
+  return overwriteAnnotations || normalizeSource(input.source) === COPILOT_PROVIDER;
+}
+
+/** Who is writing a category, note or tags. */
+type AnnotationWriter = 'person' | 'import';
+
+/** Hand edits always win: only a person may replace what a person set. */
+function mayReplace(setBy: string | null, writer: AnnotationWriter) {
+  return writer === 'person' || setBy !== 'person';
+}
+
+/** Re-checks at write time, so a hand edit saved while we were working still wins. */
+function unlessHandEdited<T>(
+  writer: AnnotationWriter,
+  setByColumn: 'categorySetBy' | 'notesSetBy' | 'tagsSetBy',
+  column: 'categoryId' | 'notes' | 'categorySetBy' | 'notesSetBy' | 'tagsSetBy',
+  value: T,
+) {
+  if (writer === 'person') return value;
+  return sql<T>`case when ${sql.ref(setByColumn)} = 'person' then ${sql.ref(column)} else ${value} end`;
+}
+
+function namesCategory(name: string | null | undefined) {
+  const trimmed = (name ?? '').trim().toLowerCase();
+  return trimmed !== '' && trimmed !== UNCATEGORIZED_NAME.toLowerCase();
 }
 
 export function inferTransactionType(
@@ -206,13 +240,13 @@ export function computeSheetExternalId(
   return `sheet:${createHash('sha256').update(key).digest('hex')}`;
 }
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function validateRow(input: SheetTransactionInput): SheetRejectionReason | null {
-  if (input.pending) return 'pending_row';
   if (!isIsoDate(input.postedOn)) return 'invalid_posted_on';
   if (!Number.isInteger(input.amountCents)) return 'invalid_amount';
   if (!/^[A-Za-z]{3}$/.test(input.currencyCode ?? '')) return 'invalid_currency';
+  if (!normalizeSource(input.source)) return 'invalid_source';
   if (!input.description || !input.description.trim()) return 'invalid_description';
   if (!input.account || !input.account.trim()) return 'unknown_account';
   const hasSettledAmount =
@@ -245,9 +279,9 @@ const KNOWN_REJECTION_MESSAGES: readonly SheetRejectionReason[] = [
   'invalid_posted_on',
   'invalid_amount',
   'invalid_currency',
+  'invalid_source',
   'invalid_description',
   'invalid_counterpart',
-  'pending_row',
   'unknown_item_key',
 ];
 
@@ -381,37 +415,6 @@ const SHEET_TRANSACTION_KEYS = new Set([
   'settledCurrencyCode',
 ]);
 
-export async function ensureFinanceCategoryId(
-  userId: string,
-  name: string | null | undefined,
-): Promise<string> {
-  const trimmed = (name ?? '').trim();
-  const target = trimmed || UNCATEGORIZED_NAME;
-  const existing = await db
-    .selectFrom('app.financeCategories')
-    .select('id')
-    .where('userId', '=', userId)
-    .where(sql<string>`lower(name)`, '=', target.toLowerCase())
-    .limit(1)
-    .executeTakeFirst();
-  if (existing) return existing.id;
-  const inserted = await db
-    .insertInto('app.financeCategories')
-    .values({ id: randomUUID(), userId, name: target })
-    .onConflict((oc) => oc.column('id').doNothing())
-    .returning('id')
-    .executeTakeFirst();
-  if (inserted) return inserted.id;
-  const retry = await db
-    .selectFrom('app.financeCategories')
-    .select('id')
-    .where('userId', '=', userId)
-    .where(sql<string>`lower(name)`, '=', target.toLowerCase())
-    .limit(1)
-    .executeTakeFirstOrThrow();
-  return retry.id;
-}
-
 export interface CreateFinanceCategoryResult {
   id: string | null;
   name: string;
@@ -428,21 +431,11 @@ export async function createOrGetFinanceCategory(
   name: string,
   options?: { dryRun?: boolean },
 ): Promise<CreateFinanceCategoryResult> {
+  if (!options?.dryRun) return FinanceCategoryRepository.findOrCreate(db, userId, name);
+  const existing = await FinanceCategoryRepository.findByName(db, userId, name);
+  if (existing) return { ...existing, created: false };
   const trimmed = name.trim();
-  const existing = await db
-    .selectFrom('app.financeCategories')
-    .select(['id', 'name'])
-    .where('userId', '=', userId)
-    .where(sql<string>`lower(name)`, '=', trimmed.toLowerCase())
-    .limit(1)
-    .executeTakeFirst();
-  if (existing) return { id: existing.id, name: existing.name, created: false };
-  if (options?.dryRun)
-    return { id: previewFinanceCategoryId(userId, trimmed), name: trimmed, created: true };
-
-  const id = randomUUID();
-  await db.insertInto('app.financeCategories').values({ id, userId, name: trimmed }).execute();
-  return { id, name: trimmed, created: true };
+  return { id: previewFinanceCategoryId(userId, trimmed), name: trimmed, created: true };
 }
 
 /**
@@ -611,14 +604,6 @@ export async function ensureTagIds(
   return ids;
 }
 
-async function setTransactionTags(
-  transactionId: string,
-  userId: string,
-  tagIds: string[],
-): Promise<void> {
-  await replaceTransactionTags(transactionId, userId, tagIds);
-}
-
 async function resolveAccount(
   userId: string,
   account: string,
@@ -745,12 +730,137 @@ async function applyCounterpartLink(
   }
 }
 
+export async function linkTransferPair(
+  userId: string,
+  transactionId: string,
+  counterpartId: string,
+): Promise<boolean> {
+  if (transactionId === counterpartId) return false;
+  return db.transaction().execute(async (trx) => {
+    const rows = await trx
+      .selectFrom('app.financeTransactions')
+      .select([
+        'id',
+        'accountId',
+        'amount',
+        'currencyCode',
+        'postedOn',
+        'categoryId',
+        'counterpartId',
+      ])
+      .where('userId', '=', userId)
+      .where('id', 'in', [transactionId, counterpartId])
+      .orderBy('id')
+      .forUpdate()
+      .execute();
+    if (rows.length !== 2) return false;
+    const [first, second] = rows;
+    if (
+      first.counterpartId ||
+      second.counterpartId ||
+      first.accountId === second.accountId ||
+      first.currencyCode !== second.currencyCode ||
+      Math.round(Number(first.amount) * 100) !== -Math.round(Number(second.amount) * 100) ||
+      Math.abs(Date.parse(String(first.postedOn)) - Date.parse(String(second.postedOn))) >
+        3 * 86_400_000 ||
+      !first.categoryId ||
+      !second.categoryId
+    ) {
+      return false;
+    }
+    const categories = await trx
+      .selectFrom('app.financeCategories')
+      .select('id')
+      .where('userId', '=', userId)
+      .where('name', '=', 'Transfers')
+      .where('id', 'in', [first.categoryId, second.categoryId])
+      .execute();
+    if (
+      !categories.some((category) => category.id === first.categoryId) ||
+      !categories.some((category) => category.id === second.categoryId)
+    ) {
+      return false;
+    }
+    await trx
+      .updateTable('app.financeTransactions')
+      .set({ counterpartId: second.id })
+      .where('userId', '=', userId)
+      .where('id', '=', first.id)
+      .execute();
+    await trx
+      .updateTable('app.financeTransactions')
+      .set({ counterpartId: first.id })
+      .where('userId', '=', userId)
+      .where('id', '=', second.id)
+      .execute();
+    return true;
+  });
+}
+
+/**
+ * A bank sync stamps the provider's own ID on rows, so an older natural-key
+ * writer can no longer find them by ID. Find them by content instead, or it'd
+ * insert the same transaction twice.
+ */
+async function findProviderTwin(
+  userId: string,
+  row: {
+    accountId: string;
+    source: SheetSource;
+    postedOn: string;
+    amountCents: number;
+    currencyCode: string;
+    description: string;
+  },
+): Promise<string | null> {
+  // Copilot isn't a bank feed, so there's no provider-ID twin to find.
+  if (row.source === COPILOT_PROVIDER) return null;
+  const candidates = await db
+    .selectFrom('app.financeTransactions')
+    .select(['id', 'description'])
+    .where('userId', '=', userId)
+    .where('accountId', '=', row.accountId)
+    .where('source', '=', row.source)
+    .where('postedOn', '=', row.postedOn)
+    .where('amount', '=', (row.amountCents / 100).toFixed(2))
+    .where('currencyCode', '=', row.currencyCode)
+    .where('externalId', 'not like', 'sheet:%')
+    .execute();
+  const description = normalizeDescription(row.description);
+  const twin = candidates.find(
+    (candidate) => normalizeDescription(candidate.description ?? '') === description,
+  );
+  return twin?.id ?? null;
+}
+
+/** The source of a row that already passed validation. */
+function requireSource(input: SheetTransactionInput): SheetSource {
+  const source = normalizeSource(input.source);
+  if (!source) throw new Error('invalid_source');
+  return source;
+}
+
+interface UpsertOptions extends SheetImportOptions {
+  /** A single upsert is a person's edit unless the caller says it's an import. */
+  writer?: AnnotationWriter;
+  /** Allow category, tags and notes to change on an existing row. */
+  overwriteAnnotations?: boolean;
+  existingRows?: 'update' | 'keep';
+  conflictRetry?: number;
+}
+
 export async function upsertSheetTransaction(
   userId: string,
   input: SheetTransactionInput,
-  accountMap?: Record<string, string>,
-  conflictRetry = 0,
+  options: UpsertOptions = {},
 ): Promise<{ id: string; created: boolean; updated: boolean; accountId: string }> {
+  const {
+    accountMap,
+    writer = 'person',
+    overwriteAnnotations = true,
+    existingRows = 'update',
+    conflictRetry = 0,
+  } = options;
   const invalid = validateRow(input);
   if (invalid) throw new Error(invalid);
   const resolved = await resolveAccount(userId, input.account, accountMap);
@@ -762,7 +872,7 @@ export async function upsertSheetTransaction(
     ? await resolveCounterpartId(userId, input.counterpartId, resolved.accountId)
     : null;
 
-  const source = normalizeSource(input.source);
+  const source = requireSource(input);
   const description = input.description.trim();
   const inferredTransactionType = inferTransactionType(
     description,
@@ -780,14 +890,18 @@ export async function upsertSheetTransaction(
     );
   const amount = toNumber(input.amountCents) / 100;
 
-  const existing = await db
+  const identityQuery = db
     .selectFrom('app.financeTransactions')
     .select([
       'id',
+      'externalId',
       'categoryId',
+      'categorySetBy',
       'counterpartId',
       'excluded',
       'notes',
+      'notesSetBy',
+      'tagsSetBy',
       'recurring',
       'merchantName',
       'source',
@@ -796,11 +910,14 @@ export async function upsertSheetTransaction(
       'description',
       'postedOn',
       'currencyCode',
+      'pending',
       'orderNumber',
       'settledAmount',
       'settledCurrencyCode',
     ])
-    .where('userId', '=', userId)
+    .where('userId', '=', userId);
+
+  let existing = await identityQuery
     .where('externalId', '=', externalId)
     .$if(
       Boolean(input.externalId?.trim()) && !input.externalId?.trim().startsWith('sheet:'),
@@ -810,13 +927,46 @@ export async function upsertSheetTransaction(
     .limit(1)
     .executeTakeFirst();
 
-  const categoryId =
-    input.category === undefined
-      ? existing
-        ? existing.categoryId
-        : await ensureFinanceCategoryId(userId, undefined)
-      : await ensureFinanceCategoryId(userId, input.category);
-  const notes = input.notes === undefined ? (existing?.notes ?? null) : input.notes;
+  if (!existing && input.externalId?.trim() && !externalId.startsWith('sheet:')) {
+    const naturalId = computeSheetExternalId(
+      input.postedOn,
+      resolved.accountId,
+      description,
+      input.amountCents,
+      currencyCode,
+    );
+    existing = await identityQuery
+      .where('externalId', '=', naturalId)
+      .where('accountId', '=', resolved.accountId)
+      .where('source', '=', source)
+      .executeTakeFirst();
+  }
+
+  if (existing && existingRows === 'keep') {
+    return { id: existing.id, created: false, updated: false, accountId: resolved.accountId };
+  }
+  if (!existing && externalId.startsWith('sheet:')) {
+    const twin = await findProviderTwin(userId, {
+      accountId: resolved.accountId,
+      source,
+      postedOn: input.postedOn,
+      amountCents: toNumber(input.amountCents),
+      currencyCode,
+      description,
+    });
+    if (twin) return { id: twin, created: false, updated: false, accountId: resolved.accountId };
+  }
+
+  const replaces = (setBy: string | null) => overwriteAnnotations && mayReplace(setBy, writer);
+  let categoryId = existing?.categoryId ?? null;
+  if (!existing || (input.category !== undefined && replaces(existing.categorySetBy))) {
+    const name = input.category?.trim() || UNCATEGORIZED_NAME;
+    categoryId = (await FinanceCategoryRepository.findOrCreate(db, userId, name)).id;
+  }
+  const notes =
+    input.notes !== undefined && (!existing || replaces(existing.notesSetBy))
+      ? input.notes
+      : (existing?.notes ?? null);
   const orderNumber =
     input.orderNumber === undefined ? (existing?.orderNumber ?? null) : input.orderNumber;
   const settledAmount =
@@ -836,18 +986,19 @@ export async function upsertSheetTransaction(
       ? (existing?.transactionType ?? inferredTransactionType)
       : inferredTransactionType;
   const isSheetIdentity = Boolean(input.externalId?.trim().startsWith('sheet:'));
-  const effectiveSource =
-    input.source === undefined || isSheetIdentity ? (existing?.source ?? source) : source;
+  const effectiveSource = isSheetIdentity ? (existing?.source ?? source) : source;
 
-  const tagIds = await ensureTagIds(userId, parseTags(input.tags));
+  const writesTags = input.tags !== undefined && (!existing || replaces(existing.tagsSetBy));
+  const tagIds = writesTags ? await ensureTagIds(userId, parseTags(input.tags)) : [];
 
   if (existing) {
     const excluded = input.excluded ?? existing.excluded;
     const recurring = input.recurring ?? existing.recurring;
+    const pending = input.pending ?? existing.pending;
     const merchantName = existing.description === description ? existing.merchantName : description;
-    const currentTagIds = await getTransactionTagIds(existing.id, userId);
+    const currentTagIds = writesTags ? await getTransactionTagIds(existing.id, userId) : [];
     const currentTagSet = new Set(currentTagIds);
-    const nextTagSet = input.tags === undefined ? currentTagSet : new Set(tagIds);
+    const nextTagSet = writesTags ? new Set(tagIds) : currentTagSet;
     let tagsSame = currentTagSet.size === nextTagSet.size;
     if (tagsSame) {
       for (const id of currentTagSet) {
@@ -858,6 +1009,7 @@ export async function upsertSheetTransaction(
       }
     }
     const mutableSame =
+      existing.externalId === externalId &&
       existing.categoryId === categoryId &&
       (existing.counterpartId ?? null) ===
         (input.counterpartId === undefined ? existing.counterpartId : counterpartId) &&
@@ -872,6 +1024,7 @@ export async function upsertSheetTransaction(
       existing.description === description &&
       String(existing.postedOn) === input.postedOn &&
       existing.currencyCode === currencyCode &&
+      existing.pending === pending &&
       (existing.settledAmount === null
         ? settledAmount === null
         : Number(existing.settledAmount) === settledAmount) &&
@@ -880,61 +1033,90 @@ export async function upsertSheetTransaction(
     if (mutableSame) {
       return { id: existing.id, created: false, updated: false, accountId: resolved.accountId };
     }
-    await db
-      .updateTable('app.financeTransactions')
-      .set({
-        categoryId,
-        counterpartId: input.counterpartId === undefined ? existing.counterpartId : counterpartId,
-        excluded,
-        notes,
-        orderNumber,
-        transactionType,
-        merchantName,
-        amount,
-        description,
-        postedOn: input.postedOn,
-        currencyCode,
-        recurring,
-        settledAmount,
-        settledCurrencyCode,
-        source: effectiveSource,
-      })
-      .where('id', '=', existing.id)
-      .where('userId', '=', userId)
-      .execute();
+    // The update locks the row until commit, so a hand edit can't slip in before the tags change.
+    await db.transaction().execute(async (trx) => {
+      const stored = await trx
+        .updateTable('app.financeTransactions')
+        .set({
+          externalId,
+          // Only touch what changed, so an untouched value keeps whoever set it.
+          ...(categoryId === existing.categoryId
+            ? {}
+            : {
+                categoryId: unlessHandEdited(writer, 'categorySetBy', 'categoryId', categoryId),
+                categorySetBy: unlessHandEdited(writer, 'categorySetBy', 'categorySetBy', writer),
+              }),
+          ...(notes === (existing.notes ?? null)
+            ? {}
+            : {
+                notes: unlessHandEdited(writer, 'notesSetBy', 'notes', notes),
+                notesSetBy: unlessHandEdited(writer, 'notesSetBy', 'notesSetBy', writer),
+              }),
+          ...(tagsSame
+            ? {}
+            : { tagsSetBy: unlessHandEdited(writer, 'tagsSetBy', 'tagsSetBy', writer) }),
+          counterpartId: input.counterpartId === undefined ? existing.counterpartId : counterpartId,
+          excluded,
+          orderNumber,
+          transactionType,
+          merchantName,
+          amount,
+          description,
+          postedOn: input.postedOn,
+          currencyCode,
+          pending,
+          recurring,
+          settledAmount,
+          settledCurrencyCode,
+          source: effectiveSource,
+        })
+        .where('id', '=', existing.id)
+        .where('userId', '=', userId)
+        .returning('tagsSetBy')
+        .executeTakeFirstOrThrow();
+      if (!tagsSame && mayReplace(stored.tagsSetBy, writer)) {
+        await replaceTransactionTags(existing.id, userId, tagIds, trx);
+      }
+    });
     const nextCounterpartId =
       input.counterpartId === undefined ? existing.counterpartId : counterpartId;
     await applyCounterpartLink(userId, existing.id, existing.counterpartId, nextCounterpartId);
-    if (input.tags !== undefined) await setTransactionTags(existing.id, userId, tagIds);
     return { id: existing.id, created: false, updated: true, accountId: resolved.accountId };
   }
 
   const id = randomUUID();
   try {
-    await db
-      .insertInto('app.financeTransactions')
-      .values({
-        id,
-        userId,
-        accountId: resolved.accountId,
-        amount,
-        transactionType,
-        description,
-        merchantName: description,
-        postedOn: input.postedOn,
-        currencyCode,
-        categoryId,
-        counterpartId,
-        excluded: input.excluded ?? false,
-        recurring: input.recurring ?? false,
-        notes,
-        orderNumber,
-        source,
-        externalId,
-        settledAmount,
-        settledCurrencyCode,
-      })
-      .execute();
+    await db.transaction().execute(async (trx) => {
+      await trx
+        .insertInto('app.financeTransactions')
+        .values({
+          id,
+          userId,
+          accountId: resolved.accountId,
+          amount,
+          transactionType,
+          description,
+          merchantName: description,
+          postedOn: input.postedOn,
+          currencyCode,
+          pending: input.pending ?? false,
+          categoryId,
+          categorySetBy: namesCategory(input.category) ? writer : null,
+          counterpartId,
+          excluded: input.excluded ?? false,
+          recurring: input.recurring ?? false,
+          notes,
+          notesSetBy: notes?.trim() ? writer : null,
+          tagsSetBy: tagIds.length ? writer : null,
+          orderNumber,
+          source,
+          externalId,
+          settledAmount,
+          settledCurrencyCode,
+        })
+        .execute();
+      if (tagIds.length) await replaceTransactionTags(id, userId, tagIds, trx);
+    });
   } catch (error) {
     if (isSheetExternalIdConflict(error)) {
       const raced = await db
@@ -947,13 +1129,15 @@ export async function upsertSheetTransaction(
         )
         .executeTakeFirst();
       if (raced && conflictRetry < 1)
-        return upsertSheetTransaction(userId, input, accountMap, conflictRetry + 1);
+        return upsertSheetTransaction(userId, input, {
+          ...options,
+          conflictRetry: conflictRetry + 1,
+        });
       throw new ValidationError('external_id_conflict');
     }
     throw error;
   }
   await applyCounterpartLink(userId, id, null, counterpartId);
-  if (input.tags !== undefined) await setTransactionTags(id, userId, tagIds);
   return { id, created: true, updated: false, accountId: resolved.accountId };
 }
 
@@ -1006,17 +1190,29 @@ async function projectImportSplit(
   userId: string,
   valid: ValidatedSheetRow[],
   mode: 'append' | 'replace',
+  overwriteAnnotations: boolean,
+  existingRows: 'update' | 'keep',
 ): Promise<{ created: number; updated: number }> {
   if (mode === 'replace') return { created: valid.length, updated: 0 };
 
   const keys = valid.map((row) => ({
     row,
-    source: normalizeSource(row.input.source),
+    source: requireSource(row.input),
     externalId: row.externalId,
+    naturalId:
+      row.input.externalId?.trim() && !row.input.externalId.trim().startsWith('sheet:')
+        ? computeSheetExternalId(
+            row.input.postedOn,
+            row.accountId,
+            row.input.description,
+            row.input.amountCents,
+            row.input.currencyCode.toUpperCase(),
+          )
+        : null,
     lookupKey: row.input.externalId?.trim()?.startsWith('sheet:')
       ? row.externalId
       : row.input.externalId?.trim()
-        ? `${row.accountId}|${normalizeSource(row.input.source)}|${row.externalId}`
+        ? `${row.accountId}|${requireSource(row.input)}|${row.externalId}`
         : row.externalId,
   }));
 
@@ -1024,9 +1220,13 @@ async function projectImportSplit(
     string,
     {
       id: string;
+      externalId: string | null;
       accountId: string;
       source: string | null;
       categoryId: string | null;
+      categorySetBy: string | null;
+      notesSetBy: string | null;
+      tagsSetBy: string | null;
       excluded: boolean;
       notes: string | null;
       recurring: boolean;
@@ -1039,6 +1239,7 @@ async function projectImportSplit(
       currencyCode: string;
       settledAmount: number | string | null;
       settledCurrencyCode: string | null;
+      pending: boolean;
     }
   >();
   const chunkSize = 250;
@@ -1052,6 +1253,9 @@ async function projectImportSplit(
         'source',
         'externalId',
         'categoryId',
+        'categorySetBy',
+        'notesSetBy',
+        'tagsSetBy',
         'excluded',
         'notes',
         'recurring',
@@ -1064,12 +1268,15 @@ async function projectImportSplit(
         'currencyCode',
         'settledAmount',
         'settledCurrencyCode',
+        'pending',
       ])
       .where('userId', '=', userId)
       .where(
         'externalId',
         'in',
-        chunk.map((key) => key.externalId),
+        chunk.flatMap((key) =>
+          key.naturalId ? [key.externalId, key.naturalId] : [key.externalId],
+        ),
       )
       .execute();
     for (const row of rows) {
@@ -1098,11 +1305,26 @@ async function projectImportSplit(
   let created = 0;
   let updated = 0;
   for (const key of keys) {
-    const found = existing.get(key.lookupKey);
+    const found =
+      existing.get(key.lookupKey) ??
+      (key.naturalId
+        ? existing.get(`${key.row.accountId}|${key.source}|${key.naturalId}`)
+        : undefined);
     if (!found) {
-      created += 1;
+      const twin =
+        key.externalId.startsWith('sheet:') &&
+        (await findProviderTwin(userId, {
+          accountId: key.row.accountId,
+          source: key.source,
+          postedOn: key.row.input.postedOn,
+          amountCents: toNumber(key.row.input.amountCents),
+          currencyCode: key.row.input.currencyCode.trim().toUpperCase(),
+          description: key.row.input.description,
+        }));
+      if (!twin) created += 1;
       continue;
     }
+    if (existingRows === 'keep') continue;
     const input = key.row.input;
     const settledAmount =
       input.settledAmountCents === undefined
@@ -1123,11 +1345,21 @@ async function projectImportSplit(
     const currentTags = existingTags.get(found.id) ?? new Set<string>();
     const tagsSame =
       tagNames.size === currentTags.size && [...tagNames].every((name) => currentTags.has(name));
+    const kept = (setBy: string | null) => !mayReplace(setBy, 'import');
+    const annotationsSame =
+      !canOverwriteAnnotations(input, overwriteAnnotations) ||
+      ((kept(found.categorySetBy) ||
+        input.category === undefined ||
+        found.categoryId === incomingCategoryId(input.category)) &&
+        (kept(found.notesSetBy) ||
+          input.notes === undefined ||
+          (found.notes ?? null) === input.notes) &&
+        (kept(found.tagsSetBy) || tagsSame));
     const unchanged =
-      found.categoryId ===
-        (input.category === undefined ? found.categoryId : incomingCategoryId(input.category)) &&
+      annotationsSame &&
+      found.externalId === key.externalId &&
       found.excluded === (input.excluded ?? found.excluded) &&
-      (found.notes ?? null) === (input.notes === undefined ? found.notes : input.notes) &&
+      found.pending === (input.pending ?? found.pending) &&
       (found.orderNumber ?? null) ===
         (input.orderNumber === undefined ? found.orderNumber : input.orderNumber) &&
       found.recurring === (input.recurring ?? found.recurring) &&
@@ -1144,24 +1376,58 @@ async function projectImportSplit(
         ? settledAmount === null
         : Number(found.settledAmount) === settledAmount) &&
       found.settledCurrencyCode === settledCurrencyCode &&
-      (input.source === undefined || input.externalId?.trim()?.startsWith('sheet:')
-        ? true
-        : found.source === key.source) &&
-      tagsSame;
+      (input.externalId?.trim()?.startsWith('sheet:') ? true : found.source === key.source);
     if (!unchanged) updated += 1;
   }
   return { created, updated };
 }
 
+function replaceRefused(count: number) {
+  return new ValidationError(
+    `mode "replace" refused: ${count} transaction(s) carry hand edits it would delete (nothing was wiped).`,
+  );
+}
+
+/**
+ * Deletes first and checks what came back, all in one transaction. The delete waits for any edit
+ * in flight and sees its result, and throwing rolls the whole wipe back.
+ */
+async function wipeUnlessHandEdited(userId: string) {
+  await db.transaction().execute(async (trx) => {
+    const deleted = await trx
+      .deleteFrom('app.financeTransactions')
+      .where('userId', '=', userId)
+      .returning(['categorySetBy', 'notesSetBy', 'tagsSetBy'])
+      .execute();
+    const edited = deleted.filter((row) =>
+      [row.categorySetBy, row.notesSetBy, row.tagsSetBy].includes('person'),
+    );
+    if (edited.length) throw replaceRefused(edited.length);
+  });
+}
+
+/** The same refusal for a dry run, which mustn't delete anything. */
+async function assertNoHandEdits(userId: string) {
+  const { count } = await db
+    .selectFrom('app.financeTransactions')
+    .select((expression) => expression.fn.countAll<string>().as('count'))
+    .where('userId', '=', userId)
+    .where((expression) =>
+      expression.or([
+        expression('categorySetBy', '=', 'person'),
+        expression('notesSetBy', '=', 'person'),
+        expression('tagsSetBy', '=', 'person'),
+      ]),
+    )
+    .executeTakeFirstOrThrow();
+  if (Number(count) > 0) {
+    throw replaceRefused(Number(count));
+  }
+}
+
 export async function importSheetTransactions(
   userId: string,
-  options: {
-    transactions: SheetTransactionInput[];
-    mode?: 'append' | 'replace';
-    dryRun?: boolean;
-    accountMap?: Record<string, string>;
-    iUnderstand?: boolean;
-  },
+  options: SheetBatchOptions & { transactions: SheetTransactionInput[] },
 ): Promise<SheetImportSummary> {
   const {
     transactions,
@@ -1169,6 +1435,8 @@ export async function importSheetTransactions(
     dryRun = false,
     accountMap,
     iUnderstand = false,
+    overwriteAnnotations = false,
+    existingRows = 'update',
   } = options;
   const summary: SheetImportSummary = {
     received: transactions.length,
@@ -1185,8 +1453,9 @@ export async function importSheetTransactions(
   summary.rejected.push(...rejected);
 
   if (dryRun) {
+    if (mode === 'replace') await assertNoHandEdits(userId);
     summary.upserted += valid.length;
-    const split = await projectImportSplit(userId, valid, mode);
+    const split = await projectImportSplit(userId, valid, mode, overwriteAnnotations, existingRows);
     summary.created = split.created;
     summary.updated = split.updated;
     return summary;
@@ -1207,12 +1476,17 @@ export async function importSheetTransactions(
         `mode "replace" refused: ${rejected.length} row(s) would be rejected; fix them and retry (nothing was wiped).`,
       );
     }
-    await db.deleteFrom('app.financeTransactions').where('userId', '=', userId).execute();
+    await wipeUnlessHandEdited(userId);
   }
 
   for (const row of valid) {
     try {
-      const result = await upsertSheetTransaction(userId, row.input, accountMap);
+      const result = await upsertSheetTransaction(userId, row.input, {
+        accountMap,
+        writer: 'import',
+        overwriteAnnotations: canOverwriteAnnotations(row.input, overwriteAnnotations),
+        existingRows,
+      });
       summary.upserted += 1;
       if (result.created) summary.created += 1;
       else if (result.updated) summary.updated += 1;

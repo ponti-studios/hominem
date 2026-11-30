@@ -276,6 +276,8 @@ export async function applyRulingRow(userId: string, verdictId: string, rowId: s
       });
       return { status: 'conflict' as const };
     }
+    // A verdict with no tags says nothing about them, so the transaction keeps its own.
+    const replacementTags = action !== 'kill' && tags.length > 0 ? tags : undefined;
     let expectedCategoryId = before.categoryId;
     if (action === 'kill') await FinanceRulingRepository.excludeTransaction(trx, userId, rowId);
     else
@@ -284,7 +286,7 @@ export async function applyRulingRow(userId: string, verdictId: string, rowId: s
         userId,
         rowId,
         verdict.category!,
-        tags,
+        replacementTags,
       );
     const after = await FinanceRulingRepository.lockTransaction(trx, userId, rowId);
     const afterTags = await FinanceRulingRepository.transactionTags(trx, userId, rowId);
@@ -293,7 +295,7 @@ export async function applyRulingRow(userId: string, verdictId: string, rowId: s
       categoryId: expectedCategoryId,
       excluded: action === 'kill',
     };
-    const expectedTags = action === 'kill' ? beforeTags.map((tag) => tag.name) : tags;
+    const expectedTags = replacementTags ?? beforeTags.map((tag) => tag.name);
     if (
       !after ||
       JSON.stringify(after) !== JSON.stringify(expectedAfter) ||

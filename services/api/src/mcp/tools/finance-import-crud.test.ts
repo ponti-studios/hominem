@@ -1,7 +1,19 @@
-import { db, pool, sql } from '@hominem/db/core';
+import { db, sql } from '@hominem/db/core';
 import { parseSheetTransactionsCsv } from '@hominem/finance-services';
-import { beforeAll, describe, expect, it } from 'vitest';
+import {
+  patchAccount,
+  patchTransactions,
+  removeUsers,
+  resetUsers,
+  seedAccounts,
+  seedCategory,
+  seedTag,
+} from '@hominem/finance-services/test/factory';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { updateFinanceTransactions } from '../../application/finance.transactions-management.service';
+import { openNoteEdit } from '../../testkit/fixtures/finance-row-lock';
+import { structuredContent } from '../../testkit/fixtures/mcp-content';
 import { callTool, type McpToolResult } from '../tool-registry';
 import './finance';
 
@@ -11,6 +23,7 @@ const checkingId = 'f2000011-0000-4000-8000-000000000001';
 const gbpId = 'f2000011-0000-4000-8000-000000000002';
 const secondCheckingId = 'f2000011-0000-4000-8000-000000000003';
 const thirdCheckingId = 'f2000011-0000-4000-8000-000000000004';
+const otherCheckingId = 'f2000011-0000-4000-8000-000000000005';
 
 type Content = Record<string, unknown> & {
   categories?: Array<{ id: string; name: string }>;
@@ -25,68 +38,29 @@ type Content = Record<string, unknown> & {
   transactions?: Array<Record<string, unknown>>;
 };
 
-function content(res: McpToolResult<Content>): Content {
-  return res.structuredContent ?? {};
+const content = structuredContent<Content>;
+
+/** Replace is refused while hand edits exist, and earlier tests here leave some behind. */
+async function forgetHandEdits() {
+  await db
+    .updateTable('app.financeTransactions')
+    .set({ categorySetBy: null, notesSetBy: null, tagsSetBy: null })
+    .where('userId', '=', userId)
+    .execute();
 }
 
 beforeAll(async () => {
-  for (const id of [userId, otherUserId]) {
-    await pool.query(
-      `INSERT INTO "user" (id, name, email, "emailVerified") VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING`,
-      [id, `Sheet Import User ${id}`, `${id}@test.hominem.dev`, true],
-    );
-  }
-  await db.deleteFrom('app.financeTransactions').where('userId', '=', userId).execute();
-  await db.deleteFrom('app.financeCategories').where('userId', '=', userId).execute();
-  await db.deleteFrom('app.tags').where('ownerUserid', '=', userId).execute();
-  await db.deleteFrom('app.financeAccounts').where('userId', '=', userId).execute();
-  await db
-    .insertInto('app.financeAccounts')
-    .values([
-      {
-        id: checkingId,
-        userId,
-        name: 'Sheet Checking',
-        accountType: 'checking',
-        currencyCode: 'USD',
-        lifecycleStatus: 'open',
-        includeInNetWorth: true,
-        metadata: {},
-      },
-      {
-        id: gbpId,
-        userId,
-        name: 'Sheet GBP',
-        accountType: 'checking',
-        currencyCode: 'GBP',
-        lifecycleStatus: 'open',
-        includeInNetWorth: true,
-        metadata: {},
-      },
-      {
-        id: secondCheckingId,
-        userId,
-        name: 'Sheet Checking Two',
-        accountType: 'checking',
-        currencyCode: 'USD',
-        lifecycleStatus: 'open',
-        includeInNetWorth: true,
-        metadata: {},
-      },
-      {
-        id: thirdCheckingId,
-        userId,
-        name: 'Sheet Checking Three',
-        accountType: 'checking',
-        currencyCode: 'USD',
-        lifecycleStatus: 'open',
-        includeInNetWorth: true,
-        metadata: {},
-      },
-    ])
-    .onConflict((oc) => oc.column('id').doNothing())
-    .execute();
+  await resetUsers(userId, otherUserId);
+  await seedAccounts(userId, [
+    { id: checkingId, name: 'Sheet Checking' },
+    { id: gbpId, name: 'Sheet GBP', currencyCode: 'GBP' },
+    { id: secondCheckingId, name: 'Sheet Checking Two' },
+    { id: thirdCheckingId, name: 'Sheet Checking Three' },
+    { id: otherCheckingId, userId: otherUserId, name: 'Other Sheet Checking' },
+  ]);
 });
+
+afterAll(() => removeUsers(userId, otherUserId));
 
 describe('finance_categories', () => {
   it('starts empty and gains Uncategorized plus sheet categories on import', async () => {
@@ -98,6 +72,7 @@ describe('finance_categories', () => {
       account: checkingId,
       description: 'Example Airways',
       amountCents: -10000,
+      source: 'copilot-money',
       currencyCode: 'USD',
       category: 'Air Travel',
     });
@@ -115,6 +90,7 @@ describe('finance_transaction_upsert', () => {
       account: checkingId,
       description: 'Patch Semantics',
       amountCents: -1234,
+      source: 'copilot-money',
       currencyCode: 'USD',
       category: 'Initial Category',
       tags: ['keep-me'],
@@ -133,6 +109,7 @@ describe('finance_transaction_upsert', () => {
         account: row.account,
         description: row.description,
         amountCents: row.amountCents,
+        source: 'copilot-money',
         currencyCode: row.currencyCode,
         category: 'Updated Category',
         externalId: row.externalId,
@@ -177,11 +154,7 @@ describe('finance_transaction_upsert', () => {
       }),
     );
     expect(transferSearch.transactions?.some((transaction) => transaction.id === id)).toBe(true);
-    await db
-      .updateTable('app.financeTransactions')
-      .set({ excluded: false })
-      .where('id', '=', id)
-      .execute();
+    await patchTransactions([id], { excluded: false });
     const transferSpending = content(
       await callTool(userId, 'finance_spending_by_category', {
         from: '2026-09-01',
@@ -190,11 +163,7 @@ describe('finance_transaction_upsert', () => {
     );
     expect(transferSpending.categories).toHaveLength(0);
     await callTool(userId, 'finance_transaction_upsert', { ...row, transactionType: 'debit' });
-    await db
-      .updateTable('app.financeTransactions')
-      .set({ excluded: false })
-      .where('id', '=', id)
-      .execute();
+    await patchTransactions([id], { excluded: false });
     stored = await db
       .selectFrom('app.financeTransactions')
       .selectAll()
@@ -304,6 +273,7 @@ describe('finance_transaction_upsert', () => {
       account: 'Sheet Checking',
       description: 'Source Correction',
       amountCents: -4200,
+      source: 'copilot-money',
       currencyCode: 'USD',
     };
     const imported = await callTool(userId, 'finance_transaction_upsert', {
@@ -312,7 +282,7 @@ describe('finance_transaction_upsert', () => {
     });
     const corrected = await callTool(userId, 'finance_transaction_upsert', {
       ...input,
-      source: 'manual',
+      source: 'copilot-money',
     });
 
     expect(content(imported)).toMatchObject({ created: true });
@@ -326,7 +296,7 @@ describe('finance_transaction_upsert', () => {
       .select(['source', 'externalId'])
       .where('id', '=', String(content(imported).id))
       .executeTakeFirstOrThrow();
-    expect(row.source).toBe('manual');
+    expect(row.source).toBe('copilot-money');
     expect(row.externalId).toBeTruthy();
     const duplicateCount = await db
       .selectFrom('app.financeTransactions')
@@ -343,6 +313,7 @@ describe('finance_transaction_upsert', () => {
       account: checkingId,
       description: 'Concurrent source import',
       amountCents: -765,
+      source: 'copilot-money',
       currencyCode: 'USD',
     };
     const results = await Promise.all([
@@ -368,6 +339,7 @@ describe('finance_transaction_upsert', () => {
       account: checkingId,
       description: 'Internet Transfer To Savings',
       amountCents: -10000,
+      source: 'copilot-money',
       currencyCode: 'USD',
     });
     const id = content(result).id ?? '';
@@ -385,6 +357,7 @@ describe('finance_transaction_upsert', () => {
       account: checkingId,
       description: 'Balance normalization',
       amountCents: 125,
+      source: 'copilot-money',
       currencyCode: 'USD',
       transactionType: 'adjustment',
     });
@@ -402,6 +375,7 @@ describe('finance_transaction_upsert', () => {
       account: checkingId,
       description: 'Netflix',
       amountCents: -1599,
+      source: 'copilot-money',
       currencyCode: 'USD',
       recurring: true,
       orderNumber: 'ABC-123',
@@ -458,6 +432,7 @@ describe('finance_transaction_upsert', () => {
       account: 'No Such Bank …9999',
       description: 'Bogus',
       amountCents: -100,
+      source: 'copilot-money',
       currencyCode: 'USD',
     });
     expect(content(unknown)).toMatchObject({ id: null, reason: 'unknown_account' });
@@ -467,6 +442,7 @@ describe('finance_transaction_upsert', () => {
       account: gbpId,
       description: 'Bogus GBP',
       amountCents: -100,
+      source: 'copilot-money',
       currencyCode: 'USD',
     });
     expect(content(mismatch)).toMatchObject({ id: null, reason: 'currency_mismatch' });
@@ -478,6 +454,7 @@ describe('finance_transaction_upsert', () => {
       account: checkingId,
       description: 'Sneaky',
       amountCents: -100,
+      source: 'copilot-money',
       currencyCode: 'USD',
     });
     expect(content(result)).toMatchObject({ id: null, reason: 'unknown_account' });
@@ -485,6 +462,285 @@ describe('finance_transaction_upsert', () => {
 });
 
 describe('finance_transactions_import', () => {
+  it('preserves user annotations on provider re-sync while applying provider corrections', async () => {
+    const row = {
+      postedOn: '2026-10-25',
+      account: checkingId,
+      description: 'Overlapping feed',
+      amountCents: -1234,
+      currencyCode: 'USD',
+      source: 'plaid',
+      externalId: 'overlapping-feed-1',
+      category: 'Feed category',
+      tags: ['feed-tag'],
+      notes: 'Feed note',
+    };
+    const created = content(
+      await callTool(userId, 'finance_transactions_import', { transactions: [row] }),
+    );
+    expect(created).toMatchObject({ created: 1, updated: 0 });
+    const transaction = await db
+      .selectFrom('app.financeTransactions')
+      .select('id')
+      .where('userId', '=', userId)
+      .where('description', '=', row.description)
+      .executeTakeFirstOrThrow();
+    const initial = content(
+      await callTool(userId, 'finance_transaction_search', { query: row.description }),
+    );
+    expect(initial.transactions).toEqual([
+      expect.objectContaining({
+        id: transaction.id,
+        categoryName: row.category,
+        tags: row.tags,
+        notes: row.notes,
+      }),
+    ]);
+
+    const category = await seedCategory({ userId, name: 'User category' });
+    const tag = await seedTag({ ownerUserid: userId, name: 'user-tag', path: 'user-tag' });
+    await updateFinanceTransactions(userId, [transaction.id], {
+      action: 'category',
+      categoryId: category.id,
+      tagIds: [tag.id],
+    });
+    await updateFinanceTransactions(userId, [transaction.id], {
+      action: 'notes',
+      value: 'User note',
+    });
+
+    const replay = {
+      ...row,
+      category: 'Ignored provider category',
+      tags: ['ignored-provider-tag'],
+      notes: 'Ignored provider note',
+    };
+    const preview = content(
+      await callTool(userId, 'finance_transactions_import', {
+        dryRun: true,
+        transactions: [replay],
+      }),
+    );
+    const unchanged = content(
+      await callTool(userId, 'finance_transactions_import', { transactions: [replay] }),
+    );
+    expect(preview).toMatchObject({ created: 0, updated: 0 });
+    expect(unchanged).toMatchObject({ created: 0, updated: 0 });
+
+    const corrected = { ...replay, description: 'Corrected overlapping feed', amountCents: -1500 };
+    const correctionPreview = content(
+      await callTool(userId, 'finance_transactions_import', {
+        dryRun: true,
+        transactions: [corrected],
+      }),
+    );
+    const correction = content(
+      await callTool(userId, 'finance_transactions_import', { transactions: [corrected] }),
+    );
+    expect(correctionPreview).toMatchObject({ created: 0, updated: 1 });
+    expect(correction).toMatchObject({ created: 0, updated: 1 });
+    const result = content(
+      await callTool(userId, 'finance_transaction_search', { query: corrected.description }),
+    );
+    expect(result.transactions).toEqual([
+      expect.objectContaining({
+        id: transaction.id,
+        amount: -15,
+        categoryName: 'User category',
+        tags: ['user-tag'],
+        notes: 'User note',
+      }),
+    ]);
+    expect(
+      await db
+        .selectFrom('app.financeCategories')
+        .select('id')
+        .where('userId', '=', userId)
+        .where('name', '=', replay.category)
+        .execute(),
+    ).toEqual([]);
+    expect(
+      await db
+        .selectFrom('app.tags')
+        .select('id')
+        .where('ownerUserid', '=', userId)
+        .where('name', '=', replay.tags[0]!)
+        .execute(),
+    ).toEqual([]);
+  });
+
+  it('allows explicit provider annotation replacement and retains manual patch semantics', async () => {
+    const row = {
+      postedOn: '2026-10-26',
+      account: checkingId,
+      description: 'Annotation replacement',
+      amountCents: -500,
+      currencyCode: 'USD',
+      source: 'starling',
+      externalId: 'annotation-replacement-1',
+      category: 'Original annotation',
+      tags: ['original-annotation'],
+      notes: 'Original note',
+    };
+    await callTool(userId, 'finance_transactions_import', { transactions: [row] });
+    const clear = { ...row, category: null, tags: [], notes: null };
+    const preview = content(
+      await callTool(userId, 'finance_transactions_import', {
+        transactions: [clear],
+        overwriteAnnotations: true,
+        dryRun: true,
+      }),
+    );
+    const update = content(
+      await callTool(userId, 'finance_transactions_import', {
+        transactions: [clear],
+        overwriteAnnotations: true,
+      }),
+    );
+    expect(preview).toMatchObject({ created: 0, updated: 1 });
+    expect(update).toMatchObject({ created: 0, updated: 1 });
+    const updated = content(
+      await callTool(userId, 'finance_transaction_search', { query: row.description }),
+    );
+    expect(updated.transactions).toEqual([
+      expect.objectContaining({ categoryName: 'Uncategorized', tags: [], notes: null }),
+    ]);
+
+    const manual = { ...row, source: 'copilot-money', externalId: 'manual-annotation-replacement' };
+    await callTool(userId, 'finance_transactions_import', { transactions: [manual] });
+    const manualUpdate = content(
+      await callTool(userId, 'finance_transactions_import', {
+        transactions: [{ ...manual, notes: 'Manual correction' }],
+      }),
+    );
+    expect(manualUpdate).toMatchObject({ created: 0, updated: 1 });
+    const manualResult = await db
+      .selectFrom('app.financeTransactions')
+      .select('notes')
+      .where('userId', '=', userId)
+      .where('externalId', '=', manual.externalId)
+      .executeTakeFirstOrThrow();
+    expect(manualResult.notes).toBe('Manual correction');
+  });
+
+  it('preserves annotations when a provider replay uses the natural key', async () => {
+    const row = {
+      postedOn: '2026-10-29',
+      account: checkingId,
+      description: 'Natural-key provider replay',
+      amountCents: -250,
+      currencyCode: 'USD',
+      source: 'starling',
+      category: 'Natural feed category',
+      tags: ['natural-feed-tag'],
+    };
+    await callTool(userId, 'finance_transactions_import', { transactions: [row] });
+    const transaction = await db
+      .selectFrom('app.financeTransactions')
+      .select('id')
+      .where('userId', '=', userId)
+      .where('description', '=', row.description)
+      .executeTakeFirstOrThrow();
+    await updateFinanceTransactions(userId, [transaction.id], {
+      action: 'notes',
+      value: 'Natural-key user note',
+    });
+
+    const replay = content(
+      await callTool(userId, 'finance_transactions_import', {
+        transactions: [{ ...row, notes: 'Feed note' }],
+      }),
+    );
+    expect(replay).toMatchObject({ created: 0, updated: 0 });
+    const stored = await db
+      .selectFrom('app.financeTransactions')
+      .select('notes')
+      .where('id', '=', transaction.id)
+      .where('userId', '=', userId)
+      .executeTakeFirstOrThrow();
+    expect(stored.notes).toBe('Natural-key user note');
+  });
+
+  it('does not overwrite annotations edited while a provider correction is waiting to write', async () => {
+    const row = {
+      postedOn: '2026-10-27',
+      account: checkingId,
+      description: 'Concurrent annotation edit',
+      amountCents: -100,
+      currencyCode: 'USD',
+      source: 'starling',
+      externalId: 'concurrent-annotation-edit',
+      notes: 'Feed note',
+    };
+    await callTool(userId, 'finance_transactions_import', { transactions: [row] });
+    const transaction = await db
+      .selectFrom('app.financeTransactions')
+      .select('id')
+      .where('userId', '=', userId)
+      .where('externalId', '=', row.externalId)
+      .executeTakeFirstOrThrow();
+    const edit = await openNoteEdit(userId, transaction.id, 'Concurrent user note');
+    let sync: Promise<McpToolResult> | undefined;
+    try {
+      sync = callTool(userId, 'finance_transactions_import', {
+        transactions: [{ ...row, amountCents: -200 }],
+      });
+      expect(await edit.waitForBlockedWriter()).toBe(true);
+      await edit.commit();
+      expect(content(await sync)).toMatchObject({ created: 0, updated: 1 });
+    } finally {
+      await edit.release();
+      await sync;
+    }
+
+    const stored = await db
+      .selectFrom('app.financeTransactions')
+      .select(['amount', 'notes'])
+      .where('id', '=', transaction.id)
+      .where('userId', '=', userId)
+      .executeTakeFirstOrThrow();
+    expect(stored).toEqual({ amount: -2, notes: 'Concurrent user note' });
+  });
+
+  it('keeps provider re-syncs and annotation overrides scoped to the owner', async () => {
+    const row = {
+      postedOn: '2026-10-28',
+      account: checkingId,
+      description: 'Owner-scoped provider identity',
+      amountCents: -200,
+      currencyCode: 'USD',
+      source: 'plaid',
+      externalId: 'shared-provider-id',
+      notes: 'First owner',
+    };
+    await callTool(userId, 'finance_transactions_import', { transactions: [row] });
+    const denied = content(
+      await callTool(otherUserId, 'finance_transactions_import', { transactions: [row] }),
+    );
+    expect(denied.rejected).toEqual([{ index: 0, reason: 'unknown_account' }]);
+
+    const otherRow = { ...row, account: otherCheckingId, notes: 'Second owner' };
+    const created = content(
+      await callTool(otherUserId, 'finance_transactions_import', { transactions: [otherRow] }),
+    );
+    expect(created).toMatchObject({ created: 1, updated: 0 });
+    await callTool(otherUserId, 'finance_transactions_import', {
+      transactions: [{ ...otherRow, notes: 'Second owner correction' }],
+      overwriteAnnotations: true,
+    });
+    const rows = await db
+      .selectFrom('app.financeTransactions')
+      .select(['userId', 'notes'])
+      .where('externalId', '=', row.externalId)
+      .where('userId', 'in', [userId, otherUserId])
+      .orderBy('userId')
+      .execute();
+    expect(rows).toEqual([
+      { userId, notes: 'First owner' },
+      { userId: otherUserId, notes: 'Second owner correction' },
+    ]);
+  });
+
   it('rejects unknown item keys individually while importing valid neighbors', async () => {
     const result = content(
       await callTool(userId, 'finance_transactions_import', {
@@ -494,6 +750,7 @@ describe('finance_transactions_import', () => {
             account: checkingId,
             description: 'Wrong Field',
             amountCents: -100,
+            source: 'copilot-money',
             currencyCode: 'USD',
             categoryName: 'Ignored',
           },
@@ -502,6 +759,7 @@ describe('finance_transactions_import', () => {
             account: checkingId,
             description: 'Valid Neighbor',
             amountCents: -200,
+            source: 'copilot-money',
             currencyCode: 'USD',
           },
         ],
@@ -522,6 +780,7 @@ describe('finance_transactions_import', () => {
           account: 'Sheet Checking',
           description: 'Dining Out Test',
           amountCents: -2500,
+          source: 'copilot-money',
           currencyCode: 'USD',
           category: 'Dining Out',
         },
@@ -530,6 +789,7 @@ describe('finance_transactions_import', () => {
           account: 'Mystery Bank …0000',
           description: 'Unknown Bank Row',
           amountCents: -100,
+          source: 'copilot-money',
           currencyCode: 'USD',
         },
         {
@@ -537,6 +797,7 @@ describe('finance_transactions_import', () => {
           account: 'Sheet GBP',
           description: 'Wrong Currency Row',
           amountCents: -100,
+          source: 'copilot-money',
           currencyCode: 'USD',
         },
         {
@@ -544,6 +805,7 @@ describe('finance_transactions_import', () => {
           account: 'Sheet Checking',
           description: 'Transfer From Starling',
           amountCents: 50000,
+          source: 'copilot-money',
           currencyCode: 'USD',
         },
       ],
@@ -591,6 +853,7 @@ describe('finance_transactions_import', () => {
           account: 'Sheet Checking',
           description: 'Dry Run Only',
           amountCents: -999,
+          source: 'copilot-money',
           currencyCode: 'USD',
         },
       ],
@@ -610,6 +873,7 @@ describe('finance_transactions_import', () => {
       account: 'Sheet Checking',
       description: 'Projection Row',
       amountCents: -321,
+      source: 'copilot-money',
       currencyCode: 'USD',
     };
     await callTool(userId, 'finance_transactions_import', {
@@ -631,6 +895,7 @@ describe('finance_transactions_import', () => {
     });
     expect(content(changed)).toMatchObject({ received: 1, upserted: 1, created: 0, updated: 1 });
     // A replace dry run wipes first, so every valid row projects as a create.
+    await forgetHandEdits();
     const replace = await callTool(userId, 'finance_transactions_import', {
       mode: 'replace',
       dryRun: true,
@@ -640,16 +905,13 @@ describe('finance_transactions_import', () => {
   });
 
   it('dryRun counts corrections to external-id transaction fields', async () => {
-    await db
-      .updateTable('app.financeAccounts')
-      .set({ allowedCurrencies: ['USD'] })
-      .where('id', '=', gbpId)
-      .execute();
+    await patchAccount(gbpId, { allowedCurrencies: ['USD'] });
     const original = {
       postedOn: '2026-10-09',
       account: gbpId,
       description: 'Original provider description',
       amountCents: -500,
+      source: 'copilot-money',
       currencyCode: 'GBP',
       externalId: 'provider-correction-1',
     };
@@ -660,6 +922,7 @@ describe('finance_transactions_import', () => {
       postedOn: '2026-10-10',
       description: 'Corrected provider description',
       amountCents: -650,
+      source: 'copilot-money',
       currencyCode: 'USD',
     };
     const dryRun = await callTool(userId, 'finance_transactions_import', {
@@ -681,11 +944,7 @@ describe('finance_transactions_import', () => {
       postedOn: corrected.postedOn,
       currencyCode: corrected.currencyCode,
     });
-    await db
-      .updateTable('app.financeAccounts')
-      .set({ allowedCurrencies: [] })
-      .where('id', '=', gbpId)
-      .execute();
+    await patchAccount(gbpId, { allowedCurrencies: [] });
   });
 
   it('dryRun counts settlement-only changes', async () => {
@@ -694,6 +953,7 @@ describe('finance_transactions_import', () => {
       account: gbpId,
       description: 'Settlement Preview',
       amountCents: -500,
+      source: 'copilot-money',
       currencyCode: 'GBP',
       externalId: 'settlement-preview-1',
     };
@@ -726,6 +986,7 @@ describe('finance_transactions_import', () => {
       account: checkingId,
       description: 'Old Merchant Label',
       amountCents: -1250,
+      source: 'copilot-money',
       currencyCode: 'USD',
       externalId: 'provider-merchant-correction',
     };
@@ -764,7 +1025,7 @@ describe('finance_transactions_import', () => {
     const updated = content(
       await callTool(userId, 'finance_transaction_upsert', {
         ...row,
-        source: 'manual',
+        source: 'copilot-money',
         externalId: existing.externalId,
         description: 'Corrected stable sheet identity',
       }),
@@ -788,7 +1049,7 @@ describe('finance_transactions_import', () => {
       description: 'Concurrent identity',
       amountCents: -300,
       currencyCode: 'USD',
-      source: 'manual',
+      source: 'copilot-money',
       externalId: 'sheet:concurrent-insert-test',
     };
     const [first, second] = await Promise.all([
@@ -823,7 +1084,7 @@ describe('finance_transactions_import', () => {
     const projection = await callTool(userId, 'finance_transactions_import', {
       mode: 'append',
       dryRun: true,
-      transactions: [{ ...row, source: 'manual' }],
+      transactions: [{ ...row, source: 'copilot-money' }],
     });
     expect(content(projection)).toMatchObject({
       received: 1,
@@ -834,6 +1095,7 @@ describe('finance_transactions_import', () => {
   });
 
   it('replace wipes only the caller store then inserts', async () => {
+    await forgetHandEdits();
     const dry = await callTool(userId, 'finance_transactions_import', {
       mode: 'append',
       dryRun: true,
@@ -843,6 +1105,7 @@ describe('finance_transactions_import', () => {
           account: 'Sheet Checking',
           description: 'Sole Survivor',
           amountCents: -100,
+          source: 'copilot-money',
           currencyCode: 'USD',
         },
       ],
@@ -858,6 +1121,7 @@ describe('finance_transactions_import', () => {
           account: 'Sheet Checking',
           description: 'Sole Survivor',
           amountCents: -100,
+          source: 'copilot-money',
           currencyCode: 'USD',
         },
       ],
@@ -880,6 +1144,7 @@ describe('finance_transaction_move', () => {
         account: secondCheckingId,
         description: 'Mirror Leg',
         amountCents: 5000,
+        source: 'copilot-money',
         currencyCode: 'USD',
         transactionType: 'transfer',
         externalId: 'move-mirror',
@@ -891,6 +1156,7 @@ describe('finance_transaction_move', () => {
         account: checkingId,
         description: 'Move Leg',
         amountCents: -5000,
+        source: 'copilot-money',
         currencyCode: 'USD',
         transactionType: 'transfer',
         tags: ['move-tag'],
@@ -972,11 +1238,7 @@ describe('finance_transaction_move', () => {
 // write with a unique-violation 500 when an "art" tag already existed.
 describe('tag name casing', () => {
   it('reuses an existing tag when the sheet uses different casing', async () => {
-    await db
-      .insertInto('app.tags')
-      .values({ ownerUserid: userId, name: 'art', slug: 'art', path: 'art' })
-      .onConflict((oc) => oc.doNothing())
-      .execute();
+    await seedTag({ ownerUserid: userId, name: 'art', slug: 'art', path: 'art' });
 
     const result = await callTool(userId, 'finance_transactions_import', {
       mode: 'append',
@@ -986,6 +1248,7 @@ describe('tag name casing', () => {
           account: 'Sheet Checking',
           description: 'Art Supplies',
           amountCents: -2500,
+          source: 'copilot-money',
           currencyCode: 'USD',
           tags: ['Art'],
         },
@@ -1019,6 +1282,7 @@ describe('orderNumber read parity', () => {
       account: 'Sheet Checking',
       description: 'Example Order Merchant',
       amountCents: -12345,
+      source: 'copilot-money',
       currencyCode: 'USD',
       orderNumber: 'ORDER-0001',
     });
@@ -1040,6 +1304,7 @@ describe('orderNumber read parity', () => {
         account: 'Sheet Checking',
         description: 'Example Order Merchant',
         amountCents: -12345,
+        source: 'copilot-money',
         currencyCode: 'USD',
         externalId: 'order-number-clear-test',
         notes: 'Order #: LEGACY-ORDER',
@@ -1050,6 +1315,7 @@ describe('orderNumber read parity', () => {
       account: 'Sheet Checking',
       description: 'Example Order Merchant',
       amountCents: -12345,
+      source: 'copilot-money',
       currencyCode: 'USD',
       externalId: 'order-number-clear-test',
       orderNumber: null,

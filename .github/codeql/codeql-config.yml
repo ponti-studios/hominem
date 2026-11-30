@@ -1,0 +1,6 @@
+name: Hominem CodeQL config
+
+# Third-party source is reviewed upstream, not here. Findings in it would block
+# every pull request (see packages/youtube-music/VENDORED.md).
+paths-ignore:
+  - packages/youtube-music/src/vendor

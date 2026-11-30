@@ -1,5 +1,6 @@
 export * from './calculations';
 export * from './contracts';
+export * from './category-seed';
 export * from './utils';
 export * from './accounts';
 export * from './categories';
@@ -16,7 +17,10 @@ export * from './reconcile';
 export * from './runway';
 export * from './sheet-backfill';
 export * from './sheet-csv';
+export * from './provider-append';
 export * from './sheet-import';
 export * from './sheet-push';
 export * from './sheet-verify';
 export * from './import';
+export * from './finance.doctrine.schema';
+export * from './ingest';

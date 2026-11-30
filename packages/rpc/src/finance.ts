@@ -34,6 +34,7 @@ export type AccountData = {
   userId: string;
   name: string;
   accountType: string;
+  currencyCode: string;
   currentBalance: number | null;
 };
 
@@ -45,7 +46,7 @@ export type TransactionData = {
   description: string | null;
   postedOn: string;
   merchantName: string | null;
-  currencyCode?: string;
+  currencyCode: string;
 };
 
 export type TimeSeriesTrend = {
@@ -105,7 +106,6 @@ export type AccountsAllData = {
 type _AccountListEndpoint = HonoClient['api']['finance']['accounts']['list']['$get'];
 export type AccountListOutput = InferResponseType<_AccountListEndpoint, 200>;
 export type AccountGetOutput = AccountWithTransactions;
-export type AccountCreateOutput = AccountData;
 export type AccountUpdateOutput = AccountData;
 export type AccountDeleteOutput = { success: true };
 export type AccountAllOutput = AccountsAllData;
@@ -132,7 +132,6 @@ export type TransactionListOutput = InferResponseType<_TransactionListEndpoint, 
 type _TransactionOptionsEndpoint = HonoClient['api']['finance']['transactions']['options']['$get'];
 export type TransactionOptionsOutput = InferResponseType<_TransactionOptionsEndpoint, 200>;
 
-export type TransactionCreateOutput = TransactionData;
 export type TransactionUpdateOutput = TransactionData;
 export type TransactionDeleteOutput = { success: boolean; message?: string };
 

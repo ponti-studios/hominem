@@ -126,7 +126,9 @@ export function FinanceOverview({ accounts }: FinanceOverviewProps) {
               />
               <YAxis hide domain={[0, 'auto']} />
               <Tooltip
-                formatter={(value) => formatCurrency(Number(value), chartCurrency ?? 'USD')}
+                formatter={(value) =>
+                  chartCurrency ? formatCurrency(Number(value), chartCurrency) : Number(value)
+                }
                 contentStyle={{
                   backgroundColor: 'var(--popover)',
                   borderColor: 'var(--border-default)',

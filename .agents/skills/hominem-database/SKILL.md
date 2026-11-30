@@ -92,6 +92,13 @@ out of this repository.
 
 ### Backup and recovery gate
 
+Backups are taken from the owner's MacBook and stored there. Run
+`scripts/backup-production.sh` before merging any migration. It dumps and verifies
+the database, writes the checksum, takes a volume snapshot and records the backup
+in the GitHub `Production` environment. `deploy-db-migrations` refuses to run a
+pending migration unless that record is under 2 hours old and matches the current
+schema version. If a deploy is refused, run the script and re-run the workflow.
+
 Before an extension, collation, schema, or image mutation:
 
 1. Record the current successful deployment and image digest, database size,
@@ -103,7 +110,7 @@ Before an extension, collation, schema, or image mutation:
 3. Take a Fly volume snapshot (`fly volumes snapshots create <volume-id> -a "$FLY_DB_APP_NAME"`).
    Fly-managed snapshots follow platform retention and are not a substitute
    for the verified logical dump. The repository has no scheduled production
-   logical-dump workflow or database replica.
+   backup or database replica.
 
 Do not mutate the database until the logical dump verifies. Do not delete,
 recreate, detach, or remount the production volume. After an extension upgrade,

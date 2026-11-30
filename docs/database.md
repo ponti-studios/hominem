@@ -13,8 +13,13 @@ only:
 
 ```bash
 psql 'postgresql://postgres:postgres@127.0.0.1:5434/hominem'
-psql 'postgresql://postgres:postgres@127.0.0.1:4433/hominem-test'
+psql "$(just db test-url)"
 ```
+
+Each checkout has its own test database, so two checkouts can run tests at the
+same time. Test suites create and migrate it themselves. GitHub Actions uses
+`hominem-test`. See [`database-url.ts`](../packages/db/src/test/database-url.ts).
+A deleted checkout leaves its database behind.
 
 Set `DATABASE_URL` explicitly when running database commands or code that reads
 it. Use the test URL for tests; never point a test at development or production.
@@ -85,6 +90,13 @@ production reference before running the commands below.
 
 4. Exit `psql` and stop the proxy with `Ctrl+C`. The URL stays inside
    the short-lived shell and should not be reused.
+
+## Production backups
+
+`scripts/backup-production.sh` saves a verified dump to
+`~/.hominem/backups/prod/`. The dump holds real user data: keep it on this
+machine, outside any repository. See the backup gate in the
+[`hominem-database` skill](../.agents/skills/hominem-database/SKILL.md).
 
 ## Query and data boundaries
 

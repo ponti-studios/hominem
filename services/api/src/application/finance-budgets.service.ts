@@ -2,6 +2,7 @@ import { db, runInTransaction, type DbHandle } from '@hominem/db/core';
 import { ValidationError } from '@hominem/db/errors';
 import {
   FinanceBudgetRepository,
+  FinanceCategoryRepository,
   type FinanceBudgetCadence,
   type FinanceBudgetRecord,
   type UncountedForeignTransaction,
@@ -280,7 +281,7 @@ async function assertNestedBudgets(
   });
 }
 
-export async function listBudgets(ownerUserId: string) {
+export async function listBudgets(ownerUserId: string, now: Date = new Date()) {
   const primaryCurrency = await FinanceBudgetRepository.getPrimaryCurrency(db, ownerUserId);
   const categoryBudgets = await FinanceBudgetRepository.list(db, ownerUserId, 500);
   const budgets = primaryCurrency
@@ -322,7 +323,6 @@ export async function listBudgets(ownerUserId: string) {
       ),
     };
   }
-  const now = new Date();
   const statuses = await Promise.all(
     budgets.map((budget) => toStatus(budget, primaryCurrency, now)),
   );
@@ -706,7 +706,7 @@ export async function seedBudgetsOfRecord(ownerUserId: string, primaryCurrency =
   await FinanceBudgetRepository.setPrimaryCurrency(db, ownerUserId, primaryCurrency.toUpperCase());
   const seeded: Array<{ categoryName: string; amountCents: number; cadence: string }> = [];
   for (const seed of BUDGETS_OF_RECORD) {
-    const category = await FinanceBudgetRepository.findOrCreateCategory(
+    const category = await FinanceCategoryRepository.findOrCreate(
       db,
       ownerUserId,
       seed.categoryName,

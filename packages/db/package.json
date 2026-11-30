@@ -106,7 +106,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "5.0.5",
+    "@vitest/coverage-v8": "catalog:",
     "dotenv": "catalog:",
     "kysely-codegen": "^0.20.0",
     "vitest": "catalog:"

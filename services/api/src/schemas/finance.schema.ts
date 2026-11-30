@@ -9,7 +9,7 @@ export const financeMonthlySummarySchema = z.object({
   month: z.string(),
   startsOn: z.string(),
   endsBefore: z.string(),
-  currencyCode: z.string(),
+  currencyCode: z.string().nullable(),
   totalSpent: z.number(),
   totalIncome: z.number(),
   transactionCount: z.number().int().nonnegative(),
@@ -474,7 +474,7 @@ export const financeTagBreakdownOutputSchema = z.object({
 // a full table — so REST gets its own, higher-ceiling limit schema instead of `mcpLimitSchema`.
 
 const REST_ACCOUNT_UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const REST_LIMIT_MAX = 100;
 
@@ -1086,14 +1086,20 @@ const sheetTransactionPayloadSchema = z.object({
   notes: z.string().max(2000).nullable().optional().describe('Sheet Notes.'),
   orderNumber: z.string().nullable().optional().describe('Sheet Order #; appended into notes.'),
   externalId: z.string().min(1).max(500).nullable().optional(),
-  source: z.string().nullable().optional().describe('plaid | starling | manual; unknown → manual.'),
+  source: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      'Required: plaid | starling | copilot-money. Anything else is rejected as invalid_source.',
+    ),
   excluded: z.boolean().optional(),
   recurring: z.boolean().optional().describe('Sheet Recurring? column.'),
   transactionType: z.enum(['adjustment', 'debit', 'credit', 'transfer']).optional(),
   pending: z
     .boolean()
     .default(false)
-    .describe('v1 has no pending state — pending rows are rejected loudly.'),
+    .describe('Not posted by the bank yet. Stored, and kept out of money totals until it posts.'),
   counterpartId: z
     .string()
     .uuid()
@@ -1130,9 +1136,9 @@ const sheetRejectionReasonSchema = z.enum([
   'invalid_posted_on',
   'invalid_amount',
   'invalid_currency',
+  'invalid_source',
   'invalid_description',
   'invalid_counterpart',
-  'pending_row',
   'unknown_item_key',
 ]);
 
@@ -1155,6 +1161,12 @@ export const financeTransactionsImportInputSchema = z.object({
     .describe('Batch of sheet rows, in order, max 1000 per call.'),
   mode: z.enum(['append', 'replace']).default('append'),
   dryRun: z.boolean().default(false).describe('Validate and report without writing.'),
+  overwriteAnnotations: z
+    .boolean()
+    .optional()
+    .describe(
+      'When true, allow existing plaid or starling rows to replace category, tags, and notes that no person set. Defaults to false. New rows and copilot-money rows retain normal import behavior.',
+    ),
   iUnderstand: z
     .boolean()
     .default(false)

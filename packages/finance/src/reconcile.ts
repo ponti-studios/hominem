@@ -76,7 +76,8 @@ async function getLedgerSum(userId: string, accountId: string, asOf?: string): P
     .select((eb) => eb.fn.sum<number>('amount').as('total'))
     .where('userId', '=', userId)
     .where('accountId', '=', accountId)
-    .where('excluded', '=', false);
+    .where('excluded', '=', false)
+    .where('pending', '=', false);
   if (asOf) query = query.where('postedOn', '<=', asOf);
   const row = await query.executeTakeFirst();
   return roundMoney(toNumber(row?.total ?? 0));
@@ -104,6 +105,7 @@ export async function getReconciliationStaleness(
     .select((eb) => ['accountId', eb.fn.sum<number>('amount').as('total')])
     .where('userId', '=', userId)
     .where('excluded', '=', false)
+    .where('pending', '=', false)
     .groupBy('accountId')
     .execute();
   const balanceByAccount = new Map(
@@ -164,6 +166,7 @@ export async function getAccountLedgerBreakdown(
     ])
     .where('userId', '=', userId)
     .where('accountId', '=', accountId)
+    .where('pending', '=', false)
     .groupBy('description')
     .orderBy(sql`sum(abs(amount))`, 'desc')
     .execute();
@@ -203,7 +206,7 @@ export async function postReconciliationAdjustment(
 
   const account = await db
     .selectFrom('app.financeAccounts')
-    .select(['id', 'name', 'accountType'])
+    .select(['id', 'name', 'accountType', 'currencyCode'])
     .where('id', '=', input.accountId)
     .where('userId', '=', input.userId)
     .executeTakeFirst();
@@ -265,6 +268,7 @@ export async function postReconciliationAdjustment(
       userId: input.userId,
       accountId: input.accountId,
       amount: plug,
+      currencyCode: account.currencyCode,
       transactionType: ADJUSTMENT_TYPE,
       description: 'Balance reconciliation adjustment',
       merchantName: null,
@@ -274,6 +278,7 @@ export async function postReconciliationAdjustment(
       source: RECONCILIATION_SOURCE,
       externalId,
       notes: input.note ?? `Balance reconciliation as of ${date}`,
+      notesSetBy: input.note ? 'person' : 'import',
       providerPayload: {},
     })
     .returning('id')

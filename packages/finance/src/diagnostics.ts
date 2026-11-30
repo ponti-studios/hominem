@@ -118,6 +118,8 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
     ])
     .where('t1.userId', '=', input.userId)
     .where('t1.transactionType', '=', TRANSFER_TYPE)
+    .where('t1.pending', '=', false)
+    .where('t2.pending', '=', false)
     .whereRef('t1.accountId', '!=', 't2.accountId')
     .where(sql<boolean>`t1.id < t2.id`)
     .where(sql<boolean>`abs(t1.amount) = abs(t2.amount)`)

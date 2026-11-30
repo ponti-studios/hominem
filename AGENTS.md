@@ -71,6 +71,10 @@ just db migrate
 - Branch naming: `feature/<name>`
 - PR merge: squash commit
 - Every commit must follow the Conventional Commits standard. Load the globally installed `engineering-workflows/references/kernel-git-commit/WORKFLOW.md` guidance before staging, committing, or pushing, and follow its workflow exactly.
+- One Linear issue per branch off `main`, and one pull request per issue.
+- Pull request titles are `[PON-123] <title>`: the Linear issue ID, then a plain sentence. No Conventional Commits prefix such as `fix(finance):` in the title.
+- Pull request descriptions start with a Markdown link to the Linear issue, `[PON-123](https://linear.app/ponti-studios/issue/PON-123/<slug>)`. Use [.github/pull_request_template.md](.github/pull_request_template.md).
+- Because titles carry no prefix, give the squash commit its own Conventional Commits subject when merging: `gh pr merge <number> --squash --subject "fix(finance): <summary> (#<number>)"`.
 
 ## Documentation
 
@@ -78,7 +82,8 @@ just db migrate
 - Durable product, architecture, design, security, and operational decisions in the appropriate numbered documentation under the root `docs/` directory.
   - Do not create `docs/` directories inside apps, packages, or services.
 - Keep package READMEs to setup and local entrypoint information; link to the root documentation for governing decisions.
-- Write current rules and invariants, not incident narratives or temporary task lists. Git history preserves history; temporary execution state lives in the task files under `docs/tasks/`.
+- Write current rules and invariants, not incident narratives or temporary task lists. Git history preserves history; temporary execution state lives in Linear (see Work tracking below).
+- **Work tracking lives in Linear, never in `docs/`.** All tasks, plans, to-do lists, status, and step-by-step execution notes go in Linear issues (team `ponti studios`, project matching the area; use child issues for steps). Do not create, update, or move files under `docs/tasks/` or any other `docs/` path for that purpose, and do not keep a local copy of a Linear issue. Docs hold only durable rules, invariants, and decisions. When a task produces a decision, record the decision in the relevant `docs/` file and link the Linear issue for the work.
 - `docs/incidents/` is the one sanctioned exception to that rule: it's where a postmortem's play-by-play actually belongs. But a postmortem is not where a durable rule gets to live — if an incident teaches you something worth keeping, fold it into the relevant subject doc or an ADR in the same change, then let the incident writeup just be the record of what happened.
 - Update the relevant documentation in the same change when a durable implementation decision changes.
 

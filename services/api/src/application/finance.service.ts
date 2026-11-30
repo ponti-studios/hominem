@@ -9,6 +9,7 @@ import {
   listFinanceCategories,
   toSheetRejectionReason,
   upsertSheetTransaction,
+  type SheetBatchOptions,
   type SheetTransactionInput,
 } from '@hominem/finance-services';
 
@@ -30,14 +31,17 @@ export interface FinanceReportFilter {
   limit?: number | undefined;
 }
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function isUuid(value: string): boolean {
   return UUID_PATTERN.test(value);
 }
 
-function toCurrency(value: number): string {
-  return `$${value.toFixed(2)}`;
+function toCurrency(value: number | null, currencyCode: string | null): string | null {
+  if (value === null || currencyCode === null) return null;
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(
+    value,
+  );
 }
 
 export function toContractFilter(filter: FinanceReportFilter) {
@@ -253,11 +257,10 @@ export async function getMonthlyStatsReport(userId: string, month?: string) {
     averageTransaction: monthly.averageTransaction,
     topTag: monthly.topTag,
     topMerchant: monthly.topMerchant,
-    formattedIncome: monthly.income === null ? null : toCurrency(monthly.income),
-    formattedExpenses: monthly.expenses === null ? null : toCurrency(monthly.expenses),
-    formattedNet: monthly.net === null ? null : toCurrency(monthly.net),
-    formattedAverage:
-      monthly.averageTransaction === null ? null : toCurrency(monthly.averageTransaction),
+    formattedIncome: toCurrency(monthly.income, monthly.currencyCode),
+    formattedExpenses: toCurrency(monthly.expenses, monthly.currencyCode),
+    formattedNet: toCurrency(monthly.net, monthly.currencyCode),
+    formattedAverage: toCurrency(monthly.averageTransaction, monthly.currencyCode),
     totalIncome: monthly.income,
     totalExpenses: monthly.expenses,
     netIncome: monthly.net,
@@ -521,7 +524,7 @@ export async function upsertFinanceTransaction(
 ) {
   const { accountMap, ...row } = input;
   try {
-    const result = await upsertSheetTransaction(ownerUserId, row, accountMap);
+    const result = await upsertSheetTransaction(ownerUserId, row, { accountMap });
     return { id: result.id, created: result.created, accountId: result.accountId, reason: null };
   } catch (error) {
     // A row-level rejection (unknown account, currency mismatch, invalid row) is ordinary
@@ -535,13 +538,7 @@ export async function upsertFinanceTransaction(
 
 export async function importFinanceTransactions(
   ownerUserId: string,
-  options: {
-    transactions: SheetTransactionInput[];
-    mode?: 'append' | 'replace';
-    dryRun?: boolean;
-    accountMap?: Record<string, string>;
-    iUnderstand?: boolean;
-  },
+  options: SheetBatchOptions & { transactions: SheetTransactionInput[] },
 ) {
   return importSheetTransactions(ownerUserId, options);
 }

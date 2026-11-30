@@ -63,9 +63,11 @@ describe('ChatSpeechRunRepository', () => {
     });
 
     expect(first.id).not.toBe(second.id);
+    // Unique per run: a fixed id collides with rows left behind by an interrupted run.
+    const providerGenerationId = `gen-tts-${randomUUID()}`;
     await ChatSpeechRunRepository.setProviderGenerationId(db, {
       id: first.id,
-      providerGenerationId: 'gen-tts-1',
+      providerGenerationId,
     });
     await ChatSpeechRunRepository.markComplete(db, { id: first.id, status: 'succeeded' });
     await ChatSpeechRunRepository.markReconciliation(db, { id: first.id, status: 'succeeded' });
@@ -73,19 +75,20 @@ describe('ChatSpeechRunRepository', () => {
     await expect(
       ChatSpeechRunRepository.setProviderGenerationId(db, {
         id: second.id,
-        providerGenerationId: 'gen-tts-1',
+        providerGenerationId,
       }),
     ).rejects.toThrow();
 
+    // Scope to this fixture: the shared test DB can hold other runs.
     const pending = await ChatSpeechRunRepository.listPending(db);
-    expect(pending).toEqual([]);
+    expect(pending.filter((run) => run.ownerUserId === fixture.userId)).toEqual([]);
     await expect(ChatSpeechRunRepository.getUsageHealth(db)).resolves.toMatchObject({
       pendingCount: baseline.pendingCount + 1,
       missingUsageEventCount: baseline.missingUsageEventCount + 1,
       succeededCount: baseline.succeededCount + 1,
     });
     expect(await ChatSpeechRunRepository.getById(db, first.id, fixture.userId)).toMatchObject({
-      providerGenerationId: 'gen-tts-1',
+      providerGenerationId,
       status: 'succeeded',
       reconciliationStatus: 'succeeded',
     });

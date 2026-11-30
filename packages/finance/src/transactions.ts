@@ -1,9 +1,9 @@
 import crypto from 'node:crypto';
 
-import type { Selectable } from '@hominem/db/core';
+import type { DbHandle, Selectable } from '@hominem/db/core';
 import { db } from '@hominem/db/core';
-import type { AppFinanceTransactions } from '@hominem/db/types';
-import { sql, type Insertable, type SqlBool, type Updateable } from 'kysely';
+import type { AppFinanceTransactions, DB } from '@hominem/db/types';
+import { sql, type Insertable, type SqlBool, type Transaction, type Updateable } from 'kysely';
 import z from 'zod';
 
 import { FINANCE_TRANSACTION_ENTITY_TYPE } from './contracts';
@@ -16,6 +16,7 @@ type CreateTransactionInput = Partial<Insertable<AppFinanceTransactions>> & {
   userId: string;
   accountId: string;
   amount: number | string;
+  currencyCode: string;
 };
 type UpdateTransactionInput = Partial<
   Pick<
@@ -163,9 +164,11 @@ export async function replaceTransactionTags(
   transactionId: string,
   userId: string,
   tagIds: string[],
+  /** Join the caller's transaction, so a check it made stays true while the tags change. */
+  within?: Transaction<DB>,
 ): Promise<string[]> {
   const uniqueTagIds = [...new Set(tagIds)];
-  return db.transaction().execute(async (trx) => {
+  const replace = async (trx: Transaction<DB>) => {
     const ownershipResult = await trx
       .selectFrom('app.financeTransactions')
       .select('id')
@@ -203,14 +206,16 @@ export async function replaceTransactionTags(
         .execute();
     }
     return uniqueTagIds;
-  });
+  };
+  return within ? replace(within) : db.transaction().execute(replace);
 }
 
 export async function getTransactionTagIds(
   transactionId: string,
   userId: string,
+  executor: DbHandle = db,
 ): Promise<string[]> {
-  const result = await db
+  const result = await executor
     .selectFrom('app.tagAssignments as ti')
     .innerJoin('app.tags as tg', (join) =>
       join.onRef('tg.id', '=', 'ti.tagId').on('tg.ownerUserid', '=', userId),
@@ -224,20 +229,16 @@ export async function getTransactionTagIds(
 }
 
 export async function createTransaction(input: CreateTransactionInput): Promise<TransactionRow> {
-  const id = input.id ?? crypto.randomUUID();
   const amount = toNumber(input.amount);
-  const transactionType = amount < 0 ? 'debit' : 'credit';
 
   const result = await db
     .insertInto('app.financeTransactions')
+    // The input type is the table's columns, so spread it: nothing the caller passes gets dropped.
     .values({
-      id,
-      userId: input.userId,
-      accountId: input.accountId,
+      ...input,
+      id: input.id ?? crypto.randomUUID(),
       amount,
-      transactionType,
-      description: input.description ?? null,
-      merchantName: input.merchantName ?? null,
+      transactionType: input.transactionType ?? (amount < 0 ? 'debit' : 'credit'),
       postedOn: input.postedOn ?? new Date().toISOString(),
     })
     .returningAll()
@@ -376,6 +377,7 @@ export async function insertTransaction(input: {
   userId: string;
   accountId: string;
   amount: number | string;
+  currencyCode: string;
   description: string | null;
   postedOn: string | Date;
   merchantName?: string | null;
@@ -396,6 +398,7 @@ export async function insertTransaction(input: {
       userId: input.userId,
       accountId: input.accountId,
       amount,
+      currencyCode: input.currencyCode,
       transactionType,
       description: input.description,
       merchantName: input.merchantName ?? null,

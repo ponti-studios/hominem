@@ -5,6 +5,10 @@ import type { MonthlyStatsContract } from '~/modules/finance/hooks/use-monthly-s
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
 
 export function MonthlySummaryCard({ stats }: { stats: MonthlyStatsContract }) {
+  // No single currency means there's no honest total to show.
+  const money = (amount: number | null | undefined) =>
+    stats.currencyCode ? formatCurrency(amount ?? 0, stats.currencyCode) : '—';
+
   return (
     <Card className="gap-0">
       <CardHeader title="Summary" />
@@ -41,20 +45,16 @@ export function MonthlySummaryCard({ stats }: { stats: MonthlyStatsContract }) {
                 <span
                   className={`font-bold ${(stats.netIncome ?? 0) >= 0 ? 'text-foreground' : 'text-destructive'}`}
                 >
-                  {formatCurrency(stats.netIncome ?? 0, stats.currencyCode ?? 'USD')}
+                  {money(stats.netIncome)}
                 </span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="font-medium">Total Income</span>
-                <span className="text-foreground">
-                  {formatCurrency(stats.totalIncome ?? 0, stats.currencyCode ?? 'USD')}
-                </span>
+                <span className="text-foreground">{money(stats.totalIncome)}</span>
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span className="font-medium">Total Expenses</span>
-                <span className="text-destructive">
-                  {formatCurrency(stats.totalExpenses ?? 0, stats.currencyCode ?? 'USD')}
-                </span>
+                <span className="text-destructive">{money(stats.totalExpenses)}</span>
               </div>
             </>
           )}

@@ -251,7 +251,9 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
     }
   };
 
-  const currency = live?.currencyCode ?? 'USD';
+  // Until a forecast currency is chosen, these amounts aren't in any currency.
+  const money = (amount: number) =>
+    live?.currencyCode ? formatCurrency(amount, live.currencyCode) : '—';
 
   return (
     <div className="flex flex-col gap-6">
@@ -275,7 +277,7 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
               <div className="p-5">
                 <Stat
                   label="Ledger Cash"
-                  value={formatCurrency(live.startingCash, currency)}
+                  value={money(live.startingCash)}
                   sub={`Across ${live.liquidAccounts.length} liquid accounts, as of ${live.asOfDate}`}
                 />
                 <DollarSign aria-hidden className="mt-3 size-4 text-muted-foreground" />
@@ -285,11 +287,8 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
               <div className="p-5">
                 <Stat
                   label="Weekly Burn"
-                  value={formatCurrency(
-                    live.weeklyRecurringOutflow + live.weeklyVariableAllowance,
-                    currency,
-                  )}
-                  sub={`${formatCurrency(live.weeklyRecurringOutflow, currency)} recurring · ${formatCurrency(live.weeklyVariableAllowance, currency)} allowance`}
+                  value={money(live.weeklyRecurringOutflow + live.weeklyVariableAllowance)}
+                  sub={`${money(live.weeklyRecurringOutflow)} recurring · ${money(live.weeklyVariableAllowance)} allowance`}
                 />
                 <TrendingDown aria-hidden className="mt-3 size-4 text-muted-foreground" />
               </div>
@@ -298,10 +297,7 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
               <div className="p-5">
                 <Stat
                   label="Projected Ending"
-                  value={formatCurrency(
-                    live.weeks[live.weeks.length - 1]?.endingCash ?? live.startingCash,
-                    currency,
-                  )}
+                  value={money(live.weeks[live.weeks.length - 1]?.endingCash ?? live.startingCash)}
                   sub={`After ${live.weeks.length} weeks at the current burn`}
                 />
                 <Calendar aria-hidden className="mt-3 size-4 text-muted-foreground" />
@@ -338,19 +334,19 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
                     {
                       key: 'starting',
                       header: 'Starting',
-                      render: (week) => formatCurrency(week.beginningCash, currency),
+                      render: (week) => money(week.beginningCash),
                     },
                     {
                       key: 'net',
                       header: 'Net change',
                       align: 'right',
-                      render: (week) => formatCurrency(week.netChange, currency),
+                      render: (week) => money(week.netChange),
                     },
                     {
                       key: 'ending',
                       header: 'Ending',
                       align: 'right',
-                      render: (week) => formatCurrency(week.endingCash, currency),
+                      render: (week) => money(week.endingCash),
                     },
                   ]}
                   rows={live.weeks.slice(0, 8)}
@@ -359,8 +355,8 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
               </div>
               {live.weeklyVariableAllowance === 0 ? (
                 <p className="pt-3 text-[13px] text-muted-foreground">
-                  No monthly budgets configured yet, so the variable allowance is{' '}
-                  {formatCurrency(0, currency)} — this shows recurring burn only.
+                  No monthly budgets configured yet, so the variable allowance is {money(0)} — this
+                  shows recurring burn only.
                 </p>
               ) : null}
             </div>
