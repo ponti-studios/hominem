@@ -1213,6 +1213,7 @@ async function projectImportSplit(
       currencyCode: string;
       settledAmount: number | string | null;
       settledCurrencyCode: string | null;
+      pending: boolean;
     }
   >();
   const chunkSize = 250;
@@ -1238,6 +1239,7 @@ async function projectImportSplit(
         'currencyCode',
         'settledAmount',
         'settledCurrencyCode',
+        'pending',
       ])
       .where('userId', '=', userId)
       .where(
@@ -1324,6 +1326,7 @@ async function projectImportSplit(
       annotationsSame &&
       found.externalId === key.externalId &&
       found.excluded === (input.excluded ?? found.excluded) &&
+      found.pending === (input.pending ?? found.pending) &&
       (found.orderNumber ?? null) ===
         (input.orderNumber === undefined ? found.orderNumber : input.orderNumber) &&
       found.recurring === (input.recurring ?? found.recurring) &&

@@ -125,6 +125,24 @@ describe('pending rows', () => {
   });
 });
 
+describe('pending dry run', () => {
+  it('counts a row whose only change is that it posted', async () => {
+    const row = { ...oneRow('Guard Checking'), description: 'Dry Run Pending' };
+    await callTool(allowUser, 'finance_transactions_import', {
+      mode: 'append',
+      transactions: [{ ...row, pending: true }],
+    });
+    const posted = { mode: 'append', transactions: [{ ...row, pending: false }] };
+    const preview = await callTool(allowUser, 'finance_transactions_import', {
+      ...posted,
+      dryRun: true,
+    });
+    expect(content(preview)).toMatchObject({ created: 0, updated: 1 });
+    const applied = await callTool(allowUser, 'finance_transactions_import', posted);
+    expect(content(applied)).toMatchObject({ created: 0, updated: 1 });
+  });
+});
+
 describe('replace confirmation (B5)', () => {
   it('skips the elicitation when iUnderstand or a dry run already confirms', async () => {
     const definition = getToolDefinition('finance_transactions_import');

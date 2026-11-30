@@ -24,7 +24,8 @@ import {
  *      renamed it or typed it in by hand. Stamp the ID, keep their words.
  *   4. nothing: insert.
  * Every stored row can only be claimed once, and exact matches claim first.
- * Pending rows skip steps 2 and 3, so they never grab an older posted import.
+ * A pending bank row only gets step 2, and only against a row that's pending too, so it
+ * never grabs an older posted import.
  */
 
 export type ProviderTransactionInput = SheetTransactionInput & { pendingExternalId?: string };
@@ -119,6 +120,22 @@ async function storedRows(userId: string, incoming: IncomingRow[]): Promise<Stor
   }));
 }
 
+/** What the bank gets to rewrite on a row that was still pending. */
+function bankValues({ input }: IncomingRow) {
+  return {
+    amount: input.amountCents / 100,
+    currencyCode: input.currencyCode.toUpperCase(),
+    postedOn: input.postedOn,
+    pending: input.pending ?? false,
+  };
+}
+
+function postedWarning({ input }: IncomingRow, stored: StoredRow): string {
+  // We never undo an exclusion ourselves: it might be yours.
+  const note = stored.excluded ? ' It is still excluded; include it if it should count.' : '';
+  return `Posted: ${input.postedOn} ${stored.description ?? ''} (${input.amountCents} ${input.currencyCode.toUpperCase()}).${note}`;
+}
+
 function planMatches(incoming: IncomingRow[], stored: StoredRow[]) {
   const known = new Map<string, StoredRow>();
   const unclaimedByNaturalId = new Map<string, StoredRow[]>();
@@ -148,8 +165,10 @@ function planMatches(incoming: IncomingRow[], stored: StoredRow[]) {
   }
 
   const claimed = new Set<string>();
-  const take = (rows: StoredRow[] | undefined) => {
-    const row = rows?.find((candidate) => !claimed.has(candidate.id));
+  const take = (rows: StoredRow[] | undefined, pendingOnly = false) => {
+    const row = rows?.find(
+      (candidate) => !claimed.has(candidate.id) && (candidate.pending || !pendingOnly),
+    );
     if (row) claimed.add(row.id);
     return row;
   };
@@ -167,8 +186,11 @@ function planMatches(incoming: IncomingRow[], stored: StoredRow[]) {
     if (match && !claimed.has(match.id)) {
       claimed.add(match.id);
       existing.push({ incoming: row, stored: match });
-    } else if (row.input.pending) insert.push(row);
-    else unseen.push(row);
+    } else if (row.input.pending) {
+      const twin = take(unclaimedByNaturalId.get(incomingNaturalId(row)), true);
+      if (twin) adopt.push({ incoming: row, stored: twin, exact: true });
+      else insert.push(row);
+    } else unseen.push(row);
   }
   const leftover: IncomingRow[] = [];
   for (const row of unseen) {
@@ -259,33 +281,23 @@ export async function appendProviderTransactions(
     if (!dryRun) {
       await db
         .updateTable('app.financeTransactions')
-        .set({
-          externalId: incoming.externalId,
-          amount: incoming.input.amountCents / 100,
-          currencyCode: incoming.input.currencyCode.toUpperCase(),
-          postedOn: incoming.input.postedOn,
-          pending: incoming.input.pending ?? false,
-        })
+        .set({ externalId: incoming.externalId, ...bankValues(incoming) })
         .where('userId', '=', userId)
         .where('id', '=', stored.id)
         .where('pending', '=', true)
         .execute();
     }
     summary.updated += 1;
-    if (!incoming.input.pending) {
-      // We never undo an exclusion ourselves: it might be yours.
-      const note = stored.excluded ? ' It is still excluded; include it if it should count.' : '';
-      warnings.push(
-        `Posted: ${incoming.input.postedOn} ${stored.description ?? ''} (${incoming.input.amountCents} ${incoming.input.currencyCode.toUpperCase()}).${note}`,
-      );
-    }
+    if (!incoming.input.pending) warnings.push(postedWarning(incoming, stored));
   }
 
   const inserts = [...plan.insert, ...anonymous];
   for (const { incoming, stored } of plan.adopt) {
+    const posted = stored.pending && !incoming.input.pending;
     if (dryRun) {
       summary.updated += 1;
       summary.upserted += 1;
+      if (posted) warnings.push(postedWarning(incoming, stored));
       continue;
     }
     // Compare-and-set: if another run claimed this row first, treat ours as new.
@@ -294,6 +306,7 @@ export async function appendProviderTransactions(
       .set({
         externalId: incoming.externalId,
         source: normalizeSource(incoming.input.source),
+        ...(stored.pending ? bankValues(incoming) : {}),
       })
       .where('userId', '=', userId)
       .where('id', '=', stored.id)
@@ -306,6 +319,7 @@ export async function appendProviderTransactions(
     if (result.numUpdatedRows > 0n) {
       summary.updated += 1;
       summary.upserted += 1;
+      if (posted) warnings.push(postedWarning(incoming, stored));
     } else {
       inserts.push(incoming);
     }
