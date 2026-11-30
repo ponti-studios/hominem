@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { auditProblems, pullRequestProblems, templateProblems } from './linear-issue.mjs';
+
+const goal = '**Goal:** A second sync adds nothing.';
+const current = `${goal}
+
+## Done when
+
+- [ ] A second sync adds no rows.
+
+## Now (2026-11-30)
+
+* Waiting on a bank sign-in.
+
++++ Agent notes
+
+${'detail '.repeat(300)}
+
++++`;
+const leaf = { isGroup: false };
+const check = (description, isGroup = false) =>
+  pullRequestProblems(
+    { description, isGroup },
+    { committedAt: '2026-11-30T10:00:00Z', today: '2026-11-30' },
+  );
+
+test('a current issue passes, however long its agent notes are', () => {
+  assert.deepEqual(check(current), []);
+  assert.deepEqual(check(current.replaceAll('+++', '>>>')), []);
+});
+
+test('a "Now" older than the latest commit fails', () => {
+  assert.match(check(current.replace('2026-11-30', '2026-11-29'))[0], /before the latest commit/);
+});
+
+test('a future or missing "Now" fails', () => {
+  assert.match(check(current.replace('2026-11-30', '2026-12-30'))[0], /future/);
+  assert.match(check(`${goal}\n\n## Done when\n\n- [x] Shipped.`)[0], /Add "## Now/);
+});
+
+test('junk is named without quoting the description', () => {
+  const problems = templateProblems(
+    `Group issue.\n\n## Private history\n\nsecret ${'word '.repeat(200)}`,
+    leaf,
+  );
+  assert.equal(problems.length, 4);
+  assert.doesNotMatch(problems.join(' '), /secret|Private/);
+});
+
+test('text after the agent notes fails', () => {
+  assert.deepEqual(templateProblems(`${current}\n\nOne more thing.`, leaf), [
+    'Put "Agent notes" last.',
+  ]);
+});
+
+test('sections must have content, checkboxes and at most three "Now" bullets', () => {
+  const description = `${goal}\n\n## Done when\n\nIt works.\n\n## Decisions\n\n## Now (2026-11-30)\n\n- a\n- b\n- c\n- d`;
+  assert.deepEqual(templateProblems(description, leaf), [
+    'Write "Done when" as checkboxes.',
+    'Fill in "Decisions" or remove it.',
+    'Keep "Now" to 3 bullets.',
+  ]);
+});
+
+test('a group keeps only the goal and decisions, and cannot back a pull request', () => {
+  const group = `${goal}\n\n## Decisions\n\n- Plaid only brings data in.`;
+  assert.deepEqual(templateProblems(group, { isGroup: true }), []);
+  assert.deepEqual(check(group, true), ['Link a sub-issue, not a group issue.']);
+});
+
+test('the audit flags stale started issues and leftover "Now" on finished ones', () => {
+  const at = (state, today = '2026-11-30') =>
+    auditProblems({ description: current, isGroup: false, state }, { today });
+  assert.deepEqual(at('started'), []);
+  assert.deepEqual(at('started', '2026-12-20'), ['"Now" is 20 days old.']);
+  assert.deepEqual(at('completed'), ['Finished, so delete "Now".']);
+});
