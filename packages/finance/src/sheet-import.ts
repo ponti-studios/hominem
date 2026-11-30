@@ -6,10 +6,11 @@ import { ValidationError } from '@hominem/db/errors';
 import { FinanceCategoryRepository } from '@hominem/db/finance';
 
 import { FINANCE_TRANSACTION_ENTITY_TYPE } from './contracts';
+import { COPILOT_PROVIDER } from './import/types';
 import { replaceTransactionTags } from './transactions';
 import { toNumber } from './utils';
 
-export const SHEET_SOURCE_VALUES = ['plaid', 'starling', 'manual'] as const;
+export const SHEET_SOURCE_VALUES = ['plaid', 'starling', 'copilot-money'] as const;
 export type SheetSource = (typeof SHEET_SOURCE_VALUES)[number];
 
 export const UNCATEGORIZED_NAME = 'Uncategorized';
@@ -90,6 +91,7 @@ export type SheetRejectionReason =
   | 'invalid_posted_on'
   | 'invalid_amount'
   | 'invalid_currency'
+  | 'invalid_source'
   | 'invalid_description'
   | 'invalid_counterpart'
   | 'unknown_item_key';
@@ -122,14 +124,14 @@ export function isIsoDate(value: string): boolean {
   return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-export function normalizeSource(value: string | null | undefined): SheetSource {
+/** Only validated sources count. Anything else is `null`, and the row gets rejected. */
+export function normalizeSource(value: string | null | undefined): SheetSource | null {
   const normalized = (value ?? '').trim().toLowerCase();
-  if (normalized === 'plaid' || normalized === 'starling') return normalized;
-  return 'manual';
+  return SHEET_SOURCE_VALUES.find((source) => source === normalized) ?? null;
 }
 
 function canOverwriteAnnotations(input: SheetTransactionInput, overwriteAnnotations: boolean) {
-  return overwriteAnnotations || normalizeSource(input.source) === 'manual';
+  return overwriteAnnotations || normalizeSource(input.source) === COPILOT_PROVIDER;
 }
 
 export function inferTransactionType(
@@ -220,6 +222,7 @@ function validateRow(input: SheetTransactionInput): SheetRejectionReason | null 
   if (!isIsoDate(input.postedOn)) return 'invalid_posted_on';
   if (!Number.isInteger(input.amountCents)) return 'invalid_amount';
   if (!/^[A-Za-z]{3}$/.test(input.currencyCode ?? '')) return 'invalid_currency';
+  if (!normalizeSource(input.source)) return 'invalid_source';
   if (!input.description || !input.description.trim()) return 'invalid_description';
   if (!input.account || !input.account.trim()) return 'unknown_account';
   const hasSettledAmount =
@@ -252,6 +255,7 @@ const KNOWN_REJECTION_MESSAGES: readonly SheetRejectionReason[] = [
   'invalid_posted_on',
   'invalid_amount',
   'invalid_currency',
+  'invalid_source',
   'invalid_description',
   'invalid_counterpart',
   'unknown_item_key',
@@ -793,7 +797,8 @@ async function findProviderTwin(
     description: string;
   },
 ): Promise<string | null> {
-  if (row.source === 'manual') return null;
+  // Copilot isn't a bank feed, so there's no provider-ID twin to find.
+  if (row.source === COPILOT_PROVIDER) return null;
   const candidates = await db
     .selectFrom('app.financeTransactions')
     .select(['id', 'description'])
@@ -810,6 +815,13 @@ async function findProviderTwin(
     (candidate) => normalizeDescription(candidate.description ?? '') === description,
   );
   return twin?.id ?? null;
+}
+
+/** The source of a row that already passed validation. */
+function requireSource(input: SheetTransactionInput): SheetSource {
+  const source = normalizeSource(input.source);
+  if (!source) throw new Error('invalid_source');
+  return source;
 }
 
 export async function upsertSheetTransaction(
@@ -831,7 +843,7 @@ export async function upsertSheetTransaction(
     ? await resolveCounterpartId(userId, input.counterpartId, resolved.accountId)
     : null;
 
-  const source = normalizeSource(input.source);
+  const source = requireSource(input);
   const description = input.description.trim();
   const inferredTransactionType = inferTransactionType(
     description,
@@ -941,8 +953,7 @@ export async function upsertSheetTransaction(
       ? (existing?.transactionType ?? inferredTransactionType)
       : inferredTransactionType;
   const isSheetIdentity = Boolean(input.externalId?.trim().startsWith('sheet:'));
-  const effectiveSource =
-    input.source === undefined || isSheetIdentity ? (existing?.source ?? source) : source;
+  const effectiveSource = isSheetIdentity ? (existing?.source ?? source) : source;
 
   const tagIds =
     !overwriteAnnotations && existing ? [] : await ensureTagIds(userId, parseTags(input.tags));
@@ -1135,7 +1146,7 @@ async function projectImportSplit(
 
   const keys = valid.map((row) => ({
     row,
-    source: normalizeSource(row.input.source),
+    source: requireSource(row.input),
     externalId: row.externalId,
     naturalId:
       row.input.externalId?.trim() && !row.input.externalId.trim().startsWith('sheet:')
@@ -1150,7 +1161,7 @@ async function projectImportSplit(
     lookupKey: row.input.externalId?.trim()?.startsWith('sheet:')
       ? row.externalId
       : row.input.externalId?.trim()
-        ? `${row.accountId}|${normalizeSource(row.input.source)}|${row.externalId}`
+        ? `${row.accountId}|${requireSource(row.input)}|${row.externalId}`
         : row.externalId,
   }));
 
@@ -1304,9 +1315,7 @@ async function projectImportSplit(
         ? settledAmount === null
         : Number(found.settledAmount) === settledAmount) &&
       found.settledCurrencyCode === settledCurrencyCode &&
-      (input.source === undefined || input.externalId?.trim()?.startsWith('sheet:')
-        ? true
-        : found.source === key.source);
+      (input.externalId?.trim()?.startsWith('sheet:') ? true : found.source === key.source);
     if (!unchanged) updated += 1;
   }
   return { created, updated };

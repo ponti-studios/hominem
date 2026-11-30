@@ -16,7 +16,9 @@ No new credentials. The sheet ID is config, not a secret.
    the re-push free. Sheet-side deletes do not flow (no delete tool in v1).
 3. Map each row with the column contract in `parseSheetTransactionsCsv`
    (`packages/finance/src/sheet-csv.ts`): accounting amounts, TRUE/FALSE
-   flags, comma tags, Order # into notes.
+   flags, comma tags, Order # into notes. Every row needs a `source` of `plaid`,
+   `starling` or `copilot-money`; blank or anything else (including `manual`) is
+   rejected as `invalid_source` (`packages/finance/src/sheet-import.ts`).
 4. Call `finance_transactions_import` with `mode: "append"` (never
    `"replace"` here) and the checked-in account map. A legacy mirror that
    deliberately treats sheet annotations as authoritative must also set

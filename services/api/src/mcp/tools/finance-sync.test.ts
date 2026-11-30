@@ -372,7 +372,7 @@ describe('finance_sync', () => {
           description: 'My coffee',
           amountCents: -500,
           currencyCode: 'USD',
-          source: 'manual',
+          source: 'copilot-money',
         },
       ],
     });

@@ -272,7 +272,7 @@ for (const t of txns) {
         amountCents: t.amountCents,
         currencyCode: 'USD',
         category: t.category,
-        source: 'eval-seed',
+        source: 'copilot-money',
         externalId: `eval-seed-${t.key.replace(/\W+/g, '-').toLowerCase()}`,
       }),
   );

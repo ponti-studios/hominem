@@ -15,7 +15,7 @@ describe('appendProviderTransactions', () => {
   const userIds: string[] = [];
   afterAll(() => removeUsers(...userIds));
 
-  it.each(['manual', 'starling'])(
+  it.each(['copilot-money', 'starling'])(
     'claims an edited %s import by its original ID instead of adding a twin',
     async (source) => {
       const user = await seedUser();
@@ -75,7 +75,7 @@ describe('appendProviderTransactions', () => {
         pending: true,
       });
       await patchTransactions([stored.id], {
-        source: 'manual',
+        source: 'copilot-money',
         externalId: computeSheetExternalId('2026-11-01', account.id, 'Bus fare', -1000, 'GBP'),
       });
       const transactions = [

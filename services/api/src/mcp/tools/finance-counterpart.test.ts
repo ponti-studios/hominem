@@ -42,9 +42,7 @@ describe('transfer counterpart linking', () => {
     const leg = await upsertTransaction<Content>(userId, {
       account: 'Counterpart Checking',
       description: 'Transfer -> Savings',
-      ...{
-        counterpartId: other.id,
-      },
+      counterpartId: other.id,
     });
     expect(leg.reason).toBeNull();
 
@@ -66,9 +64,7 @@ describe('transfer counterpart linking', () => {
     const result = await upsertTransaction<Content>(userId, {
       account: 'Counterpart Checking',
       description: 'Same Account Link',
-      ...{
-        counterpartId: sameAccount.id,
-      },
+      counterpartId: sameAccount.id,
     });
     expect(result.reason).toBe('invalid_counterpart');
     expect(result.id).toBeNull();
@@ -78,9 +74,7 @@ describe('transfer counterpart linking', () => {
     const result = await upsertTransaction<Content>(userId, {
       account: 'Counterpart Checking',
       description: 'Missing Link',
-      ...{
-        counterpartId: 'f20000f9-0000-4000-8000-000000000009',
-      },
+      counterpartId: 'f20000f9-0000-4000-8000-000000000009',
     });
     expect(result.reason).toBe('invalid_counterpart');
   });
@@ -93,7 +87,7 @@ describe('transfer counterpart linking', () => {
     const leg = await upsertTransaction<Content>(userId, {
       account: 'Counterpart Checking',
       description: 'Delete Leg',
-      ...{ counterpartId: other.id },
+      counterpartId: other.id,
     });
     expect((await transactionsByIds([other.id ?? '']))[0]?.counterpartId).toBe(leg.id);
 
@@ -115,6 +109,7 @@ describe('transfer counterpart linking', () => {
             account: 'Counterpart Checking',
             description: 'Dry Bad Link',
             amountCents: -100,
+            source: 'copilot-money',
             currencyCode: 'USD',
             counterpartId: 'f20000f9-0000-4000-8000-000000000009',
           },

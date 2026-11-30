@@ -63,6 +63,7 @@ describe('finance_categories', () => {
       account: checkingId,
       description: 'Example Airways',
       amountCents: -10000,
+      source: 'copilot-money',
       currencyCode: 'USD',
       category: 'Air Travel',
     });
@@ -80,6 +81,7 @@ describe('finance_transaction_upsert', () => {
       account: checkingId,
       description: 'Patch Semantics',
       amountCents: -1234,
+      source: 'copilot-money',
       currencyCode: 'USD',
       category: 'Initial Category',
       tags: ['keep-me'],
@@ -98,6 +100,7 @@ describe('finance_transaction_upsert', () => {
         account: row.account,
         description: row.description,
         amountCents: row.amountCents,
+        source: 'copilot-money',
         currencyCode: row.currencyCode,
         category: 'Updated Category',
         externalId: row.externalId,
@@ -261,6 +264,7 @@ describe('finance_transaction_upsert', () => {
       account: 'Sheet Checking',
       description: 'Source Correction',
       amountCents: -4200,
+      source: 'copilot-money',
       currencyCode: 'USD',
     };
     const imported = await callTool(userId, 'finance_transaction_upsert', {
@@ -269,7 +273,7 @@ describe('finance_transaction_upsert', () => {
     });
     const corrected = await callTool(userId, 'finance_transaction_upsert', {
       ...input,
-      source: 'manual',
+      source: 'copilot-money',
     });
 
     expect(content(imported)).toMatchObject({ created: true });
@@ -283,7 +287,7 @@ describe('finance_transaction_upsert', () => {
       .select(['source', 'externalId'])
       .where('id', '=', String(content(imported).id))
       .executeTakeFirstOrThrow();
-    expect(row.source).toBe('manual');
+    expect(row.source).toBe('copilot-money');
     expect(row.externalId).toBeTruthy();
     const duplicateCount = await db
       .selectFrom('app.financeTransactions')
@@ -300,6 +304,7 @@ describe('finance_transaction_upsert', () => {
       account: checkingId,
       description: 'Concurrent source import',
       amountCents: -765,
+      source: 'copilot-money',
       currencyCode: 'USD',
     };
     const results = await Promise.all([
@@ -325,6 +330,7 @@ describe('finance_transaction_upsert', () => {
       account: checkingId,
       description: 'Internet Transfer To Savings',
       amountCents: -10000,
+      source: 'copilot-money',
       currencyCode: 'USD',
     });
     const id = content(result).id ?? '';
@@ -342,6 +348,7 @@ describe('finance_transaction_upsert', () => {
       account: checkingId,
       description: 'Balance normalization',
       amountCents: 125,
+      source: 'copilot-money',
       currencyCode: 'USD',
       transactionType: 'adjustment',
     });
@@ -359,6 +366,7 @@ describe('finance_transaction_upsert', () => {
       account: checkingId,
       description: 'Netflix',
       amountCents: -1599,
+      source: 'copilot-money',
       currencyCode: 'USD',
       recurring: true,
       orderNumber: 'ABC-123',
@@ -415,6 +423,7 @@ describe('finance_transaction_upsert', () => {
       account: 'No Such Bank …9999',
       description: 'Bogus',
       amountCents: -100,
+      source: 'copilot-money',
       currencyCode: 'USD',
     });
     expect(content(unknown)).toMatchObject({ id: null, reason: 'unknown_account' });
@@ -424,6 +433,7 @@ describe('finance_transaction_upsert', () => {
       account: gbpId,
       description: 'Bogus GBP',
       amountCents: -100,
+      source: 'copilot-money',
       currencyCode: 'USD',
     });
     expect(content(mismatch)).toMatchObject({ id: null, reason: 'currency_mismatch' });
@@ -435,6 +445,7 @@ describe('finance_transaction_upsert', () => {
       account: checkingId,
       description: 'Sneaky',
       amountCents: -100,
+      source: 'copilot-money',
       currencyCode: 'USD',
     });
     expect(content(result)).toMatchObject({ id: null, reason: 'unknown_account' });
@@ -586,7 +597,7 @@ describe('finance_transactions_import', () => {
       expect.objectContaining({ categoryName: 'Uncategorized', tags: [], notes: null }),
     ]);
 
-    const manual = { ...row, source: 'manual', externalId: 'manual-annotation-replacement' };
+    const manual = { ...row, source: 'copilot-money', externalId: 'manual-annotation-replacement' };
     await callTool(userId, 'finance_transactions_import', { transactions: [manual] });
     const manualUpdate = content(
       await callTool(userId, 'finance_transactions_import', {
@@ -730,6 +741,7 @@ describe('finance_transactions_import', () => {
             account: checkingId,
             description: 'Wrong Field',
             amountCents: -100,
+            source: 'copilot-money',
             currencyCode: 'USD',
             categoryName: 'Ignored',
           },
@@ -738,6 +750,7 @@ describe('finance_transactions_import', () => {
             account: checkingId,
             description: 'Valid Neighbor',
             amountCents: -200,
+            source: 'copilot-money',
             currencyCode: 'USD',
           },
         ],
@@ -758,6 +771,7 @@ describe('finance_transactions_import', () => {
           account: 'Sheet Checking',
           description: 'Dining Out Test',
           amountCents: -2500,
+          source: 'copilot-money',
           currencyCode: 'USD',
           category: 'Dining Out',
         },
@@ -766,6 +780,7 @@ describe('finance_transactions_import', () => {
           account: 'Mystery Bank …0000',
           description: 'Unknown Bank Row',
           amountCents: -100,
+          source: 'copilot-money',
           currencyCode: 'USD',
         },
         {
@@ -773,6 +788,7 @@ describe('finance_transactions_import', () => {
           account: 'Sheet GBP',
           description: 'Wrong Currency Row',
           amountCents: -100,
+          source: 'copilot-money',
           currencyCode: 'USD',
         },
         {
@@ -780,6 +796,7 @@ describe('finance_transactions_import', () => {
           account: 'Sheet Checking',
           description: 'Transfer From Starling',
           amountCents: 50000,
+          source: 'copilot-money',
           currencyCode: 'USD',
         },
       ],
@@ -827,6 +844,7 @@ describe('finance_transactions_import', () => {
           account: 'Sheet Checking',
           description: 'Dry Run Only',
           amountCents: -999,
+          source: 'copilot-money',
           currencyCode: 'USD',
         },
       ],
@@ -846,6 +864,7 @@ describe('finance_transactions_import', () => {
       account: 'Sheet Checking',
       description: 'Projection Row',
       amountCents: -321,
+      source: 'copilot-money',
       currencyCode: 'USD',
     };
     await callTool(userId, 'finance_transactions_import', {
@@ -882,6 +901,7 @@ describe('finance_transactions_import', () => {
       account: gbpId,
       description: 'Original provider description',
       amountCents: -500,
+      source: 'copilot-money',
       currencyCode: 'GBP',
       externalId: 'provider-correction-1',
     };
@@ -892,6 +912,7 @@ describe('finance_transactions_import', () => {
       postedOn: '2026-10-10',
       description: 'Corrected provider description',
       amountCents: -650,
+      source: 'copilot-money',
       currencyCode: 'USD',
     };
     const dryRun = await callTool(userId, 'finance_transactions_import', {
@@ -922,6 +943,7 @@ describe('finance_transactions_import', () => {
       account: gbpId,
       description: 'Settlement Preview',
       amountCents: -500,
+      source: 'copilot-money',
       currencyCode: 'GBP',
       externalId: 'settlement-preview-1',
     };
@@ -954,6 +976,7 @@ describe('finance_transactions_import', () => {
       account: checkingId,
       description: 'Old Merchant Label',
       amountCents: -1250,
+      source: 'copilot-money',
       currencyCode: 'USD',
       externalId: 'provider-merchant-correction',
     };
@@ -992,7 +1015,7 @@ describe('finance_transactions_import', () => {
     const updated = content(
       await callTool(userId, 'finance_transaction_upsert', {
         ...row,
-        source: 'manual',
+        source: 'copilot-money',
         externalId: existing.externalId,
         description: 'Corrected stable sheet identity',
       }),
@@ -1016,7 +1039,7 @@ describe('finance_transactions_import', () => {
       description: 'Concurrent identity',
       amountCents: -300,
       currencyCode: 'USD',
-      source: 'manual',
+      source: 'copilot-money',
       externalId: 'sheet:concurrent-insert-test',
     };
     const [first, second] = await Promise.all([
@@ -1051,7 +1074,7 @@ describe('finance_transactions_import', () => {
     const projection = await callTool(userId, 'finance_transactions_import', {
       mode: 'append',
       dryRun: true,
-      transactions: [{ ...row, source: 'manual' }],
+      transactions: [{ ...row, source: 'copilot-money' }],
     });
     expect(content(projection)).toMatchObject({
       received: 1,
@@ -1071,6 +1094,7 @@ describe('finance_transactions_import', () => {
           account: 'Sheet Checking',
           description: 'Sole Survivor',
           amountCents: -100,
+          source: 'copilot-money',
           currencyCode: 'USD',
         },
       ],
@@ -1086,6 +1110,7 @@ describe('finance_transactions_import', () => {
           account: 'Sheet Checking',
           description: 'Sole Survivor',
           amountCents: -100,
+          source: 'copilot-money',
           currencyCode: 'USD',
         },
       ],
@@ -1108,6 +1133,7 @@ describe('finance_transaction_move', () => {
         account: secondCheckingId,
         description: 'Mirror Leg',
         amountCents: 5000,
+        source: 'copilot-money',
         currencyCode: 'USD',
         transactionType: 'transfer',
         externalId: 'move-mirror',
@@ -1119,6 +1145,7 @@ describe('finance_transaction_move', () => {
         account: checkingId,
         description: 'Move Leg',
         amountCents: -5000,
+        source: 'copilot-money',
         currencyCode: 'USD',
         transactionType: 'transfer',
         tags: ['move-tag'],
@@ -1210,6 +1237,7 @@ describe('tag name casing', () => {
           account: 'Sheet Checking',
           description: 'Art Supplies',
           amountCents: -2500,
+          source: 'copilot-money',
           currencyCode: 'USD',
           tags: ['Art'],
         },
@@ -1243,6 +1271,7 @@ describe('orderNumber read parity', () => {
       account: 'Sheet Checking',
       description: 'Example Order Merchant',
       amountCents: -12345,
+      source: 'copilot-money',
       currencyCode: 'USD',
       orderNumber: 'ORDER-0001',
     });
@@ -1264,6 +1293,7 @@ describe('orderNumber read parity', () => {
         account: 'Sheet Checking',
         description: 'Example Order Merchant',
         amountCents: -12345,
+        source: 'copilot-money',
         currencyCode: 'USD',
         externalId: 'order-number-clear-test',
         notes: 'Order #: LEGACY-ORDER',
@@ -1274,6 +1304,7 @@ describe('orderNumber read parity', () => {
       account: 'Sheet Checking',
       description: 'Example Order Merchant',
       amountCents: -12345,
+      source: 'copilot-money',
       currencyCode: 'USD',
       externalId: 'order-number-clear-test',
       orderNumber: null,

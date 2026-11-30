@@ -467,6 +467,7 @@ describe('finance_budget status', () => {
         account: accountId,
         description: 'Los Angeles dinner',
         amountCents: -4_000,
+        source: 'copilot-money',
         currencyCode: 'USD',
         category: category.name,
         settledAmountCents: 3_120,
