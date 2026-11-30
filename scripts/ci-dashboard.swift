@@ -18,8 +18,8 @@ private let apiStatusURL = URL(string: "https://api.ponti.io/api/status")!
 private let refreshInterval = Duration.seconds(30)
 private let runLimit = 80
 private let commitLimit = 6
-/// The order a release rolls out in.
-private let deployOrder = [
+/// In the order a release rolls out. A new deploy workflow needs adding here.
+private let deployWorkflows = [
   "deploy-db-migrations", "deploy-api", "deploy-workers", "deploy-web",
 ]
 
@@ -203,30 +203,38 @@ private func recentMainCommits() async throws -> [CheckGroup] {
   }
 }
 
-private func latestDeploys() async throws -> [Deploy] {
+/// Asked per workflow, so a busy one can't push another out of the list, and manual runs count.
+private func latestDeploy(of workflow: String) async throws -> Deploy? {
   let data = try await output(of: [
-    "gh", "run", "list", "--branch", "main", "--event", "workflow_run", "--limit", "40",
+    "gh", "run", "list", "--workflow", workflow, "--branch", "main", "--limit", "20",
     "--json", "headSha,name,displayTitle,event,status,conclusion,url,updatedAt",
   ])
   let decoder = JSONDecoder()
   decoder.dateDecodingStrategy = .iso8601
-  var latest: [String: Deploy] = [:]
   // Newest first. A skipped run deployed nothing, so it doesn't replace what's live.
-  for run in try decoder.decode([WorkflowRun].self, from: data)
-  where run.name.hasPrefix("deploy") && run.conclusion != "skipped" && latest[run.name] == nil {
-    let state = run.conclusion.isEmpty ? run.status : run.conclusion
-    latest[run.name] = Deploy(
-      name: run.name,
-      outcome: Outcome(status: run.status, conclusion: run.conclusion),
-      state: state == "success" ? "succeeded" : state.replacing("_", with: " "),
-      commit: run.headSha,
-      updatedAt: run.updatedAt ?? .distantPast,
-      url: URL(string: run.url))
+  let runs = try decoder.decode([WorkflowRun].self, from: data)
+  guard let run = runs.first(where: { $0.conclusion != "skipped" }) else { return nil }
+  let state = run.conclusion.isEmpty ? run.status : run.conclusion
+  return Deploy(
+    name: run.name,
+    outcome: Outcome(status: run.status, conclusion: run.conclusion),
+    state: state == "success" ? "succeeded" : state.replacing("_", with: " "),
+    commit: run.headSha,
+    updatedAt: run.updatedAt ?? .distantPast,
+    url: URL(string: run.url))
+}
+
+private func latestDeploys() async throws -> [Deploy] {
+  try await withThrowingTaskGroup { group in
+    for (position, workflow) in deployWorkflows.enumerated() {
+      group.addTask { (position, try await latestDeploy(of: workflow)) }
+    }
+    var found: [(position: Int, deploy: Deploy)] = []
+    for try await (position, deploy) in group {
+      if let deploy { found.append((position, deploy)) }
+    }
+    return found.sorted { $0.position < $1.position }.map(\.deploy)
   }
-  func position(_ deploy: Deploy) -> Int {
-    deployOrder.firstIndex(of: deploy.name) ?? deployOrder.count
-  }
-  return latest.values.sorted { (position($0), $0.name) < (position($1), $1.name) }
 }
 
 /// Keeps the newest run of each name, deploys first, then anything that needs attention.
