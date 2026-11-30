@@ -70,7 +70,7 @@ function AccountRow({
           <p className="font-mono text-base font-semibold tabular-nums text-foreground">
             {account.currentBalance != null
               ? isBalanceVisible
-                ? formatCurrency(Number(account.currentBalance))
+                ? formatCurrency(Number(account.currentBalance), account.currencyCode)
                 : '••••••'
               : '—'}
           </p>

@@ -21,6 +21,7 @@ describeIntegration('finance import composite dedup integration', () => {
     ownerId = financeFixture.ownerId;
 
     const account = await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Checking',
       accountType: 'checking',
@@ -28,6 +29,7 @@ describeIntegration('finance import composite dedup integration', () => {
     checkingId = account.id;
 
     await insertTransaction({
+      currencyCode: 'USD',
       userId: ownerId,
       accountId: checkingId,
       amount: -42.5,
@@ -59,10 +61,20 @@ describeIntegration('finance import composite dedup integration', () => {
 
       // Even when re-selected after planning, the ledger row must not import twice.
       const forced = plan.transactions.map((transaction) => ({ ...transaction, selected: true }));
-      const first = await applyCopilotImportBatch({ userId: ownerId, plan, transactions: forced });
+      const first = await applyCopilotImportBatch({
+        currencyCode: 'USD',
+        userId: ownerId,
+        plan,
+        transactions: forced,
+      });
       expect(first).toMatchObject({ created: 1, skipped: 1 });
 
-      const second = await applyCopilotImportBatch({ userId: ownerId, plan, transactions: forced });
+      const second = await applyCopilotImportBatch({
+        currencyCode: 'USD',
+        userId: ownerId,
+        plan,
+        transactions: forced,
+      });
       expect(second).toMatchObject({ created: 0, skipped: 2 });
 
       const keys = await listTransactionCompositeKeys(ownerId);
@@ -85,11 +97,13 @@ describeIntegration('finance import composite dedup integration', () => {
       expect(plan.transactions.map((transaction) => transaction.selected)).toEqual([true, true]);
 
       const first = await applyCopilotImportBatch({
+        currencyCode: 'USD',
         userId: ownerId,
         plan,
         transactions: [plan.transactions[0]],
       });
       const second = await applyCopilotImportBatch({
+        currencyCode: 'USD',
         userId: ownerId,
         plan,
         transactions: [plan.transactions[1]],
@@ -110,11 +124,49 @@ describeIntegration('finance import composite dedup integration', () => {
 
     const confirmed = updatePlanSelection(plan, new Set([plan.transactions[0]?.rowId ?? '']));
     const result = await applyCopilotImportBatch({
+      currencyCode: 'USD',
       userId: ownerId,
       plan: confirmed,
       transactions: confirmed.transactions,
     });
     expect(result).toMatchObject({ created: 1, skipped: 0 });
+  });
+
+  financeIntegrationTest('creates accounts and rows in the currency of the file', async () => {
+    const rows = [parsedRow(2, { account: 'Pounds' })];
+    const plan = createCopilotImportPlan(rows, resolveCopilotAccounts(rows, []));
+
+    await applyCopilotImportBatch({
+      userId: ownerId,
+      currencyCode: 'GBP',
+      plan,
+      transactions: plan.transactions,
+    });
+
+    const saved = await db
+      .selectFrom('app.financeTransactions as t')
+      .innerJoin('app.financeAccounts as a', 'a.id', 't.accountId')
+      .select(['t.currencyCode as transactionCurrency', 'a.currencyCode as accountCurrency'])
+      .where('t.userId', '=', ownerId)
+      .where('a.name', '=', 'Pounds')
+      .execute();
+    expect(saved).toEqual([{ transactionCurrency: 'GBP', accountCurrency: 'GBP' }]);
+  });
+
+  financeIntegrationTest('rejects a file in another currency than its account', async () => {
+    const rows = [parsedRow(2, { amount: '7.00', name: 'Scone' })];
+    const snapshots = [{ id: checkingId, name: 'Checking', mask: null, csvImportKey: null }];
+    const plan = createCopilotImportPlan(rows, resolveCopilotAccounts(rows, snapshots));
+
+    await expect(
+      applyCopilotImportBatch({
+        userId: ownerId,
+        currencyCode: 'GBP',
+        plan,
+        transactions: plan.transactions,
+      }),
+    ).rejects.toThrow('currency_mismatch');
+    expect((await listTransactionCompositeKeys(ownerId)).size).toBe(1);
   });
 
   financeIntegrationTest(
@@ -133,6 +185,7 @@ describeIntegration('finance import composite dedup integration', () => {
       const selected = plan.transactions;
 
       const result = await applyCopilotImportBatch({
+        currencyCode: 'USD',
         userId: ownerId,
         plan,
         transactions: selected,

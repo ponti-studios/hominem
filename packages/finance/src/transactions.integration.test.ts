@@ -26,6 +26,7 @@ describeIntegration('finance transactions integration', () => {
     otherUserId = financeFixture.otherUserId;
 
     const account = await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Checking',
       accountType: 'depository',
@@ -35,6 +36,7 @@ describeIntegration('finance transactions integration', () => {
 
   financeIntegrationTest('creates and queries transactions with stable sort', async () => {
     const first = await createTransaction({
+      currencyCode: 'USD',
       userId: ownerId,
       accountId: ownerAccountId,
       amount: 20,
@@ -43,6 +45,7 @@ describeIntegration('finance transactions integration', () => {
     });
 
     const second = await createTransaction({
+      currencyCode: 'USD',
       userId: ownerId,
       accountId: ownerAccountId,
       amount: 10,
@@ -58,6 +61,7 @@ describeIntegration('finance transactions integration', () => {
 
   financeIntegrationTest('enforces owner scope on update/delete', async () => {
     const created = await createTransaction({
+      currencyCode: 'USD',
       userId: ownerId,
       accountId: ownerAccountId,
       amount: 42,
@@ -80,6 +84,7 @@ describeIntegration('finance transactions integration', () => {
 
   financeIntegrationTest('lists only copilot-sourced external ids for the user', async () => {
     await insertTransaction({
+      currencyCode: 'USD',
       userId: ownerId,
       accountId: ownerAccountId,
       amount: -5,
@@ -89,6 +94,7 @@ describeIntegration('finance transactions integration', () => {
       externalId: 'copilot-ext-1',
     });
     await insertTransaction({
+      currencyCode: 'USD',
       userId: ownerId,
       accountId: ownerAccountId,
       amount: -6,
@@ -98,6 +104,7 @@ describeIntegration('finance transactions integration', () => {
       externalId: 'old-ext-1',
     });
     await insertTransaction({
+      currencyCode: 'USD',
       userId: otherUserId,
       accountId: ownerAccountId,
       amount: -7,

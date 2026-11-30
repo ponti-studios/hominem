@@ -28,6 +28,7 @@ describeIntegration('finance data ops integration', () => {
     otherUserId = financeFixture.otherUserId;
 
     const ownerAccount = await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Owner Checking',
       accountType: 'depository',
@@ -35,6 +36,7 @@ describeIntegration('finance data ops integration', () => {
     ownerAccountId = ownerAccount.id;
 
     const otherAccount = await createAccount({
+      currencyCode: 'USD',
       userId: otherUserId,
       name: 'Other Checking',
       accountType: 'depository',
@@ -48,6 +50,7 @@ describeIntegration('finance data ops integration', () => {
       name: `Food-${crypto.randomUUID().slice(0, 8)}`,
     });
     const ownerTx = await createTransaction({
+      currencyCode: 'USD',
       userId: ownerId,
       accountId: ownerAccountId,
       amount: -42,
@@ -58,6 +61,7 @@ describeIntegration('finance data ops integration', () => {
     await replaceTransactionTags(ownerTx.id, ownerId, [ownerTag.id]);
 
     await createTransaction({
+      currencyCode: 'USD',
       userId: otherUserId,
       accountId: otherAccountId,
       amount: -99,
@@ -82,6 +86,7 @@ describeIntegration('finance data ops integration', () => {
       name: `Transit-${crypto.randomUUID().slice(0, 8)}`,
     });
     const ownerTx = await createTransaction({
+      currencyCode: 'USD',
       userId: ownerId,
       accountId: ownerAccountId,
       amount: -30,
@@ -92,6 +97,7 @@ describeIntegration('finance data ops integration', () => {
     await replaceTransactionTags(ownerTx.id, ownerId, [ownerTag.id]);
 
     await createTransaction({
+      currencyCode: 'USD',
       userId: otherUserId,
       accountId: otherAccountId,
       amount: -45,

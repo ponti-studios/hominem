@@ -14,6 +14,7 @@ describeIntegration('finance monthly summary integration', () => {
     async ({ financeFixture }) => {
       const ownerUserId = financeFixture.ownerId;
       const account = await createAccount({
+        currencyCode: 'USD',
         userId: ownerUserId,
         name: 'Personal Checking',
         accountType: 'checking',
@@ -21,6 +22,7 @@ describeIntegration('finance monthly summary integration', () => {
 
       await Promise.all([
         createTransaction({
+          currencyCode: 'USD',
           userId: ownerUserId,
           accountId: account.id,
           amount: -10,
@@ -29,6 +31,7 @@ describeIntegration('finance monthly summary integration', () => {
           merchantName: 'Coffee',
         }),
         createTransaction({
+          currencyCode: 'USD',
           userId: ownerUserId,
           accountId: account.id,
           amount: -20,
@@ -37,6 +40,7 @@ describeIntegration('finance monthly summary integration', () => {
           merchantName: 'Lunch',
         }),
         createTransaction({
+          currencyCode: 'USD',
           userId: ownerUserId,
           accountId: account.id,
           amount: 100,
@@ -45,6 +49,7 @@ describeIntegration('finance monthly summary integration', () => {
           merchantName: 'Client',
         }),
         createTransaction({
+          currencyCode: 'USD',
           userId: ownerUserId,
           accountId: account.id,
           amount: -999,

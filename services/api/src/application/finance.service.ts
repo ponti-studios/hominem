@@ -37,8 +37,11 @@ export function isUuid(value: string): boolean {
   return UUID_PATTERN.test(value);
 }
 
-function toCurrency(value: number): string {
-  return `$${value.toFixed(2)}`;
+function toCurrency(value: number | null, currencyCode: string | null): string | null {
+  if (value === null || currencyCode === null) return null;
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode }).format(
+    value,
+  );
 }
 
 export function toContractFilter(filter: FinanceReportFilter) {
@@ -254,11 +257,10 @@ export async function getMonthlyStatsReport(userId: string, month?: string) {
     averageTransaction: monthly.averageTransaction,
     topTag: monthly.topTag,
     topMerchant: monthly.topMerchant,
-    formattedIncome: monthly.income === null ? null : toCurrency(monthly.income),
-    formattedExpenses: monthly.expenses === null ? null : toCurrency(monthly.expenses),
-    formattedNet: monthly.net === null ? null : toCurrency(monthly.net),
-    formattedAverage:
-      monthly.averageTransaction === null ? null : toCurrency(monthly.averageTransaction),
+    formattedIncome: toCurrency(monthly.income, monthly.currencyCode),
+    formattedExpenses: toCurrency(monthly.expenses, monthly.currencyCode),
+    formattedNet: toCurrency(monthly.net, monthly.currencyCode),
+    formattedAverage: toCurrency(monthly.averageTransaction, monthly.currencyCode),
     totalIncome: monthly.income,
     totalExpenses: monthly.expenses,
     netIncome: monthly.net,

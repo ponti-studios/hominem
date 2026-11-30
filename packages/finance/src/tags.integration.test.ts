@@ -39,6 +39,7 @@ describeIntegration('finance tags integration', () => {
     await seedTag({ id: otherTagId, ownerUserid: otherUserId, name: 'foreign-tag' });
 
     const account = await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Tag Checking',
       accountType: 'depository',
@@ -46,6 +47,7 @@ describeIntegration('finance tags integration', () => {
     ownerAccountId = account.id;
 
     const txOne = await createTransaction({
+      currencyCode: 'USD',
       userId: ownerId,
       accountId: ownerAccountId,
       amount: -25,
@@ -53,6 +55,7 @@ describeIntegration('finance tags integration', () => {
       postedOn: '2026-03-01',
     });
     const txTwo = await createTransaction({
+      currencyCode: 'USD',
       userId: ownerId,
       accountId: ownerAccountId,
       amount: -60,

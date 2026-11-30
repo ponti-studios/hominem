@@ -30,6 +30,35 @@ describe('finance account routes', () => {
     await expect(response.json()).resolves.toEqual({ accounts: [] });
   });
 
+  it('says which currency each account is in', async () => {
+    const account = {
+      id: '22222222-2222-4222-8222-222222222222',
+      userId: FINANCE_ROUTE_USER_ID,
+      name: 'Pounds',
+      accountType: 'checking',
+      currencyCode: 'GBP',
+    };
+    const accountQuery = {
+      selectAll: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      orderBy: vi.fn().mockReturnThis(),
+      execute: vi.fn().mockResolvedValue([account]),
+    };
+    const balanceQuery = {
+      select: vi.fn().mockReturnThis(),
+      where: vi.fn().mockReturnThis(),
+      groupBy: vi.fn().mockReturnThis(),
+      execute: vi.fn().mockResolvedValue([{ accountId: account.id, balance: 12.5 }]),
+    };
+    database.selectFrom.mockReturnValueOnce(accountQuery).mockReturnValueOnce(balanceQuery);
+
+    const response = await createApp().request('/api/finance/accounts/all');
+
+    await expect(response.json()).resolves.toEqual({
+      accounts: [{ ...account, currentBalance: 12.5, transactions: [] }],
+    });
+  });
+
   it('returns the MCP account-list object for the authenticated owner', async () => {
     const result = {
       accounts: [

@@ -35,6 +35,7 @@ describeIntegration('finance analytics integration', () => {
     await seedTag({ id: travelTagId, ownerUserid: ownerId, name: 'travel' });
 
     const account = await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Analytics Checking',
       accountType: 'depository',
@@ -46,6 +47,7 @@ describeIntegration('finance analytics integration', () => {
     'uses tag classification for tag breakdown and merchant aggregates',
     async () => {
       const lunch = await createTransaction({
+        currencyCode: 'USD',
         userId: ownerId,
         accountId,
         amount: -45,
@@ -54,6 +56,7 @@ describeIntegration('finance analytics integration', () => {
         merchantName: 'Cafe One',
       });
       const travel = await createTransaction({
+        currencyCode: 'USD',
         userId: ownerId,
         accountId,
         amount: -70,
@@ -104,6 +107,7 @@ describeIntegration('finance analytics integration', () => {
         currencyCode: 'EUR',
       });
       await createTransaction({
+        currencyCode: 'USD',
         userId: ownerId,
         accountId,
         amount: -40,
@@ -131,6 +135,7 @@ describeIntegration('finance analytics integration', () => {
     'returns monthly stats and time series from shared analytics dataset',
     async () => {
       await createTransaction({
+        currencyCode: 'USD',
         userId: ownerId,
         accountId,
         amount: 3000,
@@ -139,6 +144,7 @@ describeIntegration('finance analytics integration', () => {
         merchantName: null,
       });
       const groceries = await createTransaction({
+        currencyCode: 'USD',
         userId: ownerId,
         accountId,
         amount: -120,

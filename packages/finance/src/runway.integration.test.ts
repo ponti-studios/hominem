@@ -28,22 +28,26 @@ describeIntegration('finance runway integration', () => {
     otherUserId = financeFixture.otherUserId;
 
     const checking = await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Checking',
       accountType: 'checking',
     });
     checkingId = checking.id;
     await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Imported Savings',
       accountType: 'depository',
     });
     const savings = await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Savings',
       accountType: 'savings',
     });
     const card = await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Card',
       accountType: 'credit_card',
@@ -354,6 +358,7 @@ describeIntegration('finance runway integration', () => {
     'builds a six-complete-month affordability context from one currency and the current user',
     async () => {
       const otherChecking = await createAccount({
+        currencyCode: 'USD',
         userId: otherUserId,
         name: 'Other checking',
         accountType: 'checking',
@@ -434,6 +439,7 @@ describeIntegration('finance runway integration', () => {
     'returns missing-source signals for an unconfigured currency, balance, or history',
     async () => {
       const emptyChecking = await createAccount({
+        currencyCode: 'USD',
         userId: otherUserId,
         name: 'Empty checking',
         accountType: 'checking',

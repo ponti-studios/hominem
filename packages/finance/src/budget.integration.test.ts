@@ -33,6 +33,7 @@ describeIntegration('finance budget integration', () => {
     otherUserId = financeFixture.otherUserId;
 
     const account = await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Budget Checking',
       accountType: 'depository',
@@ -92,6 +93,7 @@ describeIntegration('finance budget integration', () => {
       });
 
       const txFood = await createTransaction({
+        currencyCode: 'USD',
         userId: ownerId,
         accountId: ownerAccountId,
         amount: -120,
@@ -100,6 +102,7 @@ describeIntegration('finance budget integration', () => {
         merchantName: 'Market',
       });
       const txTravel = await createTransaction({
+        currencyCode: 'USD',
         userId: ownerId,
         accountId: ownerAccountId,
         amount: -80,
@@ -108,6 +111,7 @@ describeIntegration('finance budget integration', () => {
         merchantName: 'Airline',
       });
       await createTransaction({
+        currencyCode: 'USD',
         userId: ownerId,
         accountId: ownerAccountId,
         amount: 200,
@@ -136,6 +140,7 @@ describeIntegration('finance budget integration', () => {
     'creates missing categories from transactions and returns analysis aggregates',
     async () => {
       await createTransaction({
+        currencyCode: 'USD',
         userId: ownerId,
         accountId: ownerAccountId,
         amount: -25,
@@ -144,6 +149,7 @@ describeIntegration('finance budget integration', () => {
         merchantName: 'Cafe',
       });
       await createTransaction({
+        currencyCode: 'USD',
         userId: ownerId,
         accountId: ownerAccountId,
         amount: -75,
@@ -152,6 +158,7 @@ describeIntegration('finance budget integration', () => {
         merchantName: 'Bistro',
       });
       await createTransaction({
+        currencyCode: 'USD',
         userId: ownerId,
         accountId: ownerAccountId,
         amount: -60,

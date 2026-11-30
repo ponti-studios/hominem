@@ -33,12 +33,14 @@ describeIntegration('finance accounts integration', () => {
     'lists import snapshots with the resolution fields and counts owned accounts',
     async () => {
       const checking = await createAccount({
+        currencyCode: 'USD',
         userId: ownerId,
         name: 'Checking',
         accountType: 'depository',
         metadata: {},
       });
       const stranger = await createAccount({
+        currencyCode: 'USD',
         userId: otherUserId,
         name: 'Stranger',
         accountType: 'depository',
@@ -65,6 +67,7 @@ describeIntegration('finance accounts integration', () => {
     'creates, lists, and fetches accounts, deriving balance from posted transactions',
     async () => {
       const created = await createAccount({
+        currencyCode: 'USD',
         userId: ownerId,
         name: 'Checking',
         accountType: 'depository',
@@ -76,6 +79,7 @@ describeIntegration('finance accounts integration', () => {
       expect(created.currentBalance).toBe(0);
 
       await createTransaction({
+        currencyCode: 'USD',
         userId: ownerId,
         accountId: created.id,
         amount: 2500.55,
@@ -105,11 +109,12 @@ describeIntegration('finance accounts integration', () => {
       const accountId = created.id;
       if (!accountId) throw new Error('Expected account creation to return an id');
       await createAccount({
+        currencyCode: 'USD',
         userId: otherUserId,
         name: 'Private Account',
         accountType: 'depository',
       });
-      await createTransaction({ userId: ownerId, accountId, amount: 12.34 });
+      await createTransaction({ currencyCode: 'USD', userId: ownerId, accountId, amount: 12.34 });
 
       await expect(getFinanceAccountList(ownerId)).resolves.toEqual({
         accounts: [
@@ -139,6 +144,7 @@ describeIntegration('finance accounts integration', () => {
       await Promise.all(
         Array.from({ length: 51 }, (_, index) =>
           createAccount({
+            currencyCode: 'USD',
             userId: ownerId,
             name: `Account ${String(index).padStart(2, '0')}`,
             accountType: 'checking',
@@ -156,6 +162,7 @@ describeIntegration('finance accounts integration', () => {
 
   financeIntegrationTest('enforces owner scope for update and delete', async () => {
     const created = await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Protected',
       accountType: 'depository',

@@ -1,3 +1,4 @@
+import { db } from '@hominem/db/core';
 import { isIntegrationDatabaseAvailable } from '@hominem/db/test/utils';
 import { expect } from 'vitest';
 
@@ -23,6 +24,7 @@ describeIntegration('finance reconcile integration', () => {
     otherUserId = financeFixture.otherUserId;
 
     const account = await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Checking',
       accountType: 'checking',
@@ -30,12 +32,36 @@ describeIntegration('finance reconcile integration', () => {
     ownerAccountId = account.id;
 
     await insertTransaction({
+      currencyCode: 'USD',
       userId: ownerId,
       accountId: ownerAccountId,
       amount: -100,
       description: 'Groceries',
       postedOn: '2026-01-10',
     });
+  });
+
+  financeIntegrationTest('books the plug in the account currency', async () => {
+    const pounds = await createAccount({
+      userId: ownerId,
+      name: 'Pounds',
+      accountType: 'checking',
+      currencyCode: 'GBP',
+    });
+
+    const posted = await postReconciliationAdjustment({
+      userId: ownerId,
+      accountId: pounds.id,
+      targetBalance: 25,
+      date: '2026-02-01',
+    });
+
+    const row = await db
+      .selectFrom('app.financeTransactions')
+      .select('currencyCode')
+      .where('id', '=', String(posted.transactionId))
+      .executeTakeFirstOrThrow();
+    expect(row.currencyCode).toBe('GBP');
   });
 
   financeIntegrationTest(
@@ -109,6 +135,7 @@ describeIntegration('finance reconcile integration', () => {
 
       // A transaction after the reading date must not change the 02-01 gap.
       await insertTransaction({
+        currencyCode: 'USD',
         userId: ownerId,
         accountId: ownerAccountId,
         amount: -50,
@@ -142,6 +169,7 @@ describeIntegration('finance reconcile integration', () => {
 
   financeIntegrationTest('lists never-reconciled accounts first with ledger balances', async () => {
     const stale = await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Savings',
       accountType: 'savings',
@@ -170,6 +198,7 @@ describeIntegration('finance reconcile integration', () => {
 
   financeIntegrationTest('breaks one account down by description with sign splits', async () => {
     await insertTransaction({
+      currencyCode: 'USD',
       userId: ownerId,
       accountId: ownerAccountId,
       amount: 40,
@@ -177,6 +206,7 @@ describeIntegration('finance reconcile integration', () => {
       postedOn: '2026-01-12',
     });
     await insertTransaction({
+      currencyCode: 'USD',
       userId: ownerId,
       accountId: ownerAccountId,
       amount: -25,
@@ -222,6 +252,7 @@ describeIntegration('finance reconcile integration', () => {
 
   financeIntegrationTest('warns when a credit card target uses the displayed sign', async () => {
     const card = await createAccount({
+      currencyCode: 'USD',
       userId: ownerId,
       name: 'Card',
       accountType: 'credit_card',

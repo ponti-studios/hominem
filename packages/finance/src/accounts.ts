@@ -43,6 +43,8 @@ export function normalizeAllowedCurrencies(
 type CreateAccountInput = Partial<Insertable<AppFinanceAccounts>> & {
   userId: string;
   name: string;
+  // Required so a write can't quietly fall back to the database's currency default.
+  currencyCode: string;
 };
 
 type UpdateAccountInput = Partial<Updateable<AppFinanceAccounts>> & {
@@ -52,6 +54,7 @@ type UpdateAccountInput = Partial<Updateable<AppFinanceAccounts>> & {
 
 type UpsertAccountInput = Partial<Insertable<AppFinanceAccounts>> & {
   userId: string;
+  currencyCode: string;
 };
 
 async function getBalances(accountIds: string[]): Promise<Map<string, number>> {
@@ -497,6 +500,7 @@ export async function upsertAccount(input: UpsertAccountInput): Promise<AccountW
   return createAccount({
     userId: input.userId,
     name: input.name,
+    currencyCode: input.currencyCode,
     ...(input.id !== undefined ? { id: input.id } : {}),
     ...(input.accountType ? { accountType: input.accountType } : {}),
     ...(input.metadata ? { metadata: input.metadata } : {}),

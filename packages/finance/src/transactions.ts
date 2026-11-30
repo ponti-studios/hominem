@@ -16,6 +16,7 @@ type CreateTransactionInput = Partial<Insertable<AppFinanceTransactions>> & {
   userId: string;
   accountId: string;
   amount: number | string;
+  currencyCode: string;
 };
 type UpdateTransactionInput = Partial<
   Pick<
@@ -372,6 +373,7 @@ export async function insertTransaction(input: {
   userId: string;
   accountId: string;
   amount: number | string;
+  currencyCode: string;
   description: string | null;
   postedOn: string | Date;
   merchantName?: string | null;
@@ -392,6 +394,7 @@ export async function insertTransaction(input: {
       userId: input.userId,
       accountId: input.accountId,
       amount,
+      currencyCode: input.currencyCode,
       transactionType,
       description: input.description,
       merchantName: input.merchantName ?? null,

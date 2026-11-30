@@ -1,5 +1,3 @@
-import { randomUUID } from 'crypto';
-
 import { db } from '@hominem/db/core';
 import { getFinanceAccountList } from '@hominem/finance-services';
 import { Hono } from 'hono';
@@ -21,12 +19,6 @@ const accountListSchema = z.object({
 
 const accountGetSchema = z.object({
   id: z.string().uuid(),
-});
-
-const accountCreateSchema = z.object({
-  name: z.string().min(1),
-  type: z.string().min(1).optional(),
-  institutionId: z.string().optional(),
 });
 
 const accountUpdateSchema = z.object({
@@ -97,6 +89,7 @@ function normalizeAccountRow(
     userId: string;
     name: string;
     accountType: string;
+    currencyCode: string;
   },
   currentBalance: number,
 ) {
@@ -105,6 +98,7 @@ function normalizeAccountRow(
     userId: account.userId,
     name: account.name,
     accountType: account.accountType,
+    currencyCode: account.currencyCode,
     currentBalance,
   };
 }
@@ -144,43 +138,6 @@ export const accountsRoutes = new Hono<AppContext>()
       transactions: transactions.map(normalizeTransactionRow),
     });
   })
-  .post('/create', authMiddleware, zValidator('json', accountCreateSchema), async (c) => {
-    const userId = c.get('auth')!.userId;
-    const input = c.req.valid('json');
-    const accountId = randomUUID();
-    const now = new Date().toISOString();
-
-    await db
-      .insertInto('app.financeAccounts')
-      .values({
-        id: accountId,
-        userId,
-        name: input.name,
-        accountType: input.type ?? 'other',
-        createdAt: now,
-        updatedAt: now,
-      })
-      .execute();
-
-    const created = await db
-      .selectFrom('app.financeAccounts')
-      .selectAll()
-      .where('id', '=', accountId)
-      .executeTakeFirst();
-
-    if (!created) throw new NotFoundError('Account not found after creation');
-
-    return c.json(
-      {
-        id: String(created.id),
-        userId: created.userId,
-        name: created.name,
-        accountType: created.accountType,
-        currentBalance: 0,
-      },
-      201,
-    );
-  })
   .post('/update', authMiddleware, zValidator('json', accountUpdateSchema), async (c) => {
     const userId = c.get('auth')!.userId;
     const input = c.req.valid('json');
@@ -210,16 +167,7 @@ export const accountsRoutes = new Hono<AppContext>()
 
     if (!updated) throw new NotFoundError('Account not found after update');
 
-    return c.json(
-      {
-        id: String(updated.id),
-        userId: updated.userId,
-        name: updated.name,
-        accountType: updated.accountType,
-        currentBalance: balance,
-      },
-      200,
-    );
+    return c.json(normalizeAccountRow(updated, balance), 200);
   })
   .post('/delete', authMiddleware, zValidator('json', accountDeleteSchema), async (c) => {
     const userId = c.get('auth')!.userId;
