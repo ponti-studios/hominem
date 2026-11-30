@@ -278,6 +278,7 @@ export async function postReconciliationAdjustment(
       source: RECONCILIATION_SOURCE,
       externalId,
       notes: input.note ?? `Balance reconciliation as of ${date}`,
+      notesSetBy: input.note ? 'person' : 'import',
       providerPayload: {},
     })
     .returning('id')

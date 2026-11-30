@@ -233,6 +233,11 @@ export async function applyCopilotImportBatch(
       externalId: transaction.externalId,
       transactionType: transaction.transactionType,
       notes: transaction.notes,
+      notesSetBy: transaction.notes?.trim() ? 'import' : null,
+      tagsSetBy:
+        transaction.category || transaction.parentCategory || transaction.tags.length
+          ? 'import'
+          : null,
       excluded: transaction.excluded,
       recurring: transaction.recurring,
       providerPayload: transaction.providerPayload,

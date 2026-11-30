@@ -732,6 +732,7 @@ export interface AppFinanceTransactions {
   accountId: string;
   amount: Numeric;
   categoryId: string | null;
+  categorySetBy: string | null;
   counterpartId: string | null;
   createdAt: Generated<ColumnType<string, Date | string, Date | string>>;
   currencyCode: Generated<string>;
@@ -741,6 +742,7 @@ export interface AppFinanceTransactions {
   id: Generated<string>;
   merchantName: string | null;
   notes: string | null;
+  notesSetBy: string | null;
   occurredAt: ColumnType<string, Date | string, Date | string> | null;
   orderNumber: string | null;
   pending: Generated<boolean>;
@@ -750,6 +752,7 @@ export interface AppFinanceTransactions {
   settledAmount: Numeric | null;
   settledCurrencyCode: string | null;
   source: string | null;
+  tagsSetBy: string | null;
   transactionType: string;
   updatedAt: Generated<ColumnType<string, Date | string, Date | string>>;
   userId: string;

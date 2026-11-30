@@ -524,7 +524,7 @@ export async function upsertFinanceTransaction(
 ) {
   const { accountMap, ...row } = input;
   try {
-    const result = await upsertSheetTransaction(ownerUserId, row, accountMap);
+    const result = await upsertSheetTransaction(ownerUserId, row, { accountMap });
     return { id: result.id, created: result.created, accountId: result.accountId, reason: null };
   } catch (error) {
     // A row-level rejection (unknown account, currency mismatch, invalid row) is ordinary

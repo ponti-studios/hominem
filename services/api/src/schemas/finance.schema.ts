@@ -1165,7 +1165,7 @@ export const financeTransactionsImportInputSchema = z.object({
     .boolean()
     .optional()
     .describe(
-      'When true, allow existing plaid or starling rows to replace category, tags, and notes. Defaults to false. New rows and copilot-money rows retain normal import behavior.',
+      'When true, allow existing plaid or starling rows to replace category, tags, and notes that no person set. Defaults to false. New rows and copilot-money rows retain normal import behavior.',
     ),
   iUnderstand: z
     .boolean()

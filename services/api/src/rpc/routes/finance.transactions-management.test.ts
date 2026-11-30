@@ -98,4 +98,29 @@ describe('finance transaction management', () => {
     expect(Number(updated?.amount)).toBe(-25);
     expect(updated?.transactionType).toBe('debit');
   });
+
+  it('marks only the fields an edit actually changes as set by a person', async () => {
+    const [before] = await transactionsByIds([incomeId]);
+    const unchanged = await postJson(app, '/api/finance/transactions/update', {
+      id: incomeId,
+      data: { notes: before?.notes ?? null, categoryId: before?.categoryId ?? null, tagIds: [] },
+    });
+    expect(unchanged.status).toBe(200);
+    expect((await transactionsByIds([incomeId]))[0]).toMatchObject({
+      categorySetBy: null,
+      notesSetBy: null,
+      tagsSetBy: null,
+    });
+
+    const changed = await postJson(app, '/api/finance/transactions/update', {
+      id: incomeId,
+      data: { notes: 'Paid back', categoryId },
+    });
+    expect(changed.status).toBe(200);
+    expect((await transactionsByIds([incomeId]))[0]).toMatchObject({
+      categorySetBy: 'person',
+      notesSetBy: 'person',
+      tagsSetBy: null,
+    });
+  });
 });

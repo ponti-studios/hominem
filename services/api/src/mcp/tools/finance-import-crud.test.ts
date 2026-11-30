@@ -40,6 +40,15 @@ type Content = Record<string, unknown> & {
 
 const content = structuredContent<Content>;
 
+/** Replace is refused while hand edits exist, and earlier tests here leave some behind. */
+async function forgetHandEdits() {
+  await db
+    .updateTable('app.financeTransactions')
+    .set({ categorySetBy: null, notesSetBy: null, tagsSetBy: null })
+    .where('userId', '=', userId)
+    .execute();
+}
+
 beforeAll(async () => {
   await resetUsers(userId, otherUserId);
   await seedAccounts(userId, [
@@ -886,6 +895,7 @@ describe('finance_transactions_import', () => {
     });
     expect(content(changed)).toMatchObject({ received: 1, upserted: 1, created: 0, updated: 1 });
     // A replace dry run wipes first, so every valid row projects as a create.
+    await forgetHandEdits();
     const replace = await callTool(userId, 'finance_transactions_import', {
       mode: 'replace',
       dryRun: true,
@@ -1085,6 +1095,7 @@ describe('finance_transactions_import', () => {
   });
 
   it('replace wipes only the caller store then inserts', async () => {
+    await forgetHandEdits();
     const dry = await callTool(userId, 'finance_transactions_import', {
       mode: 'append',
       dryRun: true,
