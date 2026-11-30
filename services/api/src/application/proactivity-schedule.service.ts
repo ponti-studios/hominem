@@ -10,7 +10,7 @@ import { runEvaluation } from './proactivity.service';
  * journal makes a repeat of the same day's sweep a no-op, so the worker can
  * tick more often than the cadence without spending model calls twice.
  */
-export function scheduledTriggerId(now: Date): string {
+function scheduledTriggerId(now: Date): string {
   return `scheduled-${now.toISOString().slice(0, 10)}`;
 }
 
