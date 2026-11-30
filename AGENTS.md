@@ -117,6 +117,7 @@ Code pointers and technical detail.
 - A group issue (one with sub-issues) keeps only the goal and decisions.
 - Test results and progress logs go in comments. Don't list sub-issues or pull requests: Linear shows them.
 - Each decision lives once, on the lowest issue that covers the work it limits.
+- If an issue's work ships in another issue's pull request, move its contents into that issue, unfinished items included, and delete it. Confirm the list with the owner before deleting.
 
 Update the issue at these moments:
 
