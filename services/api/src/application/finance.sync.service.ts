@@ -1,6 +1,7 @@
 import {
   appendProviderTransactions,
   EMPTY_DOCTRINE,
+  excludeCancelledPending,
   getFinanceAccountList,
   linkTransferPair,
   naturalKey,
@@ -10,7 +11,7 @@ import {
   starlingItemsToRows,
   toCents,
   type FinanceAccountRoute,
-  type SheetTransactionInput,
+  type ProviderTransactionInput,
   type SyncRow,
 } from '@hominem/finance-services';
 import type { z } from 'zod';
@@ -38,7 +39,9 @@ async function linkTransfers(
       cursor: cursor ?? undefined,
     });
     scanned += page.data.length;
-    transactions.push(...page.data.filter((transaction) => !transaction.counterpartId));
+    transactions.push(
+      ...page.data.filter((transaction) => !transaction.counterpartId && !transaction.pending),
+    );
     cursor = page.nextCursor;
     if (scanned >= 10_000 && cursor) {
       return {
@@ -91,6 +94,50 @@ async function linkTransfers(
   return { linked };
 }
 
+/** Pending rows the bank no longer stands behind, plus a note for anything we didn't store. */
+async function settleDroppedPending(
+  userId: string,
+  input: z.output<typeof financeSyncInputSchema>,
+  accounts: FinanceAccountRoute[],
+): Promise<string[]> {
+  const unstored = starlingFeedsToItems(input.starling).filter(
+    (item) => item.status !== 'SETTLED' && item.status !== 'PENDING',
+  );
+  const notes = [...new Set(unstored.map((item) => item.status ?? 'unknown'))].map(
+    (status) =>
+      `Not stored: ${unstored.filter((item) => (item.status ?? 'unknown') === status).length} Starling item(s) with status ${status}.`,
+  );
+  const starling = await excludeCancelledPending(userId, {
+    source: 'starling',
+    // Only these are really dead. UPCOMING or RETRYING can still go through.
+    cancelledIds: unstored.flatMap((item) =>
+      (item.status === 'DECLINED' || item.status === 'REVERSED') && item.feedItemUid
+        ? [item.feedItemUid]
+        : [],
+    ),
+    dryRun: input.dryRun,
+  });
+  // Plaid just stops listing a cancelled authorization, so we need the whole pull to tell.
+  const presentIds = input.plaid?.present_ids;
+  if (!presentIds) return [...notes, ...starling];
+  const accountIds = (input.plaid?.accounts ?? []).flatMap((account) => {
+    if (!account.mask) return [];
+    const routed = routeRow({ route: { provider: 'plaid', mask: account.mask } }, accounts);
+    return routed.account ? [routed.account.id] : [];
+  });
+  const dropped = await excludeCancelledPending(userId, {
+    source: 'plaid',
+    missing: {
+      accountIds: [...new Set(accountIds)],
+      from: input.windows.plaid_since,
+      to: input.windows.until,
+      presentIds,
+    },
+    dryRun: input.dryRun,
+  });
+  return [...notes, ...starling, ...dropped];
+}
+
 export async function financeSync(userId: string, input: z.output<typeof financeSyncInputSchema>) {
   const [accountsResult, doctrineResult] = await Promise.all([
     getFinanceAccountList(userId),
@@ -134,7 +181,7 @@ export async function financeSync(userId: string, input: z.output<typeof finance
     (row.accountId ? send : held).push(row);
   }
 
-  const transactions: SheetTransactionInput[] = send.map((row) => ({
+  const transactions: ProviderTransactionInput[] = send.map((row) => ({
     postedOn: row.date,
     account: row.accountId!,
     description: row.merchant || '(no description)',
@@ -144,12 +191,15 @@ export async function financeSync(userId: string, input: z.output<typeof finance
     category: row.category || undefined,
     tags: row.tags,
     externalId: row.externalId,
+    pending: row.pending,
+    pendingExternalId: row.pendingExternalId,
   }));
   const { warnings: importWarnings, ...result } = await appendProviderTransactions(userId, {
     transactions,
     dryRun: input.dryRun,
   });
   warnings.push(...importWarnings);
+  warnings.push(...(await settleDroppedPending(userId, input, accounts)));
   const by_source: Record<string, number> = {};
   for (const row of send) by_source[row.source] = (by_source[row.source] ?? 0) + 1;
   const fresh = new Date(`${input.windows.until}T00:00:00Z`);
@@ -186,11 +236,11 @@ export async function financeSync(userId: string, input: z.output<typeof finance
     windows: input.windows,
     watermarks: {
       starling_max: starling.reduce<string | null>(
-        (latest, row) => (!latest || row.date > latest ? row.date : latest),
+        (latest, row) => (!row.pending && (!latest || row.date > latest) ? row.date : latest),
         null,
       ),
       plaid_max: plaid.reduce<string | null>(
-        (latest, row) => (!latest || row.date > latest ? row.date : latest),
+        (latest, row) => (!row.pending && (!latest || row.date > latest) ? row.date : latest),
         null,
       ),
     },

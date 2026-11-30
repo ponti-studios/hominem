@@ -5,6 +5,7 @@ export function starlingFeed(
     merchant: string;
     amount: number;
     accountUid: string;
+    status: string;
   }> = {},
 ) {
   const item = {
@@ -14,6 +15,7 @@ export function starlingFeed(
     amount: -5,
     currency: 'USD',
     accountUid: 'bank-a',
+    status: 'SETTLED',
     ...overrides,
   };
   return {
@@ -27,7 +29,7 @@ export function starlingFeed(
         counterPartyName: item.merchant,
         amount: { minorUnits: Math.round(Math.abs(item.amount) * 100), currency: item.currency },
         direction: item.amount < 0 ? 'OUT' : 'IN',
-        status: 'SETTLED',
+        status: item.status,
       },
     ],
   };

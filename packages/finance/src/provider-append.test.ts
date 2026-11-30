@@ -58,4 +58,46 @@ describe('appendProviderTransactions', () => {
       expect(Number(row.amount)).toBe(-12);
     },
   );
+
+  it.each([false, true])(
+    'claims a hand-imported pending row instead of leaving it stuck (still pending: %s)',
+    async (stillPending) => {
+      const user = await seedUser();
+      userIds.push(user.id);
+      const account = await seedAccount({ id: randomUUID(), userId: user.id, currencyCode: 'GBP' });
+      const stored = await seedTransaction({
+        userId: user.id,
+        accountId: account.id,
+        amount: -10,
+        description: 'Bus fare',
+        postedOn: '2026-11-01',
+        currencyCode: 'GBP',
+        pending: true,
+      });
+      await patchTransactions([stored.id], {
+        source: 'manual',
+        externalId: computeSheetExternalId('2026-11-01', account.id, 'Bus fare', -1000, 'GBP'),
+      });
+      const transactions = [
+        {
+          postedOn: '2026-11-01',
+          account: account.id,
+          description: 'Bus fare',
+          amountCents: -1000,
+          currencyCode: 'GBP',
+          source: 'starling',
+          externalId: 'feed-1',
+          pending: stillPending,
+        },
+      ];
+
+      for (const dryRun of [true, false, false]) {
+        const result = await appendProviderTransactions(user.id, { transactions, dryRun });
+        expect(result).toMatchObject({ created: 0, rejected: [] });
+      }
+
+      const [row] = await transactionsByIds([stored.id]);
+      expect(row).toMatchObject({ externalId: 'feed-1', pending: stillPending });
+    },
+  );
 });

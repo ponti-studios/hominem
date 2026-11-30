@@ -5531,6 +5531,13 @@
           "plaid": {
             "type": "object",
             "properties": {
+              "present_ids": {
+                "maxItems": 200000,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "institutions": {
                 "type": "array",
                 "items": {
@@ -5592,6 +5599,9 @@
                     },
                     "pending": {
                       "type": "boolean"
+                    },
+                    "pending_transaction_id": {
+                      "type": ["string", "null"]
                     },
                     "merchant_name": {
                       "type": ["string", "null"]
@@ -6012,7 +6022,7 @@
           },
           "pending": {
             "default": false,
-            "description": "v1 has no pending state — pending rows are rejected loudly.",
+            "description": "Not posted by the bank yet. Stored, and kept out of money totals until it posts.",
             "type": "boolean"
           },
           "counterpartId": {
@@ -6177,7 +6187,7 @@
                 },
                 "pending": {
                   "default": false,
-                  "description": "v1 has no pending state — pending rows are rejected loudly.",
+                  "description": "Not posted by the bank yet. Stored, and kept out of money totals until it posts.",
                   "type": "boolean"
                 },
                 "counterpartId": {

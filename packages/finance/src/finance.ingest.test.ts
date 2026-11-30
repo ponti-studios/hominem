@@ -86,7 +86,7 @@ describe('wealth-manager ingest', () => {
     expect(routeRow({ ...row, route: undefined }, accounts).reason).toMatch(/no routing identity/);
   });
 
-  it('keeps settled Starling IDs and internal-transfer behavior', () => {
+  it('keeps Starling IDs, flags pending rows and skips dead ones', () => {
     const item: StarlingItem = {
       feedItemUid: 'feed-1',
       date: '2026-01-01',
@@ -100,13 +100,19 @@ describe('wealth-manager ingest', () => {
       src: 'INTERNAL_TRANSFER',
       space: 'Bills',
     };
-    expect(starlingItemsToRows([item, { ...item, status: 'PENDING' }], doctrine)).toMatchObject([
+    const rows = starlingItemsToRows(
+      [item, { ...item, status: 'PENDING' }, { ...item, status: 'DECLINED' }],
+      doctrine,
+    );
+    expect(rows).toMatchObject([
       {
         externalId: 'feed-1',
         route: { provider: 'starling', providerAccountId: 'account-a' },
         merchant: 'Bills',
         category: 'Transfers',
+        pending: false,
       },
+      { externalId: 'feed-1', pending: true },
     ]);
   });
 
@@ -156,7 +162,7 @@ describe('wealth-manager ingest', () => {
     });
   });
 
-  it('keeps settled Plaid IDs, negates outflow, and holds missing masks', () => {
+  it('keeps Plaid IDs, negates outflow, flags pending rows and holds missing masks', () => {
     const body = plaidBodySchema.parse({
       accounts: [{ account_id: 'p1', name: 'Card', mask: '4242' }],
       transactions: [
@@ -187,7 +193,8 @@ describe('wealth-manager ingest', () => {
       ],
     });
     const rows = plaidItemsToRows(body, doctrine);
-    expect(rows).toHaveLength(2);
+    expect(rows).toHaveLength(3);
+    expect(rows[2]).toMatchObject({ externalId: 'pending', pending: true });
     expect(rows[0]).toMatchObject({
       externalId: 'txn-1',
       amount: -18.99,
