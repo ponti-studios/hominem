@@ -1,5 +1,6 @@
 import { db } from '@hominem/db/core';
 
+import { normalizeMerchant } from './ingest';
 import {
   computeSheetExternalId,
   importSheetTransactions,
@@ -23,7 +24,9 @@ import { refreshTransactionMoney } from './transaction-money';
  *      A row's original `sheet:` ID counts too, so editing it doesn't spawn a twin.
  *   3. same date, amount and currency, no provider ID yet: same deal, someone
  *      renamed it or typed it in by hand. Stamp the ID, keep their words.
- *   4. nothing: insert.
+ *   4. same amount and currency, dated within two days, sharing a name word, no provider ID
+ *      yet: older imports often used the purchase date, banks report the posting date.
+ *   5. nothing: insert.
  * Every stored row can only be claimed once, and exact matches claim first.
  * A pending bank row only gets step 2, and only against a row that's pending too, so it
  * never grabs an older posted import.
@@ -61,6 +64,49 @@ function moneyKey(row: {
   return JSON.stringify([row.accountId, row.postedOn, row.amountCents, row.currencyCode]);
 }
 
+/** How far a bank's date can sit from an imported row's and still be the same transaction. */
+const NEAR_DAYS = 2;
+/** Words too common to say two descriptions are about the same thing. */
+const FILLER_WORDS = new Set([
+  'card',
+  'credit',
+  'debit',
+  'from',
+  'online',
+  'payment',
+  'purchase',
+  'the',
+  'transfer',
+]);
+
+function nameWords(description: string | null): string[] {
+  return normalizeMerchant(description)
+    .split(' ')
+    .filter((word) => word.length >= 3 && !FILLER_WORDS.has(word) && !/^\d+$/.test(word));
+}
+
+function shiftDate(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** Unclaimed rows that could be this one under another date, closest first. */
+function nearRows({ input, accountId }: IncomingRow, stored: StoredRow[]): StoredRow[] {
+  const words = new Set(nameWords(input.description));
+  const distance = (row: StoredRow) =>
+    Math.abs(Date.parse(row.postedOn) - Date.parse(input.postedOn));
+  return stored
+    .filter(
+      (row) =>
+        isUnclaimed(row) &&
+        row.accountId === accountId &&
+        row.amountCents === input.amountCents &&
+        row.currencyCode === input.currencyCode.toUpperCase() &&
+        distance(row) <= NEAR_DAYS * 86_400_000 &&
+        nameWords(row.description).some((word) => words.has(word)),
+    )
+    .sort((a, b) => distance(a) - distance(b));
+}
+
 function incomingNaturalId({ input, accountId }: IncomingRow): string {
   return computeSheetExternalId(
     input.postedOn,
@@ -79,6 +125,8 @@ async function storedRows(userId: string, incoming: IncomingRow[]): Promise<Stor
   if (!incoming.length) return [];
   const accountIds = [...new Set(incoming.map((row) => row.accountId))];
   const dates = incoming.map((row) => row.input.postedOn).sort();
+  const from = shiftDate(dates[0], -NEAR_DAYS);
+  const to = shiftDate(dates[dates.length - 1], NEAR_DAYS);
   // Provider IDs, plus the `sheet:` IDs an older import would've given these rows.
   const externalIds = incoming.flatMap((row) => [
     row.externalId,
@@ -105,10 +153,7 @@ async function storedRows(userId: string, incoming: IncomingRow[]): Promise<Stor
     // bank restated it), so IDs are looked up regardless of date.
     .where((expression) =>
       expression.or([
-        expression.and([
-          expression('postedOn', '>=', dates[0]),
-          expression('postedOn', '<=', dates[dates.length - 1]),
-        ]),
+        expression.and([expression('postedOn', '>=', from), expression('postedOn', '<=', to)]),
         expression('externalId', 'in', externalIds),
       ]),
     )
@@ -199,6 +244,7 @@ function planMatches(incoming: IncomingRow[], stored: StoredRow[]) {
     if (match) adopt.push({ incoming: row, stored: match, exact: true });
     else leftover.push(row);
   }
+  const unmatched: IncomingRow[] = [];
   for (const row of leftover) {
     const match = take(
       unclaimedByMoney.get(
@@ -210,6 +256,12 @@ function planMatches(incoming: IncomingRow[], stored: StoredRow[]) {
         }),
       ),
     );
+    if (match) adopt.push({ incoming: row, stored: match, exact: false });
+    else unmatched.push(row);
+  }
+  // Last, so a near miss never takes a row that some other bank row matches on the day.
+  for (const row of unmatched) {
+    const match = take(nearRows(row, stored));
     if (match) adopt.push({ incoming: row, stored: match, exact: false });
     else insert.push(row);
   }
@@ -263,8 +315,12 @@ export async function appendProviderTransactions(
   }
   for (const { incoming, stored, exact } of plan.adopt) {
     if (exact) continue;
+    const why =
+      stored.postedOn === incoming.input.postedOn
+        ? 'same date and amount'
+        : `same amount, stored on ${stored.postedOn}`;
     warnings.push(
-      `Matched bank transaction ${incoming.input.postedOn} ${incoming.input.description} to the stored row "${stored.description ?? ''}" (same date and amount); nothing was added.`,
+      `Matched bank transaction ${incoming.input.postedOn} ${incoming.input.description} to the stored row "${stored.description ?? ''}" (${why}); nothing was added.`,
     );
   }
 

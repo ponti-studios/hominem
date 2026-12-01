@@ -394,6 +394,37 @@ describe('finance_sync', () => {
     ).toEqual([{ description: 'My coffee', externalId: 'feed-1' }]);
   });
 
+  it.each([
+    { name: 'two days earlier under a shared name', postedOn: '2025-12-31', added: 0 },
+    { name: 'three days earlier', postedOn: '2025-12-30', added: 1 },
+    { name: 'nearby under another name', postedOn: '2026-01-01', added: 1, description: 'Rent' },
+  ])('treats an imported row dated $name accordingly', async (older) => {
+    await callTool(userId, 'finance_transactions_import', {
+      transactions: [
+        {
+          postedOn: older.postedOn,
+          account: checkingId,
+          description: older.description ?? 'SYNTH COFFEE #12',
+          amountCents: -500,
+          currencyCode: 'USD',
+          source: 'copilot-money',
+        },
+      ],
+    });
+    const input = {
+      windows: { ...windows, starling_since: '2025-12-01' },
+      starling: [starlingFeed()],
+    };
+    for (const dryRun of [true, false]) {
+      const result = await callTool(userId, 'finance_sync', { ...input, dryRun });
+      expect(result.structuredContent).toMatchObject({
+        added: older.added,
+        updated: 1 - older.added,
+      });
+    }
+    expect(await pendingRows()).toHaveLength(1 + older.added);
+  });
+
   it('adds the second of two identical purchases, even next to one older copy', async () => {
     const older = {
       postedOn: '2026-01-02',

@@ -17,6 +17,78 @@ import {
 } from './test/wealth-fixtures';
 
 describe('wealth sync client', () => {
+  it.for(['NOT_READY', 'INITIAL_UPDATE_COMPLETE'])(
+    'keeps the whole window open while Plaid says %s',
+    async (loadingStatus, { home }) => {
+      vi.stubEnv('WEALTH_SYNC_TODAY', '2026-01-05');
+      stubPlaidCredentials();
+      let status = loadingStatus;
+      const windows: unknown[] = [];
+      const { calls } = stubWealthFetch(
+        {
+          finance_sync: (args) => {
+            windows.push(args.windows);
+            return {
+              ...emptySyncResponse,
+              by_source: { Plaid: 1 },
+              watermarks: { starling_max: null, plaid_max: '2026-01-04' },
+            };
+          },
+        },
+        fakePlaid({
+          accounts: [{ account_id: 'account-p', name: 'Card', mask: '4242' }],
+          pages: [[{ transaction_id: 'p-1', account_id: 'account-p' }]],
+          status: () => status,
+        }),
+      );
+      const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+      vi.resetModules();
+      const { sync } = await import('./wealth.js');
+      expect(await sync()).toBe(0);
+      expect(JSON.parse(String(output.mock.calls[0][0]))).toMatchObject({
+        warnings: expect.arrayContaining([expect.stringContaining('still loading')]),
+      });
+      // A row missing from a partial pull mustn't count as cancelled.
+      expect(calls[0].arguments.plaid as object).not.toHaveProperty('present_ids');
+      expect(await readSyncState(home)).not.toHaveProperty('plaid_max');
+      status = 'HISTORICAL_UPDATE_COMPLETE';
+      expect(await sync()).toBe(0);
+      expect(windows.at(-1)).toMatchObject({ plaid_since: '2025-01-06' });
+      expect(await readSyncState(home)).toMatchObject({ plaid_max: '2026-01-04' });
+    },
+  );
+
+  it('never splits rows that could match the same stored row across batches', async ({
+    home: _home,
+  }) => {
+    vi.stubEnv('WEALTH_SYNC_TODAY', '2026-01-05');
+    stubPlaidCredentials();
+    const rows = Array.from({ length: 1500 }, (_, index) => ({
+      transaction_id: `p-${index}`,
+      account_id: 'account-p',
+      // Pairs of equal amounts, 750 rows apart in the order Plaid sends them.
+      amount: index % 750,
+    }));
+    const { calls } = stubWealthFetch(
+      { finance_sync: () => emptySyncResponse },
+      fakePlaid({
+        accounts: [{ account_id: 'account-p', name: 'Card', mask: '4242' }],
+        pages: [rows.slice(0, 500), rows.slice(500, 1000), rows.slice(1000)],
+      }),
+    );
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { sync } = await import('./wealth.js');
+    expect(await sync()).toBe(0);
+    const chunks = calls.flatMap((call) => {
+      const plaid = call.arguments.plaid as { transactions: typeof rows } | undefined;
+      return plaid ? [plaid.transactions] : [];
+    });
+    expect(chunks.map((chunk) => chunk.length)).toEqual([1000, 500]);
+    const amounts = chunks.map((chunk) => new Set(chunk.map((row) => row.amount)));
+    expect([...amounts[0]].filter((amount) => amounts[1].has(amount))).toEqual([]);
+  });
+
   it('fails and names the fix when no row has an account to go to', async ({ home }) => {
     vi.stubEnv('WEALTH_SYNC_TODAY', '2026-01-05');
     stubPlaidCredentials();
