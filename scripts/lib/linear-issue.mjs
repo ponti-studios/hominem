@@ -7,6 +7,7 @@ const AGENT_NOTES = /^(\+\+\+|>>>) Agent notes[ \t]*$/m;
 const BULLET = /^\s*[-*] /;
 const CHECKBOX = /^\s*[-*] \[[ xX]\] /;
 const NOW_HEADING = /^Now \((\d{4}-\d{2}-\d{2})\)$/;
+const ISSUE_LINK = /linear\.app\/([\w-]+)\/issue\/([A-Z][A-Z0-9]*-\d+)/g;
 
 /** Splits off the closing "Agent notes" block, which the limits don't apply to. */
 function splitNotes(description) {
@@ -94,14 +95,47 @@ export function pullRequestProblems(issue, { committedAt, today }) {
   return problems;
 }
 
-/** Problems for an issue outside a pull request: format, and a "Now" that fell behind. */
-export function auditProblems(issue, { today }) {
-  const date = nowDate(issue.description);
-  if (issue.state === 'completed') return date ? ['Finished, so delete "Now".'] : [];
-  const problems = templateProblems(issue.description, issue);
-  if (issue.state !== 'started' || issue.isGroup) return problems;
+/** The Linear issues a description links to, in any workspace. */
+export function issueLinks(description) {
+  return [...(description ?? '').matchAll(ISSUE_LINK)].map(([, workspace, id]) => ({
+    workspace,
+    id,
+  }));
+}
+
+function linkProblems({ description, workspace }, existing) {
+  return issueLinks(description).flatMap((link) => {
+    if (link.workspace !== workspace) return [`Links to ${link.id} in another workspace.`];
+    return existing.has(link.id) ? [] : [`Links to ${link.id}, which no longer exists.`];
+  });
+}
+
+function freshnessProblems({ description, state, isGroup }, today) {
+  if (state !== 'started' || isGroup) return [];
+  const date = nowDate(description);
+  if (!date) return ['Started, so add a dated "Now".'];
   const age = Math.floor((Date.parse(today) - Date.parse(date)) / 86_400_000);
-  if (!date) problems.push('Started, so add a dated "Now".');
-  else if (age > 7) problems.push(`"Now" is ${age} days old.`);
-  return problems;
+  return age > 7 ? [`"Now" is ${age} days old.`] : [];
+}
+
+/**
+ * Problems for an issue outside a pull request: format, group state, dead links and a "Now" that
+ * fell behind. `existing` holds the linked issue IDs that still exist.
+ */
+export function auditProblems(issue, { today, existing }) {
+  if (issue.state === 'completed') {
+    return [
+      ...(nowDate(issue.description) ? ['Finished, so delete "Now".'] : []),
+      ...(issue.hasOpenSubIssues ? ['Finished, but a sub-issue is still open.'] : []),
+    ];
+  }
+  const emptied = issue.isGroup && !issue.hasOpenSubIssues;
+  return [
+    ...new Set([
+      ...templateProblems(issue.description, issue),
+      ...(emptied ? ['No sub-issue is open: close the group or add one.'] : []),
+      ...freshnessProblems(issue, today),
+      ...linkProblems(issue, existing),
+    ]),
+  ];
 }

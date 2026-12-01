@@ -113,6 +113,7 @@ Code pointers and technical detail.
 +++
 ```
 
+- Before removing anything from a description, post the old text on the issue as a comment or attachment.
 - Drop any section with nothing in it. Stay under 150 words above the agent notes. A bug adds "Steps to reproduce" under the goal.
 - A group issue (one with sub-issues) keeps only the goal and decisions.
 - Test results and progress logs go in comments. Don't list sub-issues or pull requests: Linear shows them.
@@ -129,7 +130,7 @@ Update the issue at these moments:
 | A pull request is opened or gets new commits | Say what's left in "Now", re-date it, and tick proven "Done when" items                  |
 | The work is merged and finished              | Delete "Now"                                                                             |
 
-The `linear-issue` check fails a pull request whose issue breaks the template or has a "Now" dated before its latest commit. After updating the issue, re-run the check. `node scripts/check-linear-issue.mjs --audit` lists stale issues; both need a read-only `LINEAR_API_KEY`. Neither can tell whether the text is true.
+The `linear-issue` check fails a pull request whose issue breaks the template or has a "Now" dated before its latest commit. After updating the issue, re-run the check. The daily `linear-audit` workflow runs `node scripts/check-linear-issue.mjs --audit` over every open Hominem issue: template, stale "Now", groups out of step with their sub-issues, and dead or outside-workspace links. Fix what it names. Both need a read-only `LINEAR_API_KEY`. Neither can tell whether the text is true.
 
 ## Adding a new package, app, or service
 
