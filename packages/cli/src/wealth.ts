@@ -35,6 +35,41 @@ const OVERLAP_DAYS = 14;
 const FIRST_RUN_DAYS = 364;
 const BATCH_SIZE = 1000;
 
+/**
+ * Cuts rows into server-sized batches without separating rows that share a key. The server can
+ * only weigh one bank row against another inside a batch.
+ */
+function batchByKey<Row>(rows: Row[], key: (row: Row) => string): Row[][] {
+  const groups = new Map<string, Row[]>();
+  for (const row of rows) {
+    const group = groups.get(key(row));
+    if (group) group.push(row);
+    else groups.set(key(row), [row]);
+  }
+  const batches: Row[][] = [];
+  let batch: Row[] = [];
+  for (const group of groups.values()) {
+    if (batch.length + group.length > BATCH_SIZE && batch.length) {
+      batches.push(batch);
+      batch = [];
+    }
+    for (const row of group) {
+      if (batch.length === BATCH_SIZE) {
+        batches.push(batch);
+        batch = [];
+      }
+      batch.push(row);
+    }
+  }
+  if (batch.length) batches.push(batch);
+  return batches;
+}
+
+/** What two bank rows must share to compete for the same stored row. */
+function amountKey(...parts: unknown[]): string {
+  return JSON.stringify(parts);
+}
+
 function plaidTransactionIds(transactions: unknown[]): string[] {
   return transactions.flatMap((entry) => {
     const row = asRecord(entry);
@@ -328,25 +363,22 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
     : undefined;
 
   const batches: Array<Record<string, unknown>> = [];
-  // One account's feeds (main plus spaces) travel together, so the server matches them
+  // One account's feeds (main plus spaces) are batched together, so the server matches them
   // against the ledger in one go.
   for (const accountUid of new Set(starling.feeds.map((feed) => feed.accountUid))) {
-    let batch: typeof starling.feeds = [];
-    let size = 0;
-    for (const feed of starling.feeds.filter((entry) => entry.accountUid === accountUid)) {
-      for (let offset = 0; offset < feed.feedItems.length;) {
-        const feedItems = feed.feedItems.slice(offset, offset + BATCH_SIZE - size);
-        batch.push({ ...feed, feedItems });
-        offset += feedItems.length;
-        size += feedItems.length;
-        if (size === BATCH_SIZE) {
-          batches.push({ starling: batch });
-          batch = [];
-          size = 0;
-        }
-      }
+    const feeds = starling.feeds.filter((feed) => feed.accountUid === accountUid);
+    const items = feeds.flatMap((feed) => feed.feedItems.map((item) => ({ feed, item })));
+    for (const batch of batchByKey(items, ({ item }) => {
+      const row = asRecord(item);
+      return amountKey(row?.['direction'], asRecord(row?.['amount'])?.['minorUnits']);
+    })) {
+      batches.push({
+        starling: feeds.flatMap((feed) => {
+          const feedItems = batch.filter((entry) => entry.feed === feed).map(({ item }) => item);
+          return feedItems.length ? [{ ...feed, feedItems }] : [];
+        }),
+      });
     }
-    if (batch.length) batches.push({ starling: batch });
   }
   if (plaid) {
     const { loading, accounts, transactions } = plaid;
@@ -358,11 +390,13 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
     // Every chunk lists the whole pull, so the server can spot pending rows the bank dropped.
     // Not while history is loading: a missing row proves nothing then.
     const present = loading ? {} : { present_ids: plaidTransactionIds(transactions) };
+    const chunks = batchByKey(transactions, (transaction) => {
+      const row = asRecord(transaction);
+      return amountKey(row?.['account_id'], row?.['amount']);
+    });
     // An empty pull still goes out: that's how a lone cancelled authorization gets noticed.
-    for (let offset = 0; offset === 0 || offset < transactions.length; offset += 1000) {
-      batches.push({
-        plaid: { accounts, ...present, transactions: transactions.slice(offset, offset + 1000) },
-      });
+    for (const chunk of chunks.length ? chunks : [[]]) {
+      batches.push({ plaid: { accounts, ...present, transactions: chunk } });
     }
   }
   if (batches.length === 0) batches.push({});
