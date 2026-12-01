@@ -237,7 +237,14 @@ describe('wealth sync client', () => {
         },
       },
       fakeStarling({
-        accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'USD' }],
+        accounts: [
+          {
+            accountUid: 'bank-a',
+            defaultCategory: 'main',
+            currency: 'USD',
+            createdAt: '2025-01-06T09:00:00.000Z',
+          },
+        ],
         feedItems: [
           {
             feedItemUid: 'feed-1',
@@ -388,6 +395,179 @@ describe('wealth sync client', () => {
     expect(calls[0].arguments.starling).toMatchObject([{ feedItems: [{}, {}, {}] }]);
   });
 
+  it('reads each account back to the day it opened on a first sync', async ({ home: _home }) => {
+    vi.stubEnv('WEALTH_SYNC_TODAY', '2026-01-05');
+    stubStarlingCredentials();
+    const windows: Array<[string, string]> = [];
+    const { calls } = stubWealthFetch(
+      { finance_sync: () => emptySyncResponse },
+      fakeStarling({
+        accounts: [
+          {
+            accountUid: 'bank-a',
+            defaultCategory: 'main',
+            currency: 'GBP',
+            createdAt: '2019-03-04T10:00:00.000Z',
+          },
+        ],
+        feedItems: [{ feedItemUid: 'feed-1' }],
+        onRequest: (url) => {
+          const from = url.searchParams.get('minTransactionTimestamp');
+          const to = url.searchParams.get('maxTransactionTimestamp');
+          if (from && to) windows.push([from, to]);
+        },
+      }),
+    );
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { sync } = await import('./wealth.js');
+    expect(await sync({ bank: 'starling' })).toBe(0);
+    expect(windows[0][0]).toBe('2019-03-04T00:00:00+00:00');
+    expect(windows.at(-1)?.[1]).toBe('2026-01-05T23:59:59.999+00:00');
+    // Starling refuses a range of more than a year, so no window may be longer.
+    for (const [from, to] of windows) {
+      expect(Date.parse(to) - Date.parse(from)).toBeLessThanOrEqual(365 * 86_400_000);
+    }
+    expect(calls[0].arguments).toMatchObject({ windows: { starling_since: '2019-03-04' } });
+  });
+
+  it('starts at Starling’s first year when an account does not say when it opened', async ({
+    home: _home,
+  }) => {
+    vi.stubEnv('WEALTH_SYNC_TODAY', '2026-01-05');
+    stubStarlingCredentials();
+    const { calls } = stubWealthFetch(
+      { finance_sync: () => emptySyncResponse },
+      fakeStarling({
+        accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }],
+        feedItems: [{ feedItemUid: 'feed-1' }],
+      }),
+    );
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { sync } = await import('./wealth.js');
+    expect(await sync({ bank: 'starling' })).toBe(0);
+    expect(calls[0].arguments).toMatchObject({ windows: { starling_since: '2014-01-01' } });
+  });
+
+  it('reads spending spaces as well as savings spaces', async ({ home: _home }) => {
+    vi.stubEnv('WEALTH_SYNC_TODAY', '2026-02-20');
+    stubStarlingCredentials();
+    const paths: string[] = [];
+    const { calls } = stubWealthFetch(
+      { finance_sync: () => emptySyncResponse },
+      fakeStarling({
+        accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }],
+        feedItems: [{ feedItemUid: 'feed-1' }],
+        savingsGoals: [{ savingsGoalUid: 'goal-1', name: 'Holiday' }],
+        spendingSpaces: [{ spaceUid: 'kite-1', name: 'Kite card' }],
+        onRequest: (url) => paths.push(url.pathname),
+      }),
+    );
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { sync } = await import('./wealth.js');
+    expect(await sync({ bank: 'starling', from: '2026-02-01' })).toBe(0);
+    expect(paths).toContain('/api/v2/account/bank-a/spaces');
+    expect(paths.some((path) => path.includes('/category/kite-1/transactions-between'))).toBe(true);
+    expect(calls[0].arguments).toMatchObject({
+      starling: [{ space: null }, { space: 'Holiday' }, { space: 'Kite card' }],
+    });
+  });
+
+  it('keeps syncing Plaid when Starling cannot be read, and keeps its checkpoint', async ({
+    home,
+  }) => {
+    vi.stubEnv('WEALTH_SYNC_TODAY', '2026-01-05');
+    stubStarlingCredentials();
+    stubPlaidCredentials();
+    const { calls } = stubWealthFetch(
+      {
+        finance_sync: () => ({
+          ...emptySyncResponse,
+          by_source: { Plaid: 1 },
+          watermarks: { starling_max: null, plaid_max: '2026-01-04' },
+        }),
+      },
+      fakeStarling({
+        accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }],
+        failWith: 403,
+      }),
+      fakePlaid({
+        accounts: [{ account_id: 'account-p', name: 'Card', mask: '4242' }],
+        pages: [[{ transaction_id: 'p-1', account_id: 'account-p' }]],
+      }),
+    );
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    await writeSyncState(home, { starling_max: '2026-01-01' });
+    vi.resetModules();
+    const { sync } = await import('./wealth.js');
+    expect(await sync()).toBe(1);
+    // The bank that answered still went through.
+    expect(calls).toHaveLength(2);
+    expect(calls[0].arguments).toMatchObject({
+      plaid: { transactions: [{ transaction_id: 'p-1' }] },
+    });
+    expect(JSON.parse(String(output.mock.calls[0][0]))).toMatchObject({
+      ok: false,
+      warnings: expect.arrayContaining([expect.stringContaining('Starling could not be read')]),
+    });
+    // Nothing was read, so the checkpoint stays where it was.
+    expect(await readSyncState(home)).toMatchObject({
+      starling_max: '2026-01-01',
+      plaid_max: '2026-01-04',
+    });
+  });
+
+  it('keeps the checkpoint on the UTC day when a UK-dated row is a day ahead', async ({ home }) => {
+    // 23:30 UTC on 1 July is 00:30 BST on 2 July, and the server dates the row 2 July.
+    vi.stubEnv('WEALTH_SYNC_TODAY', '2026-07-01');
+    stubStarlingCredentials();
+    stubWealthFetch(
+      {
+        finance_sync: () => ({
+          ...emptySyncResponse,
+          watermarks: { starling_max: '2026-07-02', plaid_max: null },
+        }),
+      },
+      fakeStarling({
+        accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }],
+        feedItems: [{ feedItemUid: 'feed-late' }],
+      }),
+    );
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { sync } = await import('./wealth.js');
+    expect(await sync({ bank: 'starling' })).toBe(0);
+    expect(await readSyncState(home)).toMatchObject({ starling_max: '2026-07-01' });
+    // Syncing again before UTC midnight must not trip the checkpoint-after-end guard.
+    expect(await sync({ bank: 'starling' })).toBe(0);
+  });
+
+  it.for([
+    [401, 'make a personal access token'],
+    [403, 'STARLING_API_TOKEN'],
+    [429, 'Wait a few minutes'],
+  ] as const)('says how to fix a Starling HTTP %i', async ([status, fix], { home: _home }) => {
+    vi.stubEnv('WEALTH_SYNC_TODAY', '2026-01-05');
+    stubStarlingCredentials();
+    stubWealthFetch(
+      { finance_sync: () => emptySyncResponse },
+      fakeStarling({
+        accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }],
+        failWith: status,
+      }),
+    );
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { sync } = await import('./wealth.js');
+    expect(await sync({ bank: 'starling' })).toBe(1);
+    const report = String(output.mock.calls[0][0]);
+    expect(report).toContain(`HTTP ${status}`);
+    expect(report).toContain(fix);
+    expect(report).not.toContain('fixture-starling-secret');
+  });
+
   it('ends the window on the UTC day, even when the local date is behind', async ({
     home: _home,
   }) => {
@@ -413,7 +593,8 @@ describe('wealth sync client', () => {
     } finally {
       vi.useRealTimers();
     }
-    expect(ends).toEqual(['2026-02-21T23:59:59.999+00:00']);
+    // A first sync is several windows; the last one is the one that has to reach today.
+    expect(ends.at(-1)).toBe('2026-02-21T23:59:59.999+00:00');
   });
 
   it('sends seed identities and raw live balances to server tools without provider credentials', async ({

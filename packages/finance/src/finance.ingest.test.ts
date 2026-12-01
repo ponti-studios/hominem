@@ -159,6 +159,36 @@ describe('wealth-manager ingest', () => {
     ).toBe('Food');
   });
 
+  it.for([
+    [
+      'a summer evening in UTC is already tomorrow in the UK',
+      '2026-07-01T23:30:00.000Z',
+      '2026-07-02',
+    ],
+    ['a winter evening in UTC is still today in the UK', '2026-01-01T23:30:00.000Z', '2026-01-01'],
+    ['a timestamp that carries its own offset', '2026-07-02T00:30:00+01:00', '2026-07-02'],
+    ['the clocks going back, just after 01:00 GMT', '2026-10-25T01:30:00.000Z', '2026-10-25'],
+  ])('dates a Starling purchase by the UK calendar: %s', ([, transactionTime, date]) => {
+    const [item] = starlingFeedsToItems([
+      {
+        accountUid: 'account-a',
+        currency: 'GBP',
+        space: null,
+        feedItems: [
+          {
+            feedItemUid: 'feed-late',
+            transactionTime,
+            counterPartyName: 'Synthetic cafe',
+            direction: 'OUT',
+            status: 'SETTLED',
+            amount: { minorUnits: 350, currency: 'GBP' },
+          },
+        ],
+      },
+    ]);
+    expect(item.date).toBe(date);
+  });
+
   it('normalizes raw Starling feed amounts and retains their bank identity', () => {
     const items = starlingFeedsToItems([
       {
