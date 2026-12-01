@@ -80,6 +80,23 @@ describe('wealth-manager ingest', () => {
     expect(
       routeRow({ ...row, route: { provider: 'plaid', mask: '4242' } }, accounts).account?.id,
     ).toBe('card');
+    const plaidRoute = { provider: 'plaid' as const, providerAccountId: 'p-new', mask: '4242' };
+    const linked = {
+      ...accounts[1],
+      id: 'linked',
+      providerAccountId: 'p-new',
+      accountNumber: null,
+    };
+    // The bank's account ID beats a matching mask.
+    expect(routeRow({ ...row, route: plaidRoute }, [...accounts, linked]).account?.id).toBe(
+      'linked',
+    );
+    // Two banks can share last digits: one never lands in an account linked to the other.
+    const taken = { ...accounts[1], id: 'taken', providerAccountId: 'p-other' };
+    const pulled = new Set(['p-new', 'p-other']);
+    expect(routeRow({ ...row, route: plaidRoute }, [taken], pulled).ok).toBe(false);
+    // An ID the bank no longer reports doesn't block the mask.
+    expect(routeRow({ ...row, route: plaidRoute }, [taken]).account?.id).toBe('taken');
     expect(routeRow(row, [accounts[0], { ...accounts[0], id: 'other' }]).reason).toMatch(
       /ambiguous/,
     );
@@ -199,7 +216,7 @@ describe('wealth-manager ingest', () => {
       externalId: 'txn-1',
       amount: -18.99,
       category: 'Subscriptions',
-      route: { provider: 'plaid', mask: '4242' },
+      route: { provider: 'plaid', providerAccountId: 'p1', mask: '4242' },
     });
     expect(routeRow(rows[1], accounts).ok).toBe(false);
   });

@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { applyEnvDefaults } from './env.js';
 import { getHominemAccessToken } from './hominem-auth.js';
 import { HominemMcp } from './hominem.js';
-import { starlingAccounts } from './wealth-providers.js';
-import { starlingConfig, WealthError } from './wealth.js';
+import { plaidAccounts, starlingAccounts } from './wealth-providers.js';
+import { plaidConfig, starlingConfig, WealthError } from './wealth.js';
 
 const accountsSchema = z.object({
   accounts: z.array(
@@ -17,13 +17,28 @@ const accountsSchema = z.object({
       balance: z.number(),
       provider: z.string().nullable(),
       providerAccountId: z.string().nullable(),
+      accountNumber: z.string().nullable(),
     }),
   ),
 });
 
 const updateSchema = z.object({ updated: z.boolean(), reason: z.string().nullable() });
+const createSchema = z.object({ name: z.string(), created: z.boolean() });
 
-type BankAccount = Awaited<ReturnType<typeof starlingAccounts>>[number];
+export type Bank = 'starling' | 'plaid';
+
+export interface BankAccount {
+  provider: Bank;
+  id: string;
+  name: string;
+  currency: string;
+  mask: string | null;
+  /** The Hominem account type to use if one has to be created. */
+  accountType: 'checking' | 'savings' | 'credit_card' | 'loan' | 'investment' | 'other';
+  /** Whether it's ticked to start with. Loans and investments rarely have transactions. */
+  suggested: boolean;
+}
+
 type HominemAccount = z.infer<typeof accountsSchema>['accounts'][number];
 
 interface Choice<Value> {
@@ -52,18 +67,39 @@ interface LinkDeps {
   print: (line: string) => void;
 }
 
-function bankLabel(account: BankAccount): string {
-  const kind = account.accountType ? `, ${account.accountType}` : '';
-  return `${account.name ?? 'Unnamed'} (${account.currency}${kind}, ${account.accountUid.slice(0, 8)})`;
+const BANK_NAMES: Record<Bank, string> = { starling: 'Starling', plaid: 'Plaid' };
+/** Picked instead of an account ID to make a new one. */
+const CREATE = 'create';
+
+function bankLabel(bank: BankAccount): string {
+  const mask = bank.mask ? ` ••${bank.mask}` : '';
+  return `${BANK_NAMES[bank.provider]}: ${bank.name}${mask} (${bank.currency}, ${bank.accountType})`;
+}
+
+function newName(bank: BankAccount): string {
+  const name = bank.provider === 'starling' ? `Starling ${bank.name}` : bank.name;
+  return bank.mask ? `${name} ••${bank.mask}` : name;
 }
 
 function hominemLabel(account: HominemAccount): string {
   return `${account.name} (${account.accountType}, ${account.currencyCode} ${account.balance.toFixed(2)})`;
 }
 
+/** Accounts a bank account could take over, with a matching last four digits listed first. */
+function candidates(bank: BankAccount, accounts: HominemAccount[]): HominemAccount[] {
+  return accounts
+    .filter(
+      (account) =>
+        (account.provider === null || account.provider === bank.provider) &&
+        account.providerAccountId === null &&
+        account.currencyCode === bank.currency,
+    )
+    .sort((a, b) => Number(b.accountNumber === bank.mask) - Number(a.accountNumber === bank.mask));
+}
+
 /**
- * Pairs bank accounts with accounts you already have. It only stamps the bank's id on an account
- * that has no provider yet, so it never creates an account or replaces an existing link.
+ * Pairs bank accounts with Hominem accounts, creating one when you ask for it. It never replaces
+ * an existing link.
  */
 export async function linkAccounts(deps: LinkDeps): Promise<number> {
   const { bankAccounts, call, prompts, dryRun, print } = deps;
@@ -72,62 +108,74 @@ export async function linkAccounts(deps: LinkDeps): Promise<number> {
   const unlinked: BankAccount[] = [];
   for (const bank of bankAccounts) {
     const linked = accounts.find(
-      (account) => account.provider === 'starling' && account.providerAccountId === bank.accountUid,
+      (account) => account.provider === bank.provider && account.providerAccountId === bank.id,
     );
     if (linked) print(`Already linked: ${bankLabel(bank)} -> ${linked.name}`);
     else unlinked.push(bank);
   }
   if (!unlinked.length) {
-    print('Every Starling account is linked.');
+    print('Every bank account is linked.');
     return 0;
   }
 
   const picked = await prompts.pickMany(
-    'Which Starling accounts do you want to link?',
-    unlinked.map((bank) => ({ name: bankLabel(bank), value: bank.accountUid, checked: true })),
+    'Which bank accounts do you want to link?',
+    unlinked.map((bank) => ({ name: bankLabel(bank), value: bank.id, checked: bank.suggested })),
   );
 
-  const links: Array<{ bank: BankAccount; account: HominemAccount }> = [];
-  for (const bank of unlinked.filter((candidate) => picked.includes(candidate.accountUid))) {
-    const open = accounts.filter(
-      (account) =>
-        account.provider === null &&
-        account.currencyCode === bank.currency &&
-        !links.some((link) => link.account.id === account.id),
+  const links: Array<{ bank: BankAccount; account: HominemAccount | null }> = [];
+  for (const bank of unlinked.filter((candidate) => picked.includes(candidate.id))) {
+    const open = candidates(bank, accounts).filter(
+      (account) => !links.some((link) => link.account?.id === account.id),
     );
-    if (!open.length) {
-      print(`No unlinked ${bank.currency} account left for ${bankLabel(bank)}.`);
-      continue;
-    }
     const id = await prompts.pickOne(`Which Hominem account is ${bankLabel(bank)}?`, [
       ...open.map((account) => ({ name: hominemLabel(account), value: account.id })),
+      { name: `Create "${newName(bank)}"`, value: CREATE },
       { name: 'Skip this one', value: null },
     ]);
-    const account = open.find((candidate) => candidate.id === id);
-    if (account) links.push({ bank, account });
+    const account = open.find((candidate) => candidate.id === id) ?? null;
+    if (account || id === CREATE) links.push({ bank, account });
   }
   if (!links.length) {
     print('Nothing to link.');
     return 0;
   }
 
-  const update = async (link: (typeof links)[number], preview: boolean) => {
-    const result = updateSchema.parse(
-      await call('finance_account_update', {
-        accountId: link.account.id,
-        provider: 'starling',
-        providerAccountId: link.bank.accountUid,
-        dryRun: preview,
+  const save = async ({ bank, account }: (typeof links)[number], preview: boolean) => {
+    const identity = {
+      provider: bank.provider,
+      providerAccountId: bank.id,
+      ...(bank.mask ? { accountNumber: bank.mask } : {}),
+      dryRun: preview,
+    };
+    if (account) {
+      const result = updateSchema.parse(
+        await call('finance_account_update', { accountId: account.id, ...identity }),
+      );
+      if (result.reason) throw new WealthError(`Could not link ${account.name}: ${result.reason}`);
+      return;
+    }
+    const result = createSchema.parse(
+      await call('finance_account_create', {
+        name: newName(bank),
+        currencyCode: bank.currency,
+        accountType: bank.accountType,
+        ...identity,
       }),
     );
-    if (result.reason) {
-      throw new WealthError(`Could not link ${link.account.name}: ${result.reason}`);
+    // The server hands back a same-named account untouched, which wouldn't link anything.
+    if (!result.created) {
+      throw new WealthError(
+        `Could not create "${result.name}": an account with that name exists. Pick it from the list instead.`,
+      );
     }
   };
 
   // Check every pair before writing any, so one refusal doesn't leave you half linked.
-  for (const link of links) await update(link, true);
-  for (const link of links) print(`${bankLabel(link.bank)} -> ${hominemLabel(link.account)}`);
+  for (const link of links) await save(link, true);
+  for (const { bank, account } of links) {
+    print(`${bankLabel(bank)} -> ${account ? hominemLabel(account) : `new "${newName(bank)}"`}`);
+  }
   if (dryRun) {
     print('Dry run: nothing changed.');
     return 0;
@@ -137,20 +185,88 @@ export async function linkAccounts(deps: LinkDeps): Promise<number> {
     return 0;
   }
   for (const link of links) {
-    await update(link, false);
-    print(`Linked ${link.account.name}.`);
+    await save(link, false);
+    print(`Linked ${link.account?.name ?? newName(link.bank)}.`);
   }
-  print('Next: hominem finance sync --bank starling --dry-run');
+  print('Next: hominem finance sync --dry-run');
   return 0;
 }
 
-export async function link({ dryRun }: { dryRun: boolean }): Promise<number> {
+function plaidAccountType(type?: string, subtype?: string | null): BankAccount['accountType'] {
+  if (type === 'credit') return 'credit_card';
+  if (type === 'loan' || type === 'investment') return type;
+  if (type !== 'depository') return 'other';
+  return ['savings', 'money market', 'cd', 'hsa'].includes(subtype ?? '') ? 'savings' : 'checking';
+}
+
+async function fromStarling(): Promise<BankAccount[]> {
+  const accounts = await starlingAccounts(starlingConfig());
+  return accounts.map((account) => ({
+    provider: 'starling',
+    id: account.accountUid,
+    name: account.name ?? account.accountUid.slice(0, 8),
+    currency: account.currency,
+    mask: null,
+    accountType: 'checking',
+    suggested: true,
+  }));
+}
+
+async function fromPlaid(
+  config: NonNullable<ReturnType<typeof plaidConfig>>,
+  print: (line: string) => void,
+): Promise<BankAccount[]> {
+  return (await plaidAccounts(config)).flatMap((account) => {
+    const currency = account.balances?.iso_currency_code;
+    const name = account.name ?? 'Unnamed';
+    if (!currency) {
+      print(`Skipped ${name}: Plaid gives no currency for it.`);
+      return [];
+    }
+    const accountType = plaidAccountType(account.type, account.subtype);
+    return [
+      {
+        provider: 'plaid' as const,
+        id: account.account_id,
+        name,
+        currency,
+        mask: account.mask ?? null,
+        accountType,
+        suggested: accountType !== 'loan' && accountType !== 'investment',
+      },
+    ];
+  });
+}
+
+/** The accounts at every connected bank, or just the one asked for. */
+async function connectedAccounts(
+  bank: Bank | undefined,
+  print: (line: string) => void,
+): Promise<BankAccount[]> {
+  const plaid = bank === 'starling' ? undefined : plaidConfig();
+  if (bank === 'plaid' && !plaid) {
+    throw new WealthError('Connect a bank with `hominem plaid auth` first.');
+  }
+  const starling = bank === 'starling' || (!bank && Boolean(process.env.STARLING_API_TOKEN));
+  if (!starling && !plaid) {
+    throw new WealthError(
+      'No bank is connected. Set STARLING_API_TOKEN or run `hominem plaid auth`.',
+    );
+  }
+  return [
+    ...(starling ? await fromStarling() : []),
+    ...(plaid ? await fromPlaid(plaid, print) : []),
+  ];
+}
+
+export async function link({ bank, dryRun }: { bank?: Bank; dryRun: boolean }): Promise<number> {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
     throw new WealthError('`finance link` asks questions, so run it in a terminal.');
   }
   applyEnvDefaults();
   const token = await getHominemAccessToken();
-  const bankAccounts = await starlingAccounts(starlingConfig());
+  const print = (line: string) => console.log(line);
+  const bankAccounts = await connectedAccounts(bank, print);
   const hominem = new HominemMcp({ token: token.access_token, url: `${token.api_url}/api/mcp` });
   try {
     return await linkAccounts({
@@ -158,7 +274,7 @@ export async function link({ dryRun }: { dryRun: boolean }): Promise<number> {
       call: (tool, args) => hominem.call(tool, args),
       prompts: terminalPrompts,
       dryRun,
-      print: (line) => console.log(line),
+      print,
     });
   } catch (error) {
     // Ctrl+C at a prompt.

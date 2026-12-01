@@ -5,7 +5,11 @@ import { toCents } from './utils';
 
 const routeIdentitySchema = z.discriminatedUnion('provider', [
   z.object({ provider: z.literal('starling'), providerAccountId: z.string() }),
-  z.object({ provider: z.literal('plaid'), mask: z.string() }),
+  z.object({
+    provider: z.literal('plaid'),
+    providerAccountId: z.string().optional(),
+    mask: z.string(),
+  }),
 ]);
 
 export type RouteIdentity = z.infer<typeof routeIdentitySchema>;
@@ -255,9 +259,14 @@ export function tagsFor(
   return tags;
 }
 
+/**
+ * Finds the one account a bank row belongs to. The bank's own account ID wins. Plaid rows can
+ * fall back to the mask, but never onto an account linked to another bank account in this pull.
+ */
 export function routeRow(
   row: Pick<SyncRow, 'route'>,
   accounts: FinanceAccountRoute[],
+  pulledIds: ReadonlySet<string> = new Set(),
 ): { ok: boolean; account?: FinanceAccountRoute; reason?: string } {
   const route = row.route;
   if (!route) return { ok: false, reason: 'row carries no routing identity' };
@@ -276,7 +285,25 @@ export function routeRow(
     };
   }
 
-  const matches = accounts.filter((account) => account.accountNumber === route.mask);
+  const linked = accounts.filter(
+    (account) =>
+      account.provider === 'plaid' &&
+      route.providerAccountId &&
+      account.providerAccountId === route.providerAccountId,
+  );
+  if (linked.length === 1) return { ok: true, account: linked[0] };
+  if (linked.length > 1) {
+    return {
+      ok: false,
+      reason: `ambiguous plaid identity ${route.providerAccountId}: ${linked.length} accounts match`,
+    };
+  }
+  const matches = accounts.filter(
+    (account) =>
+      route.mask &&
+      account.accountNumber === route.mask &&
+      !(account.provider === 'plaid' && pulledIds.has(account.providerAccountId ?? '')),
+  );
   if (matches.length === 1) return { ok: true, account: matches[0] };
   return {
     ok: false,
@@ -383,7 +410,11 @@ export function plaidItemsToRows(body: PlaidBody, doctrine: SyncDoctrine): SyncR
     rows.push({
       date: transaction.date,
       label,
-      route: account.mask ? { provider: 'plaid', mask: account.mask } : undefined,
+      route: {
+        provider: 'plaid',
+        providerAccountId: transaction.account_id,
+        mask: account.mask,
+      },
       merchant,
       amount,
       currency: transaction.iso_currency_code ?? transaction.unofficial_currency_code ?? '',

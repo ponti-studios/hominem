@@ -149,7 +149,7 @@ export function starlingConfig() {
   return { token, baseUrl: process.env.STARLING_API_BASE };
 }
 
-function plaidConfig() {
+export function plaidConfig() {
   const accessToken = process.env.PLAID_ACCESS_TOKEN;
   const clientId = process.env.PLAID_CLIENT_ID;
   const secret = process.env.PLAID_SECRET;
@@ -412,6 +412,17 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
       if (current && (!watermarks[key] || current > watermarks[key]!)) watermarks[key] = current;
     }
   }
+  // A row with no account is never saved, so say so, and don't call it a success if that's all
+  // there was.
+  if (result.held.length) {
+    const saved = Object.values(result.by_source).some((count) => count > 0);
+    result.warnings.push(
+      saved
+        ? `${result.held.length} transaction(s) have no Hominem account and were not saved. Run \`hominem finance link\`, then sync again.`
+        : `Nothing was saved: none of the ${result.held.length} transaction(s) has a Hominem account. Run \`hominem finance link\`, then sync again.`,
+    );
+    result.ok &&= saved;
+  }
   if (!dryRun && result.ok) {
     const response = syncResponseSchema.parse(
       await hominem.call('finance_sync', { windows, linkTransfers: true }),
@@ -428,7 +439,8 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
       ['starling_max', 'Starling API'],
       ['plaid_max', 'Plaid'],
     ] as const) {
-      if (key === 'plaid_max' && !wantsPlaid) continue;
+      // A bank that wasn't read has nothing to checkpoint.
+      if (key === 'plaid_max' ? !plaidOptions : !starlingToken) continue;
       const heldDates = result.held.filter((row) => row.source === source).map((row) => row.date);
       if (heldDates.length || (key === 'starling_max' && starling.notes.length) || !result.ok) {
         const fromDate = key === 'starling_max' ? windows.starling_since : windows.plaid_since;
