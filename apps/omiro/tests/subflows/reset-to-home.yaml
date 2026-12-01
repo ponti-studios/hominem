@@ -3,6 +3,10 @@ appId: com.pontistudios.hakumi.dev
 - stopApp
 - launchApp
 - openLink: hakumi-dev:///chat
+# A fresh simulator asks before it lets a link open the app.
+- tapOn:
+    text: 'Open'
+    optional: true
 - waitForAnimationToEnd:
     timeout: 10000
 # The chat screen's actual React Native testID is `chat-back-button`; the

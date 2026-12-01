@@ -1,5 +1,8 @@
 appId: com.pontistudios.hakumi.dev
 ---
+# Stop first so the link starts the app fresh. Reloading a running app crashes React Native 0.88.0:
+# https://github.com/facebook/react-native/issues/58601
+- stopApp
 - openLink: 'exp+hakumi://expo-development-client/?url=${METRO_URL}&disableOnboarding=1'
 - waitForAnimationToEnd:
     timeout: 10000
