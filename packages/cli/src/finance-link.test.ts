@@ -176,7 +176,20 @@ describe('finance link', () => {
     });
   });
 
-  it('saves nothing when the new name is already taken', async () => {
+  it('gives each new account its own name', async () => {
+    const test = setup({
+      banks: [bank('one', 'Personal'), bank('two', 'Personal')],
+      accounts: [account('Starling Personal', { currencyCode: 'USD' })],
+      answers: { Personal: 'create' },
+    });
+    await expect(test.run()).resolves.toBe(0);
+    expect(test.updates.filter((update) => !update.dryRun).map((update) => update.name)).toEqual([
+      'Starling Personal (2)',
+      'Starling Personal (3)',
+    ]);
+  });
+
+  it('saves nothing when the server already has the name', async () => {
     const test = setup({
       banks: [card],
       accounts: [],

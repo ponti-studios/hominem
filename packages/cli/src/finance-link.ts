@@ -76,9 +76,14 @@ function bankLabel(bank: BankAccount): string {
   return `${BANK_NAMES[bank.provider]}: ${bank.name}${mask} (${bank.currency}, ${bank.accountType})`;
 }
 
-function newName(bank: BankAccount): string {
-  const name = bank.provider === 'starling' ? `Starling ${bank.name}` : bank.name;
-  return bank.mask ? `${name} ••${bank.mask}` : name;
+/** A name for a new account that no other account, existing or about to be made, already has. */
+function newName(bank: BankAccount, taken: string[]): string {
+  const bankName = bank.provider === 'starling' ? `Starling ${bank.name}` : bank.name;
+  const base = bank.mask ? `${bankName} ••${bank.mask}` : bankName;
+  const used = new Set(taken.map((name) => name.toLowerCase()));
+  let name = base;
+  for (let copy = 2; used.has(name.toLowerCase()); copy++) name = `${base} (${copy})`;
+  return name;
 }
 
 function hominemLabel(account: HominemAccount): string {
@@ -123,25 +128,30 @@ export async function linkAccounts(deps: LinkDeps): Promise<number> {
     unlinked.map((bank) => ({ name: bankLabel(bank), value: bank.id, checked: bank.suggested })),
   );
 
-  const links: Array<{ bank: BankAccount; account: HominemAccount | null }> = [];
+  // `account` is the one to take over; without it, `name` is the account to create.
+  const links: Array<{ bank: BankAccount; account: HominemAccount | null; name: string }> = [];
   for (const bank of unlinked.filter((candidate) => picked.includes(candidate.id))) {
     const open = candidates(bank, accounts).filter(
       (account) => !links.some((link) => link.account?.id === account.id),
     );
+    const created = newName(
+      bank,
+      [...accounts, ...links].map((entry) => entry.name),
+    );
     const id = await prompts.pickOne(`Which Hominem account is ${bankLabel(bank)}?`, [
       ...open.map((account) => ({ name: hominemLabel(account), value: account.id })),
-      { name: `Create "${newName(bank)}"`, value: CREATE },
+      { name: `Create "${created}"`, value: CREATE },
       { name: 'Skip this one', value: null },
     ]);
     const account = open.find((candidate) => candidate.id === id) ?? null;
-    if (account || id === CREATE) links.push({ bank, account });
+    if (account || id === CREATE) links.push({ bank, account, name: account?.name ?? created });
   }
   if (!links.length) {
     print('Nothing to link.');
     return 0;
   }
 
-  const save = async ({ bank, account }: (typeof links)[number], preview: boolean) => {
+  const save = async ({ bank, account, name }: (typeof links)[number], preview: boolean) => {
     const identity = {
       provider: bank.provider,
       providerAccountId: bank.id,
@@ -157,7 +167,7 @@ export async function linkAccounts(deps: LinkDeps): Promise<number> {
     }
     const result = createSchema.parse(
       await call('finance_account_create', {
-        name: newName(bank),
+        name,
         currencyCode: bank.currency,
         accountType: bank.accountType,
         ...identity,
@@ -173,8 +183,8 @@ export async function linkAccounts(deps: LinkDeps): Promise<number> {
 
   // Check every pair before writing any, so one refusal doesn't leave you half linked.
   for (const link of links) await save(link, true);
-  for (const { bank, account } of links) {
-    print(`${bankLabel(bank)} -> ${account ? hominemLabel(account) : `new "${newName(bank)}"`}`);
+  for (const { bank, account, name } of links) {
+    print(`${bankLabel(bank)} -> ${account ? hominemLabel(account) : `new "${name}"`}`);
   }
   if (dryRun) {
     print('Dry run: nothing changed.');
@@ -186,7 +196,7 @@ export async function linkAccounts(deps: LinkDeps): Promise<number> {
   }
   for (const link of links) {
     await save(link, false);
-    print(`Linked ${link.account?.name ?? newName(link.bank)}.`);
+    print(`Linked ${link.name}.`);
   }
   print('Next: hominem finance sync --dry-run');
   return 0;
