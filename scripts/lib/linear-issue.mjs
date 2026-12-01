@@ -7,6 +7,8 @@ const AGENT_NOTES = /^(\+\+\+|>>>) Agent notes[ \t]*$/m;
 const BULLET = /^\s*[-*] /;
 const CHECKBOX = /^\s*[-*] \[[ xX]\] /;
 const NOW_HEADING = /^Now \((\d{4}-\d{2}-\d{2})\)$/;
+const GOAL_HEADING = /^(\*\*)?Goal(\*\*)?$/;
+const REQUIREMENTS = /^## Requirements[ \t]*$/m;
 const ISSUE_LINK = /linear\.app\/([\w-]+)\/issue\/([A-Z][A-Z0-9]*-\d+)/g;
 
 /** Splits off the closing "Agent notes" block, which the limits don't apply to. */
@@ -32,7 +34,21 @@ function parse(body) {
 
 function kindOf(heading) {
   if (NOW_HEADING.test(heading)) return 'Now';
-  return ['Done when', 'Decisions', 'Steps to reproduce'].includes(heading) ? heading : null;
+  return ['Done when', 'Decisions', 'Requirements', 'Steps to reproduce'].includes(heading)
+    ? heading
+    : null;
+}
+
+/** The words the limit covers. A group's requirements can run as long as they need to. */
+function countWords(body, isGroup) {
+  return body
+    .split(/^(?=## )/m)
+    .filter((part) => !(isGroup && REQUIREMENTS.test(part)))
+    .join('')
+    .replace(/\]\([^)]*\)/g, ']')
+    .replace(/<[^>]*>/g, ' issue ')
+    .split(/\s+/)
+    .filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 }
 
 /** The date on the "Now" heading, or null when there is none. */
@@ -46,12 +62,16 @@ export function templateProblems(description, { isGroup }) {
   const { body, trailing } = splitNotes(description ?? '');
   const { intro, sections } = parse(body);
   const problems = [];
-  if (!intro.startsWith('**Goal:**')) problems.push('Start with "**Goal:**".');
+  // A group may give its goal a heading of its own.
+  const goalHeading = isGroup && !intro && GOAL_HEADING.test(sections[0]?.heading ?? '');
+  if (goalHeading) {
+    if (sections[0].lines.length === 0) problems.push('Fill in "Goal".');
+  } else if (!intro.startsWith('**Goal:**')) problems.push('Start with "**Goal:**".');
   else if (intro.includes('\n\n')) problems.push('Keep only the goal above the first heading.');
   if (trailing) problems.push('Put "Agent notes" last.');
 
   const seen = new Set();
-  for (const { heading, lines } of sections) {
+  for (const { heading, lines } of goalHeading ? sections.slice(1) : sections) {
     const kind = kindOf(heading);
     if (!kind) {
       problems.push('Remove headings that are not in the template ("Now" needs a date).');
@@ -60,7 +80,12 @@ export function templateProblems(description, { isGroup }) {
     if (seen.has(kind)) problems.push(`Keep one "${kind}" section.`);
     seen.add(kind);
     if (lines.length === 0) problems.push(`Fill in "${kind}" or remove it.`);
-    if (isGroup && kind !== 'Decisions') problems.push(`A group issue has no "${kind}" section.`);
+    if (isGroup && kind !== 'Decisions' && kind !== 'Requirements') {
+      problems.push(`A group issue has no "${kind}" section.`);
+    }
+    if (!isGroup && kind === 'Requirements') {
+      problems.push('Only a group issue has "Requirements".');
+    }
     if (kind === 'Now' && lines.filter((line) => BULLET.test(line)).length > MAX_NOW_BULLETS) {
       problems.push(`Keep "Now" to ${MAX_NOW_BULLETS} bullets.`);
     }
@@ -70,11 +95,7 @@ export function templateProblems(description, { isGroup }) {
   }
   if (!isGroup && !seen.has('Done when')) problems.push('Add "Done when".');
 
-  const words = body
-    .replace(/\]\([^)]*\)/g, ']')
-    .replace(/<[^>]*>/g, ' issue ')
-    .split(/\s+/)
-    .filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
+  const words = countWords(body, isGroup);
   if (words > MAX_WORDS) {
     problems.push(`Cut ${words - MAX_WORDS} words: the limit above the notes is ${MAX_WORDS}.`);
   }

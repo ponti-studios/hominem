@@ -64,10 +64,37 @@ test('sections must have content, checkboxes and at most three "Now" bullets', (
   ]);
 });
 
-test('a group keeps only the goal and decisions, and cannot back a pull request', () => {
+test('a group keeps goal, requirements and decisions, and cannot back a pull request', () => {
   const group = `${goal}\n\n## Decisions\n\n- Plaid only brings data in.`;
   assert.deepEqual(templateProblems(group, { isGroup: true }), []);
   assert.deepEqual(check(group, true), ['Link a sub-issue, not a group issue.']);
+});
+
+test('a group may head its goal and list long requirements', () => {
+  const requirements = `## Requirements\n\n### Connect\n\n* ${'word '.repeat(200)}`;
+  const group = `## **Goal**\n\nBanks sync.\n\n${requirements}\n\n## Decisions\n\n- [ ] Which banks?`;
+  assert.deepEqual(templateProblems(group, { isGroup: true }), []);
+  assert.deepEqual(templateProblems(`${goal}\n\n${requirements}`, { isGroup: true }), []);
+  assert.deepEqual(templateProblems('## Goal\n\n## Decisions\n\n- [ ] Why?', { isGroup: true }), [
+    'Fill in "Goal".',
+  ]);
+});
+
+test('requirements do not hide an over-long group elsewhere', () => {
+  const group = `${goal}\n\n## Requirements\n\n* One.\n\n## Decisions\n\n- ${'word '.repeat(200)}`;
+  assert.match(templateProblems(group, { isGroup: true })[0], /words/);
+});
+
+test('a sub-issue gets neither the goal heading nor requirements', () => {
+  const headed = '## Goal\n\nBanks sync.\n\n## Done when\n\n- [ ] Synced.';
+  assert.deepEqual(templateProblems(headed, leaf), [
+    'Start with "**Goal:**".',
+    'Remove headings that are not in the template ("Now" needs a date).',
+  ]);
+  assert.deepEqual(
+    templateProblems(`${current.replace('## Now', '## Requirements\n\n* One.\n\n## Now')}`, leaf),
+    ['Only a group issue has "Requirements".'],
+  );
 });
 
 const audit = (issue, today = '2026-11-30') =>
