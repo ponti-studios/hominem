@@ -102,7 +102,9 @@ export async function getTagBreakdownReport(userId: string, filter: FinanceRepor
             isUuid(filter.tag!)
               ? eb2('filterTag.id', '=', filter.tag!)
               : eb2('filterTag.name', '=', filter.tag!),
-          ),
+          )
+          // Same reason as in `searchTransactions`: one tag lookup per transaction.
+          .offset(0),
       ),
     );
   }
@@ -138,7 +140,9 @@ export async function getTagBreakdownReport(userId: string, filter: FinanceRepor
             isUuid(filter.tag!)
               ? eb2('filterTag.id', '=', filter.tag!)
               : eb2('filterTag.name', '=', filter.tag!),
-          ),
+          )
+          // Same reason as in `searchTransactions`: one tag lookup per transaction.
+          .offset(0),
       ),
     );
   }
@@ -372,6 +376,8 @@ export async function searchTransactions(userId: string, input: TransactionSearc
     // A correlated EXISTS subquery (rather than materializing every matching transaction id
     // in memory and passing it through a WHERE id IN (...) clause) so tag filtering stays a
     // single indexed lookup per row regardless of how many transactions carry the tag.
+    // `offset(0)` makes Postgres keep it that way: with stale statistics (right after a big
+    // import) it folded this into a join that took 13 seconds per query.
     if (tagIds.length > 0 || tagNames.length > 0) {
       filtered = filtered.where((eb) =>
         eb.exists(
@@ -391,7 +397,8 @@ export async function searchTransactions(userId: string, input: TransactionSearc
               if (tagIds.length > 0) conditions.push(eb2('app.tagAssignments.tagId', 'in', tagIds));
               if (tagNames.length > 0) conditions.push(eb2('app.tags.name', 'in', tagNames));
               return eb2.or(conditions);
-            }),
+            })
+            .offset(0),
         ),
       );
     }
