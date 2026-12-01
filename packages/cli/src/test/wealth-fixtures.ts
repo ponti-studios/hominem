@@ -123,13 +123,23 @@ export function fakeStarling(data: {
   feedItems?: object[];
   balance?: object;
   savingsGoals?: object[];
+  spendingSpaces?: object[];
+  /** Answers every request with this status instead, like an expired token or a rate limit. */
+  failWith?: number;
   onRequest?: (url: URL, init?: RequestInit) => void;
 }): Handler {
   return (url, init) => {
     if (url.hostname !== 'api.starlingbank.com') return undefined;
     data.onRequest?.(url, init);
+    if (data.failWith) return Response.json({ error: 'fixture' }, { status: data.failWith });
     if (url.pathname === '/api/v2/accounts') return Response.json({ accounts: data.accounts });
     if (url.pathname.endsWith('/balance')) return Response.json(data.balance ?? {});
+    if (url.pathname.endsWith('/spaces')) {
+      return Response.json({
+        savingsGoals: data.savingsGoals ?? [],
+        spendingSpaces: data.spendingSpaces ?? [],
+      });
+    }
     if (url.pathname.endsWith('/savings-goals')) {
       return Response.json({ savingsGoalList: data.savingsGoals ?? [] });
     }

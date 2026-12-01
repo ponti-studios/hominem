@@ -389,20 +389,35 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
     );
   }
   if (!starlingToken) warnings.push('Starling skipped: STARLING_API_TOKEN is not set.');
-  const starling = starlingToken
-    ? await pullStarlingFeeds(windows.starling_since, until, {
-        token: starlingToken,
-        baseUrl: process.env.STARLING_API_BASE,
-      })
-    : { feeds: [], notes: [] };
+  // One bank that won't answer mustn't stop the rest, Starling included.
+  let bankFailed = false;
+  let starlingFailed = false;
+  let starling: Awaited<ReturnType<typeof pullStarlingFeeds>> = {
+    feeds: [],
+    notes: [],
+    since: windows.starling_since,
+  };
+  if (starlingToken) {
+    try {
+      // With no checkpoint and no --from, this reads each account back to the day it opened.
+      starling = await pullStarlingFeeds(
+        !from && !state.starling_max ? null : windows.starling_since,
+        until,
+        { token: starlingToken, baseUrl: process.env.STARLING_API_BASE },
+      );
+      windows.starling_since = starling.since;
+    } catch (error) {
+      starlingFailed = true;
+      bankFailed = true;
+      warnings.push(`Starling could not be read: ${providerFailure(error)}`);
+    }
+  }
   warnings.push(...starling.notes);
-  // One bank that won't answer mustn't stop the rest.
   const pulls: Array<{
     item: PlaidItem;
     since: string;
     pull: Awaited<ReturnType<typeof pullPlaidTransactions>>;
   }> = [];
-  let bankFailed = false;
   for (const { item, config } of banks) {
     const bankWindow = bankSince.get(item.itemId)!;
     try {
@@ -580,7 +595,7 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
       return !current || retryFrom < minusDays(current, OVERLAP_DAYS) ? retryFrom : current;
     };
     // A bank that wasn't read has nothing to checkpoint.
-    if (starlingToken) {
+    if (starlingToken && !starlingFailed) {
       const next = advance({
         source: 'Starling API',
         current: state.starling_max,

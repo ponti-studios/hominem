@@ -8,13 +8,19 @@ const starlingAccountsSchema = z.object({
       currency: z.string().min(1),
       accountType: z.string().optional(),
       name: z.string().optional(),
+      createdAt: z.string().optional(),
     }),
   ),
 });
-const starlingGoalsSchema = z.object({
-  savingsGoalList: z.array(
-    z.object({ savingsGoalUid: z.string().min(1), name: z.string().nullable().optional() }),
-  ),
+// Spaces are categories on the account: a savings space is a savings goal, a spending space
+// backs a Kite or Connected card. Each has its own feed.
+const starlingSpacesSchema = z.object({
+  savingsGoals: z
+    .array(z.object({ savingsGoalUid: z.string().min(1), name: z.string().nullable().optional() }))
+    .default([]),
+  spendingSpaces: z
+    .array(z.object({ spaceUid: z.string().min(1), name: z.string().nullable().optional() }))
+    .default([]),
 });
 const feedSchema = z.object({ feedItems: z.array(z.unknown()) });
 const plaidAccountsSchema = z.object({
@@ -66,6 +72,10 @@ function providerBase(value: string): string {
   return url.toString().replace(/\/$/, '');
 }
 
+// Every permission the CLI reads with, so one token covers sync, balances and the integrity check.
+const STARLING_SCOPES =
+  'account-list:read, account:read, balance:read, savings-goal:read, space:read and transaction:read';
+
 function starlingRequest(options: StarlingConfig) {
   const base = providerBase(options.baseUrl ?? 'https://api.starlingbank.com');
   return async (path: string, params?: Record<string, string>) => {
@@ -83,6 +93,16 @@ function starlingRequest(options: StarlingConfig) {
         throw new WealthProviderError('Starling request could not be completed.');
       }
       throw error;
+    }
+    if (response.status === 401 || response.status === 403) {
+      throw new WealthProviderError(
+        `Starling refused the token (HTTP ${response.status}): it may be expired, revoked, or missing a permission. In the Starling developer portal, make a personal access token with ${STARLING_SCOPES}, set STARLING_API_TOKEN to it, then sync again.`,
+      );
+    }
+    if (response.status === 429) {
+      throw new WealthProviderError(
+        'Starling is limiting how fast we ask (HTTP 429). Wait a few minutes, then sync again.',
+      );
     }
     if (!response.ok)
       throw new WealthProviderError(`Starling request failed (HTTP ${response.status}).`);
@@ -115,7 +135,24 @@ function starlingWindows(since: string, until: string) {
   return windows;
 }
 
-export async function pullStarlingFeeds(since: string, until: string, options: StarlingConfig) {
+// Starling opened in 2014, so nothing is older. Used when an account doesn't say when it opened.
+const STARLING_EARLIEST = '2014-01-01';
+
+function accountStart(createdAt: string | undefined): string {
+  const date = createdAt?.slice(0, 10);
+  return date && z.iso.date().safeParse(date).success ? date : STARLING_EARLIEST;
+}
+
+/**
+ * Reads every feed Starling has for the account: the main one plus each space.
+ * With no `since`, each account is read from the day it opened, so a first sync brings all of it.
+ * `since` in the result is the earliest day actually read.
+ */
+export async function pullStarlingFeeds(
+  since: string | null,
+  until: string,
+  options: StarlingConfig,
+) {
   const request = starlingRequest(options);
   const accounts = starlingAccountsSchema.parse(await request('/api/v2/accounts')).accounts;
   const feeds: Array<{
@@ -125,10 +162,13 @@ export async function pullStarlingFeeds(since: string, until: string, options: S
     feedItems: unknown[];
   }> = [];
   const notes: string[] = [];
-  const windows = starlingWindows(since, until);
+  let earliest: string | null = null;
   for (const account of accounts) {
     if (!account.defaultCategory)
       throw new WealthProviderError('Starling account is missing its default category.');
+    const start = since ?? accountStart(account.createdAt);
+    if (!earliest || start < earliest) earliest = start;
+    const windows = starlingWindows(start, until);
     const accountUid = encodeURIComponent(account.accountUid);
     const collect = async (category: string, space: string | null) => {
       const feedItems: unknown[] = [];
@@ -145,18 +185,21 @@ export async function pullStarlingFeeds(since: string, until: string, options: S
     };
     await collect(account.defaultCategory, null);
     try {
-      const goals = starlingGoalsSchema.parse(
-        await request(`/api/v2/account/${accountUid}/savings-goals`),
+      const spaces = starlingSpacesSchema.parse(
+        await request(`/api/v2/account/${accountUid}/spaces`),
       );
-      for (const goal of goals.savingsGoalList) {
+      for (const goal of spaces.savingsGoals) {
         await collect(goal.savingsGoalUid, goal.name ?? null);
+      }
+      for (const space of spaces.spendingSpaces) {
+        await collect(space.spaceUid, space.name ?? null);
       }
     } catch (error) {
       if (!(error instanceof WealthProviderError)) throw error;
-      notes.push(`Starling savings feeds could not be read: ${error.message}`);
+      notes.push(`Starling spaces could not be read: ${error.message}`);
     }
   }
-  return { feeds, notes };
+  return { feeds, notes, since: earliest ?? since ?? until };
 }
 
 export async function starlingBalances(options: StarlingConfig) {

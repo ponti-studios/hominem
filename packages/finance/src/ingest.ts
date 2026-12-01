@@ -367,12 +367,28 @@ export function starlingItemsToRows(
   return rows;
 }
 
+const ukDay = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/London',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/**
+ * The UK calendar day of a Starling timestamp, which is sent in UTC. A purchase at 00:30 BST
+ * arrives as 23:30Z the day before, and the account holder remembers it as the next day.
+ */
+function starlingDay(timestamp: string): string {
+  const time = Date.parse(timestamp);
+  return Number.isNaN(time) ? timestamp.slice(0, 10) : ukDay.format(time);
+}
+
 export function starlingFeedsToItems(feeds: StarlingFeed[]): StarlingItem[] {
   return feeds.flatMap((feed) =>
     feed.feedItems.map((item) =>
       starlingItemSchema.parse({
         feedItemUid: item.feedItemUid ?? null,
-        date: (item.transactionTime ?? item.transactedAt ?? '').slice(0, 10),
+        date: starlingDay(item.transactionTime ?? item.transactedAt ?? ''),
         merchant: item.counterPartyName ?? item.reference ?? item.source ?? '',
         amount: (item.direction === 'OUT' ? -1 : 1) * (Number(item.amount.minorUnits) / 100),
         currency: item.amount.currency ?? feed.currency,

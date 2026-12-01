@@ -130,6 +130,19 @@ async function apiGet(
   return asRecord(parsed) ?? {};
 }
 
+const ukDay = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/London',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** Starling sends UTC; the account holder remembers the UK day, which differs in summer evenings. */
+function starlingDay(timestamp: string): string {
+  const time = Date.parse(timestamp);
+  return Number.isNaN(time) ? timestamp.slice(0, 10) : ukDay.format(time);
+}
+
 export async function starlingPull(
   since: string,
   until: string,
@@ -167,11 +180,9 @@ export async function starlingPull(
       const signed = direction === 'OUT' ? -(minor / 100) : minor / 100;
       out.push({
         feedItemUid: optionalString(f['feedItemUid']) ?? null,
-        date: (
-          optionalString(f['transactionTime']) ??
-          optionalString(f['transactedAt']) ??
-          ''
-        ).slice(0, 10),
+        date: starlingDay(
+          optionalString(f['transactionTime']) ?? optionalString(f['transactedAt']) ?? '',
+        ),
         merchant:
           optionalString(f['counterPartyName']) ??
           optionalString(f['reference']) ??
