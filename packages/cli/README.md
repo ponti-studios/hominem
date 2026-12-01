@@ -85,6 +85,13 @@ Report math runs on the server. The CLI reads and writes only its local
 inputs, the per-account bill snapshot, and the optional close file. It also
 fetches provider and rate data. `WEALTH_SYNC_TODAY` pins the report date.
 
+### Check bank sync
+
+With `pnpm dev` running, `pnpm --filter @hominem/cli sync:sandbox` connects Plaid's
+test bank as a throwaway user, syncs twice and checks the counts against the bank
+and the local database. It needs `PLAID_CLIENT_ID` and the sandbox `PLAID_SECRET`
+(from the environment, `~/.hominem-local/env` or `~/.hominem/env`).
+
 ### Plaid banks
 
 Set `PLAID_CLIENT_ID`, `PLAID_SECRET` (it has to match `PLAID_ENV`, `sandbox` or
