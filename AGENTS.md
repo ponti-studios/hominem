@@ -104,7 +104,8 @@ Every description follows this template. It shows the present: rewrite it, never
 
 ## Decisions
 
-- Choices that still limit the open work. Plain words, no codes.
+- [ ] A question still to be decided.
+- [x] A choice already made that still limits the open work. Plain words, no codes.
 
 +++ Agent notes
 
@@ -113,6 +114,7 @@ Code pointers and technical detail.
 +++
 ```
 
+- Never open an issue just to make a decision. Add it as an unticked box under "Decisions" in the issue it affects, then tick it and write the answer.
 - Before removing anything from a description, post the old text on the issue as a comment or attachment.
 - Drop any section with nothing in it. Stay under 150 words above the agent notes. A bug adds "Steps to reproduce" under the goal.
 - A group issue (one with sub-issues) keeps only the goal and decisions.
