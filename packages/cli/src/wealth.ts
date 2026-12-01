@@ -540,6 +540,9 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
       bankMax.set(batch.plaid.itemId, plaid_max);
     }
   }
+  // Starling rows are dated by the UK day, which in summer evenings is already the next UTC day.
+  // Checkpoints live in the UTC days the windows use, or the next run would see one past its end.
+  if (starlingMax && starlingMax > until) starlingMax = until;
   // A row with no account is never saved, so say so, and don't call it a success if that's all
   // there was.
   if (result.held.length) {

@@ -519,6 +519,31 @@ describe('wealth sync client', () => {
     });
   });
 
+  it('keeps the checkpoint on the UTC day when a UK-dated row is a day ahead', async ({ home }) => {
+    // 23:30 UTC on 1 July is 00:30 BST on 2 July, and the server dates the row 2 July.
+    vi.stubEnv('WEALTH_SYNC_TODAY', '2026-07-01');
+    stubStarlingCredentials();
+    stubWealthFetch(
+      {
+        finance_sync: () => ({
+          ...emptySyncResponse,
+          watermarks: { starling_max: '2026-07-02', plaid_max: null },
+        }),
+      },
+      fakeStarling({
+        accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }],
+        feedItems: [{ feedItemUid: 'feed-late' }],
+      }),
+    );
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { sync } = await import('./wealth.js');
+    expect(await sync({ bank: 'starling' })).toBe(0);
+    expect(await readSyncState(home)).toMatchObject({ starling_max: '2026-07-01' });
+    // Syncing again before UTC midnight must not trip the checkpoint-after-end guard.
+    expect(await sync({ bank: 'starling' })).toBe(0);
+  });
+
   it.for([
     [401, 'make a personal access token'],
     [403, 'STARLING_API_TOKEN'],
