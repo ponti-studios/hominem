@@ -199,7 +199,11 @@ async function checkStarlingWindow(
     const rows = await searchAll(reads, { accountId: account.id, from, to: today });
     const ledgerSum = round2(
       rows
-        .filter((row) => row.source === 'starling' && row.currencyCode === account.currencyCode)
+        // The feed side counts settled items only, so pending rows can't be on the ledger side.
+        .filter(
+          (row) =>
+            row.source === 'starling' && !row.pending && row.currencyCode === account.currencyCode,
+        )
         .reduce((sum, row) => sum + row.amount, 0),
     );
     windows[account.name] = { from, feed_sum: feedSum, ledger_sum: ledgerSum };
