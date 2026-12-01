@@ -53,7 +53,7 @@ describe('wealth sync client', () => {
       expect(await readSyncState(home)).not.toHaveProperty('plaid_max');
       status = 'HISTORICAL_UPDATE_COMPLETE';
       expect(await sync()).toBe(0);
-      expect(windows.at(-1)).toMatchObject({ plaid_since: '2025-01-06' });
+      expect(windows.at(-1)).toMatchObject({ plaid_since: '2024-01-06' });
       expect(await readSyncState(home)).toMatchObject({ plaid_max: '2026-01-04' });
     },
   );
@@ -87,6 +87,67 @@ describe('wealth sync client', () => {
     expect(chunks.map((chunk) => chunk.length)).toEqual([1000, 500]);
     const amounts = chunks.map((chunk) => new Set(chunk.map((row) => row.amount)));
     expect([...amounts[0]].filter((amount) => amounts[1].has(amount))).toEqual([]);
+  });
+
+  it('syncs the other banks when one needs you to sign in again', async ({ home }) => {
+    vi.stubEnv('WEALTH_SYNC_TODAY', '2026-01-05');
+    stubPlaidCredentials();
+    vi.stubEnv('PLAID_ACCESS_TOKEN', undefined);
+    const bank = (name: string) => ({
+      itemId: `item-${name}`,
+      accessToken: `fixture-access-${name}`,
+      environment: 'sandbox',
+      institution: `${name} bank`,
+      accountIds: [`account-${name}`],
+    });
+    await writeFile(
+      join(home, 'plaid_items.json'),
+      JSON.stringify([bank('broken'), bank('working')]),
+    );
+    const working = fakePlaid({
+      accounts: [{ account_id: 'account-working', name: 'Card', mask: '4242' }],
+      pages: [[{ transaction_id: 'p-1', account_id: 'account-working' }]],
+    });
+    const { calls } = stubWealthFetch(
+      {
+        finance_sync: (args) => ({
+          ...emptySyncResponse,
+          by_source: 'plaid' in args ? { Plaid: 1 } : {},
+          watermarks: {
+            starling_max: null,
+            plaid_max: 'plaid' in args ? '2026-01-04' : null,
+          },
+        }),
+      },
+      (url, init) =>
+        String(init?.body).includes('fixture-access-broken')
+          ? Response.json({ error_code: 'ITEM_LOGIN_REQUIRED' }, { status: 400 })
+          : working(url, init),
+    );
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { sync } = await import('./wealth.js');
+    expect(await sync()).toBe(1);
+    expect(JSON.parse(String(output.mock.calls[0][0]))).toMatchObject({
+      ok: false,
+      warnings: expect.arrayContaining([
+        expect.stringContaining('hominem plaid auth --repair item-broken'),
+      ]),
+    });
+    expect(calls[0].arguments).toMatchObject({
+      plaid: {
+        // The unread bank's accounts are still known, so its Hominem links aren't borrowed.
+        known_account_ids: ['account-broken', 'account-working'],
+        transactions: [{ transaction_id: 'p-1' }],
+      },
+    });
+    expect(await readSyncState(home)).toMatchObject({
+      plaid_items: { 'item-working': '2026-01-04' },
+    });
+    expect((await readSyncState(home)) as object).not.toHaveProperty([
+      'plaid_items',
+      'item-broken',
+    ]);
   });
 
   it('fails and names the fix when no row has an account to go to', async ({ home }) => {
@@ -177,7 +238,7 @@ describe('wealth sync client', () => {
     expect(calls).toHaveLength(3);
     expect(calls[0].arguments).toMatchObject({
       starling: [{ accountUid: 'bank-a', feedItems: [{ feedItemUid: 'feed-1' }] }],
-      windows: { starling_since: '2025-01-06', plaid_since: '2025-01-06', until: '2026-01-05' },
+      windows: { starling_since: '2025-01-06', plaid_since: '2024-01-06', until: '2026-01-05' },
       linkTransfers: false,
     });
     expect(calls[1].arguments).toMatchObject({
@@ -208,7 +269,11 @@ describe('wealth sync client', () => {
     const files = await readdir(join(home, 'wealth'));
     const stateFile = files.find((file) => file.startsWith('sync-'))!;
     const state = JSON.parse(await readFile(join(home, 'wealth', stateFile), 'utf8'));
-    expect(state).toEqual({ starling_max: '2025-01-06', plaid_max: '2026-01-04' });
+    expect(state).toEqual({
+      starling_max: '2025-01-06',
+      plaid_max: '2026-01-04',
+      plaid_items: { env: '2026-01-04' },
+    });
     const logFile = files.find((file) => file.startsWith('runs-'))!;
     const log = await readFile(join(home, 'wealth', logFile), 'utf8');
     expect(log).not.toContain('fixture-');

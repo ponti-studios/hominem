@@ -95,6 +95,10 @@ export const plaidBodySchema = z.object({
    * here can a pending row that's missing be treated as cancelled.
    */
   present_ids: z.array(z.string()).max(200_000).optional(),
+  /** Account IDs at every connected bank, not just the one this pull is from. */
+  known_account_ids: z.array(z.string()).max(10_000).optional(),
+  /** Last four digits that more than one connected account ends in, so they prove nothing. */
+  shared_masks: z.array(z.string()).max(10_000).optional(),
   institutions: z
     .array(z.object({ display_name: z.string().optional(), credential_id: z.string().optional() }))
     .optional(),
@@ -266,7 +270,7 @@ export function tagsFor(
 export function routeRow(
   row: Pick<SyncRow, 'route'>,
   accounts: FinanceAccountRoute[],
-  pulledIds: ReadonlySet<string> = new Set(),
+  connected: { accountIds?: ReadonlySet<string>; sharedMasks?: ReadonlySet<string> } = {},
 ): { ok: boolean; account?: FinanceAccountRoute; reason?: string } {
   const route = row.route;
   if (!route) return { ok: false, reason: 'row carries no routing identity' };
@@ -298,11 +302,17 @@ export function routeRow(
       reason: `ambiguous plaid identity ${route.providerAccountId}: ${linked.length} accounts match`,
     };
   }
+  if (connected.sharedMasks?.has(route.mask)) {
+    return {
+      ok: false,
+      reason: `more than one connected account ends in ${route.mask}; link this one by its bank ID`,
+    };
+  }
   const matches = accounts.filter(
     (account) =>
       route.mask &&
       account.accountNumber === route.mask &&
-      !(account.provider === 'plaid' && pulledIds.has(account.providerAccountId ?? '')),
+      !(account.provider === 'plaid' && connected.accountIds?.has(account.providerAccountId ?? '')),
   );
   if (matches.length === 1) return { ok: true, account: matches[0] };
   return {

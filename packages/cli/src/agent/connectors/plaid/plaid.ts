@@ -2,20 +2,25 @@
  * Native Plaid connector.
  *
  * `hominem plaid auth` creates a Link token, opens Plaid Link in the browser,
- * exchanges the resulting public token, and stores only the access token and
- * Item ID in ~/.hominem/env. Read commands use the native Plaid REST client.
+ * exchanges the resulting public token, and saves the connection in
+ * ~/.hominem/plaid_items.json, one per bank. Read commands cover every bank.
  */
 import { execFile } from 'node:child_process';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 
+import { bankName, type PlaidItem } from '../../../plaid-items.ts';
 import { asRecord } from '../../guards.ts';
 import {
   plaidAccounts,
+  plaidConnectedItems,
+  plaidItemState,
   plaidExchangePublicToken,
   plaidLinkTokenCreate,
   plaidLiabilities,
   plaidSetupStatus,
   plaidTransactionsWindow,
+  type PlaidBody,
+  type PlaidConfig,
 } from './client.ts';
 
 const AUTH_TIMEOUT_MS = 10 * 60_000;
@@ -30,9 +35,10 @@ function usage(): void {
   process.stderr.write(
     'Usage:\n' +
       '  hominem plaid auth\n' +
+      '  hominem plaid auth --repair ID\n' +
       '  hominem plaid status\n' +
-      '  hominem plaid accounts\n' +
-      '  hominem plaid transactions --since YYYY-MM-DD --until YYYY-MM-DD\n' +
+      '  hominem plaid accounts [--credential-id ID]\n' +
+      '  hominem plaid transactions --since YYYY-MM-DD --until YYYY-MM-DD [--credential-id ID]\n' +
       '  hominem plaid liabilities [--credential-id ID]\n',
   );
 }
@@ -98,8 +104,15 @@ if (!Plaid) {
 </script>`;
 }
 
-async function runLink(): Promise<{ accessToken: string; itemId: string }> {
-  const { linkToken } = await plaidLinkTokenCreate();
+/** Opens Plaid Link and resolves with the bank it connected, or the one it repaired. */
+async function runLink(repair?: PlaidItem): Promise<PlaidItem> {
+  const { linkToken } = await plaidLinkTokenCreate({}, repair);
+  let resolveLink: (item: PlaidItem) => void = () => {};
+  let rejectLink: (error: Error) => void = () => {};
+  const resultPromise = new Promise<PlaidItem>((resolve, reject) => {
+    resolveLink = resolve;
+    rejectLink = reject;
+  });
   const server = createServer(async (req, res) => {
     if (req.url === '/' && req.method === 'GET') {
       send(res, 200, linkPage(linkToken), 'text/html');
@@ -113,20 +126,18 @@ async function runLink(): Promise<{ accessToken: string; itemId: string }> {
           send(res, 400, 'Missing public token');
           return;
         }
-        const result = await plaidExchangePublicToken(publicToken);
+        // A repair keeps the same connection, so there's nothing new to exchange.
+        const item = repair ?? (await plaidExchangePublicToken(publicToken));
         send(res, 200, 'ok');
-        resolveLink(result);
+        resolveLink(item);
       } catch (error) {
-        send(res, 500, error instanceof Error ? error.message : 'Plaid exchange failed');
+        const message = error instanceof Error ? error.message : 'Plaid exchange failed';
+        send(res, 500, message);
+        rejectLink(new Error(message));
       }
       return;
     }
     send(res, 404, 'Not found');
-  });
-
-  let resolveLink: (value: { accessToken: string; itemId: string }) => void = () => {};
-  const resultPromise = new Promise<{ accessToken: string; itemId: string }>((resolve) => {
-    resolveLink = resolve;
   });
 
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -140,21 +151,81 @@ async function runLink(): Promise<{ accessToken: string; itemId: string }> {
   process.stdout.write(`Opening Plaid Link:\n${url}\n`);
   await openBrowser(url).catch(() => undefined);
 
-  const timeout = setTimeout(() => {
-    server.close();
-  }, AUTH_TIMEOUT_MS);
+  const timeout = setTimeout(
+    () => rejectLink(new Error('Timed out waiting for Plaid Link')),
+    AUTH_TIMEOUT_MS,
+  );
 
   try {
-    return await Promise.race([
-      resultPromise,
-      new Promise<{ accessToken: string; itemId: string }>((_, reject) => {
-        server.once('close', () => reject(new Error('Timed out waiting for Plaid Link')));
-      }),
-    ]);
+    return await resultPromise;
   } finally {
     clearTimeout(timeout);
     server.close();
   }
+}
+
+/** Runs one read against every connected bank, or the one asked for, and merges the answers. */
+async function eachBank(
+  credentialId: string | undefined,
+  read: (cfg: PlaidConfig & { itemId: string }) => Promise<PlaidBody>,
+): Promise<PlaidBody> {
+  const items = (await plaidConnectedItems()).filter(
+    (item) => !credentialId || item.itemId === credentialId,
+  );
+  if (!items.length) {
+    throw new Error(
+      credentialId
+        ? `No connected bank has the ID ${credentialId}.`
+        : 'No bank is connected. Run `hominem plaid auth`.',
+    );
+  }
+  const bodies: PlaidBody[] = [];
+  for (const item of items) {
+    try {
+      bodies.push(
+        await read({
+          accessToken: item.accessToken,
+          itemId: item.itemId,
+          institution: item.institution,
+        }),
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(`${bankName(item)}: ${message}`, { cause: error });
+    }
+  }
+  const credit = bodies.flatMap((body) => body.liabilities?.credit ?? []);
+  return {
+    institutions: bodies.flatMap((body) => body.institutions ?? []),
+    accounts: bodies.flatMap((body) => body.accounts ?? []),
+    ...(bodies.some((body) => body.transactions)
+      ? { transactions: bodies.flatMap((body) => body.transactions ?? []) }
+      : {}),
+    ...(bodies.some((body) => body.liabilities) ? { liabilities: { credit } } : {}),
+  };
+}
+
+/** Each connected bank and whether its sign-in still works. */
+async function bankStates() {
+  const states = [];
+  for (const item of await plaidConnectedItems()) {
+    let state = 'ok';
+    try {
+      const { error } = await plaidItemState(item.accessToken);
+      if (error) state = error.error_code;
+    } catch {
+      state = 'could not be checked';
+    }
+    states.push({
+      itemId: item.itemId,
+      bank: bankName(item),
+      state,
+      ...(state === 'ITEM_LOGIN_REQUIRED'
+        ? { fix: `hominem plaid auth --repair ${item.itemId}` }
+        : {}),
+    });
+  }
+  return states;
 }
 
 function option(argv: string[], name: string): string | undefined {
@@ -177,6 +248,9 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
 
   if (action === 'status') {
     const status = plaidSetupStatus();
+    const ready =
+      status.environmentConfigured && status.clientIdConfigured && status.secretConfigured;
+    const banks = ready ? await bankStates() : [];
     process.stdout.write(
       `${JSON.stringify(
         {
@@ -184,15 +258,14 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
           environmentConfigured: status.environmentConfigured,
           clientIdConfigured: status.clientIdConfigured,
           secretConfigured: status.secretConfigured,
-          accessTokenConfigured: status.accessTokenConfigured,
+          accessTokenConfigured: banks.length > 0,
+          banks,
         },
         null,
         2,
       )}\n`,
     );
-    return status.environmentConfigured && status.clientIdConfigured && status.secretConfigured
-      ? 0
-      : 2;
+    return ready ? 0 : 2;
   }
 
   if (action === 'auth') {
@@ -214,10 +287,19 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       return 2;
     }
     try {
-      const result = await runLink();
+      let repair: PlaidItem | undefined;
+      if (argv.includes('--repair')) {
+        const id = option(argv, '--repair');
+        repair = (await plaidConnectedItems()).find((item) => item.itemId === id);
+        if (!repair) {
+          throw new Error('--repair needs the ID of a connected bank; see `hominem plaid status`.');
+        }
+      }
+      const item = await runLink(repair);
       process.stdout.write(
-        `${JSON.stringify({ ok: true, itemId: result.itemId, accessTokenStored: true }, null, 2)}\n`,
+        `${JSON.stringify({ ok: true, itemId: item.itemId, bank: bankName(item), repaired: Boolean(repair) }, null, 2)}\n`,
       );
+      if (!repair) process.stdout.write('Next: hominem finance link\n');
       return 0;
     } catch (error) {
       process.stderr.write(
@@ -228,15 +310,14 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   }
 
   try {
+    const credentialId = option(argv, '--credential-id');
     if (action === 'accounts') {
-      const body = await plaidAccounts();
+      const body = await eachBank(credentialId, plaidAccounts);
       process.stdout.write(`${JSON.stringify({ ok: true, data: body }, null, 2)}\n`);
       return 0;
     }
     if (action === 'liabilities') {
-      const credentialId =
-        option(argv, '--credential-id') ?? process.env.PLAID_ITEM_ID ?? 'plaid-item';
-      const body = await plaidLiabilities(credentialId);
+      const body = await eachBank(credentialId, (cfg) => plaidLiabilities(cfg.itemId, cfg));
       process.stdout.write(`${JSON.stringify({ ok: true, data: body }, null, 2)}\n`);
       return 0;
     }
@@ -245,7 +326,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     if (!since || !until || !isDate(since) || !isDate(until)) {
       throw new Error('transactions requires --since YYYY-MM-DD --until YYYY-MM-DD');
     }
-    const body = await plaidTransactionsWindow(since, until);
+    const body = await eachBank(credentialId, (cfg) => plaidTransactionsWindow(since, until, cfg));
     process.stdout.write(`${JSON.stringify({ ok: true, data: body }, null, 2)}\n`);
     return 0;
   } catch (error) {

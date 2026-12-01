@@ -4,8 +4,9 @@ import { z } from 'zod';
 import { applyEnvDefaults } from './env.js';
 import { getHominemAccessToken } from './hominem-auth.js';
 import { HominemMcp } from './hominem.js';
-import { plaidAccounts, starlingAccounts } from './wealth-providers.js';
-import { plaidConfig, starlingConfig, WealthError } from './wealth.js';
+import { bankName } from './plaid-items.js';
+import { plaidAccounts, starlingAccounts, WealthProviderError } from './wealth-providers.js';
+import { plaidBanks, starlingConfig, WealthError } from './wealth.js';
 
 const accountsSchema = z.object({
   accounts: z.array(
@@ -61,6 +62,8 @@ const terminalPrompts: Prompts = {
 
 interface LinkDeps {
   bankAccounts: BankAccount[];
+  /** False when a connected bank couldn't be read, so no link can be called stale. */
+  complete?: boolean;
   call: (tool: string, args: Record<string, unknown>) => Promise<unknown>;
   prompts: Prompts;
   dryRun: boolean;
@@ -90,13 +93,21 @@ function hominemLabel(account: HominemAccount): string {
   return `${account.name} (${account.accountType}, ${account.currencyCode} ${account.balance.toFixed(2)})`;
 }
 
-/** Accounts a bank account could take over, with a matching last four digits listed first. */
-function candidates(bank: BankAccount, accounts: HominemAccount[]): HominemAccount[] {
+/**
+ * Accounts a bank account could take over, with a matching last four digits listed first. A Plaid
+ * link to an ID no connected bank reports, with the same digits, is left over from reconnecting.
+ */
+function candidates(
+  bank: BankAccount,
+  accounts: HominemAccount[],
+  stale: (account: HominemAccount) => boolean,
+): HominemAccount[] {
   return accounts
     .filter(
       (account) =>
         (account.provider === null || account.provider === bank.provider) &&
-        account.providerAccountId === null &&
+        (account.providerAccountId === null ||
+          (bank.mask !== null && account.accountNumber === bank.mask && stale(account))) &&
         account.currencyCode === bank.currency,
     )
     .sort((a, b) => Number(b.accountNumber === bank.mask) - Number(a.accountNumber === bank.mask));
@@ -104,11 +115,16 @@ function candidates(bank: BankAccount, accounts: HominemAccount[]): HominemAccou
 
 /**
  * Pairs bank accounts with Hominem accounts, creating one when you ask for it. It never replaces
- * an existing link.
+ * a link to an account a connected bank still reports.
  */
 export async function linkAccounts(deps: LinkDeps): Promise<number> {
   const { bankAccounts, call, prompts, dryRun, print } = deps;
   const { accounts } = accountsSchema.parse(await call('finance_accounts', {}));
+  const reported = new Set(bankAccounts.map((bank) => bank.id));
+  const stale = (account: HominemAccount) =>
+    deps.complete !== false &&
+    account.provider === 'plaid' &&
+    !reported.has(account.providerAccountId ?? '');
 
   const unlinked: BankAccount[] = [];
   for (const bank of bankAccounts) {
@@ -131,7 +147,7 @@ export async function linkAccounts(deps: LinkDeps): Promise<number> {
   // `account` is the one to take over; without it, `name` is the account to create.
   const links: Array<{ bank: BankAccount; account: HominemAccount | null; name: string }> = [];
   for (const bank of unlinked.filter((candidate) => picked.includes(candidate.id))) {
-    const open = candidates(bank, accounts).filter(
+    const open = candidates(bank, accounts, stale).filter(
       (account) => !links.some((link) => link.account?.id === account.id),
     );
     const created = newName(
@@ -223,7 +239,7 @@ async function fromStarling(): Promise<BankAccount[]> {
 }
 
 async function fromPlaid(
-  config: NonNullable<ReturnType<typeof plaidConfig>>,
+  { item, config }: Awaited<ReturnType<typeof plaidBanks>>[number],
   print: (line: string) => void,
 ): Promise<BankAccount[]> {
   return (await plaidAccounts(config)).flatMap((account) => {
@@ -238,7 +254,7 @@ async function fromPlaid(
       {
         provider: 'plaid' as const,
         id: account.account_id,
-        name,
+        name: item.institution ? `${item.institution} ${name}` : name,
         currency,
         mask: account.mask ?? null,
         accountType,
@@ -248,25 +264,33 @@ async function fromPlaid(
   });
 }
 
-/** The accounts at every connected bank, or just the one asked for. */
+/** The accounts at every connected bank, or just the one provider asked for. */
 async function connectedAccounts(
   bank: Bank | undefined,
   print: (line: string) => void,
-): Promise<BankAccount[]> {
-  const plaid = bank === 'starling' ? undefined : plaidConfig();
-  if (bank === 'plaid' && !plaid) {
+): Promise<{ bankAccounts: BankAccount[]; complete: boolean }> {
+  const plaid = bank === 'starling' ? [] : await plaidBanks();
+  if (bank === 'plaid' && !plaid.length) {
     throw new WealthError('Connect a bank with `hominem plaid auth` first.');
   }
   const starling = bank === 'starling' || (!bank && Boolean(process.env.STARLING_API_TOKEN));
-  if (!starling && !plaid) {
+  if (!starling && !plaid.length) {
     throw new WealthError(
       'No bank is connected. Set STARLING_API_TOKEN or run `hominem plaid auth`.',
     );
   }
-  return [
-    ...(starling ? await fromStarling() : []),
-    ...(plaid ? await fromPlaid(plaid, print) : []),
-  ];
+  const bankAccounts = starling ? await fromStarling() : [];
+  let complete = true;
+  for (const connected of plaid) {
+    try {
+      bankAccounts.push(...(await fromPlaid(connected, print)));
+    } catch (error) {
+      if (!(error instanceof WealthProviderError)) throw error;
+      complete = false;
+      print(`Skipped ${bankName(connected.item)}: ${error.message}`);
+    }
+  }
+  return { bankAccounts, complete };
 }
 
 export async function link({ bank, dryRun }: { bank?: Bank; dryRun: boolean }): Promise<number> {
@@ -276,11 +300,12 @@ export async function link({ bank, dryRun }: { bank?: Bank; dryRun: boolean }): 
   applyEnvDefaults();
   const token = await getHominemAccessToken();
   const print = (line: string) => console.log(line);
-  const bankAccounts = await connectedAccounts(bank, print);
+  const { bankAccounts, complete } = await connectedAccounts(bank, print);
   const hominem = new HominemMcp({ token: token.access_token, url: `${token.api_url}/api/mcp` });
   try {
     return await linkAccounts({
       bankAccounts,
+      complete,
       call: (tool, args) => hominem.call(tool, args),
       prompts: terminalPrompts,
       dryRun,

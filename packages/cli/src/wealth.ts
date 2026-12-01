@@ -11,6 +11,7 @@ import { writeFileAtomic } from './files.js';
 import { getHominemAccessToken } from './hominem-auth.js';
 import { HominemMcp } from './hominem.js';
 import { HOMINEM_HOME } from './paths.js';
+import { bankName, plaidItems, savePlaidItem, type PlaidItem } from './plaid-items.js';
 import {
   cancellationWatchesShape,
   closeAnchorsShape,
@@ -33,6 +34,8 @@ import { accountKey } from './wealth-state.js';
 /** How far behind the checkpoint to re-read, for items that settle late. Re-reads are free. */
 const OVERLAP_DAYS = 14;
 const FIRST_RUN_DAYS = 364;
+/** Plaid holds up to two years, which is what `plaid auth` asks it for. */
+const PLAID_FIRST_RUN_DAYS = 730;
 const BATCH_SIZE = 1000;
 
 /**
@@ -82,7 +85,9 @@ function plaidTransactionIds(transactions: unknown[]): string[] {
 const stateSchema = z
   .object({
     starling_max: z.iso.date().optional(),
+    /** The latest of the per-bank checkpoints below. */
     plaid_max: z.iso.date().optional(),
+    plaid_items: z.record(z.string(), z.iso.date()).optional(),
   })
   .strict();
 
@@ -184,22 +189,49 @@ export function starlingConfig() {
   return { token, baseUrl: process.env.STARLING_API_BASE };
 }
 
-export function plaidConfig() {
-  const accessToken = process.env.PLAID_ACCESS_TOKEN;
+/** Every connected Plaid bank, each with what it takes to read it. */
+export async function plaidBanks() {
   const clientId = process.env.PLAID_CLIENT_ID;
   const secret = process.env.PLAID_SECRET;
-  if (!accessToken || !clientId || !secret) return undefined;
+  if (!clientId || !secret) return [];
   const environment = process.env.PLAID_ENV ?? 'sandbox';
   if (environment !== 'sandbox' && environment !== 'production') {
     throw new WealthError('PLAID_ENV must be sandbox or production.');
   }
-  return {
-    clientId,
-    secret,
-    accessToken,
-    environment,
-    baseUrl: process.env.PLAID_API_BASE,
-  } as const;
+  const baseUrl = process.env.PLAID_API_BASE;
+  return (await plaidItems(environment)).map((item) => ({
+    item,
+    config: { clientId, secret, accessToken: item.accessToken, environment, baseUrl } as const,
+  }));
+}
+
+/**
+ * Every connected account, read this run or remembered from an earlier one. The server uses it so
+ * one bank's rows never land on an account that belongs to another.
+ */
+function connectedAccounts(
+  banks: Array<{ item: PlaidItem }>,
+  pulls: Array<{ item: PlaidItem; pull: Awaited<ReturnType<typeof pullPlaidTransactions>> }>,
+) {
+  const ids = new Set<string>();
+  const masks: string[] = [];
+  for (const { item } of banks) {
+    const pulled = pulls.find((entry) => entry.item.itemId === item.itemId)?.pull.accounts;
+    for (const id of pulled?.map((account) => account.account_id) ?? item.accountIds) ids.add(id);
+    masks.push(
+      ...(pulled?.flatMap((account) => (account.mask ? [account.mask] : [])) ?? item.masks),
+    );
+  }
+  const shared = masks.filter((mask, index) => masks.indexOf(mask) !== index);
+  return { known_account_ids: [...ids], shared_masks: [...new Set(shared)] };
+}
+
+/** A provider's complaint about one bank, with the fix when it wants you to sign in again. */
+function bankFailure(item: PlaidItem, error: WealthProviderError): string {
+  const repair = error.message.includes('ITEM_LOGIN_REQUIRED')
+    ? ` Run \`hominem plaid auth --repair ${item.itemId}\`, then sync again.`
+    : '';
+  return `${bankName(item)} could not be read: ${error.message}${repair}`;
 }
 
 type Identified = (userKey: string) => void;
@@ -312,42 +344,46 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
   identified(userKey);
   const statePath = join(dir, `sync-${userKey}.json`);
   const state = await loadState(statePath);
-  const since = (checkpoint: string | undefined) =>
-    from ?? minusDays(checkpoint ?? until, checkpoint ? OVERLAP_DAYS : FIRST_RUN_DAYS);
+  const since = (checkpoint: string | undefined, firstRun = FIRST_RUN_DAYS) =>
+    from ?? minusDays(checkpoint ?? until, checkpoint ? OVERLAP_DAYS : firstRun);
+  const wantsPlaid = bank !== 'starling';
+  const banks = wantsPlaid ? await plaidBanks() : [];
+  // A token from the env file predates per-bank checkpoints, so the old shared one is its own.
+  const checkpoint = (item: PlaidItem) =>
+    state.plaid_items?.[item.itemId] ??
+    (item.accessToken === process.env.PLAID_ACCESS_TOKEN ? state.plaid_max : undefined);
+  const bankSince = new Map(
+    banks.map(({ item }) => [item.itemId, since(checkpoint(item), PLAID_FIRST_RUN_DAYS)]),
+  );
   const windows = {
     starling_since: since(state.starling_max),
-    plaid_since: since(state.plaid_max),
+    plaid_since: [...bankSince.values()].sort()[0] ?? since(state.plaid_max, PLAID_FIRST_RUN_DAYS),
     until,
   };
-  const wantsPlaid = bank !== 'starling';
   // The overlap would hide a checkpoint that's past `until`, so check the checkpoints themselves.
-  const checkpoints = [state.starling_max, wantsPlaid ? state.plaid_max : undefined];
-  if (!from && checkpoints.some((checkpoint) => checkpoint && checkpoint > until)) {
+  const checkpoints = [state.starling_max, ...banks.map(({ item }) => checkpoint(item))];
+  if (!from && checkpoints.some((date) => date && date > until)) {
     throw new WealthError(
       'The sync checkpoint is after the requested end date; pass --from explicitly.',
     );
   }
 
   const starlingToken = process.env.STARLING_API_TOKEN;
-  const plaidAccessToken = process.env.PLAID_ACCESS_TOKEN;
-  const plaidClientId = process.env.PLAID_CLIENT_ID;
-  const plaidSecret = process.env.PLAID_SECRET;
-  const plaidConfigured = Boolean(plaidAccessToken && plaidClientId && plaidSecret);
   if (bank === 'starling' && !starlingToken) {
     throw new WealthError('Set STARLING_API_TOKEN to sync Starling.');
   }
-  if (!starlingToken && !plaidConfigured)
+  if (!starlingToken && !banks.length)
     throw new WealthError(
-      'Configure STARLING_API_TOKEN or all Plaid credentials to sync a provider.',
+      'No bank is connected. Set STARLING_API_TOKEN, or set the Plaid credentials and run `hominem plaid auth`.',
     );
   const warnings: string[] = [];
-  if (wantsPlaid && !plaidConfigured) {
-    const missing = [
-      !plaidClientId && 'PLAID_CLIENT_ID',
-      !plaidSecret && 'PLAID_SECRET',
-      !plaidAccessToken && 'PLAID_ACCESS_TOKEN',
-    ].filter(Boolean);
-    warnings.push(`Plaid skipped: ${missing.join(', ')} not set.`);
+  if (wantsPlaid && !banks.length) {
+    const missing = ['PLAID_CLIENT_ID', 'PLAID_SECRET'].filter((name) => !process.env[name]);
+    warnings.push(
+      missing.length
+        ? `Plaid skipped: ${missing.join(', ')} not set.`
+        : 'Plaid skipped: no bank is connected. Run `hominem plaid auth`.',
+    );
   }
   if (!starlingToken) warnings.push('Starling skipped: STARLING_API_TOKEN is not set.');
   const starling = starlingToken
@@ -357,12 +393,34 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
       })
     : { feeds: [], notes: [] };
   warnings.push(...starling.notes);
-  const plaidOptions = wantsPlaid ? plaidConfig() : undefined;
-  const plaid = plaidOptions
-    ? await pullPlaidTransactions(windows.plaid_since, until, plaidOptions)
-    : undefined;
+  // One bank that won't answer mustn't stop the rest.
+  const pulls: Array<{
+    item: PlaidItem;
+    since: string;
+    pull: Awaited<ReturnType<typeof pullPlaidTransactions>>;
+  }> = [];
+  let bankFailed = false;
+  for (const { item, config } of banks) {
+    const bankWindow = bankSince.get(item.itemId)!;
+    try {
+      pulls.push({
+        item,
+        since: bankWindow,
+        pull: await pullPlaidTransactions(bankWindow, until, config),
+      });
+    } catch (error) {
+      if (!(error instanceof WealthProviderError)) throw error;
+      bankFailed = true;
+      warnings.push(bankFailure(item, error));
+    }
+  }
+  const connected = connectedAccounts(banks, pulls);
 
-  const batches: Array<Record<string, unknown>> = [];
+  const batches: Array<{
+    body: Record<string, unknown>;
+    /** Set for a Plaid batch, which has its own bank and date window. */
+    plaid?: { itemId: string; since: string };
+  }> = [];
   // One account's feeds (main plus spaces) are batched together, so the server matches them
   // against the ledger in one go.
   for (const accountUid of new Set(starling.feeds.map((feed) => feed.accountUid))) {
@@ -373,18 +431,20 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
       return amountKey(row?.['direction'], asRecord(row?.['amount'])?.['minorUnits']);
     })) {
       batches.push({
-        starling: feeds.flatMap((feed) => {
-          const feedItems = batch.filter((entry) => entry.feed === feed).map(({ item }) => item);
-          return feedItems.length ? [{ ...feed, feedItems }] : [];
-        }),
+        body: {
+          starling: feeds.flatMap((feed) => {
+            const feedItems = batch.filter((entry) => entry.feed === feed).map(({ item }) => item);
+            return feedItems.length ? [{ ...feed, feedItems }] : [];
+          }),
+        },
       });
     }
   }
-  if (plaid) {
-    const { loading, accounts, transactions } = plaid;
+  for (const { item, since: bankWindow, pull } of pulls) {
+    const { loading, accounts, transactions } = pull;
     if (loading) {
       warnings.push(
-        'Plaid is still loading this bank’s history, so some transactions are missing. Run sync again in a few minutes.',
+        `Plaid is still loading ${bankName(item)}’s history, so some transactions are missing. Run sync again in a few minutes.`,
       );
     }
     // Every chunk lists the whole pull, so the server can spot pending rows the bank dropped.
@@ -396,10 +456,15 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
     });
     // An empty pull still goes out: that's how a lone cancelled authorization gets noticed.
     for (const chunk of chunks.length ? chunks : [[]]) {
-      batches.push({ plaid: { accounts, ...present, transactions: chunk } });
+      batches.push({
+        body: {
+          plaid: { accounts, ...connected, ...present, transactions: chunk },
+        },
+        plaid: { itemId: item.itemId, since: bankWindow },
+      });
     }
   }
-  if (batches.length === 0) batches.push({});
+  if (batches.length === 0 && !bankFailed) batches.push({ body: {} });
 
   const hominem = new HominemMcp({ token: token.access_token, url: `${token.api_url}/api/mcp` });
   const by_source: Record<string, number> = {};
@@ -420,13 +485,18 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
     warnings,
     run_id: randomInt(1, 2 ** 48 - 1),
   };
-  const watermarks: { starling_max: string | null; plaid_max: string | null } = {
-    starling_max: null,
-    plaid_max: null,
-  };
+  let starlingMax: string | null = null;
+  const bankMax = new Map<string, string>();
+  const rejectedBanks = new Set<string>();
+  let starlingRejected = false;
   for (const batch of batches) {
     const response = syncResponseSchema.parse(
-      await hominem.call('finance_sync', { ...batch, windows, dryRun, linkTransfers: false }),
+      await hominem.call('finance_sync', {
+        ...batch.body,
+        windows: batch.plaid ? { ...windows, plaid_since: batch.plaid.since } : windows,
+        dryRun,
+        linkTransfers: false,
+      }),
     );
     result.ok &&= response.ok;
     result.added += response.added;
@@ -443,10 +513,13 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
       result.warnings.push(
         `${response.rejected.length} transaction(s) were rejected; fix the provider data and retry.`,
       );
+      if (batch.plaid) rejectedBanks.add(batch.plaid.itemId);
+      else starlingRejected = true;
     }
-    for (const key of ['starling_max', 'plaid_max'] as const) {
-      const current = response.watermarks[key];
-      if (current && (!watermarks[key] || current > watermarks[key]!)) watermarks[key] = current;
+    const { starling_max, plaid_max } = response.watermarks;
+    if (starling_max && (!starlingMax || starling_max > starlingMax)) starlingMax = starling_max;
+    if (batch.plaid && plaid_max && plaid_max > (bankMax.get(batch.plaid.itemId) ?? '')) {
+      bankMax.set(batch.plaid.itemId, plaid_max);
     }
   }
   // A row with no account is never saved, so say so, and don't call it a success if that's all
@@ -460,7 +533,9 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
     );
     result.ok &&= saved;
   }
-  if (!dryRun && result.ok) {
+  const rowsOk = result.ok;
+  result.ok &&= !bankFailed;
+  if (!dryRun && rowsOk) {
     const response = syncResponseSchema.parse(
       await hominem.call('finance_sync', { windows, linkTransfers: true }),
     );
@@ -472,32 +547,70 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
 
   if (!dryRun) {
     await bankHeld(join(dir, `pending_unmapped-${userKey}.json`), result.held);
-    for (const [key, source] of [
-      ['starling_max', 'Starling API'],
-      ['plaid_max', 'Plaid'],
-    ] as const) {
-      // A bank that wasn't read has nothing to checkpoint.
-      if (key === 'plaid_max' ? !plaidOptions : !starlingToken) continue;
-      // Moving past a half-loaded history would skip the older rows for good.
-      if (key === 'plaid_max' && plaid?.loading) continue;
-      const heldDates = result.held.filter((row) => row.source === source).map((row) => row.date);
-      if (heldDates.length || (key === 'starling_max' && starling.notes.length) || !result.ok) {
-        const fromDate = key === 'starling_max' ? windows.starling_since : windows.plaid_since;
-        const retryFrom = heldDates.reduce(
-          (earliest, date) => (date < earliest ? date : earliest),
-          fromDate,
-        );
-        // The overlap already re-reads anything this close to the checkpoint. Only move it
-        // back for older rows, or it'd creep further into the past on every run.
-        if (!state[key] || retryFrom < minusDays(state[key], OVERLAP_DAYS)) state[key] = retryFrom;
-        result.warnings.push(
-          `${source} checkpoint was retained or rewound because some transactions need attention.`,
-        );
-        continue;
-      }
-      const next = watermarks[key];
-      if (next && (!state[key] || next > state[key]!)) state[key] = next;
+    const heldFrom = (source: string, accountIds?: string[]) =>
+      result.held.filter((row) => {
+        if (row.source !== source) return false;
+        const id = asRecord(row['route'])?.['providerAccountId'];
+        // A row that doesn't say which bank it's from holds all of them back.
+        return !accountIds || typeof id !== 'string' || accountIds.includes(id);
+      });
+    // Where the next run should start: past what landed, or back at anything that didn't.
+    const advance = (options: {
+      source: string;
+      current: string | undefined;
+      from: string;
+      next: string | null | undefined;
+      held: Array<{ date: string }>;
+      blocked: boolean;
+    }): string | undefined => {
+      const { source, current, next, held, blocked } = options;
+      if (!held.length && !blocked) return next && (!current || next > current) ? next : current;
+      result.warnings.push(
+        `${source} checkpoint was retained or rewound because some transactions need attention.`,
+      );
+      const retryFrom = held.reduce(
+        (earliest, row) => (row.date < earliest ? row.date : earliest),
+        options.from,
+      );
+      // The overlap already re-reads anything this close to the checkpoint. Only move it back for
+      // older rows, or it'd creep further into the past on every run.
+      return !current || retryFrom < minusDays(current, OVERLAP_DAYS) ? retryFrom : current;
+    };
+    // A bank that wasn't read has nothing to checkpoint.
+    if (starlingToken) {
+      const next = advance({
+        source: 'Starling API',
+        current: state.starling_max,
+        from: windows.starling_since,
+        next: starlingMax,
+        held: heldFrom('Starling API'),
+        blocked: starling.notes.length > 0 || starlingRejected,
+      });
+      if (next) state.starling_max = next;
     }
+    for (const { item, since: bankWindow, pull } of pulls) {
+      const accountIds = pull.accounts.map((account) => account.account_id);
+      const masks = pull.accounts.flatMap((account) => (account.mask ? [account.mask] : []));
+      // A token that lives in the env file stays there; no second copy of it.
+      if (item.accessToken !== process.env.PLAID_ACCESS_TOKEN) {
+        await savePlaidItem({ ...item, accountIds, masks });
+      }
+      // Moving past a half-loaded history would skip the older rows for good.
+      if (pull.loading) continue;
+      const next = advance({
+        source: bankName(item),
+        current: checkpoint(item),
+        from: bankWindow,
+        next: bankMax.get(item.itemId),
+        held: heldFrom('Plaid', accountIds),
+        blocked: rejectedBanks.has(item.itemId),
+      });
+      if (next) state.plaid_items = { ...state.plaid_items, [item.itemId]: next };
+    }
+    const latest = Object.values(state.plaid_items ?? {})
+      .sort()
+      .at(-1);
+    if (latest) state.plaid_max = latest;
     await writeFileAtomic(statePath, `${JSON.stringify(state, null, 2)}\n`);
   }
   await logRun(userKey, {
@@ -703,34 +816,53 @@ async function runIntegrity(identified: Identified): Promise<number> {
   const input: Record<string, unknown> = {
     date,
     run_id: randomInt(1, 2 ** 48 - 1),
-    ...(state && Object.keys(state).length ? { sync_state: state } : {}),
+    // The service takes the shared checkpoints; the per-bank ones are this client's business.
+    ...(state && Object.keys(state).length
+      ? { sync_state: { starling_max: state.starling_max, plaid_max: state.plaid_max } }
+      : {}),
     ...(anchors ? { manual_anchors: anchors } : {}),
     ...(watches ? { cancellation_watches: watches } : {}),
   };
-  const plaidOptions = plaidConfig();
-  if (plaidOptions) {
+  const banks = await plaidBanks();
+  if (banks.length) {
     // A month before the checkpoint covers each ledger's gap window; the service reports shortfalls.
     const since = minusDays(state?.plaid_max ?? date, 30);
-    let feed: Awaited<ReturnType<typeof pullPlaidTransactions>> | undefined;
-    try {
-      feed = await pullPlaidTransactions(since, date, plaidOptions);
-    } catch (error) {
-      flag('provider_pull', `Plaid transactions could not be read: ${providerFailure(error)}`);
-    }
-    // Liabilities are a separate read, so statements still get checked when transactions fail.
-    let liabilities: Awaited<ReturnType<typeof pullPlaidLiabilities>> | undefined;
+    const feeds: Array<Awaited<ReturnType<typeof pullPlaidTransactions>>> = [];
+    const liabilities: Array<Awaited<ReturnType<typeof pullPlaidLiabilities>>> = [];
     const liabilities_skipped: Array<{ institution: string; error: string }> = [];
-    try {
-      liabilities = await pullPlaidLiabilities(plaidOptions);
-    } catch (error) {
-      liabilities_skipped.push({ institution: 'Plaid', error: providerFailure(error) });
+    for (const { item, config } of banks) {
+      const institution = item.institution ?? 'Plaid';
+      try {
+        feeds.push(await pullPlaidTransactions(since, date, config));
+      } catch (error) {
+        flag(
+          'provider_pull',
+          `${institution} transactions could not be read: ${providerFailure(error)}`,
+        );
+      }
+      // Liabilities are a separate read, so statements still get checked when transactions fail.
+      try {
+        liabilities.push(await pullPlaidLiabilities(config));
+      } catch (error) {
+        liabilities_skipped.push({ institution, error: providerFailure(error) });
+      }
     }
-    if (feed || liabilities) {
+    if (feeds.length || liabilities.length) {
       input.plaid = {
-        accounts: feed?.accounts ?? [],
-        transactions: feed?.transactions ?? [],
-        ...(feed ? { transactions_since: since } : {}),
-        ...(liabilities ? { liabilities } : {}),
+        accounts: feeds.flatMap((feed) => feed.accounts),
+        transactions: feeds.flatMap((feed) => feed.transactions),
+        // Claiming a window when a bank is missing would read as missing money.
+        ...(feeds.length === banks.length ? { transactions_since: since } : {}),
+        ...(liabilities.length
+          ? {
+              liabilities: {
+                accounts: liabilities.flatMap((entry) => entry.accounts),
+                liabilities: {
+                  credit: liabilities.flatMap((entry) => entry.liabilities.credit),
+                },
+              },
+            }
+          : {}),
         ...(liabilities_skipped.length ? { liabilities_skipped } : {}),
       };
     }

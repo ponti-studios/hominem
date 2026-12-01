@@ -5,6 +5,7 @@ import type { AppFinanceAccounts } from '@hominem/db/types';
 import type { Insertable, Selectable, Updateable } from 'kysely';
 
 import { ensureInstitutionExists } from './institutions';
+import { releaseProviderIds } from './provider-append';
 import { getAffectedRows } from './utils';
 
 export type AccountWithBalance = Selectable<AppFinanceAccounts> & { currentBalance: number };
@@ -846,6 +847,13 @@ export async function applyAccountUpdate(
   };
   if (!result.updated || options?.dryRun) return result;
 
+  if (
+    existing.provider === 'plaid' &&
+    existing.providerAccountId !== null &&
+    nextProviderAccountId !== existing.providerAccountId
+  ) {
+    await releaseProviderIds(userId, accountId);
+  }
   await db
     .updateTable('app.financeAccounts')
     .set({

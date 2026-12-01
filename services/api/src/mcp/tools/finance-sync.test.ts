@@ -425,6 +425,40 @@ describe('finance_sync', () => {
     expect(await pendingRows()).toHaveLength(1 + older.added);
   });
 
+  it('adds no copies after a Plaid bank is connected again with new IDs', async () => {
+    const pull = (account: string, transaction: string, pending = false) => ({
+      windows,
+      plaid: {
+        accounts: [{ account_id: account, mask: '4242' }],
+        present_ids: [transaction],
+        transactions: [
+          {
+            transaction_id: transaction,
+            account_id: account,
+            date: '2026-01-02',
+            amount: 12.5,
+            iso_currency_code: 'USD',
+            name: 'Synth Grocer',
+            pending,
+          },
+        ],
+      },
+    });
+    const relink = (providerAccountId: string) =>
+      callTool(userId, 'finance_account_update', {
+        accountId: cardId,
+        provider: 'plaid',
+        providerAccountId,
+      });
+    await relink('old-account');
+    await callTool(userId, 'finance_sync', pull('old-account', 'old-id'));
+    await relink('new-account');
+    const result = await callTool(userId, 'finance_sync', pull('new-account', 'new-id'));
+    expect(result.structuredContent).toMatchObject({ added: 0, updated: 1, held: [] });
+    const again = await callTool(userId, 'finance_sync', pull('new-account', 'new-id'));
+    expect(again.structuredContent).toMatchObject({ added: 0, updated: 0 });
+  });
+
   it('adds the second of two identical purchases, even next to one older copy', async () => {
     const older = {
       postedOn: '2026-01-02',
