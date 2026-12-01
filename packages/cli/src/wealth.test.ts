@@ -544,6 +544,28 @@ describe('wealth sync client', () => {
     expect(await sync({ bank: 'starling' })).toBe(0);
   });
 
+  it('waits out Starling’s rate limit and carries on instead of dropping the sync', async ({
+    home: _home,
+  }) => {
+    vi.stubEnv('WEALTH_SYNC_TODAY', '2026-01-05');
+    stubStarlingCredentials();
+    const { calls } = stubWealthFetch(
+      { finance_sync: () => emptySyncResponse },
+      fakeStarling({
+        accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }],
+        feedItems: [{ feedItemUid: 'feed-1' }],
+        rateLimitFirst: 3,
+      }),
+    );
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { sync } = await import('./wealth.js');
+    expect(await sync({ bank: 'starling', from: '2026-01-01' })).toBe(0);
+    expect(calls[0].arguments).toMatchObject({
+      starling: [{ feedItems: [{ feedItemUid: 'feed-1' }] }],
+    });
+  });
+
   it.for([
     [401, 'make a personal access token'],
     [403, 'STARLING_API_TOKEN'],

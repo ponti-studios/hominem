@@ -126,12 +126,25 @@ export function fakeStarling(data: {
   spendingSpaces?: object[];
   /** Answers every request with this status instead, like an expired token or a rate limit. */
   failWith?: number;
+  /** Rate-limits this many requests first, then answers normally. */
+  rateLimitFirst?: number;
   onRequest?: (url: URL, init?: RequestInit) => void;
 }): Handler {
+  let limited = 0;
   return (url, init) => {
     if (url.hostname !== 'api.starlingbank.com') return undefined;
     data.onRequest?.(url, init);
-    if (data.failWith) return Response.json({ error: 'fixture' }, { status: data.failWith });
+    if (limited < (data.rateLimitFirst ?? 0)) {
+      limited += 1;
+      return Response.json({}, { status: 429, headers: { 'retry-after': '0' } });
+    }
+    if (data.failWith) {
+      // Retry-After 0 keeps a rate-limit case from sleeping through the retries.
+      return Response.json(
+        { error: 'fixture' },
+        { status: data.failWith, headers: { 'retry-after': '0' } },
+      );
+    }
     if (url.pathname === '/api/v2/accounts') return Response.json({ accounts: data.accounts });
     if (url.pathname.endsWith('/balance')) return Response.json(data.balance ?? {});
     if (url.pathname.endsWith('/spaces')) {

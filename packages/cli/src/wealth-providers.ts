@@ -76,37 +76,55 @@ function providerBase(value: string): string {
 const STARLING_SCOPES =
   'account-list:read, account:read, balance:read, savings-goal:read, space:read and transaction:read';
 
+// A personal token gets 5 requests a second. A long history or several spaces can pass that, and
+// Starling says how long to wait, so wait and ask again before giving up.
+const STARLING_RETRIES = 5;
+const STARLING_MAX_WAIT_MS = 30_000;
+
+function retryDelayMs(response: Response): number {
+  const seconds = Number(response.headers.get('retry-after'));
+  return Number.isFinite(seconds) && seconds >= 0
+    ? Math.min(seconds * 1000, STARLING_MAX_WAIT_MS)
+    : 1000;
+}
+
 function starlingRequest(options: StarlingConfig) {
   const base = providerBase(options.baseUrl ?? 'https://api.starlingbank.com');
   return async (path: string, params?: Record<string, string>) => {
     const url = new URL(base + path);
     for (const [key, value] of Object.entries(params ?? {})) url.searchParams.set(key, value);
-    let response: Response;
-    try {
-      response = await (options.fetchImpl ?? fetch)(url, {
-        headers: { accept: 'application/json', authorization: `Bearer ${options.token}` },
-        signal: AbortSignal.timeout(30_000),
-        redirect: 'error',
-      });
-    } catch (error) {
-      if (error instanceof TypeError || error instanceof DOMException) {
-        throw new WealthProviderError('Starling request could not be completed.');
+    for (let attempt = 0; ; attempt += 1) {
+      let response: Response;
+      try {
+        response = await (options.fetchImpl ?? fetch)(url, {
+          headers: { accept: 'application/json', authorization: `Bearer ${options.token}` },
+          signal: AbortSignal.timeout(30_000),
+          redirect: 'error',
+        });
+      } catch (error) {
+        if (error instanceof TypeError || error instanceof DOMException) {
+          throw new WealthProviderError('Starling request could not be completed.');
+        }
+        throw error;
       }
-      throw error;
+      if (response.status === 429 && attempt < STARLING_RETRIES) {
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs(response)));
+        continue;
+      }
+      if (response.status === 401 || response.status === 403) {
+        throw new WealthProviderError(
+          `Starling refused the token (HTTP ${response.status}): it may be expired, revoked, or missing a permission. In the Starling developer portal, make a personal access token with ${STARLING_SCOPES}, set STARLING_API_TOKEN to it, then sync again.`,
+        );
+      }
+      if (response.status === 429) {
+        throw new WealthProviderError(
+          'Starling is limiting how fast we ask (HTTP 429). Wait a few minutes, then sync again.',
+        );
+      }
+      if (!response.ok)
+        throw new WealthProviderError(`Starling request failed (HTTP ${response.status}).`);
+      return response.json();
     }
-    if (response.status === 401 || response.status === 403) {
-      throw new WealthProviderError(
-        `Starling refused the token (HTTP ${response.status}): it may be expired, revoked, or missing a permission. In the Starling developer portal, make a personal access token with ${STARLING_SCOPES}, set STARLING_API_TOKEN to it, then sync again.`,
-      );
-    }
-    if (response.status === 429) {
-      throw new WealthProviderError(
-        'Starling is limiting how fast we ask (HTTP 429). Wait a few minutes, then sync again.',
-      );
-    }
-    if (!response.ok)
-      throw new WealthProviderError(`Starling request failed (HTTP ${response.status}).`);
-    return response.json();
   };
 }
 

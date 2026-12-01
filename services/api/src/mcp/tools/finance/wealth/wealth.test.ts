@@ -1021,6 +1021,70 @@ describe('wealth report tools', () => {
     }
   });
 
+  it('leaves a pending Starling row out of the settled reconciliation', async () => {
+    const rows = await Promise.all(
+      [
+        ['settled', -10, false],
+        ['pending', -40, true],
+      ].map(([name, amount, pending]) =>
+        seedTransaction({
+          ...SPEND,
+          accountId: checkingId,
+          postedOn: '2026-11-21',
+          description: `Pending fixture ${name}`,
+          merchantName: `Pending fixture ${name}`,
+          amount: amount as number,
+          currencyCode: 'GBP',
+          source: 'starling',
+          externalId: `wealth-pending-${name}`,
+          pending: pending as boolean,
+        }),
+      ),
+    );
+    try {
+      const result = financeWealthIntegrityOutputSchema.parse(
+        (
+          await callTool(userId, 'finance_wealth_integrity', {
+            date,
+            sync_state: { starling_max: '2026-11-21', plaid_max: '2026-11-21' },
+            starling: {
+              feeds: [
+                {
+                  accountUid: 'synthetic-starling',
+                  currency: 'GBP',
+                  space: null,
+                  feedItems: [
+                    {
+                      status: 'SETTLED',
+                      direction: 'OUT',
+                      // 120 of this is the 2026-11-21 spend the suite already seeds on this account.
+                      amount: { minorUnits: 13000 },
+                      transactionTime: '2026-11-21T12:00:00.000Z',
+                    },
+                    {
+                      status: 'PENDING',
+                      direction: 'OUT',
+                      amount: { minorUnits: 4000 },
+                      transactionTime: '2026-11-21T13:00:00.000Z',
+                    },
+                  ],
+                },
+              ],
+            },
+          })
+        ).structuredContent,
+      );
+      expect(result.info).toMatchObject({
+        starling_window: {
+          'Synthetic Checking': { feed_sum: -130, ledger_sum: -130 },
+        },
+      });
+      expect(result.flags.filter((flag) => flag.check === 'starling_reconciliation')).toEqual([]);
+    } finally {
+      await removeTransactions(...rows.map((row) => row.id));
+    }
+  });
+
   it('never includes another owner’s ledger, accounts or bills in any report', async () => {
     const requests = [
       ['finance_wealth_brief', { date }],
