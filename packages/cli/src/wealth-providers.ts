@@ -262,26 +262,43 @@ export async function plaidAccounts(options: PlaidConfig) {
   return plaidAccountsSchema.parse(await plaidRequest(options)('/accounts/get', {})).accounts;
 }
 
+/** Plaid fetches a newly connected bank's history in the background, newest first. */
+async function plaidHistoryLoading(request: ReturnType<typeof plaidRequest>): Promise<boolean> {
+  const { transactions_update_status: status } = z
+    .object({ transactions_update_status: z.string().optional() })
+    .parse(await request('/transactions/sync', { count: 1 }));
+  return status !== 'HISTORICAL_UPDATE_COMPLETE';
+}
+
+/** `loading` means Plaid doesn't have all the history yet, so this pull may be missing rows. */
 export async function pullPlaidTransactions(since: string, until: string, options: PlaidConfig) {
   const request = plaidRequest(options);
   const { accounts } = plaidAccountsSchema.parse(await request('/accounts/get', {}));
+  // Asked before the pull: "done" then means everything below is there.
+  const loading = await plaidHistoryLoading(request);
   const transactions: unknown[] = [];
   let total = Number.POSITIVE_INFINITY;
   while (transactions.length < total) {
-    const page = plaidTransactionsSchema.parse(
-      await request('/transactions/get', {
+    let response: unknown;
+    try {
+      response = await request('/transactions/get', {
         start_date: since,
         end_date: until,
         options: { count: 500, offset: transactions.length },
-      }),
-    );
+      });
+    } catch (error) {
+      // The first minute or so after connecting, there's nothing to hand out at all.
+      if (loading && String(error).includes('PRODUCT_NOT_READY')) break;
+      throw error;
+    }
+    const page = plaidTransactionsSchema.parse(response);
     if (page.transactions.length === 0 && transactions.length < page.total_transactions) {
       throw new WealthProviderError('Plaid returned an incomplete transactions page.');
     }
     transactions.push(...page.transactions);
     total = page.total_transactions;
   }
-  return { accounts, transactions };
+  return { accounts, transactions, loading };
 }
 
 export async function pullPlaidLiabilities(options: PlaidConfig) {

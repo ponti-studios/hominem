@@ -349,16 +349,19 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
     if (batch.length) batches.push({ starling: batch });
   }
   if (plaid) {
+    const { loading, accounts, transactions } = plaid;
+    if (loading) {
+      warnings.push(
+        'Plaid is still loading this bank’s history, so some transactions are missing. Run sync again in a few minutes.',
+      );
+    }
     // Every chunk lists the whole pull, so the server can spot pending rows the bank dropped.
-    const present_ids = plaidTransactionIds(plaid.transactions);
+    // Not while history is loading: a missing row proves nothing then.
+    const present = loading ? {} : { present_ids: plaidTransactionIds(transactions) };
     // An empty pull still goes out: that's how a lone cancelled authorization gets noticed.
-    for (let offset = 0; offset === 0 || offset < plaid.transactions.length; offset += 1000) {
+    for (let offset = 0; offset === 0 || offset < transactions.length; offset += 1000) {
       batches.push({
-        plaid: {
-          ...plaid,
-          present_ids,
-          transactions: plaid.transactions.slice(offset, offset + 1000),
-        },
+        plaid: { accounts, ...present, transactions: transactions.slice(offset, offset + 1000) },
       });
     }
   }
@@ -441,6 +444,8 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
     ] as const) {
       // A bank that wasn't read has nothing to checkpoint.
       if (key === 'plaid_max' ? !plaidOptions : !starlingToken) continue;
+      // Moving past a half-loaded history would skip the older rows for good.
+      if (key === 'plaid_max' && plaid?.loading) continue;
       const heldDates = result.held.filter((row) => row.source === source).map((row) => row.date);
       if (heldDates.length || (key === 'starling_max' && starling.notes.length) || !result.ok) {
         const fromDate = key === 'starling_max' ? windows.starling_since : windows.plaid_since;

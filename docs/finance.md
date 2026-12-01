@@ -12,6 +12,12 @@ Each line points to the code or test that proves it. Plans and tasks live in Lin
   `routeRow` in `packages/finance/src/ingest.ts`, `packages/finance/src/finance.ingest.test.ts`.
 - A bank row routes by the bank's account ID first. A Plaid row can fall back to the mask:
   same function and test.
+- While Plaid is still loading a bank's history, a sync warns, keeps its Plaid checkpoint and
+  treats no missing row as cancelled: `packages/cli/src/wealth.ts`,
+  `packages/cli/src/wealth.test.ts`.
+- A bank row also claims an unclaimed row with the same account, amount and currency, dated within
+  two days and sharing a name word: `planMatches` in `packages/finance/src/provider-append.ts`,
+  `services/api/src/mcp/tools/finance-sync.test.ts`.
 - `finance link` pairs or creates accounts for Starling and Plaid:
   `packages/cli/src/finance-link.ts`, `packages/cli/src/finance-link.test.ts`.
 - A sync that can save no row because none has an account fails:

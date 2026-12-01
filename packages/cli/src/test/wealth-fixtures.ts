@@ -142,12 +142,21 @@ export function fakePlaid(data: {
   accounts: object[];
   pages: object[][];
   onTransactions?: (body: Record<string, unknown>) => void;
+  /** Plaid's loading status; history is complete unless a test says otherwise. */
+  status?: () => string;
 }): Handler {
   const total = data.pages.reduce((sum, page) => sum + page.length, 0);
   return (url, init) => {
     if (url.hostname !== 'sandbox.plaid.com') return undefined;
     if (url.pathname === '/accounts/get') return Response.json({ accounts: data.accounts });
     if (url.pathname === '/liabilities/get') return new Response('{}', { status: 400 });
+    const status = data.status?.() ?? 'HISTORICAL_UPDATE_COMPLETE';
+    if (url.pathname === '/transactions/sync') {
+      return Response.json({ transactions_update_status: status });
+    }
+    if (status === 'NOT_READY') {
+      return Response.json({ error_code: 'PRODUCT_NOT_READY' }, { status: 400 });
+    }
     const body = JSON.parse(String(init?.body));
     data.onTransactions?.(body);
     let offset = 0;
