@@ -82,7 +82,9 @@ const STARLING_RETRIES = 5;
 const STARLING_MAX_WAIT_MS = 30_000;
 
 function retryDelayMs(response: Response): number {
-  const seconds = Number(response.headers.get('retry-after'));
+  // A missing header is null, and Number(null) is 0: that would skip the one-second fallback.
+  const header = response.headers.get('retry-after')?.trim();
+  const seconds = header ? Number(header) : Number.NaN;
   return Number.isFinite(seconds) && seconds >= 0
     ? Math.min(seconds * 1000, STARLING_MAX_WAIT_MS)
     : 1000;

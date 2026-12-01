@@ -566,6 +566,33 @@ describe('wealth sync client', () => {
     });
   });
 
+  it('waits a second before retrying a rate limit that gives no Retry-After', async ({
+    home: _home,
+  }) => {
+    vi.stubEnv('WEALTH_SYNC_TODAY', '2026-01-05');
+    stubStarlingCredentials();
+    const asked: number[] = [];
+    stubWealthFetch(
+      { finance_sync: () => emptySyncResponse },
+      fakeStarling({
+        accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }],
+        feedItems: [{ feedItemUid: 'feed-1' }],
+        rateLimitFirst: 1,
+        rateLimitRetryAfter: null,
+        onRequest: (url) => {
+          if (url.pathname === '/api/v2/accounts') asked.push(Date.now());
+        },
+      }),
+    );
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { sync } = await import('./wealth.js');
+    expect(await sync({ bank: 'starling', from: '2026-01-01' })).toBe(0);
+    expect(asked).toHaveLength(2);
+    // Asking again at once is what the one-second fallback is there to prevent.
+    expect(asked[1] - asked[0]).toBeGreaterThanOrEqual(900);
+  });
+
   it.for([
     [401, 'make a personal access token'],
     [403, 'STARLING_API_TOKEN'],

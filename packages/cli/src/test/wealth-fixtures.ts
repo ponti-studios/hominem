@@ -128,6 +128,8 @@ export function fakeStarling(data: {
   failWith?: number;
   /** Rate-limits this many requests first, then answers normally. */
   rateLimitFirst?: number;
+  /** The Retry-After those rate-limited answers carry; null leaves the header out. Default "0". */
+  rateLimitRetryAfter?: string | null;
   onRequest?: (url: URL, init?: RequestInit) => void;
 }): Handler {
   let limited = 0;
@@ -136,7 +138,11 @@ export function fakeStarling(data: {
     data.onRequest?.(url, init);
     if (limited < (data.rateLimitFirst ?? 0)) {
       limited += 1;
-      return Response.json({}, { status: 429, headers: { 'retry-after': '0' } });
+      const retryAfter = data.rateLimitRetryAfter === undefined ? '0' : data.rateLimitRetryAfter;
+      return Response.json(
+        {},
+        { status: 429, headers: retryAfter === null ? {} : { 'retry-after': retryAfter } },
+      );
     }
     if (data.failWith) {
       // Retry-After 0 keeps a rate-limit case from sleeping through the retries.
