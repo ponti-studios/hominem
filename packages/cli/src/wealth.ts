@@ -215,14 +215,17 @@ function connectedAccounts(
 ) {
   const ids = new Set<string>();
   const masks: string[] = [];
+  // A bank that wasn't read and left nothing behind could end in any digits at all.
+  let unknownBank = false;
   for (const { item } of banks) {
     const pulled = pulls.find((entry) => entry.item.itemId === item.itemId)?.pull.accounts;
+    unknownBank ||= !pulled && !item.accountIds.length;
     for (const id of pulled?.map((account) => account.account_id) ?? item.accountIds) ids.add(id);
     masks.push(
       ...(pulled?.flatMap((account) => (account.mask ? [account.mask] : [])) ?? item.masks),
     );
   }
-  const shared = masks.filter((mask, index) => masks.indexOf(mask) !== index);
+  const shared = unknownBank ? masks : masks.filter((mask, index) => masks.indexOf(mask) !== index);
   return { known_account_ids: [...ids], shared_masks: [...new Set(shared)] };
 }
 

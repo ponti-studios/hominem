@@ -150,6 +150,32 @@ describe('wealth sync client', () => {
     ]);
   });
 
+  it('trusts no last four digits while an unread bank has none on record', async ({ home }) => {
+    vi.stubEnv('WEALTH_SYNC_TODAY', '2026-01-05');
+    stubPlaidCredentials();
+    await writeFile(
+      join(home, 'plaid_items.json'),
+      JSON.stringify([
+        { itemId: 'item-new', accessToken: 'fixture-access-new', environment: 'sandbox' },
+      ]),
+    );
+    const working = fakePlaid({
+      accounts: [{ account_id: 'account-new', name: 'Card', mask: '4242' }],
+      pages: [[{ transaction_id: 'p-1', account_id: 'account-new' }]],
+    });
+    // The bank from the env file has never been remembered, and it's down.
+    const { calls } = stubWealthFetch({ finance_sync: () => emptySyncResponse }, (url, init) =>
+      String(init?.body).includes('"fixture-plaid-access"')
+        ? Response.json({ error_code: 'INSTITUTION_DOWN' }, { status: 400 })
+        : working(url, init),
+    );
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { sync } = await import('./wealth.js');
+    expect(await sync()).toBe(1);
+    expect(calls[0].arguments).toMatchObject({ plaid: { shared_masks: ['4242'] } });
+  });
+
   it('fails and names the fix when no row has an account to go to', async ({ home }) => {
     vi.stubEnv('WEALTH_SYNC_TODAY', '2026-01-05');
     stubPlaidCredentials();
