@@ -3,9 +3,15 @@
 //
 //   node scripts/check-linear-issue.mjs           the issue in PR_TITLE, as of PR_COMMITTED_AT
 //   node scripts/check-linear-issue.mjs --audit   every open or recently finished Hominem issue
-import { auditProblems, pullRequestProblems } from './lib/linear-issue.mjs';
+import { auditProblems, issueLinks, pullRequestProblems } from './lib/linear-issue.mjs';
 
-const ISSUE_FIELDS = 'identifier description state { type } children(first: 1) { nodes { id } }';
+// Archived sub-issues still make their parent a group.
+const ISSUE_FIELDS = `identifier url description state { type }
+  children(first: 1, includeArchived: true) { nodes { id } }
+  openChildren: children(
+    first: 1
+    filter: { state: { type: { in: ["triage", "backlog", "unstarted", "started"] } } }
+  ) { nodes { id } }`;
 
 function fail(message) {
   console.error(message);
@@ -30,6 +36,8 @@ const toIssue = (node) => ({
   description: node.description ?? '',
   state: node.state.type,
   isGroup: node.children.nodes.length > 0,
+  hasOpenSubIssues: node.openChildren.nodes.length > 0,
+  workspace: new URL(node.url).pathname.split('/')[1],
 });
 
 async function list(filter) {
@@ -51,14 +59,48 @@ async function list(filter) {
   return issues;
 }
 
+/** Which of these issue IDs still exist. Archived ones count, deleted ones don't. */
+async function existingIssues(ids) {
+  const teams = new Map();
+  for (const id of new Set(ids)) {
+    const [key, number] = id.split('-');
+    teams.set(key, [...(teams.get(key) ?? []), Number(number)]);
+  }
+  const found = new Set();
+  for (const [key, numbers] of teams) {
+    for (let start = 0; start < numbers.length; start += 50) {
+      const { issues } = await linear(
+        `query($filter: IssueFilter) {
+          issues(filter: $filter, first: 50, includeArchived: true) {
+            nodes { identifier trashed }
+          }
+        }`,
+        {
+          filter: {
+            team: { key: { eq: key } },
+            number: { in: numbers.slice(start, start + 50) },
+          },
+        },
+      );
+      for (const node of issues.nodes) if (!node.trashed) found.add(node.identifier);
+    }
+  }
+  return found;
+}
+
 async function audit(today) {
   const project = { name: { eq: 'Hominem' } };
   const issues = [
-    ...(await list({ project, state: { type: { in: ['backlog', 'unstarted', 'started'] } } })),
+    ...(await list({
+      project,
+      state: { type: { in: ['triage', 'backlog', 'unstarted', 'started'] } },
+    })),
     ...(await list({ project, completedAt: { gt: '-P30D' } })),
   ];
+  const links = issues.flatMap((issue) => issueLinks(issue.description));
+  const existing = await existingIssues(links.map((link) => link.id));
   const stale = issues
-    .map((issue) => ({ id: issue.id, problems: auditProblems(issue, { today }) }))
+    .map((issue) => ({ id: issue.id, problems: auditProblems(issue, { today, existing }) }))
     .filter(({ problems }) => problems.length > 0);
   for (const { id, problems } of stale) console.log(`${id}\n  ${problems.join('\n  ')}`);
   console.log(`${stale.length} of ${issues.length} issues need attention.`);

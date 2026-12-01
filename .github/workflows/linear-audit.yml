@@ -1,0 +1,27 @@
+name: linear-audit
+
+# Checks every open Hominem issue in Linear each day. A failed run names the issues to fix. The
+# repository is public, so it never prints their text.
+on:
+  schedule:
+    - cron: '17 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linear-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: checkout-repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: test-rules
+        run: node --test scripts/lib/linear-issue.test.mjs
+
+      - name: audit-issues
+        env:
+          LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
+        run: node scripts/check-linear-issue.mjs --audit

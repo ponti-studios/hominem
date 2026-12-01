@@ -70,10 +70,39 @@ test('a group keeps only the goal and decisions, and cannot back a pull request'
   assert.deepEqual(check(group, true), ['Link a sub-issue, not a group issue.']);
 });
 
+const audit = (issue, today = '2026-11-30') =>
+  auditProblems(
+    {
+      description: current,
+      isGroup: false,
+      hasOpenSubIssues: false,
+      workspace: 'acme',
+      state: 'started',
+      ...issue,
+    },
+    { today, existing: new Set(['ABC-1']) },
+  );
+
 test('the audit flags stale started issues and leftover "Now" on finished ones', () => {
-  const at = (state, today = '2026-11-30') =>
-    auditProblems({ description: current, isGroup: false, state }, { today });
-  assert.deepEqual(at('started'), []);
-  assert.deepEqual(at('started', '2026-12-20'), ['"Now" is 20 days old.']);
-  assert.deepEqual(at('completed'), ['Finished, so delete "Now".']);
+  assert.deepEqual(audit({}), []);
+  assert.deepEqual(audit({}, '2026-12-20'), ['"Now" is 20 days old.']);
+  assert.deepEqual(audit({ state: 'completed' }), ['Finished, so delete "Now".']);
+});
+
+test('the audit flags groups whose state disagrees with their sub-issues', () => {
+  const group = { description: goal, isGroup: true };
+  assert.deepEqual(audit({ ...group, hasOpenSubIssues: true }), []);
+  assert.deepEqual(audit(group), ['No sub-issue is open: close the group or add one.']);
+  assert.deepEqual(audit({ ...group, state: 'completed', hasOpenSubIssues: true }), [
+    'Finished, but a sub-issue is still open.',
+  ]);
+});
+
+test('the audit flags links to missing and outside-workspace issues', () => {
+  const link = (workspace, id) => `[${id}](https://linear.app/${workspace}/issue/${id}/slug)`;
+  const description = `${current.replace('detail ', `${link('acme', 'ABC-1')} ${link('acme', 'ABC-2')} <issue href="https://linear.app/other/issue/XY-3/slug">XY-3</issue> `)}`;
+  assert.deepEqual(audit({ description }), [
+    'Links to ABC-2, which no longer exists.',
+    'Links to XY-3 in another workspace.',
+  ]);
 });
