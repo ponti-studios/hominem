@@ -10,6 +10,12 @@ Each line points to the code or test that proves it. Plans and tasks live in Lin
   `packages/finance/src/provider-append.ts`, `services/api/src/mcp/tools/finance-sync.test.ts`.
 - Rows that don't resolve to exactly one of the user's accounts are held and named:
   `routeRow` in `packages/finance/src/ingest.ts`, `packages/finance/src/finance.ingest.test.ts`.
+- A bank row routes by the bank's account ID first. A Plaid row can fall back to the mask:
+  same function and test.
+- `finance link` pairs or creates accounts for Starling and Plaid:
+  `packages/cli/src/finance-link.ts`, `packages/cli/src/finance-link.test.ts`.
+- A sync that can save no row because none has an account fails:
+  `packages/cli/src/wealth.ts`, `packages/cli/src/wealth.test.ts`.
 - Merchants are classified from the user's sync doctrine. There's no built-in merchant map:
   `categorize` in `packages/finance/src/ingest.ts`.
 

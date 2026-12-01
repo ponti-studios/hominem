@@ -10,15 +10,14 @@ export default class FinanceLink extends Command {
   ];
   static override flags = {
     bank: Flags.option({
-      description: 'The bank to link',
-      options: ['starling'] as const,
-      default: 'starling' as const,
+      description: 'Only link this bank (default: every connected bank)',
+      options: ['starling', 'plaid'] as const,
     })(),
     'dry-run': Flags.boolean({ description: 'Show the links without saving them' }),
   };
 
   async run(): Promise<void> {
     const { flags } = await this.parse(FinanceLink);
-    process.exitCode = await link({ dryRun: flags['dry-run'] });
+    process.exitCode = await link({ bank: flags.bank, dryRun: flags['dry-run'] });
   }
 }

@@ -94,6 +94,10 @@ async function linkTransfers(
   return { linked };
 }
 
+function plaidAccountIds(input: z.output<typeof financeSyncInputSchema>): Set<string> {
+  return new Set((input.plaid?.accounts ?? []).map((account) => account.account_id));
+}
+
 /** Pending rows the bank no longer stands behind, plus a note for anything we didn't store. */
 async function settleDroppedPending(
   userId: string,
@@ -120,9 +124,14 @@ async function settleDroppedPending(
   // Plaid just stops listing a cancelled authorization, so we need the whole pull to tell.
   const presentIds = input.plaid?.present_ids;
   if (!presentIds) return [...notes, ...starling];
+  const pulledIds = plaidAccountIds(input);
   const accountIds = (input.plaid?.accounts ?? []).flatMap((account) => {
-    if (!account.mask) return [];
-    const routed = routeRow({ route: { provider: 'plaid', mask: account.mask } }, accounts);
+    const route = {
+      provider: 'plaid' as const,
+      providerAccountId: account.account_id,
+      mask: account.mask ?? '',
+    };
+    const routed = routeRow({ route }, accounts, pulledIds);
     return routed.account ? [routed.account.id] : [];
   });
   const dropped = await excludeCancelledPending(userId, {
@@ -162,11 +171,12 @@ export async function financeSync(userId: string, input: z.output<typeof finance
   if (rows.some((row) => !row.externalId)) {
     warnings.push('Some provider transactions have no stable ID and use the natural-key fallback.');
   }
+  const pulledIds = plaidAccountIds(input);
   const seen = new Set<string>();
   const held: SyncRow[] = [];
   const send: SyncRow[] = [];
   for (const row of rows) {
-    const routing = routeRow(row, accounts);
+    const routing = routeRow(row, accounts, pulledIds);
     if (routing.account) {
       row.accountId = routing.account.id;
       row.label = routing.account.name;

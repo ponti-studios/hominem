@@ -17,6 +17,35 @@ import {
 } from './test/wealth-fixtures';
 
 describe('wealth sync client', () => {
+  it('fails and names the fix when no row has an account to go to', async ({ home }) => {
+    vi.stubEnv('WEALTH_SYNC_TODAY', '2026-01-05');
+    stubPlaidCredentials();
+    stubWealthFetch(
+      {
+        finance_sync: () => ({
+          ...emptySyncResponse,
+          held: [{ source: 'Plaid', date: '2026-01-03' }],
+        }),
+      },
+      fakePlaid({
+        accounts: [{ account_id: 'account-p', name: 'Card', mask: '4242' }],
+        pages: [[{ transaction_id: 'p-1', account_id: 'account-p' }]],
+      }),
+    );
+    const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { sync } = await import('./wealth.js');
+    expect(await sync()).toBe(1);
+    expect(JSON.parse(String(output.mock.calls[0][0]))).toMatchObject({
+      ok: false,
+      warnings: expect.arrayContaining([
+        expect.stringContaining('Nothing was saved: none of the 1 transaction(s)'),
+      ]),
+    });
+    // Starling isn't set up here, so it gets no checkpoint.
+    expect(await readSyncState(home)).not.toHaveProperty('starling_max');
+  });
+
   it('sends raw provider transactions to the owner-scoped service and keeps held rows retryable', async ({
     home,
   }) => {
@@ -98,7 +127,10 @@ describe('wealth sync client', () => {
       ok: true,
       added: 2,
       held: [{ source: 'Starling API', externalId: 'feed-1' }],
-      warnings: [expect.stringContaining('checkpoint was retained or rewound')],
+      warnings: [
+        expect.stringContaining('Run `hominem finance link`'),
+        expect.stringContaining('checkpoint was retained or rewound'),
+      ],
       run_id: expect.any(Number),
     });
     const files = await readdir(join(home, 'wealth'));

@@ -24,6 +24,7 @@ const plaidAccountsSchema = z.object({
       name: z.string().optional(),
       mask: z.string().nullable().optional(),
       type: z.string().optional(),
+      subtype: z.string().nullable().optional(),
       balances: z
         .object({
           current: z.number().nullable().optional(),
@@ -255,6 +256,10 @@ async function plaidReason(response: Response, secrets: string[]): Promise<strin
   for (const secret of secrets) reason = reason.replaceAll(secret, '[redacted]');
   reason = reason.slice(0, 200).replace(/\.+$/, '');
   return reason && `: ${reason}`;
+}
+
+export async function plaidAccounts(options: PlaidConfig) {
+  return plaidAccountsSchema.parse(await plaidRequest(options)('/accounts/get', {})).accounts;
 }
 
 export async function pullPlaidTransactions(since: string, until: string, options: PlaidConfig) {
