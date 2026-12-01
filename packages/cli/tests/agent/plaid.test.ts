@@ -7,9 +7,8 @@ import { afterEach, beforeEach, test } from 'node:test';
 import {
   plaidExchangePublicToken,
   plaidLinkTokenCreate,
-  plaidSetupStatus,
 } from '../../src/agent/connectors/plaid/client.ts';
-import { startMockServer } from './fixtures/mock-server.ts';
+import { startMockServer, type Route } from './fixtures/mock-server.ts';
 import { plaidEnv, plaidRoutes } from './fixtures/plaid.ts';
 import { rows, runWrapper, tmpDb } from './helpers.ts';
 
@@ -20,11 +19,40 @@ let dbFile: string;
 let envFile: string;
 let server: Awaited<ReturnType<typeof startMockServer>>;
 
+/** The bank the fake Link hands over next, and every Link token request it saw. */
+let nextBank: { item: string; institution: string; mask: string } | undefined;
+let linkRequests: Array<Record<string, unknown>> = [];
+
+const bankRoutes: Route = (url, request, input) => {
+  if (url.pathname === '/link/token/create') linkRequests.push(input);
+  const bank = nextBank;
+  if (bank && url.pathname === '/item/public_token/exchange') {
+    return [200, { access_token: `access-${bank.item}`, item_id: bank.item }];
+  }
+  if (bank && url.pathname === '/item/get') {
+    return [200, { item: { institution_id: bank.institution, institution_name: 'Other Bank' } }];
+  }
+  if (bank && url.pathname === '/accounts/get') {
+    return [200, { accounts: [{ account_id: `account-${bank.item}`, mask: bank.mask }] }];
+  }
+  return plaidRoutes(url, request, input);
+};
+
+function storedBanks(): string[][] {
+  const items = JSON.parse(readFileSync(join(dir, 'plaid_items.json'), 'utf8')) as Array<{
+    itemId: string;
+    accessToken: string;
+  }>;
+  return items.map((item) => [item.itemId, item.accessToken]);
+}
+
 beforeEach(async () => {
+  nextBank = undefined;
+  linkRequests = [];
   dir = mkdtempSync(join(tmpdir(), 'hominem-plaid-'));
   dbFile = tmpDb(dir);
   envFile = join(dir, 'env');
-  server = await startMockServer(plaidRoutes);
+  server = await startMockServer(bankRoutes);
 });
 
 afterEach(async () => {
@@ -88,9 +116,49 @@ test('plaid: link and exchange use mock endpoints and persist secrets only to en
   assert.equal(link.linkToken, 'link-synthetic');
   const exchange = await plaidExchangePublicToken('public-synthetic');
   assert.equal(exchange.itemId, 'item-synthetic');
+  assert.equal(exchange.institution, 'Synth Bank');
 
-  const stored = readFileSync(envFile, 'utf8');
-  assert.match(stored, /PLAID_ACCESS_TOKEN=access-synthetic/);
-  assert.match(stored, /PLAID_ITEM_ID=item-synthetic/);
-  assert.equal(plaidSetupStatus().accessTokenConfigured, true);
+  assert.deepEqual(storedBanks(), [['item-synthetic', 'access-synthetic']]);
+});
+
+test('plaid: a second bank keeps the first, and the same bank twice is refused', async () => {
+  process.env.HOMINEM_AGENT_ENV_FILE = envFile;
+  process.env.PLAID_CLIENT_ID = 'test-client';
+  process.env.PLAID_SECRET = 'test-secret';
+  process.env.PLAID_ENV = 'sandbox';
+  process.env.PLAID_API_BASE = server.url;
+
+  await plaidExchangePublicToken('public-first');
+  nextBank = { item: 'item-second', institution: 'ins_other', mask: '9999' };
+  await plaidExchangePublicToken('public-second');
+  assert.deepEqual(storedBanks(), [
+    ['item-synthetic', 'access-synthetic'],
+    ['item-second', 'access-item-second'],
+  ]);
+
+  nextBank = { item: 'item-twin', institution: 'ins_synth', mask: '1234' };
+  await assert.rejects(
+    plaidExchangePublicToken('public-twin'),
+    /already connected.*--repair item-synthetic/,
+  );
+  assert.equal(storedBanks().length, 2);
+});
+
+test('plaid: asks for US and UK banks, two years, and statements only where offered', async () => {
+  process.env.HOMINEM_AGENT_ENV_FILE = envFile;
+  process.env.PLAID_CLIENT_ID = 'test-client';
+  process.env.PLAID_SECRET = 'test-secret';
+  process.env.PLAID_ENV = 'sandbox';
+  process.env.PLAID_API_BASE = server.url;
+
+  await plaidLinkTokenCreate();
+  assert.deepEqual(linkRequests.at(-1)?.country_codes, ['US', 'GB']);
+  assert.deepEqual(linkRequests.at(-1)?.products, ['transactions']);
+  assert.deepEqual(linkRequests.at(-1)?.optional_products, ['liabilities']);
+  assert.deepEqual(linkRequests.at(-1)?.transactions, { days_requested: 730 });
+
+  const bank = await plaidExchangePublicToken('public-synthetic');
+  await plaidLinkTokenCreate({}, bank);
+  assert.equal(linkRequests.at(-1)?.access_token, 'access-synthetic');
+  assert.equal(linkRequests.at(-1)?.products, undefined);
 });

@@ -94,8 +94,15 @@ async function linkTransfers(
   return { linked };
 }
 
-function plaidAccountIds(input: z.output<typeof financeSyncInputSchema>): Set<string> {
-  return new Set((input.plaid?.accounts ?? []).map((account) => account.account_id));
+/** What routing needs to know about every connected Plaid account. */
+function connectedPlaid(input: z.output<typeof financeSyncInputSchema>) {
+  return {
+    accountIds: new Set([
+      ...(input.plaid?.known_account_ids ?? []),
+      ...(input.plaid?.accounts ?? []).map((account) => account.account_id),
+    ]),
+    sharedMasks: new Set(input.plaid?.shared_masks ?? []),
+  };
 }
 
 /** Pending rows the bank no longer stands behind, plus a note for anything we didn't store. */
@@ -124,14 +131,14 @@ async function settleDroppedPending(
   // Plaid just stops listing a cancelled authorization, so we need the whole pull to tell.
   const presentIds = input.plaid?.present_ids;
   if (!presentIds) return [...notes, ...starling];
-  const pulledIds = plaidAccountIds(input);
+  const connected = connectedPlaid(input);
   const accountIds = (input.plaid?.accounts ?? []).flatMap((account) => {
     const route = {
       provider: 'plaid' as const,
       providerAccountId: account.account_id,
       mask: account.mask ?? '',
     };
-    const routed = routeRow({ route }, accounts, pulledIds);
+    const routed = routeRow({ route }, accounts, connected);
     return routed.account ? [routed.account.id] : [];
   });
   const dropped = await excludeCancelledPending(userId, {
@@ -171,12 +178,12 @@ export async function financeSync(userId: string, input: z.output<typeof finance
   if (rows.some((row) => !row.externalId)) {
     warnings.push('Some provider transactions have no stable ID and use the natural-key fallback.');
   }
-  const pulledIds = plaidAccountIds(input);
+  const connected = connectedPlaid(input);
   const seen = new Set<string>();
   const held: SyncRow[] = [];
   const send: SyncRow[] = [];
   for (const row of rows) {
-    const routing = routeRow(row, accounts, pulledIds);
+    const routing = routeRow(row, accounts, connected);
     if (routing.account) {
       row.accountId = routing.account.id;
       row.label = routing.account.name;

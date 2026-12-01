@@ -7,6 +7,10 @@ export const plaidRoutes: Route = (url) => {
   if (url.pathname === '/item/public_token/exchange') {
     return [200, { access_token: 'access-synthetic', item_id: 'item-synthetic' }];
   }
+  if (url.pathname === '/item/get') {
+    return [200, { item: { institution_id: 'ins_synth', institution_name: 'Synth Bank' } }];
+  }
+  if (url.pathname === '/item/remove') return [200, {}];
   if (url.pathname === '/accounts/get') {
     return [
       200,

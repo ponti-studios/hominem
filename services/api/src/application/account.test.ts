@@ -12,17 +12,14 @@ const parentTable = `zz_parent_${testTableSuffix}`;
 const childTable = `zz_child_${testTableSuffix}`;
 const itemsTable = `zz_items_${testTableSuffix}`;
 
+/**
+ * Dropping a table that points at "user" locks "user" too. Taking that lock first is the same order
+ * a user delete elsewhere in the suite takes, so the two wait on each other instead of deadlocking.
+ */
 async function dropTestTable(table: string) {
-  for (let attempt = 0; ; attempt += 1) {
-    try {
-      await pool.query(`DROP TABLE IF EXISTS public.${table}`);
-      return;
-    } catch (error) {
-      const isDeadlock = error instanceof Error && 'code' in error && error.code === '40P01';
-      if (!isDeadlock || attempt === 2) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
-    }
-  }
+  await pool.query(
+    `BEGIN; LOCK TABLE "user" IN ACCESS EXCLUSIVE MODE; DROP TABLE IF EXISTS public.${table}; COMMIT`,
+  );
 }
 
 async function clean() {

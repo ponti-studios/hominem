@@ -6,12 +6,16 @@
  * and access tokens resolve from the machine environment and are never
  * written to audit events or command output.
  */
-import { readFileSync, writeFileSync, chmodSync, mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
-
 import { z } from 'zod';
 
-import { applyEnvDefaults, envFilePath, requireEnv } from '../../../env.ts';
+import { applyEnvDefaults, requireEnv } from '../../../env.ts';
+import {
+  bankName,
+  plaidItems,
+  removePlaidItem,
+  savePlaidItem,
+  type PlaidItem,
+} from '../../../plaid-items.ts';
 import { asRecord } from '../../guards.ts';
 import { logEvent } from '../../log/agent_log.ts';
 
@@ -23,6 +27,9 @@ export interface PlaidConfig {
   clientId?: string;
   secret?: string;
   accessToken?: string;
+  /** Which connected bank `accessToken` belongs to, and its name. */
+  itemId?: string;
+  institution?: string;
   environment?: 'sandbox' | 'production';
   apiBase?: string;
   fetchImpl?: typeof fetch;
@@ -194,7 +201,19 @@ export function plaidSetupStatus(cfg: PlaidConfig = {}): PlaidSetupStatus {
   };
 }
 
-export async function plaidLinkTokenCreate(cfg: PlaidConfig = {}): Promise<{
+/** Which countries' banks Link offers. Override with a comma list in PLAID_COUNTRY_CODES. */
+function countryCodes(): string[] {
+  return (process.env.PLAID_COUNTRY_CODES ?? 'US,GB')
+    .split(',')
+    .map((code) => code.trim().toUpperCase())
+    .filter(Boolean);
+}
+
+/** With `repair`, Link fixes that bank's sign-in and keeps its account IDs. */
+export async function plaidLinkTokenCreate(
+  cfg: PlaidConfig = {},
+  repair?: PlaidItem,
+): Promise<{
   linkToken: string;
   expiration?: string;
 }> {
@@ -202,10 +221,17 @@ export async function plaidLinkTokenCreate(cfg: PlaidConfig = {}): Promise<{
     '/link/token/create',
     {
       client_name: 'Hominem',
-      country_codes: ['US'],
+      country_codes: countryCodes(),
       language: 'en',
-      products: ['transactions', 'liabilities'],
       user: { client_user_id: 'hominem-local' },
+      ...(repair
+        ? { access_token: repair.accessToken }
+        : {
+            products: ['transactions'],
+            // Statement data where the bank has it, without hiding the banks that don't.
+            optional_products: ['liabilities'],
+            transactions: { days_requested: 730 },
+          }),
     },
     cfg,
     'link_token',
@@ -214,40 +240,70 @@ export async function plaidLinkTokenCreate(cfg: PlaidConfig = {}): Promise<{
   return { linkToken: parsed.link_token, expiration: parsed.expiration };
 }
 
-function replaceEnvValue(text: string, key: string, value: string): string {
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const line = new RegExp(`^((?:export\\s+)?)${escaped}=.*$`, 'm');
-  const replacement = `${key}=${value}`;
-  if (line.test(text)) return text.replace(line, replacement);
-  return `${text.trimEnd()}${text.trim().length > 0 ? '\n' : ''}${replacement}\n`;
+/** Every connected bank for the current Plaid environment. */
+export async function plaidConnectedItems(cfg: PlaidConfig = {}): Promise<PlaidItem[]> {
+  const { environment } = resolveConfig(cfg);
+  return plaidItems(environment);
 }
 
+const itemStateSchema = z.object({
+  item: z.object({
+    institution_id: z.string().nullable().optional(),
+    institution_name: z.string().nullable().optional(),
+    error: z.object({ error_code: z.string() }).passthrough().nullable().optional(),
+  }),
+});
+
+/** What Plaid says about one bank connection: its name, and why it's stuck if it is. */
+export async function plaidItemState(accessToken: string, cfg: PlaidConfig = {}) {
+  const payload = await plaidPost('/item/get', { access_token: accessToken }, cfg, 'item');
+  return itemStateSchema.parse(payload).item;
+}
+
+/** Trades Link's one-time token for a bank connection and saves it next to the others. */
 export async function plaidExchangePublicToken(
   publicToken: string,
   cfg: PlaidConfig = {},
-): Promise<{ accessToken: string; itemId: string }> {
+): Promise<PlaidItem> {
   const payload = await plaidPost(
     '/item/public_token/exchange',
     { public_token: publicToken },
     cfg,
     'exchange',
   );
-  const parsed = exchangeResponseSchema.parse(payload);
-  const path = envFilePath();
-  mkdirSync(dirname(path), { recursive: true });
-  let text = '';
-  try {
-    text = readFileSync(path, 'utf8');
-  } catch (error) {
-    if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
+  const { access_token: accessToken, item_id: itemId } = exchangeResponseSchema.parse(payload);
+  const { environment } = resolveConfig(cfg);
+  const connected = await plaidItems(environment);
+  // Save first: losing the token would strand a connection nobody can remove.
+  const saved: PlaidItem = { itemId, accessToken, environment, accountIds: [], masks: [] };
+  await savePlaidItem(saved);
+  const state = await plaidItemState(accessToken, cfg);
+  const accounts = accountListSchema.parse(
+    await plaidPost('/accounts/get', { access_token: accessToken }, cfg, 'accounts'),
+  ).accounts;
+  const item: PlaidItem = {
+    ...saved,
+    institutionId: state.institution_id ?? undefined,
+    institution: state.institution_name ?? undefined,
+    accountIds: (accounts ?? []).map((account) => account.account_id),
+    masks: (accounts ?? []).flatMap((account) => (account.mask ? [account.mask] : [])),
+  };
+  const twin = connected.find(
+    (other) =>
+      item.institutionId &&
+      other.institutionId === item.institutionId &&
+      other.masks.some((mask) => item.masks.includes(mask)),
+  );
+  if (twin) {
+    // Two connections to the same accounts would sync everything twice.
+    await plaidPost('/item/remove', { access_token: accessToken }, cfg, 'remove');
+    await removePlaidItem(itemId);
+    throw new Error(
+      `${bankName(twin)} is already connected. To fix its sign-in, run \`hominem plaid auth --repair ${twin.itemId}\`.`,
+    );
   }
-  text = replaceEnvValue(text, 'PLAID_ACCESS_TOKEN', parsed.access_token);
-  text = replaceEnvValue(text, 'PLAID_ITEM_ID', parsed.item_id);
-  writeFileSync(path, text, { mode: 0o600 });
-  chmodSync(path, 0o600);
-  process.env.PLAID_ACCESS_TOKEN = parsed.access_token;
-  process.env.PLAID_ITEM_ID = parsed.item_id;
-  return { accessToken: parsed.access_token, itemId: parsed.item_id };
+  await savePlaidItem(item);
+  return item;
 }
 
 const accountListSchema = z
@@ -371,7 +427,7 @@ export async function plaidAccounts(cfg: PlaidConfig = {}): Promise<PlaidBody> {
   const accessToken = requireAccessToken(cfg);
   const payload = await plaidPost('/accounts/get', { access_token: accessToken }, cfg, 'accounts');
   const parsed = accountListSchema.parse(payload);
-  const credentialId = process.env.PLAID_ITEM_ID;
+  const credentialId = cfg.itemId ?? process.env.PLAID_ITEM_ID;
   const institutions = (parsed.institutions ?? []).map((institution) => ({
     display_name: institution.display_name,
     credential_id: institution.credential_id,
@@ -382,7 +438,13 @@ export async function plaidAccounts(cfg: PlaidConfig = {}): Promise<PlaidBody> {
       institutions.length > 0
         ? institutions
         : credentialId
-          ? [{ display_name: 'Plaid', credential_id: credentialId, read_status: 'ok' }]
+          ? [
+              {
+                display_name: cfg.institution ?? 'Plaid',
+                credential_id: credentialId,
+                read_status: 'ok',
+              },
+            ]
           : [],
     accounts: (parsed.accounts ?? []).map((account) => ({
       account_id: account.account_id,
@@ -410,7 +472,9 @@ export async function plaidLiabilities(
   const parsed = liabilitiesSchema.parse(payload);
   const credit = parsed.liabilities?.credit ?? [];
   return {
-    institutions: [{ display_name: 'Plaid', credential_id: credentialId, read_status: 'ok' }],
+    institutions: [
+      { display_name: cfg.institution ?? 'Plaid', credential_id: credentialId, read_status: 'ok' },
+    ],
     accounts: (parsed.accounts ?? []).map((account) => ({
       account_id: account.account_id,
       name: account.name,
@@ -438,7 +502,7 @@ export async function plaidTransactionsWindow(
     'accounts',
   );
   const accountsParsed = accountListSchema.parse(accountsPayload);
-  const credentialId = process.env.PLAID_ITEM_ID;
+  const credentialId = cfg.itemId ?? process.env.PLAID_ITEM_ID;
   const accounts = (accountsParsed.accounts ?? []).map((account) => ({
     account_id: account.account_id,
     name: account.name,
@@ -490,7 +554,13 @@ export async function plaidTransactionsWindow(
             read_status: institution.read_status,
           }))
         : credentialId
-          ? [{ display_name: 'Plaid', credential_id: credentialId, read_status: 'ok' }]
+          ? [
+              {
+                display_name: cfg.institution ?? 'Plaid',
+                credential_id: credentialId,
+                read_status: 'ok',
+              },
+            ]
           : [],
     accounts,
     transactions,

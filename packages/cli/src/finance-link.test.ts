@@ -39,6 +39,7 @@ function setup(options: {
   dryRun?: boolean;
   banks?: BankAccount[];
   nameTaken?: boolean;
+  complete?: boolean;
 }) {
   const accounts = options.accounts ?? [
     account('main'),
@@ -60,6 +61,7 @@ function setup(options: {
   const run = () =>
     linkAccounts({
       bankAccounts: options.banks ?? starling,
+      complete: options.complete,
       prompts,
       dryRun: options.dryRun ?? false,
       print: (line) => lines.push(line),
@@ -161,6 +163,33 @@ describe('finance link', () => {
       accountNumber: '4242',
       dryRun: false,
     });
+  });
+
+  it.each([
+    { name: 'offers', complete: true, offered: ['card', 'create', null] },
+    { name: 'holds back', complete: false, offered: ['create', null] },
+  ])('$name a link left over from reconnecting', async ({ complete, offered }) => {
+    const test = setup({
+      banks: [card],
+      complete,
+      accounts: [
+        account('card', {
+          currencyCode: 'USD',
+          provider: 'plaid',
+          providerAccountId: 'old-id',
+          accountNumber: '4242',
+        }),
+        // Different last digits: nothing says it's the same account.
+        account('unrelated', {
+          currencyCode: 'USD',
+          provider: 'plaid',
+          providerAccountId: 'gone',
+          accountNumber: '1111',
+        }),
+      ],
+    });
+    await test.run();
+    expect(test.offered).toEqual([offered]);
   });
 
   it('creates an account only when that is picked', async () => {

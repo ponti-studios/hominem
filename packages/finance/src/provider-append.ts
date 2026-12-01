@@ -1,4 +1,4 @@
-import { db } from '@hominem/db/core';
+import { db, sql } from '@hominem/db/core';
 
 import { normalizeMerchant } from './ingest';
 import {
@@ -117,8 +117,31 @@ function incomingNaturalId({ input, accountId }: IncomingRow): string {
   );
 }
 
+/** Marks a bank ID that came from a connection the account has since been moved off. */
+const RELEASED_PREFIX = 'released:';
+
 function isUnclaimed(row: StoredRow): boolean {
-  return row.externalId === null || row.externalId.startsWith('sheet:');
+  return (
+    row.externalId === null ||
+    row.externalId.startsWith('sheet:') ||
+    row.externalId.startsWith(RELEASED_PREFIX)
+  );
+}
+
+/**
+ * Reconnecting a bank hands out new transaction IDs. Releasing the old ones lets the next sync
+ * claim those rows by date and amount instead of adding them again.
+ */
+export async function releaseProviderIds(userId: string, accountId: string): Promise<void> {
+  await db
+    .updateTable('app.financeTransactions')
+    .set({ externalId: sql<string>`${RELEASED_PREFIX} || ${sql.ref('externalId')}` })
+    .where('userId', '=', userId)
+    .where('accountId', '=', accountId)
+    .where('externalId', 'is not', null)
+    .where('externalId', 'not like', 'sheet:%')
+    .where('externalId', 'not like', `${RELEASED_PREFIX}%`)
+    .execute();
 }
 
 async function storedRows(userId: string, incoming: IncomingRow[]): Promise<StoredRow[]> {

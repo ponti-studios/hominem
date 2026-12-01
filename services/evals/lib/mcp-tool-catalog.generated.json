@@ -5538,6 +5538,20 @@
                   "type": "string"
                 }
               },
+              "known_account_ids": {
+                "maxItems": 10000,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "shared_masks": {
+                "maxItems": 10000,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
               "institutions": {
                 "type": "array",
                 "items": {

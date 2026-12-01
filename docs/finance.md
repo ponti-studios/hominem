@@ -10,8 +10,17 @@ Each line points to the code or test that proves it. Plans and tasks live in Lin
   `packages/finance/src/provider-append.ts`, `services/api/src/mcp/tools/finance-sync.test.ts`.
 - Rows that don't resolve to exactly one of the user's accounts are held and named:
   `routeRow` in `packages/finance/src/ingest.ts`, `packages/finance/src/finance.ingest.test.ts`.
-- A bank row routes by the bank's account ID first. A Plaid row can fall back to the mask:
-  same function and test.
+- A bank row routes by the bank's account ID first. A Plaid row can fall back to the mask,
+  unless two connected accounts share it: same function and test.
+- Each Plaid bank has its own saved connection and checkpoint, and one that fails doesn't stop
+  the others: `packages/cli/src/plaid-items.ts`, `packages/cli/src/wealth.ts`,
+  `packages/cli/src/wealth.test.ts`.
+- Plaid Link asks for US and UK banks, 730 days of history, and statement data only where
+  offered. Connecting the same accounts twice is refused:
+  `packages/cli/src/agent/connectors/plaid/client.ts`, `packages/cli/tests/agent/plaid.test.ts`.
+- Moving an account off a Plaid bank account ID releases its stored transaction IDs, so a
+  reconnected bank claims them instead of adding copies: `releaseProviderIds` in
+  `packages/finance/src/provider-append.ts`, `services/api/src/mcp/tools/finance-sync.test.ts`.
 - While Plaid is still loading a bank's history, a sync warns, keeps its Plaid checkpoint and
   treats no missing row as cancelled: `packages/cli/src/wealth.ts`,
   `packages/cli/src/wealth.test.ts`.

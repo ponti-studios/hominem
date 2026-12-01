@@ -76,14 +76,24 @@ the signed-in user, so signing in again keeps them. Files saved under older
 names are renamed on first use and the command says so on stderr. The unscoped
 `hominem_sync_state.json`, `pending_unmapped.json`, and
 `morning_brief_bills.json` are only claimed when signed in to
-`https://api.ponti.io`. A fresh account starts with a seven-day window; use
-`--from` for an intentional historical replay. Held rows are
+`https://api.ponti.io`. A first sync reads 364 days of Starling and 730 days of
+each Plaid bank; use `--from` for an intentional historical replay. Held rows are
 retained locally and the checkpoint is rewound so they can be retried after
 account mapping.
 
 Report math runs on the server. The CLI reads and writes only its local
 inputs, the per-account bill snapshot, and the optional close file. It also
 fetches provider and rate data. `WEALTH_SYNC_TODAY` pins the report date.
+
+### Plaid banks
+
+Set `PLAID_CLIENT_ID`, `PLAID_SECRET` (it has to match `PLAID_ENV`, `sandbox` or
+`production`), then run `hominem plaid auth` once per bank. Connections are saved
+next to the env file in `plaid_items.json` (0600). Then run `hominem finance link`.
+
+- `hominem plaid status` lists each bank and whether its sign-in still works.
+- `hominem plaid auth --repair ID` fixes a bank that wants you to sign in again.
+- Banks are offered for the US and UK; set `PLAID_COUNTRY_CODES` to change that.
 
 The launch agent must point at the compiled binary: macOS lists background items by executable name, so a `bun`/`node` path would show up as "node" instead of Hominem. `agent install` refuses to run from anything other than `hominem`.
 
