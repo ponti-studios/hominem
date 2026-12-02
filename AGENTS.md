@@ -115,10 +115,10 @@ Code pointers and technical detail.
 ```
 
 - Never open an issue just to make a decision. Add it as an unticked box under "Decisions" in the issue it affects, then tick it and write the answer.
-- Before removing anything from a description, post the old text on the issue as a comment or attachment.
+- Never use Linear comments. Everything that would go in one goes in the description's Agent notes, and nothing is posted as a comment. That covers test results, progress logs, findings, and the old text of anything you remove from the description. Fold any comment you find into the Agent notes and delete it.
 - Drop any section with nothing in it. Stay under 150 words above the agent notes. A bug adds "Steps to reproduce" under the goal.
 - A group issue (one with sub-issues) keeps only the goal, requirements and decisions. It may give the goal its own "Goal" heading. "Requirements" lists what the finished result must do, and doesn't count toward the word limit. Sub-issues have no "Requirements".
-- Test results and progress logs go in comments. Don't list sub-issues or pull requests: Linear shows them.
+- Test results and progress logs go in the Agent notes, not in comments. Don't list sub-issues or pull requests: Linear shows them.
 - Each decision lives once, on the lowest issue that covers the work it limits.
 - If an issue's work ships in another issue's pull request, move its contents into that issue, unfinished items included, and delete it. Confirm the list with the owner before deleting.
 
