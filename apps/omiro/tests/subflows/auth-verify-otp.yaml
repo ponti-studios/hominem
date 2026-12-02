@@ -10,10 +10,10 @@ appId: com.pontistudios.hakumi.dev
 # OTP arrives via `-e OTP=...` and is label-masked so the code never appears
 # in console output or test reports.
 - assertVisible:
-    id: auth-brand
+    id: auth-screen
 - takeScreenshot: omiro-auth-code
 - tapOn:
-    id: auth-otp-input-container
+    id: auth-code-input
 - inputText:
     text: ${OTP}
     label: Enter the one-time code from the scripted mailbox

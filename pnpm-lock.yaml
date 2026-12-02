@@ -220,8 +220,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/auth
       '@ponti-studios/rnkit':
-        specifier: https://npm.pkg.github.com/download/@ponti-studios/rnkit/0.1.0/0152c21390c9af1461f56dcf8dc4fdbc981c5dc2
-        version: https://npm.pkg.github.com/download/@ponti-studios/rnkit/0.1.0/0152c21390c9af1461f56dcf8dc4fdbc981c5dc2(e3f6a5c1099952f2fdb8b3fa56be1a40)
+        specifier: file:vendor/ponti-studios-rnkit-0.1.1.tgz
+        version: file:apps/omiro/vendor/ponti-studios-rnkit-0.1.1.tgz(e3f6a5c1099952f2fdb8b3fa56be1a40)
       '@react-native-community/netinfo':
         specifier: 12.0.1
         version: 12.0.1(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)
@@ -4861,9 +4861,9 @@ packages:
       '@playwright/test':
         optional: true
 
-  '@ponti-studios/rnkit@https://npm.pkg.github.com/download/@ponti-studios/rnkit/0.1.0/0152c21390c9af1461f56dcf8dc4fdbc981c5dc2':
-    resolution: {integrity: sha512-PGT4nE94xnLfV3sAXTTHbFbRogjQUu0s5uQ51GEqrw2q/q2DU6jxYfHwpD7DTEHpqCFgwSX3aUSvaFao/9ZoSA==, tarball: https://npm.pkg.github.com/download/@ponti-studios/rnkit/0.1.0/0152c21390c9af1461f56dcf8dc4fdbc981c5dc2}
-    version: 0.1.0
+  '@ponti-studios/rnkit@file:apps/omiro/vendor/ponti-studios-rnkit-0.1.1.tgz':
+    resolution: {integrity: sha512-KTUwtN5Ac5A7a9Cpplj2qZ3adjFoSh3v84G42BiejByL8EnOAQJjOnIZa0Pv/j9HzXdW6X38HjQP/pTKTYMUPA==, tarball: file:apps/omiro/vendor/ponti-studios-rnkit-0.1.1.tgz}
+    version: 0.1.1
     peerDependencies:
       '@shopify/react-native-skia': '>=2.0.0'
       react: 19.2.8
@@ -16627,7 +16627,7 @@ snapshots:
     optionalDependencies:
       '@playwright/test': 1.64.1
 
-  '@ponti-studios/rnkit@https://npm.pkg.github.com/download/@ponti-studios/rnkit/0.1.0/0152c21390c9af1461f56dcf8dc4fdbc981c5dc2(e3f6a5c1099952f2fdb8b3fa56be1a40)':
+  '@ponti-studios/rnkit@file:apps/omiro/vendor/ponti-studios-rnkit-0.1.1.tgz(e3f6a5c1099952f2fdb8b3fa56be1a40)':
     dependencies:
       react: 19.2.8
       react-native: 0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1)

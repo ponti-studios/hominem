@@ -37,7 +37,7 @@ appId: com.pontistudios.hakumi.dev
         id: auth-email-input
     commands:
       - assertVisible:
-          id: auth-brand
+          id: auth-screen
       - takeScreenshot: omiro-auth-email
       - tapOn:
           id: auth-email-input
@@ -45,4 +45,4 @@ appId: com.pontistudios.hakumi.dev
       - tapOn:
           id: auth-send-otp
       - assertVisible:
-          id: auth-otp-input-container
+          id: auth-code-input

@@ -15,6 +15,7 @@ buildServer.json
 .metro-health-check*
 
 # build artifacts
+!vendor/ponti-studios-rnkit-*.tgz
 *.ipa
 *.apk
 *.aab

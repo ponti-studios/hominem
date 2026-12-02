@@ -40,7 +40,7 @@
     "@hominem/telemetry": "workspace:*",
     "@hominem/utils": "workspace:*",
     "@ponti-studios/auth": "workspace:*",
-    "@ponti-studios/rnkit": "https://npm.pkg.github.com/download/@ponti-studios/rnkit/0.1.0/0152c21390c9af1461f56dcf8dc4fdbc981c5dc2",
+    "@ponti-studios/rnkit": "file:vendor/ponti-studios-rnkit-0.1.1.tgz",
     "@react-native-community/netinfo": "12.0.1",
     "@shopify/flash-list": "2.3.2",
     "@shopify/react-native-skia": "2.14.0",
