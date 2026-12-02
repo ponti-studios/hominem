@@ -124,6 +124,30 @@ describe('finance_category_create', () => {
     );
   });
 
+  it('suggests starter names the user lacks, and stops suggesting one once it is created', async () => {
+    const read = async () =>
+      structuredContent<{ suggestions: string[]; categories: Array<{ name: string }> }>(
+        await callTool(userId, 'finance_categories', {}),
+      );
+    const before = await read();
+    expect(before.suggestions).toContain('Healthcare');
+    expect(before.suggestions).not.toContain('Uncategorized');
+
+    await callTool(userId, 'finance_category_create', { name: ' healthcare ' });
+
+    const after = await read();
+    expect(after.suggestions).not.toContain('Healthcare');
+    expect((after.categories ?? []).map(({ name }) => name.trim().toLowerCase())).toContain(
+      'healthcare',
+    );
+    // Another user's picks never change this user's suggestions.
+    expect(
+      structuredContent<{ suggestions: string[] }>(
+        await callTool(otherUserId, 'finance_categories', {}),
+      ).suggestions,
+    ).toContain('Healthcare');
+  });
+
   it('creates a category, then returns it on a case-insensitive re-create', async () => {
     const first = content(await callTool(userId, 'finance_category_create', { name: 'Groceries' }));
     expect(first.created).toBe(true);

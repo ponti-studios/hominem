@@ -41,8 +41,11 @@ Each line points to the code or test that proves it. Plans and tasks live in Lin
 - Every category is created through `FinanceCategoryRepository.findOrCreate`. Names match
   ignoring case and surrounding spaces:
   `packages/db/src/services/finance/category.repository.ts` and its test.
-- `seedFinanceCategories` can add the `personal-finance-v1` set. Nothing calls it yet:
-  `packages/finance/src/category-seed.ts`, `packages/finance/src/category-seed.integration.test.ts`.
+- The category picker and `finance_categories` suggest starter names the user doesn't have yet.
+  Nothing is copied to a user: a category row is created only when one is picked:
+  `packages/finance/src/starter-categories.ts`, `packages/finance/src/starter-categories.test.ts`,
+  `services/api/src/rpc/routes/finance.transactions-management.test.ts`,
+  `services/api/src/mcp/tools/finance-categories.test.ts`.
 
 ## Money
 

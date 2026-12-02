@@ -124,3 +124,54 @@ describe('finance transaction management', () => {
     });
   });
 });
+
+describe('starter category suggestions', () => {
+  const getOptions = async () => {
+    const response = await app.request('/api/finance/transactions/options');
+    expect(response.status).toBe(200);
+    return (await response.json()) as {
+      categories: Array<{ id: string; name: string }>;
+      suggestedCategories: string[];
+    };
+  };
+
+  it('suggests starter names the user does not have, and nothing is created by suggesting', async () => {
+    const before = await getOptions();
+    expect(before.categories.map(({ name }) => name)).toContain('Dining');
+    expect(before.suggestedCategories).toContain('Groceries');
+    expect(before.suggestedCategories).not.toContain('Uncategorized');
+    expect(before.suggestedCategories).not.toContain('Adjustments');
+    // Reading the options twice leaves the category list as it was.
+    expect((await getOptions()).categories).toEqual(before.categories);
+  });
+
+  it('creates a suggested category once, when it is picked, and stops suggesting it', async () => {
+    const before = await getOptions();
+
+    const picked = await postJson(app, '/api/finance/transactions/categories', {
+      name: 'Groceries',
+    });
+    expect(picked.status).toBe(200);
+    const created = (await picked.json()) as { id: string; name: string; created: boolean };
+    expect(created).toMatchObject({ name: 'Groceries', created: true });
+
+    // Picking it again, with other case and spacing, finds the same row instead of copying it.
+    const again = await postJson(app, '/api/finance/transactions/categories', {
+      name: '  groceries ',
+    });
+    expect((await again.json()) as { id: string; created: boolean }).toMatchObject({
+      id: created.id,
+      created: false,
+    });
+
+    const after = await getOptions();
+    expect(after.categories).toHaveLength(before.categories.length + 1);
+    expect(after.suggestedCategories).not.toContain('Groceries');
+    expect(after.suggestedCategories).toHaveLength(before.suggestedCategories.length - 1);
+  });
+
+  it('refuses an empty name', async () => {
+    const response = await postJson(app, '/api/finance/transactions/categories', { name: '   ' });
+    expect(response.status).toBe(400);
+  });
+});
