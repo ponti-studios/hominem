@@ -3309,7 +3309,7 @@
     "type": "function",
     "function": {
       "name": "finance_balances",
-      "description": "Normalize a caller-provided Starling balance snapshot and report cleared balances plus Spaces separately by currency. Mode: read-only.",
+      "description": "Normalize a caller-provided Starling balance snapshot, report cleared balances plus Spaces separately by currency, and compare each account to the Hominem ledger. Mode: read-only.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3523,9 +3523,13 @@
                     },
                     "additionalProperties": false
                   }
+                },
+                "spacesRead": {
+                  "default": true,
+                  "type": "boolean"
                 }
               },
-              "required": ["account", "balance", "savingsGoalList"],
+              "required": ["account", "balance", "savingsGoalList", "spacesRead"],
               "additionalProperties": false
             }
           },
