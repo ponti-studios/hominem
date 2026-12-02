@@ -90,27 +90,31 @@ export function ComposerReveal({
   // attachments survive folding it away; it only leaves the layout while folded.
   const [visible, setVisible] = useState(open);
 
+  // Adjusted during render: opening takes its room at once, and so does closing without motion.
+  if (open && !visible) {
+    setVisible(true);
+  }
+  if (!open && visible && reduceMotion) {
+    setVisible(false);
+  }
+
   useEffect(() => {
-    if (open) {
-      setVisible(true);
-    }
     if (reduceMotion) {
       // No travel: the composer simply appears and disappears.
-      progress.value = open ? 1 : 0;
-      if (!open) {
-        setVisible(false);
-      }
+      progress.set(open ? 1 : 0);
       return;
     }
-    progress.value = withTiming(
-      open ? 1 : 0,
-      { duration: open ? OPEN_MS : CLOSE_MS, easing: EASE_OUT },
-      (finished) => {
-        // A reopen mid-close cancels this callback (finished is false), so the composer stays up.
-        if (finished && !open) {
-          runOnJS(setVisible)(false);
-        }
-      },
+    progress.set(
+      withTiming(
+        open ? 1 : 0,
+        { duration: open ? OPEN_MS : CLOSE_MS, easing: EASE_OUT },
+        (finished) => {
+          // A reopen mid-close cancels this callback (finished is false), so the composer stays up.
+          if (finished && !open) {
+            runOnJS(setVisible)(false);
+          }
+        },
+      ),
     );
   }, [open, progress, reduceMotion]);
 
