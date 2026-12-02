@@ -3,6 +3,7 @@ import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { beforeEach, describe, expect, vi } from 'vitest';
+import { z } from 'zod';
 
 import {
   emptySyncResponse,
@@ -473,6 +474,66 @@ describe('wealth sync client', () => {
     expect(calls[0].arguments).toMatchObject({
       starling: [{ space: null }, { space: 'Holiday' }, { space: 'Kite card' }],
     });
+  });
+
+  it('adds the debit for each round-up, once, on the main feed only', async ({ home: _home }) => {
+    vi.stubEnv('WEALTH_SYNC_TODAY', '2026-02-20');
+    stubStarlingCredentials();
+    const purchase = (feedItemUid: string, status: string, minorUnits?: number) => ({
+      feedItemUid,
+      status,
+      transactionTime: '2026-02-10T09:00:00.000Z',
+      direction: 'OUT',
+      amount: { currency: 'GBP', minorUnits: 350 },
+      ...(minorUnits ? { roundUp: { amount: { currency: 'GBP', minorUnits } } } : {}),
+    });
+    const { calls } = stubWealthFetch(
+      { finance_sync: () => emptySyncResponse },
+      fakeStarling({
+        accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }],
+        feedItems: [
+          purchase('settled-1', 'SETTLED', 50),
+          purchase('pending-1', 'PENDING', 25),
+          purchase('reversed-1', 'REVERSED', 5),
+          purchase('declined-1', 'DECLINED', 40),
+          purchase('plain-1', 'SETTLED'),
+        ],
+        savingsGoals: [{ savingsGoalUid: 'goal-1', name: 'Holiday' }],
+      }),
+    );
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.resetModules();
+    const { sync } = await import('./wealth.js');
+    expect(await sync({ bank: 'starling', from: '2026-02-01' })).toBe(0);
+    const sentFeeds = z.array(
+      z.object({
+        space: z.string().nullable(),
+        feedItems: z.array(
+          z.looseObject({ feedItemUid: z.string(), amount: z.object({ minorUnits: z.number() }) }),
+        ),
+      }),
+    );
+    const feeds = calls.flatMap((call) => sentFeeds.parse(call.arguments.starling ?? []));
+    const roundUps = (space: string | null) =>
+      feeds
+        .filter((feed) => feed.space === space)
+        .flatMap((feed) => feed.feedItems)
+        .filter((item) => item.feedItemUid.endsWith(':round-up'));
+    // Settled, pending and reversed purchases each moved their round-up out of the account;
+    // a declined purchase moved nothing.
+    expect(roundUps(null).map((item) => [item.feedItemUid, item.amount.minorUnits])).toEqual([
+      ['settled-1:round-up', 50],
+      ['pending-1:round-up', 25],
+      ['reversed-1:round-up', 5],
+    ]);
+    expect(roundUps(null)[0]).toMatchObject({
+      direction: 'OUT',
+      status: 'SETTLED',
+      source: 'INTERNAL_TRANSFER',
+      transactionTime: '2026-02-10T09:00:00.000Z',
+    });
+    // The savings space already shows its credits, so nothing is added there.
+    expect(roundUps('Holiday')).toEqual([]);
   });
 
   it('keeps syncing Plaid when Starling cannot be read, and keeps its checkpoint', async ({

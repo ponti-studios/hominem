@@ -23,6 +23,15 @@ const starlingSpacesSchema = z.object({
     .default([]),
 });
 const feedSchema = z.object({ feedItems: z.array(z.unknown()) });
+// A card purchase that rounds up to a savings space.
+const roundUpPurchaseSchema = z.object({
+  feedItemUid: z.string().min(1),
+  transactionTime: z.string().min(1),
+  status: z.enum(['SETTLED', 'PENDING', 'REVERSED']),
+  roundUp: z.object({
+    amount: z.object({ currency: z.string().min(1), minorUnits: z.number().int().positive() }),
+  }),
+});
 const plaidAccountsSchema = z.object({
   accounts: z.array(
     z.object({
@@ -164,6 +173,32 @@ function accountStart(createdAt: string | undefined): string {
 }
 
 /**
+ * Starling moves a round-up out of the main account into the savings space at once, but only the
+ * space's feed shows it (a credit). The main feed shows the purchase alone, so an account's
+ * ledger would read high by every round-up. This adds the missing debit, one per purchase, with
+ * its own stable id so a second sync adds nothing. It stays settled even when the purchase is
+ * pending or was reversed, because the space credit is already settled and stays put.
+ */
+function roundUpDebits(items: unknown[]): unknown[] {
+  return items.flatMap((item) => {
+    const purchase = roundUpPurchaseSchema.safeParse(item);
+    if (!purchase.success) return [];
+    const { feedItemUid, transactionTime, roundUp } = purchase.data;
+    return [
+      {
+        feedItemUid: `${feedItemUid}:round-up`,
+        transactionTime,
+        direction: 'OUT',
+        amount: roundUp.amount,
+        source: 'INTERNAL_TRANSFER',
+        counterPartyName: 'Round-up',
+        status: 'SETTLED',
+      },
+    ];
+  });
+}
+
+/**
  * Reads every feed Starling has for the account: the main one plus each space.
  * With no `since`, each account is read from the day it opened, so a first sync brings all of it.
  * `since` in the result is the earliest day actually read.
@@ -190,7 +225,7 @@ export async function pullStarlingFeeds(
     if (!earliest || start < earliest) earliest = start;
     const windows = starlingWindows(start, until);
     const accountUid = encodeURIComponent(account.accountUid);
-    const collect = async (category: string, space: string | null) => {
+    const collect = async (category: string, space: string | null, isMain = false) => {
       const feedItems: unknown[] = [];
       for (const window of windows) {
         const body = feedSchema.parse(
@@ -201,9 +236,11 @@ export async function pullStarlingFeeds(
         );
         feedItems.push(...body.feedItems);
       }
+      // Only the main feed is missing round-ups; a space's feed already has its credits.
+      if (isMain) feedItems.push(...roundUpDebits(feedItems));
       feeds.push({ accountUid: account.accountUid, currency: account.currency, space, feedItems });
     };
-    await collect(account.defaultCategory, null);
+    await collect(account.defaultCategory, null, true);
     try {
       const spaces = starlingSpacesSchema.parse(
         await request(`/api/v2/account/${accountUid}/spaces`),
