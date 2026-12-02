@@ -18,23 +18,23 @@ order:
 
 Plain data, shared by the restyle theme (`theme.ts`), native code and tests.
 
-| Group    | Tokens                                                                                                                                                                                                      |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ground   | `background` (lavender `#F4F2FB` / near-black `#0B0A14`), `card`, `muted`, `border`                                                                                                                         |
-| Aurora   | `aurora1`, `aurora2`, `aurora3`: the three soft colour pools behind root screens                                                                                                                            |
-| Text     | `foreground`, `mutedForeground`                                                                                                                                                                             |
-| Action   | `primary` (violet `#6C4DFF`) with `primaryForeground`; `destructive`                                                                                                                                        |
-| Inverted | `ink` / `inkForeground`: selected day pill, "ink" buttons. These flip with the color scheme.                                                                                                                |
-| Glass    | `glassTint` (the tint handed to system glass), `glassFallback` (the solid fill used when glass is off), `glassStroke` (the fallback's hairline edge)                                                         |
+| Group    | Tokens                                                                                                                                                                                                          |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ground   | `background` (lavender `#F4F2FB` / near-black `#0B0A14`), `card`, `muted`, `border`                                                                                                                             |
+| Aurora   | `aurora1`, `aurora2`, `aurora3`: the three soft colour pools behind root screens                                                                                                                                |
+| Text     | `foreground`, `mutedForeground`                                                                                                                                                                                 |
+| Action   | `primary` (violet `#6C4DFF`) with `primaryForeground`; `destructive`                                                                                                                                            |
+| Inverted | `ink` / `inkForeground`: selected day pill, "ink" buttons. These flip with the color scheme.                                                                                                                    |
+| Glass    | `glassTint` (the tint handed to system glass), `glassFallback` (the solid fill used when glass is off), `glassStroke` (the fallback's hairline edge)                                                            |
 | Bar      | `bar` / `barForeground` / `barAccent` / `barAccentForeground`: what is drawn on a glass bar (composer, search bar, attachment menu, toasts, the dock's stopping and failed bars). They follow the color scheme. |
-| Scrim    | `overlayScrim` (dims what is behind a sheet or a swipe), `scrimForeground` (white text and icons on it)                                                                                                     |
-| Tiles    | `barControl` (controls on a bar surface), `neutralTile` (rejected tool-call icon tile)                                                                                                                      |
-| Accents  | `coral` (now marker, badges, errors), `lime` / `limeForeground` (completion)                                                                                                                                |
-| Events   | `eventViolet`, `eventCoral`, `eventSky`, `eventSun` pastel fills with `eventForeground`                                                                                                                     |
-| Radii    | `sm 8`, `md 12`, `lg 16`, `xl 26` (cards), `2xl 34` (sheets), `pill 999` (buttons, chips, bars). Nested corners are concentric: inner radius = outer radius minus the padding between them.                  |
-| Rule     | No hex or `rgba()` literals outside `components/theme/`. Add a token instead.                                                                                                                               |
-| Shadows  | `float` only, and only under the glass fallback. Real glass carries its own depth; list rows and cards are flat.                                                                                            |
-| Type     | Geist. Titles are 700; use `display`, `largeTitle`, `title1`, `title2`, `cardTitle`, `headline`, `label`, `chip`, `body`, `subhead`, `footnote`.                                                            |
+| Scrim    | `overlayScrim` (dims what is behind a sheet or a swipe), `scrimForeground` (white text and icons on it)                                                                                                         |
+| Tiles    | `barControl` (controls on a bar surface), `neutralTile` (rejected tool-call icon tile)                                                                                                                          |
+| Accents  | `coral` (now marker, badges, errors), `lime` / `limeForeground` (completion)                                                                                                                                    |
+| Events   | `eventViolet`, `eventCoral`, `eventSky`, `eventSun` pastel fills with `eventForeground`                                                                                                                         |
+| Radii    | `sm 8`, `md 12`, `lg 16`, `xl 26` (cards), `2xl 34` (sheets), `pill 999` (buttons, chips, bars). Nested corners are concentric: inner radius = outer radius minus the padding between them.                     |
+| Rule     | No hex or `rgba()` literals outside `components/theme/`. Add a token instead. The one copy: `components/auth/palette.ts`, which mirrors the hosted login's CSS variables.                                       |
+| Shadows  | `float` only, and only under the glass fallback. Real glass carries its own depth; list rows and cards are flat.                                                                                                |
+| Type     | Geist. Titles are 700; use `display`, `largeTitle`, `title1`, `title2`, `cardTitle`, `headline`, `label`, `chip`, `body`, `subhead`, `footnote`.                                                                |
 
 `tests/components/theme/tokens.test.ts` enforces WCAG AA contrast for the
 text/fill pairs above in both light and dark, including bar text on the glass
@@ -59,11 +59,11 @@ fallback. Add a pair there when you add a token that carries text.
 
 Motion is spring-first, named after the SwiftUI presets it matches:
 
-| Preset   | Use                                                        |
-| -------- | ---------------------------------------------------------- |
-| `snappy` | Presses, toggles, chips, anything that answers a touch     |
-| `smooth` | Sheets, docks and bars changing size or place              |
-| `bouncy` | Arrivals worth noticing: a new row, a toast, a completion  |
+| Preset   | Use                                                       |
+| -------- | --------------------------------------------------------- |
+| `snappy` | Presses, toggles, chips, anything that answers a touch    |
+| `smooth` | Sheets, docks and bars changing size or place             |
+| `bouncy` | Arrivals worth noticing: a new row, a toast, a completion |
 
 - Everything pressable scales down on touch (`PressableScale`, 0.96) and
   springs back; it does not just dim.
@@ -100,52 +100,54 @@ Motion is spring-first, named after the SwiftUI presets it matches:
 
 ## Auth and launch surfaces
 
-Launch and sign-in are one continuous moment built around the mascot. They use
-the same visual language as the inbox: lavender ground with the aurora wash,
-the capture bar's glass pill, violet action, lime for success.
+Sign-in is the hosted login wearing the app's native clothes: it borrows the
+web page's palette, type and words instead of the inbox's lavender language.
+The launch moment still belongs to the mascot.
+
+**Sign-in palette.** `components/auth/palette.ts` mirrors the hosted login's
+CSS variables (`services/api/src/routes/login/app/styles.css`): warm paper
+(`#F6F3EC` light, `#141310` dark), forest green for actions (`#2F5D50` /
+`#8FC1AE`), ink text, and a soft danger pair for alerts. Auth screens read this
+palette, not the restyle theme, so a change to the app's lavender ground never
+touches sign-in. Headings, the email address and the code digits are Fraunces
+(`fontFamilies.serif`, `serifMedium`); everything else stays Geist.
 
 **Launch.** The native splash (`expo-splash-screen`) is the mascot on its own,
-centred, at `LAUNCH_MASCOT_WIDTH` (`components/auth/brand-layout.ts`, mirrored
-by `imageWidth` in `app.config.js`; a test keeps the two equal). The in-app
-`LaunchOverlay` (`components/launch/LaunchOverlay.tsx`) draws the identical
-frame, so the native splash can be hidden the moment the mascot is on screen
-without a visible swap. It then says hello (the wordmark types in), waits for
-sign-in state and the query cache to settle, and hands off:
+centred on the sign-in ground at `LAUNCH_MASCOT_WIDTH`
+(`components/auth/brand-layout.ts`, mirrored by `imageWidth` in
+`app.config.js`; a test keeps the two equal). The in-app `LaunchOverlay` draws
+the identical frame, so the native splash can be hidden the moment the mascot
+is on screen without a visible swap. It says hello, waits for sign-in state and
+the query cache to settle, then lifts the mascot away (450ms) — over the
+sign-in screen when signed out, over the inbox when signed in. E2E runs
+(`APP_ENV=e2e`) have no overlay.
 
-- Signed out: the mascot and wordmark travel to where the login screen lays
-  them out (one transform, 900ms) while the login form rises in. The login
-  screen's own brand takes over when the overlay lands.
-- Signed in: the overlay lifts away over the inbox (450ms).
+**Sign-in.** One screen, `app/(auth)/index.tsx`, with two steps:
 
-Both layouts come from `brand-layout.ts`; change the numbers there, not in one
-place only. E2E runs (`APP_ENV=e2e`) have no overlay.
-
-**Login.** One screen, `app/(auth)/index.tsx`, with two steps that share a fixed
-slot so the screen never moves between them:
-
-- Email: the capture bar's glass pill with a violet send circle
-  (`EmailComposer`). The circle pulses when the address looks valid.
-- Code: six ink "pebbles" over a real, transparent text input
-  (`CodePebbles`), so iOS can still autofill the code and the keyboard behaves
-  normally. They are dealt out from the send circle's position. The sixth digit
-  submits; there is no verify button. Pebbles wave while checking, turn lime on
-  success, and shake with a destructive ring on a wrong code.
+- Email: the hosted login's fused pill — a serif address field with a round
+  forest-green send button docked inside. The button stays dim and small until
+  the address looks valid, and a hint under the pill says what it is missing
+  ("Add the @", "Now the domain", and so on).
+- Code: no heading, just "We sent a six-digit code to <address>." above the
+  hosted login's six tiles (`OtpTiles`) laid over one real, transparent text
+  input, so iOS can still autofill the code and backspace behaves normally.
+  The sixth digit submits; **Verify** is the same call for a tap. Beneath it,
+  centred, **Resend code** and **Change email**: the resend label is sized to
+  its longest countdown so the tick down never moves the row.
+- Errors sit in the hosted login's danger alert above the form, in its words.
+  Sending is rate-limited by the server; its message shows as it arrives.
 - Resend is disabled for `RESEND_COOLDOWN_SECONDS` (30) after a send.
 - A successful sign-in holds the route guards for `SUCCESS_HOLD_MS` so the
-  success moment (lime pebbles, the mascot's hop) can finish before the inbox.
+  tiles can land green before the inbox.
 - An emailed link `verify?email=...&token=...` rewrites to this screen and
   opens on the code step with the code submitted (`+native-intent.ts`).
 
-**Mascot.** It floats, leans toward the form on the code step, nods on each
-keystroke, and hops on success. It talks through a speech bubble under the
-wordmark (`SpeechBubble`); the lines live in `translations` under
-`auth.mascot`. The bubble is as wide as its text and wraps inside a reserved
-slot (`BUBBLE_SLOT_HEIGHT`), so keep each line to about three lines of text
-when translating.
+**Mascot.** It opens the app and leaves with the launch overlay; it no longer
+stands over the form. `AuthMascot` keeps the float and the hello bounce for
+that moment.
 
 Motion follows the rules above (transform and opacity only, on the UI thread).
-Reduced motion drops the travel, the float, the lean, the pebble deal and the
-rise, and keeps short fades.
+Reduced motion drops the launch lift and the mascot's float.
 
-Not handled: right-to-left layout. The app does not support RTL yet; the
-pebble row is pinned left-to-right so a code reads in order either way.
+Not handled: right-to-left layout. The app does not support RTL yet; the tile
+row reads left-to-right so a code stays in order either way.

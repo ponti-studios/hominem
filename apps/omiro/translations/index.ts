@@ -472,34 +472,41 @@ const t = {
     unlockPrompt: (appName: string) => `Unlock ${appName}`,
     unlockFallbackLabel: 'Use passcode',
     unlockCancelLabel: 'Cancel',
+    // The sign-in screen wears the hosted login's words: same headings, same hints, same errors.
     emailEntry: {
       emailPlaceholder: 'you@example.com',
       emailLabel: 'Email address',
-      sendCodeA11y: 'Send a code',
+      sendCodeA11y: 'Send me a code',
       emailRequiredError: 'Email is required.',
       emailInvalidError: 'Enter a valid email address.',
-      sendFailedError: 'Unable to send verification code.',
+      sendFailedError: 'Unable to send a verification code. Try again.',
+      // Structural hints while the address is still being typed, keyed to where the address stands.
+      hints: {
+        empty: 'Type your email',
+        spaces: 'No spaces, please',
+        missingAt: 'Add the @',
+        missingDomain: 'Now the domain',
+        missingExtension: 'Add the extension, like .com',
+        shortExtension: 'Finish the extension',
+        ready: 'Looks good. Press enter to send',
+        check: 'Check the address',
+      },
     },
-    // What the mascot says in its speech bubble at each step of signing in. Keep each line short: the
-    // bubble wraps to about three lines under the wordmark.
-    mascot: {
-      hello: "Hi! Who's this?",
-      checkEmail: 'Check your email',
-      welcome: 'Welcome in!',
-      retry: 'Hmm, try again',
-      recheckEmail: 'Hmm, check that',
-      resent: 'Sent again',
+    signIn: {
+      title: 'Sign in',
     },
     verify: {
-      sentTo: 'Sent to',
-      changeEmail: 'Change',
-      changeEmailA11y: 'Change email',
+      sentToBefore: 'We sent a six-digit code to ',
+      verifyButton: 'Verify',
       resendIn: (secondsLeft: number) => `Resend code in ${secondsLeft}s`,
       resendButton: 'Resend code',
+      resendA11y: 'Resend code',
+      useDifferentEmail: 'Change email',
+      useDifferentEmailA11y: 'Change email',
       oneTimeVerificationCodeA11y: 'One-time verification code',
       emailRequiredError: 'Email is required',
-      codeRequiredError: 'Verification code is required',
-      authFailedError: 'Authentication failed. Please try again.',
+      codeRequiredError: 'Enter the six-digit verification code.',
+      authFailedError: 'Verification failed. Check your code and try again.',
     },
   },
   errors: {

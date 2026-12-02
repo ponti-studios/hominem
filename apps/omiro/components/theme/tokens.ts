@@ -6,6 +6,10 @@ export const fontFamilies = {
   sans: 'Geist',
   mono: 'Geist Mono',
   pixel: 'Geist Pixel Square',
+  // Fraunces, the display serif the hosted sign-in sets its headings in. Only the sign-in uses it,
+  // so it stays out of the app's text styles.
+  serif: 'Fraunces',
+  serifMedium: 'Fraunces Medium',
 } as const;
 
 // Liquid Glass palette: an ink-dark foreground on a calm lavender ground, with
