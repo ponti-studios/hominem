@@ -8,6 +8,7 @@ import {
   importSheetTransactions,
   listFinanceCategories,
   refreshTransactionMoney,
+  suggestStarterCategories,
   toSheetRejectionReason,
   upsertSheetTransaction,
   type SheetBatchOptions,
@@ -620,5 +621,9 @@ export async function moveFinanceTransactions(
 
 export async function listFinanceCategoryOptions(ownerUserId: string) {
   const categories = await listFinanceCategories(ownerUserId);
-  return { categories, count: categories.length };
+  return {
+    categories,
+    count: categories.length,
+    suggestions: suggestStarterCategories(categories.map(({ name }) => name)),
+  };
 }

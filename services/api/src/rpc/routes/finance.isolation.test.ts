@@ -47,6 +47,13 @@ const cases: Case[] = [
   },
   { route: 'POST /accounts/delete', input: ({ owner: o }) => ({ id: o.accountId }), status: 404 },
   { route: 'GET /transactions/options', status: 200, ownerSees: true },
+  {
+    // Creating a category touches only the caller's own rows, and answers with nothing of the owner's.
+    route: 'POST /transactions/categories',
+    input: () => ({ name: 'Groceries' }),
+    status: 200,
+    body: { name: 'Groceries', created: true },
+  },
   { route: 'GET /transactions/list', status: 200, ownerSees: true },
   {
     route: 'GET /transactions/list',

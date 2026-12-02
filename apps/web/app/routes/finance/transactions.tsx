@@ -34,6 +34,10 @@ import {
   type FinanceTransactionData,
 } from '~/modules/finance/components/transactions/finance-transaction';
 import { useFinanceAccounts } from '~/modules/finance/hooks/use-finance-data';
+import {
+  resolveCategoryChoice,
+  suggestedCategoryValue,
+} from '~/modules/finance/suggested-category';
 
 type StatusFilter = 'all' | 'uncategorized' | 'excluded' | 'queued';
 type TransactionTypeFilter = '' | 'income' | 'expense' | 'transfer';
@@ -188,6 +192,24 @@ export default function FinanceTransactionsPage() {
     visibleIds.length > 0 && visibleIds.every((id) => selectedIdSet.has(id));
   const categoryOptions = options.data?.categories ?? [];
   const tagOptions = options.data?.tags ?? [];
+  const categoryChoices = useMemo(
+    () => [
+      ...categoryOptions.map(({ id, name }) => ({ value: id, label: name })),
+      ...(options.data?.suggestedCategories ?? []).map((name) => ({
+        value: suggestedCategoryValue(name),
+        label: `${name} (new)`,
+      })),
+    ],
+    [categoryOptions, options.data?.suggestedCategories],
+  );
+  const resolveCategoryId = (choice: string) =>
+    resolveCategoryChoice(choice, async (name) => {
+      const response = await client.api.finance.transactions.categories.$post({ json: { name } });
+      if (!response.ok) throw new Error('Could not create this category. Try again.');
+      const created = await response.json();
+      void queryClient.invalidateQueries({ queryKey: ['finance', 'transactions', 'options'] });
+      return created.id;
+    });
   const merchantRuleMap = useMemo(() => {
     const result = new Map<string, string>();
     for (const rule of rulebook.data?.rulebook?.merchantRules ?? []) {
@@ -216,7 +238,13 @@ export default function FinanceTransactionsPage() {
 
   const batch = useMutation({
     mutationFn: async ({ ids, action }: { ids: string[]; action: BatchAction }) => {
-      const response = await client.api.finance.transactions.batch.$post({ json: { ids, action } });
+      const resolved =
+        action.action === 'category'
+          ? { ...action, categoryId: await resolveCategoryId(action.categoryId) }
+          : action;
+      const response = await client.api.finance.transactions.batch.$post({
+        json: { ids, action: resolved },
+      });
       if (!response.ok) throw new Error('Could not update these transactions. Try again.');
       return response.json();
     },
@@ -268,7 +296,7 @@ export default function FinanceTransactionsPage() {
         const categorized = await client.api.finance.transactions.batch.$post({
           json: {
             ids: [activeTransaction.id],
-            action: { action: 'category', categoryId: drawerCategoryId },
+            action: { action: 'category', categoryId: await resolveCategoryId(drawerCategoryId) },
           },
         });
         if (!categorized.ok)
@@ -436,7 +464,7 @@ export default function FinanceTransactionsPage() {
                 onChange={setCategoryChoice}
                 placeholder="Set category"
                 className="w-36 sm:w-48"
-                options={categoryOptions.map(({ id, name }) => ({ value: id, label: name }))}
+                options={categoryChoices}
               />
               <Button
                 size="sm"
@@ -646,7 +674,7 @@ export default function FinanceTransactionsPage() {
                 value={drawerCategoryId}
                 onChange={setDrawerCategoryId}
                 placeholder="Uncategorized"
-                options={categoryOptions.map(({ id, name }) => ({ value: id, label: name }))}
+                options={categoryChoices}
               />
               <TextAreaInput
                 label="Notes"
