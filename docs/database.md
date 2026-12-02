@@ -99,6 +99,28 @@ Only a pull request that contains a migration needs a backup before it merges.
 machine, outside any repository. See the backup gate in the
 [`hominem-database` skill](../.agents/skills/hominem-database/SKILL.md).
 
+## Running the dev stack on a copy of production data
+
+`scripts/restore-production-copy.sh` restores the newest production backup into a separate local
+database, `hominem_prod_copy`, next to your dev database. Add `--fresh` to take a new verified
+backup first, or `--backup <file>` to use a specific dump. Production is only read, and only with
+`--fresh`.
+
+The copy is scrubbed. Every sign-in secret is deleted (sessions, signing keys, provider and OAuth
+tokens, passwords, passkeys, MCP tokens, API key hashes), and every email and name is replaced.
+The data owner becomes `prodcopy@test.hominem.dev`, which the local sign-in helpers accept. There
+is no real email, Starling token or Plaid on the copy, so syncing and OTP email do not run on it.
+
+Run the stack on it by putting `DATABASE_URL` in front of the command. A value set in the shell
+wins over `.env`, so no file changes:
+
+```bash
+DATABASE_URL='postgresql://postgres:postgres@localhost:5434/hominem_prod_copy' pnpm dev
+```
+
+Go back by running `pnpm dev` without it. Changes you make on the copy never reach production.
+The dump holds real data: keep it and the copy on this machine, outside any repository.
+
 ## Query and data boundaries
 
 - Use `@hominem/db` repositories in server-owned application code; do not put
