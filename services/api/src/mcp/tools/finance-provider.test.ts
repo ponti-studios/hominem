@@ -1,5 +1,10 @@
 import { db } from '@hominem/db/core';
-import { removeUsers, resetUsers, seedAccount } from '@hominem/finance-services/test/factory';
+import {
+  removeUsers,
+  resetUsers,
+  seedAccount,
+  seedTransactions,
+} from '@hominem/finance-services/test/factory';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { getSyncDoctrine } from '../../application/finance.doctrine.service';
@@ -124,6 +129,82 @@ describe('finance provider tools', () => {
       ],
       notes: ['balance unavailable for another account'],
       text: expect.stringContaining('GBP: £150.00'),
+    });
+  });
+
+  describe('comparing the ledger to Starling', () => {
+    const balances = (
+      rows: Array<{ accountUid: string; cleared: number; spaces?: number; spacesRead?: boolean }>,
+    ) =>
+      registry.callTool(userId, 'finance_balances', {
+        at: '2026-01-05T12:00:00.000Z',
+        accounts: rows.map(({ accountUid, cleared, spaces, spacesRead }) => ({
+          account: { accountUid, currency: 'GBP', name: accountUid },
+          balance: { clearedBalance: { minorUnits: cleared } },
+          savingsGoalList: spaces
+            ? [{ savingsGoalUid: 'space-1', totalSaved: { minorUnits: spaces } }]
+            : [],
+          ...(spacesRead === undefined ? {} : { spacesRead }),
+        })),
+        notes: [],
+      });
+
+    beforeEach(async () => {
+      const seeded = await registry.callTool(userId, 'finance_seed', { accounts });
+      const ids = Object.fromEntries(
+        (
+          seeded.structuredContent as {
+            accounts: Array<{ provider_account_id: string; id: string }>;
+          }
+        ).accounts.map((account) => [account.provider_account_id, account.id]),
+      );
+      await seedTransactions(userId, [
+        { accountId: ids['bank-a'], amount: 100, description: 'in', currencyCode: 'GBP' },
+        { accountId: ids['bank-a'], amount: -20.5, description: 'out', currencyCode: 'GBP' },
+        // Still pending, so Starling's cleared balance doesn't include it either.
+        {
+          accountId: ids['bank-a'],
+          amount: -3,
+          description: 'pending',
+          pending: true,
+          currencyCode: 'GBP',
+        },
+      ]);
+    });
+
+    it('says an account matches when its settled rows add up to cleared balance plus spaces', async () => {
+      const result = await balances([{ accountUid: 'bank-a', cleared: 7000, spaces: 950 }]);
+      expect(result.structuredContent).toMatchObject({
+        accounts: [{ accountUid: 'bank-a', ledger: 79.5, difference: 0 }],
+        text: expect.stringContaining('£79.50 (matches)'),
+      });
+    });
+
+    it('flags the difference, in the right direction, when the ledger is off', async () => {
+      const low = await balances([{ accountUid: 'bank-a', cleared: 7000, spaces: 1000 }]);
+      expect(low.structuredContent).toMatchObject({
+        accounts: [{ ledger: 79.5, difference: -0.5 }],
+        text: expect.stringContaining('DIFFERS by -£0.50'),
+      });
+      const high = await balances([{ accountUid: 'bank-a', cleared: 7000, spaces: 500 }]);
+      expect(high.structuredContent).toMatchObject({ accounts: [{ difference: 4.5 }] });
+    });
+
+    it('does not compare when the spaces were not read', async () => {
+      const result = await balances([{ accountUid: 'bank-a', cleared: 7000, spacesRead: false }]);
+      expect(result.structuredContent).toMatchObject({
+        accounts: [{ ledger: 79.5, difference: null }],
+        text: expect.stringContaining('not compared: spaces could not be read'),
+      });
+    });
+
+    it('leaves an account Hominem has no row for uncompared, and never borrows another owner’s', async () => {
+      await registry.callTool(otherUserId, 'finance_seed', { accounts });
+      const result = await balances([{ accountUid: 'bank-unknown', cleared: 100 }]);
+      expect(result.structuredContent).toMatchObject({
+        accounts: [{ ledger: null, difference: null }],
+        text: expect.stringContaining('no Hominem account linked'),
+      });
     });
   });
 });

@@ -22,6 +22,19 @@ const starlingSpacesSchema = z.object({
     .array(z.object({ spaceUid: z.string().min(1), name: z.string().nullable().optional() }))
     .default([]),
 });
+// The same endpoint with the money in each space, for comparing the ledger to Starling's balances.
+const starlingSpaceBalancesSchema = z.object({
+  savingsGoals: z.array(z.looseObject({})).default([]),
+  spendingSpaces: z
+    .array(
+      z.looseObject({
+        spaceUid: z.string().optional(),
+        name: z.string().nullable().optional(),
+        balance: z.unknown().optional(),
+      }),
+    )
+    .default([]),
+});
 const feedSchema = z.object({ feedItems: z.array(z.unknown()) });
 // A card purchase that rounds up to a savings space.
 const roundUpPurchaseSchema = z.object({
@@ -29,6 +42,7 @@ const roundUpPurchaseSchema = z.object({
   transactionTime: z.string().min(1),
   status: z.enum(['SETTLED', 'PENDING', 'REVERSED']),
   roundUp: z.object({
+    goalCategoryUid: z.string().min(1),
     amount: z.object({ currency: z.string().min(1), minorUnits: z.number().int().positive() }),
   }),
 });
@@ -178,24 +192,32 @@ function accountStart(createdAt: string | undefined): string {
  * ledger would read high by every round-up. This adds the missing debit, one per purchase, with
  * its own stable id so a second sync adds nothing. It stays settled even when the purchase is
  * pending or was reversed, because the space credit is already settled and stays put.
+ *
+ * A debit only goes out when its space's feed was read, so the credit lands with it. Without the
+ * credit the account would read low by the round-up, so those debits wait for a sync that can.
  */
-function roundUpDebits(items: unknown[]): unknown[] {
-  return items.flatMap((item) => {
+function roundUpDebits(items: unknown[], readSpaces: ReadonlySet<string>) {
+  const debits: unknown[] = [];
+  let held = 0;
+  for (const item of items) {
     const purchase = roundUpPurchaseSchema.safeParse(item);
-    if (!purchase.success) return [];
+    if (!purchase.success) continue;
     const { feedItemUid, transactionTime, roundUp } = purchase.data;
-    return [
-      {
-        feedItemUid: `${feedItemUid}:round-up`,
-        transactionTime,
-        direction: 'OUT',
-        amount: roundUp.amount,
-        source: 'INTERNAL_TRANSFER',
-        counterPartyName: 'Round-up',
-        status: 'SETTLED',
-      },
-    ];
-  });
+    if (!readSpaces.has(roundUp.goalCategoryUid)) {
+      held += 1;
+      continue;
+    }
+    debits.push({
+      feedItemUid: `${feedItemUid}:round-up`,
+      transactionTime,
+      direction: 'OUT',
+      amount: roundUp.amount,
+      source: 'INTERNAL_TRANSFER',
+      counterPartyName: 'Round-up',
+      status: 'SETTLED',
+    });
+  }
+  return { debits, held };
 }
 
 /**
@@ -225,7 +247,7 @@ export async function pullStarlingFeeds(
     if (!earliest || start < earliest) earliest = start;
     const windows = starlingWindows(start, until);
     const accountUid = encodeURIComponent(account.accountUid);
-    const collect = async (category: string, space: string | null, isMain = false) => {
+    const collect = async (category: string, space: string | null) => {
       const feedItems: unknown[] = [];
       for (const window of windows) {
         const body = feedSchema.parse(
@@ -236,17 +258,19 @@ export async function pullStarlingFeeds(
         );
         feedItems.push(...body.feedItems);
       }
-      // Only the main feed is missing round-ups; a space's feed already has its credits.
-      if (isMain) feedItems.push(...roundUpDebits(feedItems));
       feeds.push({ accountUid: account.accountUid, currency: account.currency, space, feedItems });
+      return feedItems;
     };
-    await collect(account.defaultCategory, null, true);
+    const main = await collect(account.defaultCategory, null);
+    // Only the main feed is missing round-ups; a space's feed already has its credits.
+    const readSpaces = new Set<string>();
     try {
       const spaces = starlingSpacesSchema.parse(
         await request(`/api/v2/account/${accountUid}/spaces`),
       );
       for (const goal of spaces.savingsGoals) {
         await collect(goal.savingsGoalUid, goal.name ?? null);
+        readSpaces.add(goal.savingsGoalUid);
       }
       for (const space of spaces.spendingSpaces) {
         await collect(space.spaceUid, space.name ?? null);
@@ -254,6 +278,13 @@ export async function pullStarlingFeeds(
     } catch (error) {
       if (!(error instanceof WealthProviderError)) throw error;
       notes.push(`Starling spaces could not be read: ${error.message}`);
+    }
+    const { debits, held } = roundUpDebits(main, readSpaces);
+    main.push(...debits);
+    if (held) {
+      notes.push(
+        `${held} round-up(s) on ${account.name ?? account.accountUid} were not added: their savings space could not be read. The next sync adds them.`,
+      );
     }
   }
   return { feeds, notes, since: earliest ?? since ?? until };
@@ -266,6 +297,8 @@ export async function starlingBalances(options: StarlingConfig) {
     account: (typeof accounts)[number];
     balance: unknown;
     savingsGoalList: unknown[];
+    /** False when the spaces couldn't be read, so the balance is only part of the money. */
+    spacesRead: boolean;
   }> = [];
   const notes: string[] = [];
   for (const account of accounts) {
@@ -279,17 +312,26 @@ export async function starlingBalances(options: StarlingConfig) {
       continue;
     }
     let savingsGoalList: unknown[] = [];
+    let spacesRead = true;
     try {
-      savingsGoalList = z
-        .object({ savingsGoalList: z.array(z.unknown()) })
-        .parse(await request(`/api/v2/account/${accountUid}/savings-goals`)).savingsGoalList;
+      const spaces = starlingSpaceBalancesSchema.parse(
+        await request(`/api/v2/account/${accountUid}/spaces`),
+      );
+      // A spending space holds money too, so it's listed with the savings goals.
+      savingsGoalList = [
+        ...spaces.savingsGoals,
+        ...spaces.spendingSpaces.map(({ spaceUid, name, balance: totalSaved }) => ({
+          savingsGoalUid: spaceUid,
+          name,
+          totalSaved,
+        })),
+      ];
     } catch (error) {
       if (!(error instanceof WealthProviderError)) throw error;
-      notes.push(
-        `savings goals unavailable for ${account.name ?? account.accountUid}: ${error.message}`,
-      );
+      spacesRead = false;
+      notes.push(`spaces unavailable for ${account.name ?? account.accountUid}: ${error.message}`);
     }
-    balances.push({ account, balance, savingsGoalList });
+    balances.push({ account, balance, savingsGoalList, spacesRead });
   }
   return { accounts: balances, notes };
 }

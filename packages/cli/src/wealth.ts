@@ -338,6 +338,44 @@ function resolveSyncOptions({ bank, from, until: end, dryRun = false }: SyncOpti
   return { bank, from, until, dryRun };
 }
 
+const balanceCheckSchema = z.object({
+  accounts: z.array(
+    z.object({
+      name: z.string(),
+      currency: z.string(),
+      difference: z.number().nullable(),
+    }),
+  ),
+});
+
+/**
+ * Holds each Starling account's ledger up against Starling's own balance. The sync's own checks
+ * read the same feed it stored, so they can't tell when the feed itself left something out.
+ */
+async function balanceDifferences(
+  hominem: HominemMcp,
+  config: Parameters<typeof starlingBalances>[0],
+): Promise<string[]> {
+  try {
+    const snapshot = await starlingBalances(config);
+    const { accounts } = balanceCheckSchema.parse(
+      await hominem.call('finance_balances', { ...snapshot, at: new Date().toISOString() }),
+    );
+    const warnings = snapshot.notes.map((note) => `Not compared to Starling's balances: ${note}`);
+    for (const { name, currency, difference } of accounts) {
+      if (difference === null || difference === 0) continue;
+      warnings.push(
+        `Starling ${name}: Hominem holds ${currency} ${Math.abs(difference).toFixed(2)} ${difference > 0 ? 'more' : 'less'} than Starling says. A transaction is missing, doubled or wrong. Sync again; if it stays, run \`hominem wealth balances\`.`,
+      );
+    }
+    return warnings;
+  } catch (error) {
+    // The rows are already saved, so a failed check is a warning, never a failed sync.
+    const why = error instanceof z.ZodError ? 'invalid response' : String(error);
+    return [`Hominem's totals were not compared to Starling's balances: ${why}`];
+  }
+}
+
 async function runSync(options: SyncOptions, identified: Identified): Promise<number> {
   applyEnvDefaults();
   const { bank, from, until, dryRun } = resolveSyncOptions(options);
@@ -562,6 +600,14 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
     );
     result.linked.push(...response.linked);
     result.warnings.push(...response.warnings);
+    if (starlingToken && !starlingFailed) {
+      result.warnings.push(
+        ...(await balanceDifferences(hominem, {
+          token: starlingToken,
+          baseUrl: process.env.STARLING_API_BASE,
+        })),
+      );
+    }
   }
   result.new_labels = [...new Set(result.new_labels)];
   result.warnings = [...new Set(result.warnings)];

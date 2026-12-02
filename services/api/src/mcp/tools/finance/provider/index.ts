@@ -32,14 +32,14 @@ export const financeProviderSlice = defineMcpSlice({
         name: 'finance_balances',
         title: 'Finance live balances',
         description:
-          'Normalize a caller-provided Starling balance snapshot and report cleared balances plus Spaces separately by currency.',
+          'Normalize a caller-provided Starling balance snapshot, report cleared balances plus Spaces separately by currency, and compare each account to the Hominem ledger.',
         inputSchema: financeBalancesInputSchema,
         outputSchema: financeBalancesOutputSchema,
         readOnly: true,
         scopes: ['finance:read'],
         resultCap: 500,
       },
-      (_userId, input) => Promise.resolve(financeBalances(input)),
+      (userId, input) => financeBalances(userId, input),
     ),
   ],
 });

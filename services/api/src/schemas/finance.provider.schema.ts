@@ -67,6 +67,8 @@ export const financeBalancesInputSchema = z
               }),
             )
             .max(1000),
+          // False when the spaces couldn't be read, so there's nothing fair to compare the ledger to.
+          spacesRead: z.boolean().default(true),
         }),
       )
       .max(500),
@@ -85,6 +87,10 @@ export const financeBalancesOutputSchema = z.object({
       effective: z.number(),
       pending: z.number(),
       overdraft: z.number(),
+      /** What Hominem holds for this account (settled rows); null when no account is linked. */
+      ledger: z.number().nullable(),
+      /** Ledger minus Starling's cleared balance plus spaces; null when they weren't compared. */
+      difference: z.number().nullable(),
       spaces: z.array(
         z.object({ name: z.string(), saved: z.number(), target: z.number().nullable() }),
       ),
