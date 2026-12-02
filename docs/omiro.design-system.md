@@ -120,32 +120,25 @@ sign-in state and the query cache to settle, and hands off:
 Both layouts come from `brand-layout.ts`; change the numbers there, not in one
 place only. E2E runs (`APP_ENV=e2e`) have no overlay.
 
-**Login.** One screen, `app/(auth)/index.tsx`, with two steps that share a fixed
-slot so the screen never moves between them:
+**Login.** One screen, `app/(auth)/index.tsx`, renders `SignInScreen` from
+`@ponti-studios/rnkit`, so the form, its mascot and its motion ship with the
+shared kit instead of this app. Omiro owns the flow around it: two steps that
+share a fixed slot so the screen never moves between them, resend disabled for
+`RESEND_COOLDOWN_SECONDS` (30) after a send, and the route guards held for
+`SUCCESS_HOLD_MS` on success. The screen takes step, email, code, busy and
+problem state plus the send, verify, change-email and resend handlers; Omiro
+captures analytics and fires haptics from those callbacks. An emailed link
+`verify?email=...&token=...` rewrites to this screen and opens on the code step
+with the code submitted (`+native-intent.ts`).
 
-- Email: the capture bar's glass pill with a violet send circle
-  (`EmailComposer`). The circle pulses when the address looks valid.
-- Code: six ink "pebbles" over a real, transparent text input
-  (`CodePebbles`), so iOS can still autofill the code and the keyboard behaves
-  normally. They are dealt out from the send circle's position. The sixth digit
-  submits; there is no verify button. Pebbles wave while checking, turn lime on
-  success, and shake with a destructive ring on a wrong code.
-- Resend is disabled for `RESEND_COOLDOWN_SECONDS` (30) after a send.
-- A successful sign-in holds the route guards for `SUCCESS_HOLD_MS` so the
-  success moment (lime pebbles, the mascot's hop) can finish before the inbox.
-- An emailed link `verify?email=...&token=...` rewrites to this screen and
-  opens on the code step with the code submitted (`+native-intent.ts`).
-
-**Mascot.** It floats, leans toward the form on the code step, nods on each
-keystroke, and hops on success. It talks through a speech bubble under the
-wordmark (`SpeechBubble`); the lines live in `translations` under
-`auth.mascot`. The bubble is as wide as its text and wraps inside a reserved
-slot (`BUBBLE_SLOT_HEIGHT`), so keep each line to about three lines of text
-when translating.
+**Mascot.** The launch overlay still draws the local mascot and wordmark from
+`brand-layout.ts` and travels them to the sign-in screen's brand position when
+the user is signed out. The sign-in screen's own mascot motion (float, lean,
+nod, hop) ships with rnkit alongside the form.
 
 Motion follows the rules above (transform and opacity only, on the UI thread).
-Reduced motion drops the travel, the float, the lean, the pebble deal and the
-rise, and keeps short fades.
+Reduced motion drops the launch travel and keeps short fades; the sign-in
+screen applies the same rule inside rnkit.
 
-Not handled: right-to-left layout. The app does not support RTL yet; the
-pebble row is pinned left-to-right so a code reads in order either way.
+Not handled: right-to-left layout. The app does not support RTL yet; rnkit
+pins the code row left-to-right so a code reads in order either way.

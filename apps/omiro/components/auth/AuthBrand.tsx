@@ -11,8 +11,8 @@ interface AuthBrandProps extends AuthMascotProps {
   testID?: string;
 }
 
-// The mascot over the wordmark. The launch overlay and the login screen both draw it, from the same
-// layout numbers, so the one can hand it to the other without a visible swap.
+// The mascot over the wordmark for the launch overlay, which travels it to the sign-in screen's
+// brand position, from the same layout numbers, so the swap is not visible.
 export function AuthBrand({ animateWordmark = false, testID, ...mascot }: AuthBrandProps) {
   return (
     <View style={{ alignItems: 'center', gap: BRAND_GAP, height: BRAND_HEIGHT }}>

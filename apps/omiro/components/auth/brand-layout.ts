@@ -1,6 +1,5 @@
-// The launch overlay and the login screen draw the same mascot + wordmark group. The overlay starts it
-// centred on the screen (matching the native splash image) and moves it to where the login screen lays
-// it out, so both sides compute positions from these numbers.
+// The launch overlay draws the mascot + wordmark group and moves it to where the sign-in screen lays
+// its own brand out, so the two compute positions from these numbers.
 
 const MASCOT_ASPECT = 1295 / 1214; // omiro-auth-mascot.png, height over width
 
@@ -16,10 +15,6 @@ const WORDMARK_GAP = 6;
 export const WORDMARK_HEIGHT = 32;
 export const BRAND_HEIGHT = LOGIN_MASCOT_HEIGHT + WORDMARK_GAP + WORDMARK_HEIGHT;
 export const BRAND_GAP = WORDMARK_GAP;
-
-// Space under the brand reserved for the mascot's speech bubble, so a longer translation wraps
-// inside this box instead of pushing the form down.
-export const BUBBLE_SLOT_HEIGHT = 64;
 
 const BRAND_TOP_GAP = 32;
 
