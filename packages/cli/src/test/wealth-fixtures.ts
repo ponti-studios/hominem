@@ -126,6 +126,8 @@ export function fakeStarling(data: {
   spendingSpaces?: object[];
   /** Answers every request with this status instead, like an expired token or a rate limit. */
   failWith?: number;
+  /** Answers only the spaces request with this status; the feeds and balances still work. */
+  failSpaces?: number;
   /** Rate-limits this many requests first, then answers normally. */
   rateLimitFirst?: number;
   /** The Retry-After those rate-limited answers carry; null leaves the header out. Default "0". */
@@ -149,6 +151,12 @@ export function fakeStarling(data: {
       return Response.json(
         { error: 'fixture' },
         { status: data.failWith, headers: { 'retry-after': '0' } },
+      );
+    }
+    if (data.failSpaces && url.pathname.endsWith('/spaces')) {
+      return Response.json(
+        { error: 'fixture' },
+        { status: data.failSpaces, headers: { 'retry-after': '0' } },
       );
     }
     if (url.pathname === '/api/v2/accounts') return Response.json({ accounts: data.accounts });

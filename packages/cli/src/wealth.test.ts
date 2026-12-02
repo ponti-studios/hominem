@@ -214,6 +214,7 @@ describe('wealth sync client', () => {
     stubPlaidCredentials();
     const { calls } = stubWealthFetch(
       {
+        finance_balances: () => ({ accounts: [] }),
         finance_sync: (args) => {
           const hasStarling = 'starling' in args;
           const hasPlaid = 'plaid' in args;
@@ -269,7 +270,8 @@ describe('wealth sync client', () => {
     vi.resetModules();
     const { sync } = await import('./wealth.js');
     expect(await sync()).toBe(0);
-    expect(calls).toHaveLength(3);
+    // Two Starling-or-Plaid batches, the transfer link, then the balance check.
+    expect(calls).toHaveLength(4);
     expect(calls[0].arguments).toMatchObject({
       starling: [{ accountUid: 'bank-a', feedItems: [{ feedItemUid: 'feed-1' }] }],
       windows: { starling_since: '2025-01-06', plaid_since: '2024-01-06', until: '2026-01-05' },
@@ -334,7 +336,7 @@ describe('wealth sync client', () => {
     stubPlaidCredentials();
     const windows: string[] = [];
     const { calls } = stubWealthFetch(
-      { finance_sync: () => emptySyncResponse },
+      { finance_sync: () => emptySyncResponse, finance_balances: () => ({ accounts: [] }) },
       fakeStarling({
         accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }],
         feedItems: [{ feedItemUid: 'feed-1' }],
@@ -354,7 +356,8 @@ describe('wealth sync client', () => {
       '2026-02-04T00:00:00+00:00 2026-02-20T23:59:59.999+00:00',
       '2026-02-04T00:00:00+00:00 2026-02-20T23:59:59.999+00:00',
     ]);
-    expect(calls).toHaveLength(2);
+    // One batch, the transfer link, then the balance check.
+    expect(calls).toHaveLength(3);
     expect(calls[0].arguments).toMatchObject({
       starling: [{ space: null }, { space: 'Space' }],
     });
@@ -485,10 +488,12 @@ describe('wealth sync client', () => {
       transactionTime: '2026-02-10T09:00:00.000Z',
       direction: 'OUT',
       amount: { currency: 'GBP', minorUnits: 350 },
-      ...(minorUnits ? { roundUp: { amount: { currency: 'GBP', minorUnits } } } : {}),
+      ...(minorUnits
+        ? { roundUp: { goalCategoryUid: 'goal-1', amount: { currency: 'GBP', minorUnits } } }
+        : {}),
     });
     const { calls } = stubWealthFetch(
-      { finance_sync: () => emptySyncResponse },
+      { finance_sync: () => emptySyncResponse, finance_balances: () => ({ accounts: [] }) },
       fakeStarling({
         accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }],
         feedItems: [
@@ -534,6 +539,162 @@ describe('wealth sync client', () => {
     });
     // The savings space already shows its credits, so nothing is added there.
     expect(roundUps('Holiday')).toEqual([]);
+  });
+
+  describe('when a round-up’s savings space is not read', () => {
+    const roundUpPurchase = (goalCategoryUid: string) => ({
+      feedItemUid: 'purchase-1',
+      status: 'SETTLED',
+      transactionTime: '2026-02-10T09:00:00.000Z',
+      direction: 'OUT',
+      amount: { currency: 'GBP', minorUnits: 350 },
+      roundUp: { goalCategoryUid, amount: { currency: 'GBP', minorUnits: 50 } },
+    });
+    const mainFeedIds = (calls: Array<{ arguments: Record<string, unknown> }>) =>
+      calls
+        .flatMap((call) =>
+          z
+            .array(
+              z.object({
+                space: z.string().nullable(),
+                feedItems: z.array(z.looseObject({ feedItemUid: z.string() })),
+              }),
+            )
+            .parse(call.arguments.starling ?? []),
+        )
+        .filter((feed) => feed.space === null)
+        .flatMap((feed) => feed.feedItems.map((item) => item.feedItemUid));
+
+    it('holds the debit and warns when the spaces cannot be read', async ({ home }) => {
+      vi.stubEnv('WEALTH_SYNC_TODAY', '2026-02-20');
+      stubStarlingCredentials();
+      const { calls } = stubWealthFetch(
+        {
+          finance_sync: () => ({
+            ...emptySyncResponse,
+            watermarks: { starling_max: '2026-02-10', plaid_max: null },
+          }),
+          finance_balances: () => ({ accounts: [] }),
+        },
+        fakeStarling({
+          accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }],
+          feedItems: [roundUpPurchase('goal-1')],
+          failSpaces: 403,
+        }),
+      );
+      const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+      await writeSyncState(home, { starling_max: '2026-02-01' });
+      vi.resetModules();
+      const { sync } = await import('./wealth.js');
+      await sync({ bank: 'starling' });
+      // The purchase goes up; its round-up debit waits, or the total would read low.
+      expect(mainFeedIds(calls)).toEqual(['purchase-1']);
+      expect(JSON.parse(String(output.mock.calls[0][0]))).toMatchObject({
+        warnings: expect.arrayContaining([
+          expect.stringContaining('Starling spaces could not be read'),
+          expect.stringContaining('1 round-up(s) on bank-a were not added'),
+        ]),
+      });
+      // So the next run reads this window again and adds the pair.
+      expect(await readSyncState(home)).toMatchObject({ starling_max: '2026-02-01' });
+    });
+
+    it('holds the debit for a space Starling no longer lists', async ({ home: _home }) => {
+      vi.stubEnv('WEALTH_SYNC_TODAY', '2026-02-20');
+      stubStarlingCredentials();
+      const { calls } = stubWealthFetch(
+        { finance_sync: () => emptySyncResponse, finance_balances: () => ({ accounts: [] }) },
+        fakeStarling({
+          accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }],
+          feedItems: [roundUpPurchase('closed-goal')],
+          savingsGoals: [{ savingsGoalUid: 'goal-1', name: 'Holiday' }],
+        }),
+      );
+      vi.spyOn(console, 'log').mockImplementation(() => undefined);
+      vi.resetModules();
+      const { sync } = await import('./wealth.js');
+      await sync({ bank: 'starling', from: '2026-02-01' });
+      expect(mainFeedIds(calls)).toEqual(['purchase-1']);
+    });
+  });
+
+  describe('the check against Starling’s own balances', () => {
+    const run = async (
+      balances: () => unknown,
+      options?: { failSpaces?: number },
+    ): Promise<{ exit: number; warnings: string[] }> => {
+      vi.stubEnv('WEALTH_SYNC_TODAY', '2026-02-20');
+      stubStarlingCredentials();
+      stubWealthFetch(
+        { finance_sync: () => emptySyncResponse, finance_balances: balances },
+        fakeStarling({
+          accounts: [
+            { accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP', name: 'Current' },
+          ],
+          balance: { clearedBalance: { minorUnits: 12000 } },
+          ...options,
+        }),
+      );
+      const output = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+      vi.resetModules();
+      const { sync } = await import('./wealth.js');
+      const exit = await sync({ bank: 'starling', from: '2026-02-01' });
+      const { warnings } = z
+        .object({ warnings: z.array(z.string()) })
+        .parse(JSON.parse(String(output.mock.calls[0][0])));
+      return { exit, warnings };
+    };
+
+    it('warns, with how much and which way, when the ledger is off', async ({ home: _home }) => {
+      const { exit, warnings } = await run(() => ({
+        accounts: [
+          { name: 'Current', currency: 'GBP', difference: -0.5 },
+          { name: 'Joint', currency: 'GBP', difference: 12.34 },
+        ],
+      }));
+      expect(exit).toBe(0);
+      expect(warnings).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining(
+            'Starling Current: Hominem holds GBP 0.50 less than Starling says',
+          ),
+          expect.stringContaining(
+            'Starling Joint: Hominem holds GBP 12.34 more than Starling says',
+          ),
+        ]),
+      );
+    });
+
+    it('stays quiet when every account matches or was not compared', async ({ home: _home }) => {
+      const { warnings } = await run(() => ({
+        accounts: [
+          { name: 'Current', currency: 'GBP', difference: 0 },
+          { name: 'Joint', currency: 'GBP', difference: null },
+        ],
+      }));
+      expect(warnings.filter((warning) => warning.includes('Starling'))).toEqual([]);
+    });
+
+    it('says when the spaces could not be read, rather than comparing part of the money', async ({
+      home: _home,
+    }) => {
+      const { warnings } = await run(() => ({ accounts: [] }), { failSpaces: 403 });
+      expect(warnings).toEqual(
+        expect.arrayContaining([expect.stringContaining('spaces unavailable for Current')]),
+      );
+    });
+
+    it('is a warning, never a failed sync, when the check itself breaks', async ({
+      home: _home,
+    }) => {
+      const { exit, warnings } = await run(() => {
+        throw new Error('server down');
+      });
+      expect(exit).toBe(0);
+      expect(warnings).toEqual(
+        expect.arrayContaining([expect.stringContaining('were not compared to Starling')]),
+      );
+    });
   });
 
   it('keeps syncing Plaid when Starling cannot be read, and keeps its checkpoint', async ({
@@ -634,7 +795,7 @@ describe('wealth sync client', () => {
     stubStarlingCredentials();
     const asked: number[] = [];
     stubWealthFetch(
-      { finance_sync: () => emptySyncResponse },
+      { finance_sync: () => emptySyncResponse, finance_balances: () => ({ accounts: [] }) },
       fakeStarling({
         accounts: [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }],
         feedItems: [{ feedItemUid: 'feed-1' }],
@@ -649,7 +810,8 @@ describe('wealth sync client', () => {
     vi.resetModules();
     const { sync } = await import('./wealth.js');
     expect(await sync({ bank: 'starling', from: '2026-01-01' })).toBe(0);
-    expect(asked).toHaveLength(2);
+    // Two for the rate-limited read, one more for the balance check.
+    expect(asked).toHaveLength(3);
     // Asking again at once is what the one-second fallback is there to prevent.
     expect(asked[1] - asked[0]).toBeGreaterThanOrEqual(900);
   });
@@ -734,6 +896,7 @@ describe('wealth sync client', () => {
         ],
         balance: { clearedBalance: { minorUnits: 12000 } },
         savingsGoals: [{ name: 'Space', totalSaved: { minorUnits: 3000 } }],
+        spendingSpaces: [{ spaceUid: 'kite-1', name: 'Kite card', balance: { minorUnits: 500 } }],
         onRequest: (_url, init) => {
           expect(new Headers(init?.headers).get('authorization')).toBe(
             'Bearer fixture-starling-secret',
@@ -754,7 +917,17 @@ describe('wealth sync client', () => {
       {
         name: 'finance_balances',
         arguments: {
-          accounts: [{ balance: { clearedBalance: { minorUnits: 12000 } } }],
+          accounts: [
+            {
+              balance: { clearedBalance: { minorUnits: 12000 } },
+              // A spending space holds money too, so it's counted with the savings spaces.
+              savingsGoalList: [
+                { name: 'Space', totalSaved: { minorUnits: 3000 } },
+                { savingsGoalUid: 'kite-1', name: 'Kite card', totalSaved: { minorUnits: 500 } },
+              ],
+              spacesRead: true,
+            },
+          ],
         },
       },
     ]);

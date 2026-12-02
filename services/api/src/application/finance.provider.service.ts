@@ -1,5 +1,5 @@
 import { ValidationError } from '@hominem/db/errors';
-import { createOrGetAccount } from '@hominem/finance-services';
+import { createOrGetAccount, getFinanceAccountList } from '@hominem/finance-services';
 import type { z } from 'zod';
 
 import type {
@@ -62,8 +62,24 @@ export async function financeSeed(userId: string, input: z.output<typeof finance
 
 const SYMBOLS: Record<string, string> = { GBP: '£', USD: '$' };
 
+function minorUnits(money: { minorUnits: number | string } | null | undefined): number {
+  return Math.round(Number(money?.minorUnits ?? 0));
+}
+
 function minorToMajor(money: { minorUnits: number | string } | null | undefined): number {
-  return Math.round((Number(money?.minorUnits ?? 0) / 100) * 100) / 100;
+  return minorUnits(money) / 100;
+}
+
+function ledgerLine(account: {
+  currency: string;
+  ledger: number | null;
+  difference: number | null;
+}) {
+  if (account.ledger === null) return 'no Hominem account linked';
+  const ledger = fmtMoney(account.currency, account.ledger);
+  if (account.difference === null) return `${ledger} (not compared: spaces could not be read)`;
+  if (account.difference === 0) return `${ledger} (matches)`;
+  return `${ledger} (DIFFERS by ${fmtMoney(account.currency, account.difference)})`;
 }
 
 function fmtMoney(currency: string, value: number): string {
@@ -75,22 +91,45 @@ function fmtMoney(currency: string, value: number): string {
   return `${value < 0 ? '-' : ''}${symbol}${amount}`;
 }
 
-export function financeBalances(input: z.output<typeof financeBalancesInputSchema>) {
-  const accounts = input.accounts.map(({ account, balance, savingsGoalList }) => ({
-    accountUid: account.accountUid,
-    name: account.name ?? account.accountUid.slice(0, 8),
-    accountType: account.accountType ?? '',
-    currency: balance.currency ?? account.currency,
-    cleared: minorToMajor(balance.clearedBalance),
-    effective: minorToMajor(balance.effectiveBalance),
-    pending: minorToMajor(balance.pendingTransactions),
-    overdraft: minorToMajor(balance.acceptedOverdraft),
-    spaces: savingsGoalList.map((goal) => ({
-      name: goal.name ?? goal.savingsGoalUid ?? 'Space',
-      saved: minorToMajor(goal.totalSaved),
-      target: goal.target ? minorToMajor(goal.target) : null,
-    })),
-  }));
+/**
+ * Reports Starling's own balances next to what Hominem holds for each account. The ledger side is
+ * the settled rows, which is what Starling's cleared balance plus its spaces adds up to, so any
+ * gap means a transaction is missing, doubled or wrong.
+ */
+export async function financeBalances(
+  userId: string,
+  input: z.output<typeof financeBalancesInputSchema>,
+) {
+  const ledgerCents = new Map(
+    (await getFinanceAccountList(userId, { includeClosed: false })).accounts.flatMap((account) =>
+      account.provider === 'starling' && account.providerAccountId
+        ? [[account.providerAccountId, account.balanceCents] as const]
+        : [],
+    ),
+  );
+  const accounts = input.accounts.map(({ account, balance, savingsGoalList, spacesRead }) => {
+    const ledger = ledgerCents.get(account.accountUid);
+    const starlingCents =
+      minorUnits(balance.clearedBalance) +
+      savingsGoalList.reduce((sum, goal) => sum + minorUnits(goal.totalSaved), 0);
+    return {
+      accountUid: account.accountUid,
+      name: account.name ?? account.accountUid.slice(0, 8),
+      accountType: account.accountType ?? '',
+      currency: balance.currency ?? account.currency,
+      cleared: minorToMajor(balance.clearedBalance),
+      effective: minorToMajor(balance.effectiveBalance),
+      pending: minorToMajor(balance.pendingTransactions),
+      overdraft: minorToMajor(balance.acceptedOverdraft),
+      ledger: ledger === undefined ? null : ledger / 100,
+      difference: ledger === undefined || !spacesRead ? null : (ledger - starlingCents) / 100,
+      spaces: savingsGoalList.map((goal) => ({
+        name: goal.name ?? goal.savingsGoalUid ?? 'Space',
+        saved: minorToMajor(goal.totalSaved),
+        target: goal.target ? minorToMajor(goal.target) : null,
+      })),
+    };
+  });
   const totals = new Map<string, number>();
   const text = [`Starling balances — ${input.at}`];
   if (!accounts.length) text.push('', 'No balances to report.');
@@ -118,6 +157,7 @@ export function financeBalances(input: z.output<typeof financeBalancesInputSchem
     text.push(
       `  ${'Cleared + Spaces:'.padEnd(18)}${fmtMoney(account.currency, account.cleared + spacesTotal)}`,
     );
+    text.push(`  ${'Hominem ledger:'.padEnd(18)}${ledgerLine(account)}`);
   }
   if (totals.size) {
     text.push('', 'All accounts, cleared + Spaces:');
