@@ -110,6 +110,11 @@ pnpm submit:local       # re-checks the identity, uploads that IPA to App Store 
   mobile error stacks are readable.
 - `expo doctor` runs during the build and may warn about patch-level package
   mismatches. That does not stop the build.
+- `config/ios-signing.json` pins the fingerprint of the Expo-managed
+  distribution certificate for both the archive and IPA export. If that
+  certificate is rotated, update the fingerprint there to match the new
+  Expo credential. Fastlane discovers the current provisioning profile during
+  each build; its ID does not need to be pinned.
 
 Do not use `.eas/workflows/production-release.yml` for a normal release; it
 runs the build on EAS. It remains available for a deliberate EAS dashboard

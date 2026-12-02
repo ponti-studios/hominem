@@ -9,7 +9,7 @@
     "dev": "APP_ENV=development expo start --dev-client --ios",
     "dev:device": "bash scripts/dev-device.sh",
     "dev:lan": "APP_ENV=development expo start --dev-client --lan",
-    "eas-build-post-install": "pnpm --filter @ponti-studios/auth build",
+    "eas-build-post-install": "pnpm --filter @ponti-studios/auth build && node scripts/write-ios-export-options.cjs",
     "eas:publish": "eas submit -p ios --profile production --path ./build/prod-local.ipa",
     "eas:pull:prod": "npx eas-cli env:pull production --path .eas-prod.local",
     "export:embed:ios": "pnpm --filter @ponti-studios/auth build && APP_ENV=production expo export:embed --eager --platform ios --dev false",

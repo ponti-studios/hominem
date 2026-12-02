@@ -17,7 +17,8 @@
       "autoIncrement": true,
       "channel": "production",
       "env": {
-        "APP_ENV": "production"
+        "APP_ENV": "production",
+        "GYM_EXPORT_OPTIONS": "./eas-export-options.plist"
       }
     }
   },
