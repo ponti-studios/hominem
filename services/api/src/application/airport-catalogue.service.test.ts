@@ -180,4 +180,47 @@ describe('OurAirports reference refresh', () => {
       await sql`DELETE FROM app.travel_airport_reference WHERE source_id=${sourceId}`.execute(db);
     }
   });
+
+  it('keeps a curated airport pinned when its code has many reference matches', async () => {
+    const owner = `airport-pin-${base}`;
+    await authDb
+      .insertInto('user')
+      .values({ id: owner, name: 'Airport pin test', email: `${owner}@example.com` })
+      .execute();
+    let referenceIds: string[] = [];
+    try {
+      const references = await db
+        .insertInto('app.travelAirportReference')
+        .values(
+          Array.from({ length: 21 }, (_, index) => ({
+            sourceId: base + 2000 + index,
+            code: 'LHR',
+            name: `LHR duplicate ${index}`,
+            city: 'London',
+            country: 'GB',
+            type: 'large_airport',
+            scheduledService: true,
+            latitude: index === 20 ? 40 : 51.47,
+            longitude: index === 20 ? -70 : -0.4543,
+          })),
+        )
+        .returning('id')
+        .execute();
+      referenceIds = references.map(({ id }) => id);
+      await db
+        .insertInto('app.travelAirports')
+        .values({ ownerUserid: owner, code: 'LHR', referenceAirportId: referenceIds[20]! })
+        .execute();
+
+      await expect(getTravelAirport(owner, 'LHR')).resolves.toMatchObject({
+        name: 'LHR duplicate 20',
+        latitude: 40,
+        longitude: -70,
+      });
+    } finally {
+      await authDb.deleteFrom('user').where('id', '=', owner).execute();
+      if (referenceIds.length)
+        await db.deleteFrom('app.travelAirportReference').where('id', 'in', referenceIds).execute();
+    }
+  });
 });
