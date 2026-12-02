@@ -7,6 +7,7 @@ import {
 } from '@hominem/finance-services/test/factory';
 import { latestLiveRulebook, transactionsByIds } from '@hominem/finance-services/test/readers';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { financeTestApp } from '../../testkit/fixtures/finance-rpc';
 import { postJson } from '../../testkit/rpc-test-app';
@@ -126,13 +127,15 @@ describe('finance transaction management', () => {
 });
 
 describe('starter category suggestions', () => {
+  const optionsSchema = z.object({
+    categories: z.array(z.object({ id: z.string(), name: z.string() })),
+    suggestedCategories: z.array(z.string()),
+  });
+  const createdSchema = z.object({ id: z.string(), name: z.string(), created: z.boolean() });
   const getOptions = async () => {
     const response = await app.request('/api/finance/transactions/options');
     expect(response.status).toBe(200);
-    return (await response.json()) as {
-      categories: Array<{ id: string; name: string }>;
-      suggestedCategories: string[];
-    };
+    return optionsSchema.parse(await response.json());
   };
 
   it('suggests starter names the user does not have, and nothing is created by suggesting', async () => {
@@ -152,14 +155,14 @@ describe('starter category suggestions', () => {
       name: 'Groceries',
     });
     expect(picked.status).toBe(200);
-    const created = (await picked.json()) as { id: string; name: string; created: boolean };
+    const created = createdSchema.parse(await picked.json());
     expect(created).toMatchObject({ name: 'Groceries', created: true });
 
     // Picking it again, with other case and spacing, finds the same row instead of copying it.
     const again = await postJson(app, '/api/finance/transactions/categories', {
       name: '  groceries ',
     });
-    expect((await again.json()) as { id: string; created: boolean }).toMatchObject({
+    expect(createdSchema.parse(await again.json())).toMatchObject({
       id: created.id,
       created: false,
     });
