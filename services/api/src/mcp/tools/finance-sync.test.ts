@@ -5,6 +5,7 @@ import {
   seedAccounts,
   seedCategory,
   seedTag,
+  seedTransactions,
 } from '@hominem/finance-services/test/factory';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -566,5 +567,145 @@ describe('finance_sync', () => {
       .where('userId', '=', userId)
       .execute();
     expect(rows).toEqual(Array.from({ length: 3 }, () => ({ counterpartId: null })));
+  });
+});
+
+describe('finance_sync posted rows the bank no longer stands behind', () => {
+  const rows = () =>
+    db
+      .selectFrom('app.financeTransactions')
+      .select(['externalId', 'pending', 'excluded', 'amount'])
+      .where('userId', '=', userId)
+      .orderBy('externalId')
+      .execute();
+  // What the CLI sends last, once every batch has landed.
+  const checkStarling = (
+    check: Partial<{ accounts: string[]; present_ids: string[]; ended: unknown[] }> = {},
+    options: Record<string, unknown> = {},
+  ) =>
+    callTool(userId, 'finance_sync', {
+      windows,
+      bank_check: { starling: { accounts: ['bank-a'], present_ids: [], ended: [], ...check } },
+      ...options,
+    });
+  const seedImport = (
+    row: { postedOn: string; source?: string; externalId?: string } & Record<string, unknown>,
+  ) =>
+    seedTransactions(userId, [
+      {
+        accountId: checkingId,
+        amount: -4,
+        description: 'Old import',
+        source: 'starling',
+        externalId: 'sheet:old',
+        ...row,
+      },
+    ]);
+
+  it('names a posted Starling row the bank now says was reversed, and leaves it alone', async () => {
+    await callTool(userId, 'finance_sync', { windows, starling: [starlingFeed()] });
+    const ended = [{ id: 'feed-1', status: 'REVERSED' }];
+    const first = await checkStarling({ present_ids: ['feed-1'], ended });
+    expect(first.structuredContent).toMatchObject({
+      warnings: [expect.stringContaining('Starling now says REVERSED: posted 2026-01-02')],
+    });
+    // Until someone acts, every run says so again.
+    const second = await checkStarling({ present_ids: ['feed-1'], ended });
+    expect(second.structuredContent).toMatchObject({
+      warnings: [expect.stringContaining('now says REVERSED')],
+    });
+    expect(await rows()).toMatchObject([{ externalId: 'feed-1', pending: false, excluded: false }]);
+  });
+
+  it('names a posted row the bank does not list, and says nothing when it does', async () => {
+    await callTool(userId, 'finance_sync', { windows, starling: [starlingFeed()] });
+    const quiet = await checkStarling({ present_ids: ['feed-1'] });
+    expect(quiet.structuredContent).toMatchObject({ warnings: [] });
+    const gone = await checkStarling({ present_ids: ['feed-other'] });
+    expect(gone.structuredContent).toMatchObject({
+      warnings: [expect.stringContaining('Starling does not list posted 2026-01-02')],
+    });
+    expect(await rows()).toMatchObject([{ externalId: 'feed-1', pending: false, excluded: false }]);
+  });
+
+  it('names an import that never matched a bank item, but not rows from another source', async () => {
+    await seedImport({ postedOn: '2026-01-03' });
+    await seedImport({
+      postedOn: '2026-01-03',
+      source: 'copilot-money',
+      externalId: 'sheet:plug',
+      description: 'Balance normalization',
+      amount: 6.09,
+    });
+    const result = await checkStarling({ present_ids: ['feed-other'] });
+    expect(result.structuredContent).toMatchObject({
+      warnings: [expect.stringContaining('Old import')],
+    });
+    expect(result.structuredContent?.['warnings']).toHaveLength(1);
+  });
+
+  it('leaves out rows the pull cannot speak for', async () => {
+    await seedImport({ postedOn: '2026-01-01', externalId: 'sheet:edge-start' });
+    await seedImport({ postedOn: '2026-01-05', externalId: 'sheet:edge-end' });
+    await seedImport({ postedOn: '2026-01-03', externalId: 'sheet:pending', pending: true });
+    await seedImport({ postedOn: '2026-01-03', externalId: 'sheet:excluded', excluded: true });
+    await seedImport({ postedOn: '2026-01-03', externalId: 'feed-9:round-up' });
+    expect((await checkStarling()).structuredContent).toMatchObject({ warnings: [] });
+    // An account that wasn't read in full proves nothing, so a row on it is never named.
+    await seedImport({ postedOn: '2026-01-03', externalId: 'sheet:unread' });
+    expect((await checkStarling({ accounts: [] })).structuredContent).toMatchObject({
+      warnings: [],
+    });
+    expect((await checkStarling({ accounts: ['bank-a'] })).structuredContent).toMatchObject({
+      warnings: [expect.stringContaining('Old import')],
+    });
+  });
+
+  it('checks nothing on a dry run', async () => {
+    await seedImport({ postedOn: '2026-01-03' });
+    const result = await checkStarling({}, { dryRun: true });
+    expect(result.structuredContent).toMatchObject({ warnings: [] });
+  });
+
+  it('names a posted Plaid row the bank stopped listing', async () => {
+    await plaidSync([{ transaction_id: 'p-stays' }, { transaction_id: 'p-vanishes', amount: 9 }]);
+    const check = (presentIds: string[]) =>
+      callTool(userId, 'finance_sync', {
+        windows,
+        bank_check: {
+          plaid: [
+            {
+              since: '2026-01-01',
+              accounts: [{ account_id: 'p-account', mask: '4242' }],
+              present_ids: presentIds,
+            },
+          ],
+        },
+      });
+    expect((await check(['p-stays', 'p-vanishes'])).structuredContent).toMatchObject({
+      warnings: [],
+    });
+    const result = await check(['p-stays']);
+    expect(result.structuredContent).toMatchObject({
+      warnings: [expect.stringContaining('Plaid does not list posted 2026-01-03')],
+    });
+    expect(await rows()).toMatchObject([
+      { externalId: 'p-stays', excluded: false },
+      { externalId: 'p-vanishes', excluded: false },
+    ]);
+  });
+
+  it('lists the first few and counts the rest', async () => {
+    for (let index = 0; index < 13; index += 1) {
+      await seedImport({
+        postedOn: '2026-01-03',
+        externalId: `sheet:many-${index}`,
+        amount: -index - 1,
+      });
+    }
+    const result = await checkStarling({ present_ids: ['feed-other'] });
+    const warnings = result.structuredContent?.['warnings'] as string[];
+    expect(warnings).toHaveLength(11);
+    expect(warnings.at(-1)).toBe('...and 3 more posted rows the bank does not list for Starling.');
   });
 });

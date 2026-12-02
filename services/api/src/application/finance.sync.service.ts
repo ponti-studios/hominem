@@ -6,6 +6,7 @@ import {
   linkTransferPair,
   naturalKey,
   plaidItemsToRows,
+  reportChangedPosted,
   routeRow,
   starlingFeedsToItems,
   starlingItemsToRows,
@@ -154,6 +155,68 @@ async function settleDroppedPending(
   return [...notes, ...starling, ...dropped];
 }
 
+/** Posted rows the banks no longer stand behind. Read-only: nothing here changes a row. */
+async function reportChangedBankRows(
+  userId: string,
+  input: z.output<typeof financeSyncInputSchema>,
+  accounts: FinanceAccountRoute[],
+): Promise<string[]> {
+  const check = input.bank_check;
+  if (!check || input.dryRun) return [];
+  const messages: string[] = [];
+  if (check.starling) {
+    messages.push(
+      ...(await reportChangedPosted(userId, {
+        source: 'starling',
+        bankName: 'Starling',
+        accountIds: accounts
+          .filter(
+            (account) =>
+              account.provider === 'starling' &&
+              account.providerAccountId !== null &&
+              check.starling?.accounts.includes(account.providerAccountId),
+          )
+          .map((account) => account.id),
+        from: input.windows.starling_since,
+        to: input.windows.until,
+        presentIds: check.starling.present_ids,
+        ended: check.starling.ended,
+      })),
+    );
+  }
+  for (const bank of check.plaid ?? []) {
+    const connected = {
+      accountIds: new Set(bank.accounts.map((account) => account.account_id)),
+      sharedMasks: new Set(bank.shared_masks),
+    };
+    const accountIds = bank.accounts.flatMap((account) => {
+      const routed = routeRow(
+        {
+          route: {
+            provider: 'plaid' as const,
+            providerAccountId: account.account_id,
+            mask: account.mask ?? '',
+          },
+        },
+        accounts,
+        connected,
+      );
+      return routed.account ? [routed.account.id] : [];
+    });
+    messages.push(
+      ...(await reportChangedPosted(userId, {
+        source: 'plaid',
+        bankName: 'Plaid',
+        accountIds: [...new Set(accountIds)],
+        from: bank.since,
+        to: input.windows.until,
+        presentIds: bank.present_ids,
+      })),
+    );
+  }
+  return messages;
+}
+
 export async function financeSync(userId: string, input: z.output<typeof financeSyncInputSchema>) {
   const [accountsResult, doctrineResult] = await Promise.all([
     getFinanceAccountList(userId),
@@ -217,6 +280,7 @@ export async function financeSync(userId: string, input: z.output<typeof finance
   });
   warnings.push(...importWarnings);
   warnings.push(...(await settleDroppedPending(userId, input, accounts)));
+  warnings.push(...(await reportChangedBankRows(userId, input, accounts)));
   const by_source: Record<string, number> = {};
   for (const row of send) by_source[row.source] = (by_source[row.source] ?? 0) + 1;
   const fresh = new Date(`${input.windows.until}T00:00:00Z`);

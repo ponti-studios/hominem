@@ -239,6 +239,9 @@ export async function pullStarlingFeeds(
     feedItems: unknown[];
   }> = [];
   const notes: string[] = [];
+  // Accounts whose main feed and every space were read: only then does a row the bank doesn't list
+  // mean anything.
+  const complete = new Set<string>();
   let earliest: string | null = null;
   for (const account of accounts) {
     if (!account.defaultCategory)
@@ -275,6 +278,7 @@ export async function pullStarlingFeeds(
       for (const space of spaces.spendingSpaces) {
         await collect(space.spaceUid, space.name ?? null);
       }
+      complete.add(account.accountUid);
     } catch (error) {
       if (!(error instanceof WealthProviderError)) throw error;
       notes.push(`Starling spaces could not be read: ${error.message}`);
@@ -287,7 +291,31 @@ export async function pullStarlingFeeds(
       );
     }
   }
-  return { feeds, notes, since: earliest ?? since ?? until };
+  return { feeds, notes, since: earliest ?? since ?? until, check: starlingCheck(feeds, complete) };
+}
+
+const checkedItemSchema = z.object({ feedItemUid: z.string(), status: z.string().optional() });
+
+/** Every ID Starling listed for the accounts read in full, and which of them it says didn't happen. */
+function starlingCheck(
+  feeds: Array<{ accountUid: string; feedItems: unknown[] }>,
+  complete: ReadonlySet<string>,
+) {
+  const presentIds: string[] = [];
+  const ended: Array<{ id: string; status: string }> = [];
+  for (const feed of feeds) {
+    if (!complete.has(feed.accountUid)) continue;
+    for (const entry of feed.feedItems) {
+      const item = checkedItemSchema.safeParse(entry);
+      if (!item.success) continue;
+      presentIds.push(item.data.feedItemUid);
+      const { status } = item.data;
+      if (status === 'DECLINED' || status === 'REVERSED') {
+        ended.push({ id: item.data.feedItemUid, status });
+      }
+    }
+  }
+  return { accounts: [...complete], present_ids: presentIds, ended };
 }
 
 export async function starlingBalances(options: StarlingConfig) {

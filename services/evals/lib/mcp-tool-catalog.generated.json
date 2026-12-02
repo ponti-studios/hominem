@@ -5673,6 +5673,98 @@
           "linkTransfers": {
             "default": true,
             "type": "boolean"
+          },
+          "bank_check": {
+            "type": "object",
+            "properties": {
+              "starling": {
+                "type": "object",
+                "properties": {
+                  "accounts": {
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "present_ids": {
+                    "maxItems": 20000,
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "ended": {
+                    "default": [],
+                    "maxItems": 5000,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "required": ["id", "status"],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": ["accounts", "present_ids", "ended"],
+                "additionalProperties": false
+              },
+              "plaid": {
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "since": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    "accounts": {
+                      "maxItems": 200,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "account_id": {
+                            "type": "string"
+                          },
+                          "mask": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["account_id"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "present_ids": {
+                      "maxItems": 20000,
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "shared_masks": {
+                      "default": [],
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": ["since", "accounts", "present_ids", "shared_masks"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
           }
         },
         "$schema": "http://json-schema.org/draft-07/schema#",
