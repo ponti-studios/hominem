@@ -618,6 +618,136 @@ describe('wealth sync client', () => {
     });
   });
 
+  describe('the check of stored rows against the bank', () => {
+    const listed = (feedItemUid: string, status: string) => ({
+      feedItemUid,
+      status,
+      transactionTime: '2026-02-10T09:00:00.000Z',
+      direction: 'OUT',
+      amount: { currency: 'GBP', minorUnits: 350 },
+    });
+    const starlingAccounts = [{ accountUid: 'bank-a', defaultCategory: 'main', currency: 'GBP' }];
+    const checks = (calls: Array<{ name: string; arguments: Record<string, unknown> }>) =>
+      calls.filter(
+        (call) => call.name === 'finance_sync' && call.arguments.bank_check !== undefined,
+      );
+
+    it('sends what Starling listed once, with the last call, after every batch', async ({
+      home: _home,
+    }) => {
+      vi.stubEnv('WEALTH_SYNC_TODAY', '2026-02-20');
+      stubStarlingCredentials();
+      const { calls } = stubWealthFetch(
+        { finance_sync: () => emptySyncResponse, finance_balances: () => ({ accounts: [] }) },
+        fakeStarling({
+          accounts: starlingAccounts,
+          feedItems: [
+            listed('ok-1', 'SETTLED'),
+            listed('declined-1', 'DECLINED'),
+            listed('reversed-1', 'REVERSED'),
+          ],
+        }),
+      );
+      vi.spyOn(console, 'log').mockImplementation(() => undefined);
+      vi.resetModules();
+      const { sync } = await import('./wealth.js');
+      await sync({ bank: 'starling', from: '2026-02-01' });
+      const sent = checks(calls);
+      expect(sent).toHaveLength(1);
+      expect(sent[0].arguments).toMatchObject({
+        linkTransfers: true,
+        bank_check: {
+          starling: {
+            accounts: ['bank-a'],
+            present_ids: expect.arrayContaining(['ok-1', 'declined-1', 'reversed-1']),
+            ended: [
+              { id: 'declined-1', status: 'DECLINED' },
+              { id: 'reversed-1', status: 'REVERSED' },
+            ],
+          },
+        },
+      });
+      // The batches that carry rows come before it, so nothing is checked while rows still land.
+      expect(calls.indexOf(sent[0])).toBeGreaterThan(0);
+      expect(
+        calls
+          .slice(0, calls.indexOf(sent[0]))
+          .every((call) => call.arguments.bank_check === undefined),
+      ).toBe(true);
+    });
+
+    it('leaves an account out when its spaces could not be read', async ({ home: _home }) => {
+      vi.stubEnv('WEALTH_SYNC_TODAY', '2026-02-20');
+      stubStarlingCredentials();
+      const { calls } = stubWealthFetch(
+        { finance_sync: () => emptySyncResponse, finance_balances: () => ({ accounts: [] }) },
+        fakeStarling({
+          accounts: starlingAccounts,
+          feedItems: [listed('ok-1', 'SETTLED')],
+          failSpaces: 403,
+        }),
+      );
+      vi.spyOn(console, 'log').mockImplementation(() => undefined);
+      vi.resetModules();
+      const { sync } = await import('./wealth.js');
+      await sync({ bank: 'starling', from: '2026-02-01' });
+      // A row in a space we could not read would look as if the bank had dropped it.
+      expect(checks(calls)).toHaveLength(0);
+    });
+
+    it.for([
+      ['HISTORICAL_UPDATE_COMPLETE', true],
+      ['NOT_READY', false],
+    ] as const)(
+      'sends the whole Plaid pull only when its history is complete (%s)',
+      async ([status, expected], { home: _home }) => {
+        vi.stubEnv('WEALTH_SYNC_TODAY', '2026-01-05');
+        stubPlaidCredentials();
+        const { calls } = stubWealthFetch(
+          { finance_sync: () => emptySyncResponse },
+          fakePlaid({
+            accounts: [{ account_id: 'account-p', name: 'Card', mask: '4242' }],
+            pages: [[{ transaction_id: 'p-1', account_id: 'account-p' }]],
+            status: () => status,
+          }),
+        );
+        vi.spyOn(console, 'log').mockImplementation(() => undefined);
+        vi.resetModules();
+        const { sync } = await import('./wealth.js');
+        await sync();
+        const sent = checks(calls);
+        // While history loads, a missing row proves nothing, so nothing is sent.
+        expect(sent).toHaveLength(expected ? 1 : 0);
+        if (expected) {
+          expect(sent[0].arguments).toMatchObject({
+            bank_check: {
+              plaid: [
+                {
+                  accounts: [{ account_id: 'account-p', mask: '4242' }],
+                  present_ids: ['p-1'],
+                },
+              ],
+            },
+          });
+        }
+      },
+    );
+
+    it('sends nothing on a dry run', async ({ home: _home }) => {
+      vi.stubEnv('WEALTH_SYNC_TODAY', '2026-02-20');
+      stubStarlingCredentials();
+      const { calls } = stubWealthFetch(
+        { finance_sync: () => emptySyncResponse },
+        fakeStarling({ accounts: starlingAccounts, feedItems: [listed('ok-1', 'SETTLED')] }),
+      );
+      vi.spyOn(console, 'log').mockImplementation(() => undefined);
+      vi.resetModules();
+      const { sync } = await import('./wealth.js');
+      await sync({ bank: 'starling', from: '2026-02-01', dryRun: true });
+      expect(checks(calls)).toHaveLength(0);
+    });
+  });
+
   describe('the check against Starling’s own balances', () => {
     const run = async (
       balances: () => unknown,

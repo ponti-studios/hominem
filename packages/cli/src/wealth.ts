@@ -434,6 +434,7 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
     feeds: [],
     notes: [],
     since: windows.starling_since,
+    check: { accounts: [], present_ids: [], ended: [] },
   };
   if (starlingToken) {
     try {
@@ -595,8 +596,33 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
   const rowsOk = result.ok;
   result.ok &&= !bankFailed;
   if (!dryRun && rowsOk) {
+    // Sent last, once every batch has landed: each batch claims its own older rows, so checking
+    // earlier would flag rows a later batch is about to match. Only whole, successful pulls count.
+    const checkedBanks = pulls.filter(({ pull }) => !pull.loading);
+    const bankCheck = {
+      ...(starlingToken && !starlingFailed && starling.check.accounts.length
+        ? { starling: starling.check }
+        : {}),
+      ...(checkedBanks.length
+        ? {
+            plaid: checkedBanks.map(({ since: bankWindow, pull }) => ({
+              since: bankWindow,
+              accounts: pull.accounts.map(({ account_id, mask }) => ({
+                account_id,
+                ...(mask ? { mask } : {}),
+              })),
+              present_ids: plaidTransactionIds(pull.transactions),
+              shared_masks: connected.shared_masks,
+            })),
+          }
+        : {}),
+    };
     const response = syncResponseSchema.parse(
-      await hominem.call('finance_sync', { windows, linkTransfers: true }),
+      await hominem.call('finance_sync', {
+        windows,
+        linkTransfers: true,
+        ...(Object.keys(bankCheck).length ? { bank_check: bankCheck } : {}),
+      }),
     );
     result.linked.push(...response.linked);
     result.warnings.push(...response.warnings);

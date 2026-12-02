@@ -483,3 +483,81 @@ export async function excludeCancelledPending(
       `Cancelled by the bank: pending ${String(row.postedOn).slice(0, 10)} ${row.description ?? ''} (${Math.round(Number(row.amount) * 100)} ${row.currencyCode}) is now excluded.`,
   );
 }
+
+/** What one bank's whole pull says, for checking the posted rows we already hold. */
+export interface PostedCheck {
+  source: 'plaid' | 'starling';
+  bankName: string;
+  /** Only accounts whose whole pull was read, or a missing row would prove nothing. */
+  accountIds: string[];
+  /** The pull window. A day is left off each end, since the bank's cut is by UTC time. */
+  from: string;
+  to: string;
+  /** Every ID the bank listed in the pull, whatever its status. */
+  presentIds: string[];
+  /** Listed, but the bank now says it didn't go through. */
+  ended?: Array<{ id: string; status: string }>;
+}
+
+const REPORT_LIMIT = 10;
+
+function shiftDay(day: string, by: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + by);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * Posted rows that no longer match the bank: it says they were reversed or declined, or it
+ * doesn't list them at all (removed, never settled, or an import that never matched anything).
+ * This only reports. Whether a row is wrong is for you to decide, so nothing is changed.
+ */
+export async function reportChangedPosted(userId: string, check: PostedCheck): Promise<string[]> {
+  const from = shiftDay(check.from, 1);
+  const to = shiftDay(check.to, -1);
+  if (!check.accountIds.length || from > to) return [];
+  const rows = await db
+    .selectFrom('app.financeTransactions')
+    .select(['postedOn', 'amount', 'currencyCode', 'description', 'externalId'])
+    .where('userId', '=', userId)
+    .where('source', '=', check.source)
+    .where('accountId', 'in', check.accountIds)
+    .where('pending', '=', false)
+    .where('excluded', '=', false)
+    .where('postedOn', '>=', from)
+    .where('postedOn', '<=', to)
+    .orderBy('postedOn')
+    .orderBy('amount')
+    .execute();
+  const present = new Set(check.presentIds);
+  const ended = new Map((check.ended ?? []).map((entry) => [entry.id, entry.status]));
+  const label = (row: (typeof rows)[number]) =>
+    `${String(row.postedOn).slice(0, 10)} ${row.description ?? ''} (${Math.round(Number(row.amount) * 100)} ${row.currencyCode})`;
+  const changed: string[] = [];
+  const unlisted: string[] = [];
+  for (const row of rows) {
+    // Round-up debits are made here from a purchase, so the bank never lists them.
+    if (row.externalId?.endsWith(':round-up')) continue;
+    const status = row.externalId ? ended.get(row.externalId) : undefined;
+    if (status) {
+      changed.push(
+        `${check.bankName} now says ${status}: posted ${label(row)} is still counted. It was left as is; check it.`,
+      );
+    } else if (!row.externalId || !present.has(row.externalId)) {
+      unlisted.push(
+        `${check.bankName} does not list posted ${label(row)}: removed, never settled, or never matched to a bank item. It was left as is; check it.`,
+      );
+    }
+  }
+  const capped = (messages: string[], what: string) =>
+    messages.length > REPORT_LIMIT
+      ? [
+          ...messages.slice(0, REPORT_LIMIT),
+          `...and ${messages.length - REPORT_LIMIT} more ${what} for ${check.bankName}.`,
+        ]
+      : messages;
+  return [
+    ...capped(changed, 'posted rows the bank says did not go through'),
+    ...capped(unlisted, 'posted rows the bank does not list'),
+  ];
+}

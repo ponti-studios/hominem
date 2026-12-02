@@ -7,6 +7,38 @@ import { z } from 'zod';
 
 import { financeTransactionsImportOutputSchema } from './finance.schema';
 
+/**
+ * What each bank's whole pull said, sent once with the last call of a sync, after every batch has
+ * landed. The server checks the posted rows it holds against it, and only reports.
+ */
+const bankCheckSchema = z.object({
+  starling: z
+    .object({
+      /** Starling account IDs whose whole pull (main feed and every space) was read. */
+      accounts: z.array(z.string()).max(50),
+      present_ids: z.array(z.string()).max(20_000),
+      /** Listed items the bank says didn't go through. */
+      ended: z
+        .array(z.object({ id: z.string(), status: z.string() }))
+        .max(5_000)
+        .default([]),
+    })
+    .optional(),
+  plaid: z
+    .array(
+      z.object({
+        since: z.iso.date(),
+        accounts: z
+          .array(z.object({ account_id: z.string(), mask: z.string().optional() }))
+          .max(200),
+        present_ids: z.array(z.string()).max(20_000),
+        shared_masks: z.array(z.string()).default([]),
+      }),
+    )
+    .max(50)
+    .optional(),
+});
+
 export const financeSyncInputSchema = z
   .object({
     starling: z.array(starlingFeedSchema).max(1000).default([]),
@@ -18,6 +50,7 @@ export const financeSyncInputSchema = z
     }),
     dryRun: z.boolean().default(false),
     linkTransfers: z.boolean().default(true),
+    bank_check: bankCheckSchema.optional(),
   })
   .strict()
   .superRefine((value, context) => {
