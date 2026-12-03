@@ -10,12 +10,7 @@ import {
   type TextInputInstance,
 } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import Animated, {
-  FadeIn,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthMark } from '~/components/auth/AuthMark';
@@ -60,7 +55,6 @@ function AuthScreen() {
   const emailInputRef = useRef<TextInputInstance>(null);
   const isCodeRef = useRef(flow.step === 'code');
   const [emailFocused, setEmailFocused] = useState(false);
-  const ready = useSharedValue(flow.isEmailReady ? 1 : 0);
 
   const isCode = flow.step === 'code';
   const isCodeComplete = flow.code.length === CODE_LENGTH;
@@ -82,10 +76,6 @@ function AuthScreen() {
       posthog.capture('auth_verify_screen_viewed');
     }
   }, [isCode]);
-
-  useEffect(() => {
-    ready.set(withTiming(flow.isEmailReady ? 1 : 0, { duration: reducedMotion ? 120 : 220 }));
-  }, [flow.isEmailReady, ready, reducedMotion]);
 
   useEffect(() => {
     if (!revealed) {
@@ -142,11 +132,6 @@ function AuthScreen() {
     },
     [flow],
   );
-
-  const goStyle = useAnimatedStyle(() => ({
-    opacity: 0.55 + ready.value * 0.45,
-    transform: [{ scale: 0.88 + ready.value * 0.12 }],
-  }));
 
   const codeStatus: OtpStatus = flow.succeeded
     ? 'success'
@@ -230,7 +215,14 @@ function AuthScreen() {
                 {flow.isVerifying ? (
                   <ActivityIndicator color={colors.primaryText} />
                 ) : (
-                  <Text style={styles.primaryLabel}>{t.auth.verify.verifyButton}</Text>
+                  <Text
+                    style={[
+                      styles.primaryLabel,
+                      (!isCodeComplete || flow.succeeded) && styles.primaryLabelIdle,
+                    ]}
+                  >
+                    {t.auth.verify.verifyButton}
+                  </Text>
                 )}
               </Pressable>
               {flow.succeeded ? null : (
@@ -320,7 +312,7 @@ function AuthScreen() {
                   textContentType="emailAddress"
                   value={flow.email}
                 />
-                <Animated.View style={[styles.go, goStyle]}>
+                <View style={[styles.go, flow.isEmailReady ? styles.goReady : styles.goIdle]}>
                   <Pressable
                     testID="auth-send-otp"
                     accessibilityLabel={t.auth.emailEntry.sendCodeA11y}
@@ -336,10 +328,14 @@ function AuthScreen() {
                     {flow.isSendingCode ? (
                       <ActivityIndicator color={colors.primaryText} />
                     ) : (
-                      <AppIcon name="arrow.right" size={22} tintColor={colors.primaryText} />
+                      <AppIcon
+                        name="arrow.right"
+                        size={22}
+                        tintColor={flow.isEmailReady ? colors.primaryText : colors.primary}
+                      />
                     )}
                   </Pressable>
-                </Animated.View>
+                </View>
               </View>
               <Text style={styles.hint}>{emailHint(flow.email, flow.isEmailReady)}</Text>
             </View>
@@ -366,7 +362,7 @@ function createStyles(colors: AuthColors) {
     body: { fontFamily: fontFamilies.sans, fontSize: 15, lineHeight: 23, color: colors.muted },
     strong: { fontWeight: '600', color: colors.text },
     alert: {
-      borderRadius: 10,
+      borderRadius: 12,
       borderWidth: 1,
       borderColor: withAlpha(colors.danger, 0.35),
       backgroundColor: colors.dangerBackground,
@@ -386,21 +382,27 @@ function createStyles(colors: AuthColors) {
       flexDirection: 'row',
       alignItems: 'center',
       height: 64,
-      borderRadius: 999,
+      // A field, not a lozenge: the same 12 the rest of the form and the tiles use. A full pill made
+      // the label above and the hint below look like they were floating away from it.
+      borderRadius: 12,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.card,
     },
+    // One crisp outline: the border turns green and a single-pixel ring sits right on it. The old
+    // 3px halo read as a second capsule around the pill.
     pillFocused: {
       borderColor: colors.primary,
-      boxShadow: `0 0 0 3px ${withAlpha(colors.primary, 0.22)}`,
+      boxShadow: `0 0 0 1px ${colors.primary}`,
     },
     pillError: { borderColor: colors.danger },
     input: {
       flex: 1,
       height: '100%',
-      paddingStart: 24,
-      paddingEnd: 72,
+      // Inset from the field's edge by the same 16 the label and hint sit at, so the three lines read
+      // as one column instead of the hint floating off to the right of the label.
+      paddingStart: 16,
+      paddingEnd: 68,
       fontFamily: fontFamilies.serif,
       fontSize: 22,
       letterSpacing: -0.22,
@@ -412,25 +414,28 @@ function createStyles(colors: AuthColors) {
       end: 6,
       width: 52,
       height: 52,
-      borderRadius: 26,
-      backgroundColor: colors.primary,
+      borderRadius: 12,
     },
+    // Before the address is usable the button is a quiet sand disc, not a half-faded green one: dim
+    // green on cream reads as broken rather than "not yet". It fills in when the address is ready.
+    goIdle: { backgroundColor: colors.panel },
+    goReady: { backgroundColor: colors.primary },
     goTouch: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     hint: {
       minHeight: 20,
-      marginStart: 24,
       fontFamily: fontFamilies.sans,
       fontSize: 13,
       color: colors.muted,
     },
     primary: {
       height: 48,
-      borderRadius: 10,
+      borderRadius: 12,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: colors.primary,
     },
-    primaryIdle: { opacity: 0.55 },
+    // Same treatment as the send button: sand while the code is short, solid once it can be sent.
+    primaryIdle: { backgroundColor: colors.panel },
     primaryPressed: { transform: [{ scale: 0.98 }] },
     primaryLabel: {
       fontFamily: fontFamilies.sans,
@@ -438,6 +443,7 @@ function createStyles(colors: AuthColors) {
       fontWeight: '600',
       color: colors.primaryText,
     },
+    primaryLabelIdle: { color: colors.muted },
     links: {
       flexDirection: 'row',
       flexWrap: 'wrap',

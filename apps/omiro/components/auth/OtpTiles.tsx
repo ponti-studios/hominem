@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 12,
   },
   digit: { fontFamily: fontFamilies.serifMedium, fontSize: 28, lineHeight: 34 },
   caret: { width: 2, height: 24, borderRadius: 1 },

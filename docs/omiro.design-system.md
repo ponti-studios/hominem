@@ -124,10 +124,12 @@ sign-in screen when signed out, over the inbox when signed in. E2E runs
 
 **Sign-in.** One screen, `app/(auth)/index.tsx`, with two steps:
 
-- Email: the hosted login's fused pill — a serif address field with a round
-  forest-green send button docked inside. The button stays dim and small until
-  the address looks valid, and a hint under the pill says what it is missing
-  ("Add the @", "Now the domain", and so on).
+- Email: the hosted login's fused field — a serif address with a forest-green
+  send button docked inside. The field takes the form's 12 radius rather than
+  the web's full pill: a lozenge that tall leaves the label and hint floating
+  away from it. The button is a quiet sand disc until the address looks valid,
+  then fills green, and a hint under the field (aligned with the label, not the
+  text inset) says what is missing ("Add the @", "Now the domain", and so on).
 - Code: no heading, just "We sent a six-digit code to <address>." above the
   hosted login's six tiles (`OtpTiles`) laid over one real, transparent text
   input, so iOS can still autofill the code and backspace behaves normally.
