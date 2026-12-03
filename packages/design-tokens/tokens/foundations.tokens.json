@@ -1,0 +1,4 @@
+{
+  "$description": "Non-colour auth foundations. One radius, no lozenges.",
+  "radius": { "$type": "dimension", "$value": { "value": 12, "unit": "px" } }
+}

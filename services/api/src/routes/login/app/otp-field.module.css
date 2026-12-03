@@ -23,7 +23,7 @@
   padding: 0;
   text-align: center;
   border: 1px solid var(--auth-border);
-  border-radius: 10px;
+  border-radius: var(--auth-radius);
   outline: none;
   color: var(--auth-text);
   caret-color: var(--auth-primary);

@@ -1,36 +1,20 @@
+/* Generated auth tokens: the same source the app's palette comes from. */
+@import './auth-tokens.generated.css';
 @import 'tailwindcss';
 
 /* The auth UI's light/dark palette as CSS variables, then re-exposed as
    Tailwind theme tokens via @theme inline so utilities like `bg-auth-card`
    track the media-query flip at use time instead of build time. */
 
+/* The token values live in auth-tokens.generated.css. Only the media-query
+   bookkeeping stays here. */
 :root {
   color-scheme: light;
-  --auth-background: #f6f3ec;
-  --auth-card: #ffffff;
-  --auth-panel: #ebe6da;
-  --auth-text: #1b1a17;
-  --auth-muted: #5e594f;
-  --auth-primary: #2f5d50;
-  --auth-primary-text: #ffffff;
-  --auth-border: #b9b2a3;
-  --auth-danger: #8a2b22;
-  --auth-danger-background: #f6ddd9;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --auth-background: #141310;
-    --auth-card: #1c1a16;
-    --auth-panel: #1c1a16;
-    --auth-text: #edeae2;
-    --auth-muted: #a9a396;
-    --auth-primary: #8fc1ae;
-    --auth-primary-text: #0f1a16;
-    --auth-border: #4a453b;
-    --auth-danger: #ffb3aa;
-    --auth-danger-background: #2e1b18;
   }
 }
 

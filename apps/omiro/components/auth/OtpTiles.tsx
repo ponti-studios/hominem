@@ -14,7 +14,7 @@ import { fontFamilies } from '~/components/theme';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { normalizeOtp } from '~/services/auth/validation';
 
-import { useAuthColors } from './palette';
+import { AUTH_RADIUS, useAuthColors } from './palette';
 
 const CODE_LENGTH = 6;
 const TILE_HEIGHT = 60;
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: AUTH_RADIUS,
   },
   digit: { fontFamily: fontFamilies.serifMedium, fontSize: 28, lineHeight: 34 },
   caret: { width: 2, height: 24, borderRadius: 1 },

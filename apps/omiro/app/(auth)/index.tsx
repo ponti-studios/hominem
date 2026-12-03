@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthMark } from '~/components/auth/AuthMark';
 import { emailHint } from '~/components/auth/email-hint';
 import { OtpTiles, type OtpStatus } from '~/components/auth/OtpTiles';
-import { useAuthColors, type AuthColors } from '~/components/auth/palette';
+import { AUTH_RADIUS, useAuthColors, type AuthColors } from '~/components/auth/palette';
 import { FeatureErrorBoundary } from '~/components/error-boundary/FeatureErrorBoundary';
 import { fontFamilies, withAlpha } from '~/components/theme';
 import AppIcon from '~/components/ui/icon';
@@ -362,7 +362,7 @@ function createStyles(colors: AuthColors) {
     body: { fontFamily: fontFamilies.sans, fontSize: 15, lineHeight: 23, color: colors.muted },
     strong: { fontWeight: '600', color: colors.text },
     alert: {
-      borderRadius: 12,
+      borderRadius: AUTH_RADIUS,
       borderWidth: 1,
       borderColor: withAlpha(colors.danger, 0.35),
       backgroundColor: colors.dangerBackground,
@@ -384,7 +384,7 @@ function createStyles(colors: AuthColors) {
       height: 64,
       // A field, not a lozenge: the same 12 the rest of the form and the tiles use. A full pill made
       // the label above and the hint below look like they were floating away from it.
-      borderRadius: 12,
+      borderRadius: AUTH_RADIUS,
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.card,
@@ -414,7 +414,7 @@ function createStyles(colors: AuthColors) {
       end: 6,
       width: 52,
       height: 52,
-      borderRadius: 12,
+      borderRadius: AUTH_RADIUS,
     },
     // Before the address is usable the button is a quiet sand disc, not a half-faded green one: dim
     // green on cream reads as broken rather than "not yet". It fills in when the address is ready.
@@ -429,7 +429,7 @@ function createStyles(colors: AuthColors) {
     },
     primary: {
       height: 48,
-      borderRadius: 12,
+      borderRadius: AUTH_RADIUS,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: colors.primary,

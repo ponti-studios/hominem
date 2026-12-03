@@ -10,22 +10,21 @@ type EmailSendFormProps = {
   onEmailChange: (email: string) => void;
 };
 
-const RING_LENGTH = 2 * Math.PI * 22;
 const SEND_ANIMATION_MS = 520;
 
 // Structural checks give a specific, actionable hint while the user is still
 // typing. The final "looks done" gate defers to the browser's own type="email"
 // validator instead of hand-rolling a regex.
-function emailProgress(email: string, valid: boolean): [number, string] {
-  if (!email) return [0, 'Type your email'];
-  if (/\s/.test(email)) return [0.2, 'No spaces, please'];
-  if (!email.includes('@')) return [0.25, 'Add the @'];
+function emailHint(email: string, valid: boolean): string {
+  if (!email) return 'Type your email';
+  if (/\s/.test(email)) return 'No spaces, please';
+  if (!email.includes('@')) return 'Add the @';
   const domain = email.split('@')[1] ?? '';
-  if (!domain) return [0.45, 'Now the domain'];
-  if (!domain.includes('.')) return [0.65, 'Add the extension, like .com'];
+  if (!domain) return 'Now the domain';
+  if (!domain.includes('.')) return 'Add the extension, like .com';
   const extension = domain.split('.').pop() ?? '';
-  if (extension.length < 2) return [0.85, 'Finish the extension'];
-  return valid ? [1, 'Looks good. Press enter to send'] : [0.85, 'Check the address'];
+  if (extension.length < 2) return 'Finish the extension';
+  return valid ? 'Looks good. Press enter to send' : 'Check the address';
 }
 
 // The input's own text is transparent; this mirror paints the same string with
@@ -48,7 +47,7 @@ export function EmailSendForm({ email, error, resumeQuery, onEmailChange }: Emai
   const [valid, setValid] = useState(false);
   const [sending, setSending] = useState(false);
 
-  const [progress, hint] = emailProgress(email, valid);
+  const hint = emailHint(email, valid);
 
   const syncScroll = (input: HTMLInputElement) => {
     if (mirrorRef.current) mirrorRef.current.style.transform = `translateX(${-input.scrollLeft}px)`;
@@ -109,17 +108,6 @@ export function EmailSendForm({ email, error, resumeQuery, onEmailChange }: Emai
           value={email}
         />
         <button aria-label="Send me a code" className={styles.go} type="submit">
-          <svg aria-hidden="true" className={styles.ring} viewBox="0 0 52 52">
-            <circle cx="26" cy="26" r="22" />
-            <circle
-              className={styles.ringFill}
-              cx="26"
-              cy="26"
-              r="22"
-              strokeDasharray={RING_LENGTH}
-              strokeDashoffset={RING_LENGTH * (1 - progress)}
-            />
-          </svg>
           <svg aria-hidden="true" className={styles.arrow} viewBox="0 0 24 24">
             <path d="M5 12h14M13 6l6 6-6 6" />
           </svg>

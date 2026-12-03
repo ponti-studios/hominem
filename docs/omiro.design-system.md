@@ -104,12 +104,13 @@ Sign-in is the hosted login wearing the app's native clothes: it borrows the
 web page's palette, type and words instead of the inbox's lavender language.
 The launch moment still belongs to the mascot.
 
-**Sign-in palette.** `components/auth/palette.ts` mirrors the hosted login's
-CSS variables (`services/api/src/routes/login/app/styles.css`): warm paper
-(`#F6F3EC` light, `#141310` dark), forest green for actions (`#2F5D50` /
-`#8FC1AE`), ink text, and a soft danger pair for alerts. Auth screens read this
+**Sign-in palette.** `components/auth/palette.ts` reads
+`palette.generated.ts`, which is generated from
+`packages/design-tokens/tokens/*.tokens.json` — the same source the hosted
+login's CSS variables and the native Swift palette come from (see
+[design-system-strategy.md](design-system-strategy.md)). Auth screens read this
 palette, not the restyle theme, so a change to the app's lavender ground never
-touches sign-in. Headings, the email address and the code digits are Fraunces
+touches sign-in. Never edit the generated file or paste a hex into a screen. Headings, the email address and the code digits are Fraunces
 (`fontFamilies.serif`, `serifMedium`); everything else stays Geist.
 
 **Sign-in mark.** `AuthMark` pairs the Monotone head — a die-cut sticker, kept
