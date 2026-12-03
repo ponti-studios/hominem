@@ -7,7 +7,6 @@ import {
 } from '@hominem/finance-services/test/factory';
 import { latestLiveRulebook, transactionsByIds } from '@hominem/finance-services/test/readers';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { z } from 'zod';
 
 import { financeTestApp } from '../../testkit/fixtures/finance-rpc';
 import { postJson } from '../../testkit/rpc-test-app';
@@ -123,58 +122,5 @@ describe('finance transaction management', () => {
       notesSetBy: 'person',
       tagsSetBy: null,
     });
-  });
-});
-
-describe('starter category suggestions', () => {
-  const optionsSchema = z.object({
-    categories: z.array(z.object({ id: z.string(), name: z.string() })),
-    suggestedCategories: z.array(z.string()),
-  });
-  const createdSchema = z.object({ id: z.string(), name: z.string(), created: z.boolean() });
-  const getOptions = async () => {
-    const response = await app.request('/api/finance/transactions/options');
-    expect(response.status).toBe(200);
-    return optionsSchema.parse(await response.json());
-  };
-
-  it('suggests starter names the user does not have, and nothing is created by suggesting', async () => {
-    const before = await getOptions();
-    expect(before.categories.map(({ name }) => name)).toContain('Dining');
-    expect(before.suggestedCategories).toContain('Groceries');
-    expect(before.suggestedCategories).not.toContain('Uncategorized');
-    expect(before.suggestedCategories).not.toContain('Adjustments');
-    // Reading the options twice leaves the category list as it was.
-    expect((await getOptions()).categories).toEqual(before.categories);
-  });
-
-  it('creates a suggested category once, when it is picked, and stops suggesting it', async () => {
-    const before = await getOptions();
-
-    const picked = await postJson(app, '/api/finance/transactions/categories', {
-      name: 'Groceries',
-    });
-    expect(picked.status).toBe(200);
-    const created = createdSchema.parse(await picked.json());
-    expect(created).toMatchObject({ name: 'Groceries', created: true });
-
-    // Picking it again, with other case and spacing, finds the same row instead of copying it.
-    const again = await postJson(app, '/api/finance/transactions/categories', {
-      name: '  groceries ',
-    });
-    expect(createdSchema.parse(await again.json())).toMatchObject({
-      id: created.id,
-      created: false,
-    });
-
-    const after = await getOptions();
-    expect(after.categories).toHaveLength(before.categories.length + 1);
-    expect(after.suggestedCategories).not.toContain('Groceries');
-    expect(after.suggestedCategories).toHaveLength(before.suggestedCategories.length - 1);
-  });
-
-  it('refuses an empty name', async () => {
-    const response = await postJson(app, '/api/finance/transactions/categories', { name: '   ' });
-    expect(response.status).toBe(400);
   });
 });

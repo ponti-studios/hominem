@@ -1,5 +1,4 @@
 import { db } from '@hominem/db/core';
-import { createOrGetFinanceCategory } from '@hominem/finance-services';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -109,17 +108,12 @@ const transactionBatchSchema = z.object({
     z.object({ action: z.literal('delete') }),
   ]),
 });
-const categoryCreateSchema = z.object({ name: z.string().trim().min(1).max(100) });
 const transferPairSchema = z.object({ ids: z.array(z.string().uuid()).length(2) });
 const transferUnlinkSchema = z.object({ id: z.string().uuid() });
 
 export const transactionsRoutes = new Hono<AppContext>()
   .get('/options', authMiddleware, async (c) =>
     c.json(await listFinanceTransactionOptions(c.get('auth')!.userId)),
-  )
-  // Picking a suggested category creates it. A name the user already has comes back as it is.
-  .post('/categories', authMiddleware, zValidator('json', categoryCreateSchema), async (c) =>
-    c.json(await createOrGetFinanceCategory(c.get('auth')!.userId, c.req.valid('json').name)),
   )
   .get('/list', authMiddleware, zValidator('query', transactionListSchema), async (c) => {
     const userId = c.get('auth')!.userId;

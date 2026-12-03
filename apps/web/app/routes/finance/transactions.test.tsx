@@ -19,7 +19,6 @@ vi.mock('@tanstack/react-query', () => ({
       return {
         data: {
           categories: [{ id: 'category-1', name: 'Food' }],
-          suggestedCategories: ['Groceries'],
           tags: [{ id: 'tag-1', name: 'Coffee' }],
         },
         isLoading: false,
@@ -100,25 +99,6 @@ describe('Finance Transactions ledger', () => {
     expect(mocks.mutate).toHaveBeenCalledWith({
       ids: ['transaction-1'],
       action: { action: 'category', categoryId: 'category-1' },
-    });
-  });
-
-  it('offers starter categories the user lacks, and applies one by name', async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(screen.getByRole('checkbox', { name: 'Select Coffee Shop' }));
-
-    const categorySelect = screen.getAllByRole('combobox', { name: 'Category' }).at(-1)!;
-    await user.click(categorySelect);
-    // The suggestion sits next to the user's own categories, marked as new.
-    expect(await screen.findByRole('option', { name: 'Food' })).toBeInTheDocument();
-    await user.click(screen.getByRole('option', { name: 'Groceries (new)' }));
-    await user.click(screen.getByRole('button', { name: 'Apply' }));
-
-    // The page turns this into a real category inside the apply step; nothing exists before that.
-    expect(mocks.mutate).toHaveBeenLastCalledWith({
-      ids: ['transaction-1'],
-      action: { action: 'category', categoryId: 'suggested:Groceries' },
     });
   });
 
