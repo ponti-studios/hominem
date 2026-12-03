@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const withPrivacyManifest = require('./plugins/withPrivacyManifest');
+const withDistributionIdentity = require('./plugins/withDistributionIdentity');
 const withHominemAuthSPM = require('./plugins/withHominemAuthSPM');
 const withLocalNotificationsOnly = require('./plugins/withLocalNotificationsOnly');
 
@@ -106,6 +107,7 @@ function createConfig({ config }) {
       { ios: { appTokenEnvName: 'EXPO_PUBLIC_NEWRELIC_IOS_APP_TOKEN' } },
     ],
     withPrivacyManifest,
+    ...(isProduction ? [withDistributionIdentity] : []),
     withHominemAuthSPM,
     [
       'expo-build-properties',

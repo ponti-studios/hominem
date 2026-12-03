@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { ComposerDock, useComposerDockMetrics } from '~/components/composer/ComposerDock';
@@ -40,11 +40,13 @@ export function TasksScreen() {
   // The composer is folded away until the button opens it. A quick add (the `add` param) opens it.
   const [composerOpen, setComposerOpen] = useState(add !== undefined);
   // A new `add` (a quick action fired while Tasks is already mounted) reopens it.
-  useEffect(() => {
+  const [seenAdd, setSeenAdd] = useState(add);
+  if (add !== seenAdd) {
+    setSeenAdd(add);
     if (add !== undefined) {
       setComposerOpen(true);
     }
-  }, [add]);
+  }
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [movingTaskId, setMovingTaskId] = useState<string | null>(null);
 
