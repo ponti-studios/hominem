@@ -8,7 +8,7 @@ tags:
 
 - runFlow: ../subflows/reset-to-home.yaml
 - tapOn:
-    id: 'inbox-item-chat-open'
+    id: 'inbox-item-chat'
     index: 0
 - extendedWaitUntil:
     visible:
@@ -86,11 +86,13 @@ tags:
     id: 'chat-back-button'
 - extendedWaitUntil:
     visible:
-      id: 'inbox-composer-input'
+      id: 'chat-tab-screen'
     timeout: 8000
 
 # Note screen: the same floating header, with save status, preview toggle and
 # its own actions menu.
+- tapOn:
+    id: 'chat-composer-button'
 - tapOn:
     id: 'composer-kind-note'
 - tapOn:
@@ -101,10 +103,10 @@ tags:
 - openLink: 'hakumi-dev:///notes'
 - extendedWaitUntil:
     visible:
-      id: 'inbox-item-note-open'
+      id: 'inbox-item-note'
     timeout: 10000
 - tapOn:
-    id: 'inbox-item-note-open'
+    id: 'inbox-item-note'
     index: 0
 - extendedWaitUntil:
     visible:
@@ -135,5 +137,5 @@ tags:
     id: 'note-back-button'
 - extendedWaitUntil:
     visible:
-      id: 'inbox-composer-input'
+      id: 'note-tab-screen'
     timeout: 8000

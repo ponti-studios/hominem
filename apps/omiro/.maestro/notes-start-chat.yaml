@@ -23,12 +23,12 @@ appId: com.pontistudios.hakumi.dev
 - tapOn:
     id: composer-submit-note
 - assertVisible:
-    id: inbox-item-note-open
+    id: inbox-item-note
     index: 0
 - waitForAnimationToEnd:
     timeout: 2000
 - tapOn:
-    id: inbox-item-note-open
+    id: inbox-item-note
     index: 0
 - assertVisible:
     id: note-title-input

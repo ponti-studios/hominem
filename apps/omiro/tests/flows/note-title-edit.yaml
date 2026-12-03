@@ -6,7 +6,7 @@ appId: com.pontistudios.hakumi.dev
 
 - runFlow: ../subflows/open-dev-home.yaml
 - assertVisible:
-    id: 'inbox-composer-input'
+    id: 'chat-tab-screen'
 # The app opens on the Chat tab; notes are listed on the Notes tab.
 - tapOn: 'Notes'
 - waitForAnimationToEnd:

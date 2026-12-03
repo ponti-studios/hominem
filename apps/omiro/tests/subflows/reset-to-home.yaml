@@ -9,10 +9,27 @@ appId: com.pontistudios.hakumi.dev
     optional: true
 - waitForAnimationToEnd:
     timeout: 10000
-# The chat screen's actual React Native testID is `chat-back-button`; the
-# accessibility label `BackButton` is not its XCTest identifier.
-- tapOn:
-    id: 'chat-back-button'
-    optional: true
+# The app resumes whatever detail screen it was last on, and that can be a chat or a note from an
+# earlier flow. Back out of either, then take the chat tab again — the id, not the accessibility
+# label, because `BackButton` is not the XCTest identifier.
+- runFlow:
+    when:
+      visible:
+        id: 'note-back-button'
+    commands:
+      - tapOn:
+          id: 'note-back-button'
+- runFlow:
+    when:
+      visible:
+        id: 'chat-back-button'
+    commands:
+      - tapOn:
+          id: 'chat-back-button'
+- openLink: hakumi-dev:///chat
+- extendedWaitUntil:
+    visible:
+      id: 'chat-tab-screen'
+    timeout: 15000
 - waitForAnimationToEnd:
     timeout: 1500

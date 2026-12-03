@@ -21,6 +21,8 @@ appId: com.pontistudios.hakumi.dev
 
 # ── 3. Composer – inbox mode (text entered) ───────────────────────────────────
 - tapOn:
+    id: 'chat-composer-button'
+- tapOn:
     id: 'inbox-composer-input'
 - inputText: 'Some example note content for the screenshot tour'
 - waitForAnimationToEnd:
