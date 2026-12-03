@@ -8,12 +8,13 @@ disagrees with it, the surface changes.
 
 ## Palette
 
-The values live once, in `packages/design-tokens/tokens/*.tokens.json` (DTCG),
-and are generated into every surface: the app's
+The values live once, in `@ponti-studios/ui`'s token source
+(`src/styles/tokens/source/light.tokens.json` and `dark.tokens.json`, DTCG).
+Until that release lands in this repo, `packages/design-tokens/tokens/*.tokens.json`
+mirrors it, and generation still writes the app's
 `components/auth/palette.generated.ts`, the hosted login's
-`auth-tokens.generated.css`, and `packages/design-tokens/swift/AuthTokens.swift` for native clients. Edit the
-token file, run `pnpm tokens:build`, commit the result; `pnpm tokens:check`
-fails CI when a generated file drifts. See
+`auth-tokens.generated.css`, and `packages/design-tokens/swift/AuthTokens.swift`.
+Either way, edit the source, rebuild, commit the result; drift fails CI. See
 [design-system-strategy.md](design-system-strategy.md).
 
 The roles are `background`, `card`, `panel`, `text`, `muted`, `primary`,

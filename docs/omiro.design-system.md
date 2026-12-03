@@ -105,10 +105,10 @@ web page's palette, type and words instead of the inbox's lavender language.
 The launch moment still belongs to the mascot.
 
 **Sign-in palette.** `components/auth/palette.ts` reads
-`palette.generated.ts`, which is generated from
-`packages/design-tokens/tokens/*.tokens.json` — the same source the hosted
-login's CSS variables and the native Swift palette come from (see
-[design-system-strategy.md](design-system-strategy.md)). Auth screens read this
+`palette.generated.ts`, whose values come from `@ponti-studios/ui` — the same
+source the hosted login's CSS variables and the native Swift palette come from
+(see [design-system-strategy.md](design-system-strategy.md)). Until that release
+lands, `packages/design-tokens/tokens/*.tokens.json` mirrors it. Auth screens read this
 palette, not the restyle theme, so a change to the app's lavender ground never
 touches sign-in. Never edit the generated file or paste a hex into a screen. Headings, the email address and the code digits are Fraunces
 (`fontFamilies.serif`, `serifMedium`); everything else stays Geist.
