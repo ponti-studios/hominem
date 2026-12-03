@@ -1063,11 +1063,6 @@ export const financeCategoriesInputSchema = z.object({}).strict();
 export const financeCategoriesOutputSchema = z.object({
   categories: z.array(z.object({ id: z.string(), name: z.string() })),
   count: z.number().int().min(0),
-  suggestions: z
-    .array(z.string())
-    .describe(
-      'Starter category names the user does not have yet. Nothing exists until one is created with finance_category_create.',
-    ),
 });
 
 // -- finance_transaction_upsert --

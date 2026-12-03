@@ -442,7 +442,7 @@ registerTool(
     name: 'finance_categories',
     title: 'Finance Categories',
     description:
-      'List finance categories (id, name) for the authenticated user, plus starter names they do not have yet (suggestions). Use to resolve sheet Category names before import. A suggestion becomes a category only when created with finance_category_create.',
+      'List finance categories (id, name) for the authenticated user. Use to resolve sheet Category names before import.',
     inputSchema: financeCategoriesInputSchema,
     outputSchema: financeCategoriesOutputSchema,
     readOnly: true,

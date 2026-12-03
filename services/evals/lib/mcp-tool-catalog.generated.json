@@ -4269,7 +4269,7 @@
     "type": "function",
     "function": {
       "name": "finance_categories",
-      "description": "List finance categories (id, name) for the authenticated user, plus starter names they do not have yet (suggestions). Use to resolve sheet Category names before import. A suggestion becomes a category only when created with finance_category_create. Mode: read-only.",
+      "description": "List finance categories (id, name) for the authenticated user. Use to resolve sheet Category names before import. Mode: read-only.",
       "parameters": {
         "type": "object",
         "properties": {},

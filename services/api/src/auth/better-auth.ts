@@ -6,6 +6,7 @@ import { expo } from '@better-auth/expo';
 import { kyselyAdapter } from '@better-auth/kysely-adapter';
 import { mcp } from '@better-auth/mcp';
 import { authDb } from '@hominem/db/core';
+import { seedFinanceCategories } from '@hominem/finance-services';
 import { logger } from '@hominem/telemetry';
 import type { BetterAuthOptions, BetterAuthPlugin } from 'better-auth';
 import { betterAuth } from 'better-auth';
@@ -285,6 +286,13 @@ export function createBetterAuthServer(inputEnv: ApiEnv) {
         create: {
           after: async (user) => {
             await activatePendingInvitesForUser(user.id, user.email);
+            // Sign-up must not fail over categories, and the seed is safe to run again.
+            await seedFinanceCategories(user.id).catch((error: unknown) => {
+              logger.error('[auth:sign-up] failed to add default finance categories', {
+                userId: user.id,
+                errorMessage: error instanceof Error ? error.message : String(error),
+              });
+            });
           },
         },
       },

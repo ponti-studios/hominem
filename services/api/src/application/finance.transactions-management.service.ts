@@ -3,7 +3,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import { db, runInTransaction, sql } from '@hominem/db/core';
 import { FinanceRulingRepository } from '@hominem/db/finance';
 import { normalizeRulingMerchant } from '@hominem/finance-services/rulings';
-import { suggestStarterCategories } from '@hominem/finance-services/starter-categories';
 import { refreshTransactionMoney } from '@hominem/finance-services/transaction-money';
 import {
   getTransactionTagIds,
@@ -425,9 +424,5 @@ export async function unlinkFinanceTransfer(userId: string, id: string) {
 }
 
 export async function listFinanceTransactionOptions(userId: string) {
-  const options = await FinanceRulingRepository.listOptions(db, userId);
-  return {
-    ...options,
-    suggestedCategories: suggestStarterCategories(options.categories.map(({ name }) => name)),
-  };
+  return FinanceRulingRepository.listOptions(db, userId);
 }
