@@ -1,34 +1,11 @@
-/* Generated auth tokens: the same source the app's palette comes from. */
-@import './auth-tokens.generated.css';
 @import 'tailwindcss';
+@import '@ponti-studios/ui';
 
-/* The auth UI's light/dark palette as CSS variables, then re-exposed as
-   Tailwind theme tokens via @theme inline so utilities like `bg-auth-card`
-   track the media-query flip at use time instead of build time. */
-
-/* The token values live in auth-tokens.generated.css. Only the media-query
-   bookkeeping stays here. */
-:root {
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-  }
-}
-
+/* The palette is @ponti-studios/ui's, imported with its Tailwind theme, so
+   utilities like `bg-card` and `text-muted-foreground` track the media-query
+   flip at use time instead of build time. Only the hosted pages' own fonts
+   are set here. */
 @theme inline {
-  --color-auth-background: var(--auth-background);
-  --color-auth-card: var(--auth-card);
-  --color-auth-panel: var(--auth-panel);
-  --color-auth-text: var(--auth-text);
-  --color-auth-muted: var(--auth-muted);
-  --color-auth-primary: var(--auth-primary);
-  --color-auth-primary-text: var(--auth-primary-text);
-  --color-auth-border: var(--auth-border);
-  --color-auth-danger: var(--auth-danger);
-  --color-auth-danger-background: var(--auth-danger-background);
   --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
   --font-display: Fraunces, Georgia, ui-serif, serif;
 }
@@ -38,8 +15,8 @@
   body {
     min-width: 320px;
     min-height: 100vh;
-    background: var(--auth-background);
-    color: var(--auth-text);
+    background: var(--background);
+    color: var(--text-primary);
   }
 }
 

@@ -8,17 +8,17 @@
   align-items: center;
   height: 64px;
   overflow: hidden;
-  border: 1px solid var(--auth-border);
-  border-radius: var(--auth-radius);
-  background: var(--auth-card);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease;
 }
 .pill:focus-within {
-  border-color: var(--auth-primary);
+  border-color: var(--primary);
   /* One crisp outline, not a halo that reads as a second capsule. */
-  box-shadow: 0 0 0 1px var(--auth-primary);
+  box-shadow: 0 0 0 1px var(--primary);
 }
 .mirror,
 .input {
@@ -35,7 +35,7 @@
   display: flex;
   align-items: center;
   overflow: hidden;
-  color: var(--auth-text);
+  color: var(--text-primary);
   pointer-events: none;
   white-space: pre;
   /* Long addresses scroll under soft edges instead of getting chopped. The
@@ -52,7 +52,7 @@
   display: inline-block;
 }
 .domain {
-  color: var(--auth-primary);
+  color: var(--primary);
 }
 .input {
   position: relative;
@@ -62,10 +62,10 @@
   outline: none;
   background: transparent;
   color: transparent;
-  caret-color: var(--auth-primary);
+  caret-color: var(--primary);
 }
 .input::placeholder {
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   opacity: 0.7;
 }
 .go {
@@ -78,11 +78,11 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--auth-radius);
+  border-radius: var(--radius-xl);
   /* A quiet sand chip until the address is usable, then solid green. Dimming a
      green disc read as broken rather than "not yet". */
-  color: var(--auth-primary);
-  background: var(--auth-panel);
+  color: var(--primary);
+  background: var(--secondary);
   cursor: pointer;
   transition:
     background-color 0.2s ease,
@@ -90,14 +90,14 @@
     transform 0.15s ease;
 }
 .pill[data-ready] .go {
-  color: var(--auth-primary-text);
-  background: var(--auth-primary);
+  color: var(--primary-foreground);
+  background: var(--primary);
 }
 .go:active {
   transform: scale(0.96);
 }
 .go:focus-visible {
-  outline: 2px solid var(--auth-primary);
+  outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
 .arrow {
@@ -115,11 +115,11 @@
 .hint {
   min-height: 20px;
   margin: 0;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 13px;
 }
 form[data-error] .pill {
-  border-color: var(--auth-danger);
+  border-color: var(--destructive);
 }
 
 .pill[data-sending] {

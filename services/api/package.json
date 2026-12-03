@@ -78,6 +78,7 @@
     "@modelcontextprotocol/server": "2.4.0",
     "@opentelemetry/api": "catalog:",
     "@ponti-studios/auth": "workspace:*",
+    "@ponti-studios/ui": "catalog:",
     "@scalar/hono-api-reference": "^0.12.13",
     "@tanstack/react-query": "catalog:",
     "better-auth": "catalog:",

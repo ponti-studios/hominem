@@ -1,4 +1,4 @@
-import { ShimmerProgressBar as KitShimmerProgressBar } from '@ponti-studios/rnkit/motion';
+import { ShimmerProgressBar as KitShimmerProgressBar } from '@ponti-studios/ui/native/motion';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 import { useAppTheme } from '~/components/theme';

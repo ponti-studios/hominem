@@ -54,7 +54,7 @@ export function LoginPage({
       <AuthContent>
         {signedOut && !isOtpStep ? (
           <p
-            className="m-0 rounded-[10px] bg-[color-mix(in_srgb,var(--auth-primary)_14%,transparent)] px-4 py-3.5 text-sm leading-normal text-auth-text"
+            className="m-0 rounded-[10px] bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] px-4 py-3.5 text-sm leading-normal text-foreground"
             role="status"
           >
             <strong className="block font-semibold">
@@ -64,7 +64,7 @@ export function LoginPage({
           </p>
         ) : null}
         {app && !signedOut && !isOtpStep ? (
-          <p className="m-0 self-start rounded-full bg-[color-mix(in_srgb,var(--auth-primary)_14%,transparent)] px-3 py-1.5 text-[13px] font-medium text-auth-text">
+          <p className="m-0 self-start rounded-full bg-[color-mix(in_srgb,var(--primary)_14%,transparent)] px-3 py-1.5 text-[13px] font-medium text-foreground">
             Continuing to {app}
           </p>
         ) : null}
@@ -76,7 +76,7 @@ export function LoginPage({
             {isOtpStep ? (
               <>
                 We sent a six-digit code to{' '}
-                <strong className="font-semibold text-auth-text">{email}</strong>. It's good for a
+                <strong className="font-semibold text-foreground">{email}</strong>. It's good for a
                 few minutes.
               </>
             ) : signedOut ? (

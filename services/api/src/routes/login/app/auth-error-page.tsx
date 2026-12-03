@@ -24,12 +24,12 @@ export function AuthErrorPage({ description, error, mode }: AuthErrorPageProps) 
     >
       <AuthContent>
         <svg aria-hidden="true" fill="none" height="44" viewBox="0 0 44 44" width="44">
-          <circle cx="22" cy="22" r="20" stroke="var(--auth-danger)" strokeWidth="2" />
-          <path d="M22 12v13" stroke="var(--auth-danger)" strokeLinecap="round" strokeWidth="2.5" />
-          <circle cx="22" cy="32" fill="var(--auth-danger)" r="1.8" />
+          <circle cx="22" cy="22" r="20" stroke="var(--destructive)" strokeWidth="2" />
+          <path d="M22 12v13" stroke="var(--destructive)" strokeLinecap="round" strokeWidth="2.5" />
+          <circle cx="22" cy="32" fill="var(--destructive)" r="1.8" />
         </svg>
         <AuthHeading>
-          <p className="m-0 text-xs font-semibold uppercase tracking-wider text-auth-muted">
+          <p className="m-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             {accessLabel}
           </p>
           <AuthTitle>Authorization stopped</AuthTitle>

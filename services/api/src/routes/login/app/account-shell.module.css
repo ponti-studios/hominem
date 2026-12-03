@@ -4,14 +4,17 @@
   padding: 32px 24px 48px;
   background: #fff;
   color: #0a0a0a;
-  --auth-background: #fff;
-  --auth-card: #fff;
-  --auth-panel: #f5f5f5;
-  --auth-text: #0a0a0a;
-  --auth-muted: #5c5c5c;
-  --auth-primary: #0a0a0a;
-  --auth-primary-text: #fff;
-  --auth-border: #e0e0e0;
+  /* The account pages opt out of the palette on purpose: white ground and ink
+     text inside the shell. Overriding the roles locally keeps every utility
+     and `var()` below `.root` on that look without a second vocabulary. */
+  --background: #fff;
+  --card: #fff;
+  --secondary: #f5f5f5;
+  --text-primary: #0a0a0a;
+  --text-secondary: #5c5c5c;
+  --primary: #0a0a0a;
+  --primary-foreground: #fff;
+  --control-border: #e0e0e0;
   font-family: 'Hanken Grotesk', Arial, sans-serif;
 }
 

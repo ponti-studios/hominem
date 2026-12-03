@@ -1,4 +1,4 @@
-import { Drawer } from '@ponti-studios/rnkit';
+import { Drawer } from '@ponti-studios/ui/native';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';

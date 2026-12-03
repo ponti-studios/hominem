@@ -37,17 +37,17 @@ export function ConsentPage({ clientName, query, scopes, error }: ConsentPagePro
           <AuthCardCopy>This client is asking for access to your Hominem data.</AuthCardCopy>
         </AuthHeading>
         {error ? <AuthAlert>{error}</AuthAlert> : null}
-        <div className="flex flex-col rounded-xl border border-auth-border bg-auth-card">
+        <div className="flex flex-col rounded-xl border border-input bg-card">
           {Object.entries(groupedScopes).map(([domain, domainScopes]) => {
             const access = (['read', 'write'] as const).filter((level) =>
               domainScopes.some((scope) => scope.endsWith(`:${level}`)),
             );
             return (
               <div
-                className="flex items-center gap-3 border-b border-auth-border px-4.5 py-4 text-left last:border-b-0"
+                className="flex items-center gap-3 border-b border-input px-4.5 py-4 text-left last:border-b-0"
                 key={domain}
               >
-                <span className="text-[15px] font-semibold capitalize text-auth-text">
+                <span className="text-[15px] font-semibold capitalize text-foreground">
                   {domain}
                 </span>
                 <span className="ml-auto flex gap-1.5">
@@ -55,8 +55,8 @@ export function ConsentPage({ clientName, query, scopes, error }: ConsentPagePro
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
                         level === 'read'
-                          ? 'bg-[color-mix(in_srgb,var(--auth-primary)_16%,transparent)] text-auth-primary'
-                          : 'bg-auth-danger-background text-auth-danger'
+                          ? 'bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] text-primary'
+                          : 'bg-destructive-subtle text-destructive-text'
                       }`}
                       key={level}
                     >

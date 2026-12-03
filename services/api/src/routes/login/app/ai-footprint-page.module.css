@@ -30,33 +30,33 @@
   height: 28px;
   place-items: center;
   border-radius: 0;
-  color: var(--auth-primary-text);
-  background: var(--auth-primary);
+  color: var(--primary-foreground);
+  background: var(--primary);
   font-size: 12px;
   font-weight: 700;
 }
 .steps strong {
   display: block;
   margin: 4px 0;
-  color: var(--auth-text);
+  color: var(--text-primary);
   font-size: 14px;
 }
 .steps p {
   margin: 0;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.5;
 }
 .note {
-  background: color-mix(in srgb, var(--auth-panel) 72%, var(--auth-card));
+  background: color-mix(in srgb, var(--secondary) 72%, var(--card));
 }
 .backLink {
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;
 }
 .backLink:hover {
-  color: var(--auth-text);
+  color: var(--text-primary);
   text-decoration: underline;
 }

@@ -10,11 +10,9 @@ disagrees with it, the surface changes.
 
 The values live once, in `@ponti-studios/ui`'s token source
 (`src/styles/tokens/source/light.tokens.json` and `dark.tokens.json`, DTCG).
-Until that release lands in this repo, `packages/design-tokens/tokens/*.tokens.json`
-mirrors it, and generation still writes the app's
-`components/auth/palette.generated.ts`, the hosted login's
-`auth-tokens.generated.css`, and `packages/design-tokens/swift/AuthTokens.swift`.
-Either way, edit the source, rebuild, commit the result; drift fails CI. See
+Nothing in this repo holds a copy: the app reads `@ponti-studios/ui/tokens`
+through `components/auth/palette.ts`, and the hosted login imports ui's
+stylesheet. A colour change is a ui release, not a diff here. See
 [design-system-strategy.md](design-system-strategy.md).
 
 The roles are `background`, `card`, `panel`, `text`, `muted`, `primary`,
