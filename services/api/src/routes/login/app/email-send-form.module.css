@@ -9,7 +9,7 @@
   height: 64px;
   overflow: hidden;
   border: 1px solid var(--auth-border);
-  border-radius: 999px;
+  border-radius: var(--auth-radius);
   background: var(--auth-card);
   transition:
     border-color 0.2s ease,
@@ -17,7 +17,8 @@
 }
 .pill:focus-within {
   border-color: var(--auth-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--auth-primary) 22%, transparent);
+  /* One crisp outline, not a halo that reads as a second capsule. */
+  box-shadow: 0 0 0 1px var(--auth-primary);
 }
 .mirror,
 .input {
@@ -77,41 +78,27 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  color: var(--auth-primary-text);
-  background: var(--auth-primary);
+  border-radius: var(--auth-radius);
+  /* A quiet sand chip until the address is usable, then solid green. Dimming a
+     green disc read as broken rather than "not yet". */
+  color: var(--auth-primary);
+  background: var(--auth-panel);
   cursor: pointer;
-  opacity: 0.55;
-  transform: scale(0.88);
   transition:
-    opacity 0.25s ease,
-    transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease;
 }
 .pill[data-ready] .go {
-  opacity: 1;
-  transform: scale(1);
+  color: var(--auth-primary-text);
+  background: var(--auth-primary);
 }
 .go:active {
-  transform: scale(0.94);
+  transform: scale(0.96);
 }
 .go:focus-visible {
   outline: 2px solid var(--auth-primary);
   outline-offset: 3px;
-}
-.ring {
-  position: absolute;
-  inset: 0;
-  fill: none;
-  stroke-width: 2.5;
-  transform: rotate(-90deg);
-}
-.ring circle {
-  stroke: color-mix(in srgb, var(--auth-primary-text) 22%, transparent);
-}
-.ringFill {
-  stroke: var(--auth-primary-text) !important;
-  stroke-linecap: round;
-  transition: stroke-dashoffset 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .arrow {
   width: 22px;
@@ -127,7 +114,7 @@
 }
 .hint {
   min-height: 20px;
-  margin: 0 0 0 24px;
+  margin: 0;
   color: var(--auth-muted);
   font-size: 13px;
 }

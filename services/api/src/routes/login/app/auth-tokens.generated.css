@@ -1,0 +1,29 @@
+/* Generated from packages/design-tokens/tokens by `pnpm tokens:build`. Do not edit. */
+:root {
+  --auth-background: #f6f3ec;
+  --auth-border: #b9b2a3;
+  --auth-card: #ffffff;
+  --auth-danger: #8a2b22;
+  --auth-danger-background: #f6ddd9;
+  --auth-muted: #5e594f;
+  --auth-panel: #ebe6da;
+  --auth-primary: #2f5d50;
+  --auth-primary-text: #ffffff;
+  --auth-text: #1b1a17;
+  --auth-radius: 12px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --auth-background: #141310;
+    --auth-border: #4a453b;
+    --auth-card: #1c1a16;
+    --auth-danger: #ffb3aa;
+    --auth-danger-background: #2e1b18;
+    --auth-muted: #a9a396;
+    --auth-panel: #2a2620;
+    --auth-primary: #8fc1ae;
+    --auth-primary-text: #0f1a16;
+    --auth-text: #edeae2;
+  }
+}

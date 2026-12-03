@@ -7,13 +7,23 @@ appId: com.pontistudios.hakumi.dev
 #   - keyboard and accessibility (UI-06)
 
 - runFlow: ../subflows/reset-to-home.yaml
-- tapOn:
-    id: 'inbox-item-chat-open'
-    index: 0
+# This flow sends its own message and works on that, so it never depends on another flow's chat
+# happening to be the newest row.
+- openLink: 'hakumi-dev:///new-chat'
 - waitForAnimationToEnd:
-    timeout: 4000
+    timeout: 3000
 - assertVisible:
-    id: 'chat-composer-input'
+    id: 'new-chat-composer-input'
+- evalScript: ${output.chatActionsMessage = 'UI-02-OMIRO-CHAT-ACTIONS-' + new Date().getTime()}
+- tapOn:
+    id: 'new-chat-composer-input'
+- inputText: ${output.chatActionsMessage}
+- tapOn:
+    id: 'new-chat-submit'
+- extendedWaitUntil:
+    visible:
+      id: 'chat-composer-input'
+    timeout: 45000
 
 # UI-01: the list and chat entry are loaded without an empty-state crash.
 - assertVisible:
@@ -31,18 +41,32 @@ appId: com.pontistudios.hakumi.dev
 - waitForAnimationToEnd:
     timeout: 4000
 - assertVisible:
-    id: 'inbox-composer-input'
+    id: 'chat-tab-screen'
 
-# Open a real message to expose its action row.
+# Reopen the chat this flow created — the newest row — and activate its message.
+- extendedWaitUntil:
+    visible:
+      id: 'inbox-item-chat'
+    timeout: 15000
 - tapOn:
-    id: 'inbox-item-chat-open'
+    id: 'inbox-item-chat'
     index: 0
 - waitForAnimationToEnd:
     timeout: 4000
 - tapOn:
-    text: 'SEND-02-OMIRO-NORMAL-SEND'
+    text: '${output.chatActionsMessage}'
 - waitForAnimationToEnd:
     timeout: 500
+# Tapping a message toggles its action row, and a just-sent message may already be open, so if the
+# row is not there, tap once more.
+- runFlow:
+    when:
+      notVisible: 'trash'
+    commands:
+      - tapOn:
+          text: '${output.chatActionsMessage}'
+      - waitForAnimationToEnd:
+          timeout: 500
 
 # UI-03: edit/delete controls are named and available on the user message.
 - assertVisible: 'square.and.pencil'

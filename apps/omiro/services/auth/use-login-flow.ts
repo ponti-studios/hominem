@@ -6,8 +6,7 @@ import { isValidEmail, normalizeEmail, normalizeOtp } from '~/services/auth/vali
 import t from '~/translations';
 
 export const RESEND_COOLDOWN_SECONDS = 30;
-// How long the success moment (lime pebbles, the mascot's hop) plays before the route guards may move
-// on to the inbox.
+// How long the tiles stay green after a sign-in before the route guards may move on to the inbox.
 export const SUCCESS_HOLD_MS = 1200;
 const CODE_LENGTH = 6;
 
@@ -147,6 +146,11 @@ export function useLoginFlow({
 
   const resend = useCallback(() => auth.handleResendOtp(normalizedEmail), [auth, normalizedEmail]);
 
+  // The Verify button: the sixth digit already submits, so this is the same call for a tap.
+  const verify = useCallback(() => {
+    void handleVerifyOtp(normalizedEmail);
+  }, [handleVerifyOtp, normalizedEmail]);
+
   return {
     step,
     email,
@@ -158,6 +162,7 @@ export function useLoginFlow({
     sendCode,
     code: auth.otp,
     setCode,
+    verify,
     codeError: codeErrorVisible ? auth.error : null,
     isVerifying: auth.isSubmitting,
     isResending: auth.isResending,

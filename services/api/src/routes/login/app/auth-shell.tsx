@@ -1,6 +1,8 @@
 // @jsxImportSource react
 import type { ReactNode } from 'react';
 
+import mark from './hominem-mark.webp';
+
 import styles from './auth-shell.module.css';
 
 type AuthAside = {
@@ -31,12 +33,9 @@ function BrandMark({ className = '' }: { className?: string }) {
       className={`inline-flex items-center gap-3 text-[17px] font-semibold tracking-tight text-auth-text no-underline hover:opacity-85 ${className}`}
       href="https://hominem.app"
     >
-      <span
-        aria-hidden="true"
-        className="grid size-9 place-items-center rounded-[10px] bg-auth-text font-display text-[22px] leading-none text-auth-background"
-      >
-        h
-      </span>
+      {/* Monotone's die-cut sticker, the same file the app uses. The white edge
+          is part of the art, so it reads as a sticker on the paper. */}
+      <img alt="" aria-hidden="true" className="h-10 w-11 object-contain" src={mark} />
       <span>Hominem</span>
     </a>
   );

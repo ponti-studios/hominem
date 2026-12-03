@@ -18,12 +18,12 @@ appId: com.pontistudios.hakumi.dev
 - tapOn:
     id: composer-submit-note
 - assertVisible:
-    id: inbox-item-note-open
+    id: inbox-item-note
     index: 0
 - waitForAnimationToEnd:
     timeout: 2000
 - tapOn:
-    id: inbox-item-note-open
+    id: inbox-item-note
     index: 0
 - assertVisible:
     id: note-title-input
@@ -38,7 +38,7 @@ appId: com.pontistudios.hakumi.dev
 # The updated note is now the first item in the list. It may sit behind
 # the nav bar, but its testID is detectable in the accessibility tree.
 - assertVisible:
-    id: inbox-item-note-open
+    id: inbox-item-note
     index: 0
 # Retries the long-press if the Alert doesn't open on the first attempt --
 # see the identical repeat/while block in notes-delete.yaml for why.

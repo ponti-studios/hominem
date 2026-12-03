@@ -5,9 +5,9 @@ appId: com.pontistudios.hakumi.dev
 # inbox.
 - runFlow: startup.yaml
 - assertVisible:
-    id: inbox-item-note-open
+    id: inbox-item-note
 - tapOn:
-    id: inbox-item-note-open
+    id: inbox-item-note
 - assertVisible:
     id: note-title-input
 - tapOn:

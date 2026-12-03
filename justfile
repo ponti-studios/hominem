@@ -28,6 +28,10 @@ studio-check:
 testflight *flags:
     scripts/ship-omiro.sh {{ flags }}
 
+# Regenerate every surface's tokens from packages/design-tokens, or fail on drift.
+tokens rebuild="":
+    pnpm run tokens:{{ if rebuild == "check" { "check" } else { "build" } }}
+
 otp email:
     pnpm --filter @hominem/api exec tsx scripts/otp.ts "{{ email }}"
 

@@ -10,13 +10,14 @@ tags:
 # re-run never matches a previous run's rows with assertVisible.
 
 - runFlow: ../subflows/reset-to-home.yaml
+# The composer is folded behind its button on the tabs, so the tab screen is what proves home.
 - assertVisible:
-    id: 'inbox-composer-input'
+    id: 'chat-tab-screen'
 - takeScreenshot: omiro-send01-home
 
 # SEND-01: open the most recent completed chat directly.
 - tapOn:
-    id: 'inbox-item-chat-open'
+    id: 'inbox-item-chat'
     index: 0
 - waitForAnimationToEnd:
     timeout: 4000
@@ -73,9 +74,9 @@ tags:
 - waitForAnimationToEnd:
     timeout: 3000
 - assertVisible:
-    id: 'inbox-composer-input'
+    id: 'chat-tab-screen'
 - tapOn:
-    id: 'inbox-item-chat-open'
+    id: 'inbox-item-chat'
     index: 0
 - waitForAnimationToEnd:
     timeout: 4000

@@ -6,11 +6,13 @@ appId: com.pontistudios.hakumi.dev
 
 - runFlow: ../subflows/open-dev-home.yaml
 - assertVisible:
-    id: 'inbox-composer-input'
+    id: 'chat-tab-screen'
 - tapOn:
     point: '42%, 11%'
 - waitForAnimationToEnd:
     timeout: 1000
+- tapOn:
+    id: 'chat-composer-button'
 - tapOn:
     id: 'inbox-composer-input'
 - inputText: 'Back navigation probe'
@@ -30,5 +32,5 @@ appId: com.pontistudios.hakumi.dev
 - waitForAnimationToEnd:
     timeout: 3000
 - assertVisible:
-    id: 'inbox-composer-input'
+    id: 'chat-tab-screen'
 - takeScreenshot: omiro_chat_back_to_all

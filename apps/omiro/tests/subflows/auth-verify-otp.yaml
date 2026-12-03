@@ -17,8 +17,8 @@ appId: com.pontistudios.hakumi.dev
 - inputText:
     text: ${OTP}
     label: Enter the one-time code from the scripted mailbox
-# The sixth digit submits the code by itself (there is no verify button), then the screen plays a
-# ~1.2s success moment before the inbox appears.
+# The sixth digit submits the code by itself (Verify is the same call for a tap), then the screen
+# holds for ~1.2s while the tiles land green before the inbox appears.
 - extendedWaitUntil:
     visible:
       id: chat-composer-dock

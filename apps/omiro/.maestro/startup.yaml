@@ -30,7 +30,7 @@ appId: com.pontistudios.hakumi.dev
 # exploration) can each leave their detail screen as the last route, so a
 # later flow's launchApp lands there, not on the inbox. Wait (boot can take
 # a few seconds) to see if that's where we landed, then back out explicitly
-# rather than assuming launch always reaches inbox-composer-input.
+# rather than assuming launch always reaches the chat tab.
 - extendedWaitUntil:
     visible:
       id: chat-composer-input
@@ -104,5 +104,5 @@ appId: com.pontistudios.hakumi.dev
           optional: true
 - extendedWaitUntil:
     visible:
-      id: inbox-composer-input
+      id: chat-tab-screen
     timeout: 30000

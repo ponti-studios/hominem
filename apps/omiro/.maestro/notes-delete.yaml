@@ -17,7 +17,7 @@ tags:
 # directly that the confirmation alert can be slow to appear after the first
 # alert's own dismiss animation, past a bare extendedWaitUntil's timeout.
 #
-# inbox-item-note-open is used (not plain text) for the creation check: the
+# inbox-item-note is used (not plain text) for the creation check: the
 # newest row's title sits behind the nav bar right after insert, so a bare
 # text assertVisible can flake there even though the row exists (see
 # notes-create.yaml's identical comment). By the time we long-press, the row
@@ -48,6 +48,8 @@ tags:
 - runFlow: startup.yaml
 - evalScript: ${output.noteTitle = 'Maestro delete test note ' + new Date().getTime()}
 - tapOn:
+    id: chat-composer-button
+- tapOn:
     id: inbox-composer-input
 - inputText: ${output.noteTitle}
 - tapOn:
@@ -59,7 +61,7 @@ tags:
     retryTapIfNoChange: true
     waitToSettleTimeoutMs: 2000
 - assertVisible:
-    id: inbox-item-note-open
+    id: inbox-item-note
     index: 0
 - waitForAnimationToEnd:
     timeout: 2000
@@ -87,4 +89,4 @@ tags:
     waitToSettleTimeoutMs: 2000
 - assertNotVisible: ${output.noteTitle}
 - assertVisible:
-    id: inbox-composer-input
+    id: chat-tab-screen

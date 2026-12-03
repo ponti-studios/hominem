@@ -38,7 +38,7 @@ describe('useEmailAuth', () => {
     });
 
     expect(ops.verifyOtp).not.toHaveBeenCalled();
-    expect(result.current.error).toBe('Verification code is required');
+    expect(result.current.error).toBe('Enter the six-digit verification code.');
   });
 
   it('sets a validation error and skips the call when the email is empty', async () => {
@@ -84,7 +84,7 @@ describe('useEmailAuth', () => {
       await result.current.handleVerifyOtp('user@example.com');
     });
 
-    expect(result.current.error).toBe('Authentication failed. Please try again.');
+    expect(result.current.error).toBe('Verification failed. Check your code and try again.');
   });
 
   it('resends the OTP, clears otp on success, and tracks isResending separately from isSubmitting', async () => {

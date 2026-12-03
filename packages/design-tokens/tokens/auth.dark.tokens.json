@@ -1,0 +1,13 @@
+{
+  "$description": "Auth surface colours, dark scheme. Panel must stay a step lighter than card.",
+  "background": { "$type": "color", "$value": "#141310" },
+  "card": { "$type": "color", "$value": "#1C1A16" },
+  "panel": { "$type": "color", "$value": "#2A2620" },
+  "text": { "$type": "color", "$value": "#EDEAE2" },
+  "muted": { "$type": "color", "$value": "#A9A396" },
+  "primary": { "$type": "color", "$value": "#8FC1AE" },
+  "primary-text": { "$type": "color", "$value": "#0F1A16" },
+  "border": { "$type": "color", "$value": "#4A453B" },
+  "danger": { "$type": "color", "$value": "#FFB3AA" },
+  "danger-background": { "$type": "color", "$value": "#2E1B18" }
+}

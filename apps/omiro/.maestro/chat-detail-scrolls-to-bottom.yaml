@@ -9,7 +9,7 @@ appId: com.pontistudios.hakumi.dev
 - assertVisible:
     id: inbox-composer-input
 - tapOn:
-    id: inbox-item-chat-open
+    id: inbox-item-chat
     index: 0
 - waitForAnimationToEnd:
     timeout: 3000
@@ -55,7 +55,7 @@ appId: com.pontistudios.hakumi.dev
 - assertVisible:
     id: inbox-composer-input
 - tapOn:
-    id: inbox-item-chat-open
+    id: inbox-item-chat
     index: 0
 - waitForAnimationToEnd:
     timeout: 3000
