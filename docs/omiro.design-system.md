@@ -112,6 +112,13 @@ palette, not the restyle theme, so a change to the app's lavender ground never
 touches sign-in. Headings, the email address and the code digits are Fraunces
 (`fontFamilies.serif`, `serifMedium`); everything else stays Geist.
 
+**Sign-in mark.** `AuthMark` pairs the Monotone head — a die-cut sticker, kept
+as a transparent 512px WebP at `assets/images/hominem-mark.webp` — with the
+Hominem wordmark. It renders through `expo-image`, because React Native's own
+`Image` does not decode WebP on iOS. The white sticker edge is part of the art:
+on the cream ground it reads as something stuck on the paper, and on the dark
+ground it glows like a sticker on a black lid.
+
 **Launch.** The native splash (`expo-splash-screen`) is the mascot on its own,
 centred on the sign-in ground at `LAUNCH_MASCOT_WIDTH`
 (`components/auth/brand-layout.ts`, mirrored by `imageWidth` in

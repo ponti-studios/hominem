@@ -1,11 +1,13 @@
+import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { fontFamilies } from '~/components/theme';
 
 import { useAuthColors } from './palette';
 
-// The hosted login's brand lockup: a serif "h" in an ink tile, then the wordmark. The tile takes the
-// page's text colour and the letter the page's ground, so it flips with the scheme.
+// The hosted login's brand lockup, with Monotone in place of its ink "h": the die-cut sticker, then
+// the wordmark. The transparent WebP keeps the sticker's white edge, so it reads as something stuck
+// on the paper rather than a boxed logo.
 export function AuthMark() {
   const colors = useAuthColors();
 
@@ -16,17 +18,21 @@ export function AuthMark() {
       style={styles.row}
       testID="auth-brand"
     >
-      <View style={[styles.tile, { backgroundColor: colors.text }]}>
-        <Text style={[styles.letter, { color: colors.background }]}>h</Text>
-      </View>
+      <Image
+        accessibilityElementsHidden
+        contentFit="contain"
+        importantForAccessibility="no-hide-descendants"
+        source={require('~/assets/images/hominem-mark.webp')}
+        style={styles.mark}
+      />
       <Text style={[styles.word, { color: colors.text }]}>Hominem</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  tile: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  letter: { fontFamily: fontFamilies.serifMedium, fontSize: 22, lineHeight: 28 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  // 512 × 459 in the file, so 44 wide lands at 39.
+  mark: { height: 40, width: 44 },
   word: { fontFamily: fontFamilies.sans, fontSize: 17, fontWeight: '600', letterSpacing: -0.2 },
 });

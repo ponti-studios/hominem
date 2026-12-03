@@ -32,7 +32,8 @@ const authPalette: Record<'light' | 'dark', AuthColors> = {
   dark: {
     background: '#141310',
     card: '#1C1A16',
-    panel: '#1C1A16',
+    // A step lighter than the card, so the idle button still reads as a chip on a dark field.
+    panel: '#2A2620',
     text: '#EDEAE2',
     muted: '#A9A396',
     primary: '#8FC1AE',
