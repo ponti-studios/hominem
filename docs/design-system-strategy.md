@@ -79,16 +79,26 @@ treatment or they drift next.
 
 ## Enforcement
 
-- `@ponti-studios/ui` gates the identity: `make check` runs foundations
-  conformance, the source contract and the registry check, and `make test` runs
-  the Storybook suite in both themes with accessibility violations set to
-  errors. A palette that fails contrast cannot ship.
-- Committed output is drift-checked by rebuilding and diffing; stale generated
-  files are a review failure.
-- A literal check: no hex or `rgb()` in a surface's source, no radius number
-  outside a token file.
-- Review gate: a UI change that adds a value instead of a token is rejected, the
-  way a failing test is.
+`make check` in `@ponti-studios/ui` runs every gate, and `make test` runs the
+Storybook suite in both themes:
+
+- `check-foundations.mjs` — the foundations stay value-for-value aligned with
+  Tailwind, except the font stacks the identity owns.
+- `check-colors.mjs` — light and dark carry the same roles, every value parses,
+  aliases resolve, and the 17 foreground/background pairs the components use
+  clear WCAG in both modes (4.5:1 text, 3:1 boundaries and focus). It caught
+  `control-border` sitting at 2.11:1 the day it landed.
+- `check-parity.mjs` — the CSS and TypeScript outputs must list the same roles
+  with the same values.
+- `check-source.mjs` — no opaque colour literal (`#rrggbb`, `rgb()`) outside the
+  token layer and stories; `rgba()` stays legal because it composes a neutral
+  scrim at runtime.
+- `oxfmt --check` — formatting drift fails, so the formatter version cannot
+  quietly diverge.
+
+Still to land: a story-coverage gate (every variant, size and state has a
+story), per-entry size budgets, and the Swift output generated from this source
+rather than mirrored by hand.
 
 ## Migration order
 
