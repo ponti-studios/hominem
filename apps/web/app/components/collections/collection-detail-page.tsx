@@ -6,8 +6,8 @@ import {
   BackLink,
   DeleteButton,
   DetailHero,
+  ListHeader,
   PanelState,
-  SectionHeader,
   SelectField,
 } from '~/components/design';
 import { Container } from '~/components/design/container';
@@ -310,117 +310,105 @@ export function CollectionDetailPage({ collectionId }: { collectionId: string })
         {collection ? (
           <div className="flex flex-col gap-4">
             <SectionCard>
-              <div className="p-5">
-                <SectionHeader
-                  title={`Items · ${items.length} item${items.length === 1 ? '' : 's'}`}
-                />
-                <div className="mt-3">
-                  {items.length === 0 ? (
-                    <PanelState title="Nothing in this collection yet" />
-                  ) : (
-                    <List.Items ariaLabel="Collection items">
-                      {items.map((item) => (
-                        <li
-                          key={item.id}
-                          className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <span className="truncate text-sm font-medium text-foreground">
-                                {item.entityName ?? '(unnamed)'}
-                              </span>
-                              <Badge variant="secondary">{item.entityType}</Badge>
-                            </div>
-                            {item.note ? (
-                              <p className="truncate text-[13px] text-muted-foreground">
-                                {item.note}
-                              </p>
-                            ) : null}
-                          </div>
-                          <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
-                            {dateFormatter.format(new Date(item.addedAt))}
+              <ListHeader count={items.length} title="Items" />
+              {items.length === 0 ? (
+                <PanelState title="Nothing in this collection yet" />
+              ) : (
+                <List.Items ariaLabel="Collection items">
+                  {items.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="truncate text-sm font-medium text-foreground">
+                            {item.entityName ?? '(unnamed)'}
                           </span>
-                          {canManageItems ? (
-                            <DeleteButton
-                              itemName={item.entityName ?? 'this item'}
-                              label="Remove"
-                              variant="ghost"
-                              onConfirm={() =>
-                                removeItem.mutate({
-                                  entityType: item.entityType,
-                                  entityId: item.entityId,
-                                })
-                              }
-                            />
-                          ) : null}
-                        </li>
-                      ))}
-                    </List.Items>
-                  )}
-                </div>
-              </div>
+                          <Badge variant="secondary">{item.entityType}</Badge>
+                        </div>
+                        {item.note ? (
+                          <p className="truncate text-[13px] text-muted-foreground">{item.note}</p>
+                        ) : null}
+                      </div>
+                      <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
+                        {dateFormatter.format(new Date(item.addedAt))}
+                      </span>
+                      {canManageItems ? (
+                        <DeleteButton
+                          itemName={item.entityName ?? 'this item'}
+                          label="Remove"
+                          variant="ghost"
+                          onConfirm={() =>
+                            removeItem.mutate({
+                              entityType: item.entityType,
+                              entityId: item.entityId,
+                            })
+                          }
+                        />
+                      ) : null}
+                    </li>
+                  ))}
+                </List.Items>
+              )}
             </SectionCard>
 
             <SectionCard>
-              <div className="p-5">
-                <SectionHeader
-                  title={`Collaborators · ${members.length} member${members.length === 1 ? '' : 's'}`}
-                  actions={
-                    isOwner ? (
-                      <InviteMemberDialog collectionId={collectionId} ownEmail={currentUserEmail} />
-                    ) : undefined
-                  }
-                />
-                <div className="mt-3">
-                  <List.Items ariaLabel="Collaborators">
-                    {members.map((member) => {
-                      const isSelf = member.userId === currentUserId;
-                      const isPendingInvite = !member.acceptedAt;
-                      const canManage = isOwner && !isSelf && member.role !== 'owner';
-                      return (
-                        <li
-                          key={member.id}
-                          className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5"
-                        >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span className="truncate text-sm text-foreground">
-                              {memberDisplayName(member)}
-                            </span>
-                            {isOwner && !isSelf && member.role !== 'owner' ? (
-                              <RoleSelect
-                                collectionId={collectionId}
-                                memberId={member.id}
-                                role={member.role}
-                              />
-                            ) : (
-                              <Badge variant={member.role === 'owner' ? 'default' : 'secondary'}>
-                                {member.role}
-                              </Badge>
-                            )}
-                            {isPendingInvite ? (
-                              <Badge className="gap-1" variant="outline">
-                                <Mail className="size-3" /> Pending
-                              </Badge>
-                            ) : null}
-                          </div>
-                          {canManage ? (
-                            <DeleteButton
-                              itemName={memberDisplayName(member)}
-                              label="Remove collaborator"
-                              variant="ghost"
-                              disabled={
-                                removeMember.isPending &&
-                                removeMember.variables?.memberId === member.id
-                              }
-                              onConfirm={() => removeMember.mutate({ memberId: member.id })}
-                            />
-                          ) : null}
-                        </li>
-                      );
-                    })}
-                  </List.Items>
-                </div>
-              </div>
+              <ListHeader
+                action={
+                  isOwner ? (
+                    <InviteMemberDialog collectionId={collectionId} ownEmail={currentUserEmail} />
+                  ) : undefined
+                }
+                count={members.length}
+                title="Collaborators"
+              />
+              <List.Items ariaLabel="Collaborators">
+                {members.map((member) => {
+                  const isSelf = member.userId === currentUserId;
+                  const isPendingInvite = !member.acceptedAt;
+                  const canManage = isOwner && !isSelf && member.role !== 'owner';
+                  return (
+                    <li
+                      key={member.id}
+                      className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="truncate text-sm text-foreground">
+                          {memberDisplayName(member)}
+                        </span>
+                        {isOwner && !isSelf && member.role !== 'owner' ? (
+                          <RoleSelect
+                            collectionId={collectionId}
+                            memberId={member.id}
+                            role={member.role}
+                          />
+                        ) : (
+                          <Badge variant={member.role === 'owner' ? 'default' : 'secondary'}>
+                            {member.role}
+                          </Badge>
+                        )}
+                        {isPendingInvite ? (
+                          <Badge className="gap-1" variant="outline">
+                            <Mail className="size-3" /> Pending
+                          </Badge>
+                        ) : null}
+                      </div>
+                      {canManage ? (
+                        <DeleteButton
+                          itemName={memberDisplayName(member)}
+                          label="Remove collaborator"
+                          variant="ghost"
+                          disabled={
+                            removeMember.isPending && removeMember.variables?.memberId === member.id
+                          }
+                          onConfirm={() => removeMember.mutate({ memberId: member.id })}
+                        />
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </List.Items>
             </SectionCard>
           </div>
         ) : null}
