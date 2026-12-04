@@ -8,7 +8,9 @@
     "apps/omiro": {
       "entry": ["app/**/*.{ts,tsx}"],
       "project": ["**/*.{ts,tsx}", "plugins/**/*.js"],
-      "expo": { "config": [] }
+      "expo": {
+        "config": []
+      }
     },
     "apps/web": {
       "entry": ["app/routes/**/*.{ts,tsx}", "tests/e2e/*.{ts,tsx}"],
@@ -39,7 +41,9 @@
     "expo-splash-screen",
     "kysely-codegen",
     "tailwindcss",
-    "tw-animate-css"
+    "tw-animate-css",
+    "es-toolkit",
+    "@shopify/react-native-skia"
   ],
   "ignoreBinaries": ["eas", "just"],
   "ignore": ["packages/*/build/**", "packages/youtube-music/src/vendor/**"],

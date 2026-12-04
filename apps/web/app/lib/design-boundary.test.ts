@@ -23,8 +23,9 @@ const PRIMITIVE_FILES = new Set([
 ]);
 
 const GRANDFATHERED: Record<string, string[]> = {
-  // rounded-xl border border-border bg-card — migrate to SectionCard
-  'rounded-xl border border-border bg-card': [],
+  // rounded-xl border border-border bg-card + padding — a hand-rolled card.
+  // Icon buttons share the colours but are controls, not containers.
+  'rounded-xl border border-border bg-card p-': [],
   // <table — migrate to DataTable
   '<table': [],
   // animate-pulse — migrate to ListSkeleton / BlockSkeleton / ChartCard states
@@ -73,7 +74,7 @@ describe('design system boundary', () => {
     expect(violations).toEqual([]);
   });
 
-  it('keeps the web theme monochrome and free of decorative chrome', () => {
+  it('keeps the web theme free of a local palette and decorative chrome', () => {
     const css = readFileSync(join(APP_DIR, 'app.css'), 'utf8').toLowerCase();
     const retired = [
       '--volt',
@@ -86,9 +87,10 @@ describe('design system boundary', () => {
       'backdrop-filter',
     ];
     expect(retired.filter((value) => css.includes(value))).toEqual([]);
-    expect(css).toContain('--background: #ffffff');
-    expect(css).toContain('--primary: #0a0a0a');
-    expect(css).toContain('--border-default: #e0e0e0');
+    // The palette is @ponti-studios/ui's. The app imports it and never
+    // re-declares a colour, so a token change is one release, not a hunt.
+    expect(css).toContain("@import '@ponti-studios/ui'");
+    expect(css).not.toMatch(/--(?:background|primary|border-default):\s*#/);
   });
 
   for (const [pattern, allowed] of Object.entries(GRANDFATHERED)) {
