@@ -119,7 +119,7 @@ function TaskRow({ task, index }: { task: Task; index: number }) {
             {schedule ? (
               <span
                 className={cn(!completed && schedule.overdue && 'text-destructive-text')}
-                title={schedule.at.toLocaleString()}
+                title={schedule.at.toLocaleString('en-US')}
               >
                 {schedule.label}
               </span>

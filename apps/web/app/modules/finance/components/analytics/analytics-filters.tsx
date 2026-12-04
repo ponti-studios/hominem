@@ -83,14 +83,14 @@ function FilterChips({
   if (dateFrom) {
     chips.push({
       key: 'dateFrom',
-      label: `From: ${dateFrom.toLocaleDateString()}`,
+      label: `From: ${dateFrom.toLocaleDateString('en-US')}`,
       onRemove: () => setDateFrom(undefined),
     });
   }
   if (dateTo) {
     chips.push({
       key: 'dateTo',
-      label: `To: ${dateTo.toLocaleDateString()}`,
+      label: `To: ${dateTo.toLocaleDateString('en-US')}`,
       onRemove: () => setDateTo(undefined),
     });
   }

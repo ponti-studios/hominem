@@ -187,7 +187,7 @@ function currencySymbolFor(currency: string): string | undefined {
   if (!currencySymbols.has(currency)) {
     currencySymbols.set(
       currency,
-      new Intl.NumberFormat(undefined, { style: 'currency', currency })
+      new Intl.NumberFormat('en-US', { style: 'currency', currency })
         .formatToParts(0)
         .find((part) => part.type === 'currency')?.value,
     );

@@ -154,7 +154,7 @@ export default function TransactionsPage({ loaderData }: Route.ComponentProps) {
             currentPage={page}
             totalPages={totalPages}
             onPageChange={setPage}
-            summary={`${totalTransactions.toLocaleString()} transaction${totalTransactions === 1 ? '' : 's'}`}
+            summary={`${totalTransactions.toLocaleString('en-US')} transaction${totalTransactions === 1 ? '' : 's'}`}
           />
         ) : null}
       </List>

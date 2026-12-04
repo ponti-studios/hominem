@@ -12,7 +12,7 @@ function formatterFor(key: string, make: () => Intl.NumberFormat): Intl.NumberFo
   return formatter;
 }
 
-export function formatPercentage(value: number, decimals = 1, locale?: string): string {
+export function formatPercentage(value: number, decimals = 1, locale = 'en-US'): string {
   if (value === null || value === undefined || Number.isNaN(value)) return '0%';
   const formatter = formatterFor(
     `percent|${locale ?? ''}|${decimals}`,
@@ -26,7 +26,7 @@ export function formatPercentage(value: number, decimals = 1, locale?: string): 
   return formatter.format(value);
 }
 
-export function formatCurrency(amount: number, currency = 'USD', locale?: string): string {
+export function formatCurrency(amount: number, currency = 'USD', locale = 'en-US'): string {
   const formatter = formatterFor(
     `currency|${locale ?? ''}|${currency}`,
     () =>
@@ -40,7 +40,7 @@ export function formatCurrency(amount: number, currency = 'USD', locale?: string
   return formatter.format(amount);
 }
 
-export function formatNumber(num: number, locale?: string): string {
+export function formatNumber(num: number, locale = 'en-US'): string {
   const formatter = formatterFor(
     `compact|${locale ?? ''}`,
     () =>

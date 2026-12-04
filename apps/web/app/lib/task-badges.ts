@@ -1,4 +1,4 @@
-const taskDateFormatter = new Intl.DateTimeFormat(undefined, {
+const taskDateFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   month: 'short',
 });

@@ -13,7 +13,7 @@ const formatters = new Map<string, Intl.NumberFormat>();
 function formatterFor(currencyCode: string) {
   let formatter = formatters.get(currencyCode);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(undefined, {
+    formatter = new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: currencyCode,
     });
