@@ -1,35 +1,35 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Shell regression: the Obsidian Volt platform chrome.
- * Sidebar + topbar landmarks, command palette grouping/filter, finance
- * sub-nav, and the mobile tab bar. Screenshots land in test-results/.
+ * Shell regression: platform chrome. Sidebar navigation, command palette
+ * grouping/filter, the finance section, and the mobile top bar. Screenshots
+ * land in test-results/.
  */
 test('platform shell navigation', async ({ page }) => {
   await page.goto('/tasks');
-  await expect(page.getByRole('heading', { name: 'What needs doing' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Domains' }).first()).toBeVisible();
-  await page.screenshot({ path: 'test-results/dark-shell-tasks.png' });
+  await expect(page.getByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Main navigation' }).first()).toBeVisible();
+  await page.screenshot({ path: 'test-results/shell-tasks.png' });
 
   // Command palette
   await page.keyboard.press('Meta+K');
-  await expect(page.getByRole('dialog', { name: 'Jump anywhere' })).toBeVisible();
-  await page.screenshot({ path: 'test-results/dark-shell-palette.png' });
+  await expect(page.getByRole('dialog', { name: 'Search and commands' })).toBeVisible();
+  await page.screenshot({ path: 'test-results/shell-palette.png' });
   await page.keyboard.type('runway');
   await expect(page.getByRole('option').first()).toBeVisible();
-  await page.screenshot({ path: 'test-results/dark-shell-palette-runway.png' });
+  await page.screenshot({ path: 'test-results/shell-palette-runway.png' });
   await page.keyboard.press('Escape');
 
-  // Finance sub-nav pills
+  // Finance section
   await page.goto('/finance');
-  await expect(page.getByRole('navigation', { name: 'Finance' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Domains' }).first()).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Main navigation' }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Finance', exact: true }).first()).toBeVisible();
   await page.waitForTimeout(1200);
-  await page.screenshot({ path: 'test-results/dark-shell-finance.png' });
+  await page.screenshot({ path: 'test-results/shell-finance.png' });
 
-  // Mobile tab bar
+  // Mobile
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/tasks');
-  await expect(page.getByRole('heading', { name: 'What needs doing' })).toBeVisible();
-  await page.screenshot({ path: 'test-results/dark-shell-mobile.png' });
+  await expect(page.getByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible();
+  await page.screenshot({ path: 'test-results/shell-mobile.png' });
 });
