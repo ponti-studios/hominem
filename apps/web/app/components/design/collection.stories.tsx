@@ -30,7 +30,7 @@ export const RowLinks: StoryObj = {
   name: 'RowLink + List',
   render: () => (
     <Shell>
-      <div className="overflow-hidden rounded-sm border border-border bg-card">
+      <div className="overflow-hidden rounded-3xl border border-border bg-card">
         <List.Items ariaLabel="Tasks">
           <li>
             <RowLink
@@ -142,7 +142,7 @@ export const Skeletons: StoryObj = {
   name: 'ListSkeleton + BlockSkeleton',
   render: () => (
     <Shell>
-      <div className="overflow-hidden rounded-sm border border-border bg-card">
+      <div className="overflow-hidden rounded-3xl border border-border bg-card">
         <ListSkeleton rows={3} />
       </div>
       <BlockSkeleton />
