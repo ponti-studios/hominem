@@ -2,25 +2,14 @@
   width: 100%;
   min-height: 100dvh;
   padding: 32px 24px 48px;
-  background: #fff;
-  color: #0a0a0a;
-  /* The account pages opt out of the palette on purpose: white ground and ink
-     text inside the shell. Overriding the roles locally keeps every utility
-     and `var()` below `.root` on that look without a second vocabulary. */
-  --background: #fff;
-  --card: #fff;
-  --secondary: #f5f5f5;
-  --text-primary: #0a0a0a;
-  --text-secondary: #5c5c5c;
-  --primary: #0a0a0a;
-  --primary-foreground: #fff;
-  --control-border: #e0e0e0;
-  font-family: 'Hanken Grotesk', Arial, sans-serif;
+  background: var(--background);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
 }
 
 .root :global(h1) {
-  color: #0a0a0a;
-  font-family: 'Hanken Grotesk', Arial, sans-serif;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
   font-size: clamp(44px, 6vw, 68px);
   font-weight: 500;
   letter-spacing: -0.065em;
@@ -28,7 +17,7 @@
 }
 
 .root :global(p) {
-  color: #5c5c5c;
+  color: var(--text-secondary);
 }
 
 .header,
@@ -42,7 +31,7 @@
 .header {
   max-width: 1192px;
   margin: 0 auto;
-  border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid var(--border-default);
   padding-bottom: 18px;
 }
 
@@ -61,7 +50,7 @@
   letter-spacing: 0.08em;
 }
 .meta {
-  color: #737373;
+  color: var(--text-secondary);
   font-size: 10px;
   letter-spacing: 0.1em;
 }
@@ -72,15 +61,15 @@
   flex-wrap: wrap;
   gap: 8px 24px;
   padding: 18px 0;
-  border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid var(--border-default);
 }
 .nav a {
-  color: #737373;
+  color: var(--text-secondary);
   font-size: 10px;
   letter-spacing: 0.08em;
 }
 .nav a[aria-current='page'] {
-  color: #0a0a0a;
+  color: var(--text-primary);
   text-decoration: underline;
   text-underline-offset: 5px;
 }

@@ -26,8 +26,8 @@
   width: 46px;
   height: 46px;
   border-radius: 0;
-  background: #0a0a0a;
-  color: #fff;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-size: 17px;
   font-weight: 700;
 }
@@ -64,8 +64,8 @@
   padding: 6px 14px;
   border: 1px solid var(--control-border);
   border-radius: 0;
-  background: #fff;
-  color: #0a0a0a;
+  background: var(--card);
+  color: var(--text-primary);
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 10px;
   font-weight: 500;
@@ -116,7 +116,7 @@
 .usageBarFill {
   height: 100%;
   border-radius: 0;
-  background: #0a0a0a;
+  background: var(--primary);
   transition: width 0.4s ease;
 }
 .usageReset {
@@ -213,9 +213,9 @@
   padding: 6px 14px;
   border: 1px solid var(--control-border);
   border-radius: 0;
-  border-color: #0a0a0a;
-  background: #0a0a0a;
-  color: #fff;
+  border-color: var(--text-primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 10px;
   font-weight: 500;
@@ -321,7 +321,7 @@
 .primaryButton {
   border-color: var(--primary);
   background: var(--primary);
-  color: var(--primary-foreground, #fff);
+  color: var(--primary-foreground);
 }
 .payments summary {
   color: var(--text-secondary);
@@ -369,8 +369,8 @@
 /* The account home mirrors the Thames settings screen: a hero card, one
    rounded list of rows, and a sheet that rises over it for each row. */
 .page {
-  --acc: #0a0a0a;
-  --acc-ink: #fff;
+  --acc: var(--primary);
+  --acc-ink: var(--primary-foreground);
   display: grid;
   gap: 24px;
   width: 100%;
@@ -379,13 +379,13 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .page {
-    --acc: #8ff0dc;
-    --acc-ink: #06241d;
+    --acc: var(--primary);
+    --acc-ink: var(--primary-foreground);
   }
 }
 :root[data-theme='dark'] .page {
-  --acc: #8ff0dc;
-  --acc-ink: #06241d;
+  --acc: var(--primary);
+  --acc-ink: var(--primary-foreground);
 }
 .pageTitle {
   margin: 4px 0 0;
@@ -402,10 +402,10 @@
   flex-wrap: wrap;
   gap: 20px;
   padding: 24px 0;
-  border-top: 1px solid #0a0a0a;
-  border-bottom: 1px solid #e0e0e0;
+  border-top: 1px solid var(--control-border);
+  border-bottom: 1px solid var(--border-default);
   border-radius: 0;
-  background: #fff;
+  background: var(--card);
   text-align: left;
 }
 .who {

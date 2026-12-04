@@ -1,7 +1,8 @@
 # Auth surfaces
 
-Every door into Hominem looks the same: the hosted login page, Omiro, the
-ponti-rnkit sign-in screen, `HominemAuthUI` (which Thames uses), and Spill.
+Every door into Hominem looks the same: the hosted login page, Omiro, Still and
+Thames (all three render `SignInScreen` from `@ponti-studios/ui/native`), and
+`HominemAuthUI` for Swift surfaces.
 One palette, one radius, one mark, one set of words and errors. The hosted
 login (`services/api/src/routes/login/app`) is the reference; when a surface
 disagrees with it, the surface changes.
@@ -10,9 +11,9 @@ disagrees with it, the surface changes.
 
 The values live once, in `@ponti-studios/ui`'s token source
 (`src/styles/tokens/source/light.tokens.json` and `dark.tokens.json`, DTCG).
-Nothing in this repo holds a copy: the app reads `@ponti-studios/ui/tokens`
-through `components/auth/palette.ts`, and the hosted login imports ui's
-stylesheet. A colour change is a ui release, not a diff here. See
+Nothing in this repo holds a copy: the app renders `SignInScreen` from
+`@ponti-studios/ui/native` and the hosted login imports ui's stylesheet. A
+colour or copy change is a ui release, not a diff here. See
 [design-system-strategy.md](design-system-strategy.md).
 
 The roles are `background`, `card`, `panel`, `text`, `muted`, `primary`,
@@ -78,7 +79,8 @@ A code step's sixth digit submits; **Verify** is the same call for a tap.
 | Surface | Implementation | Status |
 | ------- | -------------- | ------ |
 | Hosted login | `services/api/src/routes/login/app` | palette, 12 radius, sand chip, Monotone mark |
-| Omiro | `apps/omiro/app/(auth)/index.tsx` | palette, 12 radius, sand chip, Monotone mark, launch overlay |
-| ponti-rnkit | `src/sign-in.tsx` | not yet aligned |
-| Thames via `HominemAuthUI` | `hominem-swift/packages/hominem-auth/Sources/HominemAuthUI/SignInView.swift` | not yet aligned |
+| Omiro | `SignInScreen` from `@ponti-studios/ui/native`, wrapped in `apps/omiro/app/(auth)/index.tsx` | kit screen, app copy and fonts |
+| Still | `SignInScreen` from `@ponti-studios/ui/native` | kit screen |
+| Thames | `SignInScreen` from `@ponti-studios/ui/native` in the memory sheet | kit screen |
+| `HominemAuthUI` | `hominem-swift/packages/hominem-auth/Sources/HominemAuthUI/SignInView.swift` | palette, 12 radius, sand chip, Monotone mark |
 | Spill | — | location unknown; add it here when it exists |

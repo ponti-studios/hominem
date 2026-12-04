@@ -1,3 +1,4 @@
+import { useNativeTheme } from '@ponti-studios/ui/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
@@ -9,7 +10,6 @@ import Animated, {
 
 import { AuthMascot } from '~/components/auth/AuthMascot';
 import { LAUNCH_SCALE } from '~/components/auth/brand-layout';
-import { useAuthColors } from '~/components/auth/palette';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { setLaunchPhase } from '~/services/launch/launch-phase';
 
@@ -32,7 +32,7 @@ interface LaunchOverlayProps {
 }
 
 export function LaunchOverlay({ settled, destination, onShown }: LaunchOverlayProps) {
-  const colors = useAuthColors();
+  const colors = useNativeTheme().colors;
   const reducedMotion = useReducedMotion();
   const [shown, setShown] = useState(false);
   const [leaving, setLeaving] = useState(false);

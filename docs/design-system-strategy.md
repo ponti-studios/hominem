@@ -62,9 +62,9 @@ treatment or they drift next.
   error strings) is one `copy/auth.json`, generated into the app's translations,
   the login page's strings and a Swift `AuthCopy`. A wording change is a one-file
   diff, not a hunt through three translation tables.
-- **Assets.** The mark ships from the design package (`@ponti-studios/ui` for
-  web, `rnkit` for React Native, the Swift package for iOS). A product imports
-  it; it does not carry its own copy of the file.
+- **Assets.** The mark ships from the design package: `@ponti-studios/ui` for
+  web and React Native (`SignInScreen` renders it by default), the Swift package
+  for iOS. A product imports it; it does not carry its own copy of the file.
 
 ## Rules
 
@@ -98,9 +98,8 @@ Ordered by blast radius, not by convenience:
    no copy of the palette remains in this repo.
 2. **`@ponti-studios/ui`** — carries the identity as its own values, so the
    package is the source every later surface imports.
-3. **`ponti-rnkit` folds into `@ponti-studios/ui`'s `./native` entry** — one
-   package and one colour convention, with `@ponti-studios/rnkit` re-exporting
-   for one minor. See
+3. **React Native is `@ponti-studios/ui`'s `./native` entry.** `ponti-rnkit` is
+   deleted and archived, with no shim. See
    [decisions/design-system.rnkit-merge.md](decisions/design-system.rnkit-merge.md).
 4. **`SignInScreen`** — rebuilt to the same contract once, in its final home;
    Still gets the corrected screen from the same release.
