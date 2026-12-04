@@ -9,7 +9,7 @@
   display: grid;
   gap: 10px;
   padding: 20px;
-  border: 1px solid var(--auth-border);
+  border: 1px solid var(--control-border);
   border-radius: 0;
   background: #f5f5f5;
   text-align: left;
@@ -19,13 +19,13 @@
   min-height: 208px;
   align-content: space-between;
   padding: 26px;
-  border-color: var(--auth-primary);
-  color: var(--auth-primary-text);
-  background: var(--auth-primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  background: var(--primary);
 }
 .cardTitle {
   margin: 0;
-  color: var(--auth-text);
+  color: var(--text-primary);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -34,14 +34,14 @@
 .hero .cardTitle,
 .hero .muted,
 .hero .pacing {
-  color: color-mix(in srgb, var(--auth-primary-text) 72%, transparent);
+  color: color-mix(in srgb, var(--primary-foreground) 72%, transparent);
 }
 .hero .bigNumber {
-  color: var(--auth-primary-text);
+  color: var(--primary-foreground);
 }
 .muted {
   margin: 0;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.45;
 }
@@ -52,7 +52,7 @@
 }
 .bigNumber {
   margin: 0;
-  color: var(--auth-text);
+  color: var(--text-primary);
   font-size: clamp(42px, 8vw, 72px);
   font-weight: 750;
   letter-spacing: -0.07em;
@@ -62,25 +62,25 @@
   height: 8px;
   border-radius: 0;
   overflow: hidden;
-  background: color-mix(in srgb, var(--auth-primary-text) 22%, transparent);
+  background: color-mix(in srgb, var(--primary-foreground) 22%, transparent);
 }
 .barFill {
   height: 100%;
   border-radius: 0;
-  background: var(--auth-primary-text);
+  background: var(--primary-foreground);
   transition: width 0.4s ease;
 }
 .barFill[data-over] {
-  background: var(--auth-danger);
+  background: var(--destructive);
 }
 .pacing {
   margin: 0;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.45;
 }
 .pacing[data-over] {
-  color: var(--auth-danger);
+  color: var(--destructive);
 }
 .spark {
   display: flex;
@@ -92,11 +92,11 @@
   flex: 1;
   min-width: 2px;
   border-radius: 0;
-  background: var(--auth-primary);
+  background: var(--primary);
   opacity: 0.85;
 }
 .sparkBar[data-zero] {
-  background: var(--auth-border);
+  background: var(--control-border);
 }
 .driverHead {
   display: flex;
@@ -108,9 +108,9 @@
 .seg {
   display: inline-flex;
   padding: 2px;
-  border: 1px solid var(--auth-border);
+  border: 1px solid var(--control-border);
   border-radius: 0;
-  background: var(--auth-card);
+  background: var(--card);
 }
 .segButton {
   margin: 0;
@@ -118,14 +118,14 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
 .segButton[aria-pressed='true'] {
-  background: var(--auth-border);
-  color: var(--auth-text);
+  background: var(--control-border);
+  color: var(--text-primary);
 }
 .drivers {
   display: grid;
@@ -144,7 +144,7 @@
 }
 .driverName {
   margin: 0;
-  color: var(--auth-text);
+  color: var(--text-primary);
   font-size: 13px;
   font-weight: 600;
   overflow: hidden;
@@ -153,13 +153,13 @@
 }
 .driverCost {
   margin: 0;
-  color: var(--auth-text);
+  color: var(--text-primary);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 .driverMeta {
   margin: 0;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 12px;
 }
 .shareTrack {
@@ -167,12 +167,12 @@
   height: 3px;
   border-radius: 0;
   overflow: hidden;
-  background: var(--auth-border);
+  background: var(--control-border);
 }
 .shareFill {
   height: 100%;
   border-radius: 0;
-  background: var(--auth-primary);
+  background: var(--primary);
 }
 .trend {
   display: flex;
@@ -190,15 +190,15 @@
 .trendBar {
   align-self: stretch;
   border-radius: 0;
-  background: var(--auth-primary);
+  background: var(--primary);
   opacity: 0.85;
 }
 .trendBar[data-zero] {
-  background: var(--auth-border);
+  background: var(--control-border);
 }
 .trendLabel {
   margin: 0;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 10px;
 }
 .twoCol {
@@ -212,7 +212,7 @@
   gap: 12px;
 }
 .impactLink {
-  color: var(--auth-text);
+  color: var(--text-primary);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -231,13 +231,13 @@
   display: grid;
   gap: 4px;
   padding: 14px;
-  border: 1px solid var(--auth-border);
+  border: 1px solid var(--control-border);
   border-radius: 0;
-  background: var(--auth-card);
+  background: var(--card);
 }
 .impactValue {
   margin: 0;
-  color: var(--auth-text);
+  color: var(--text-primary);
   font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.04em;
@@ -254,17 +254,17 @@
 }
 .tallyLabel {
   margin: 0;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 13px;
 }
 .tallyValue {
   margin: 0;
-  color: var(--auth-text);
+  color: var(--text-primary);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 .tallyValue[data-bad] {
-  color: var(--auth-danger);
+  color: var(--destructive);
 }
 .backLink {
   grid-column: 1 / -1;
@@ -272,7 +272,7 @@
   padding-top: 2px;
 }
 .backLink a {
-  color: var(--auth-primary);
+  color: var(--primary);
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;

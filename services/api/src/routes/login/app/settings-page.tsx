@@ -385,7 +385,7 @@ export function SettingsPage({
       <AuthShell>
         <AuthContent wide>
           <div className="w-full text-left">
-            <h2 className="m-0 text-3xl font-semibold text-auth-text">Account deleted</h2>
+            <h2 className="m-0 text-3xl font-semibold text-foreground">Account deleted</h2>
             <p className={styles.mcpCopy}>
               Your account and what it kept are gone. You can close this window.
             </p>
@@ -532,7 +532,7 @@ export function SettingsPage({
                   : 'Resets at the start of next month.'}
             </p>
             <a
-              className="text-sm font-medium text-auth-primary no-underline hover:underline hover:underline-offset-3"
+              className="text-sm font-medium text-primary no-underline hover:underline hover:underline-offset-3"
               href="/account/usage/ai"
             >
               Usage details →

@@ -1,10 +1,9 @@
+import { colorThemes, radii } from '@ponti-studios/ui/tokens';
 import { useColorScheme } from 'react-native';
 
-import { AUTH_RADIUS, authPalette } from './palette.generated';
-
-// The auth palette is generated from packages/design-tokens/tokens, the same source the hosted
-// login's CSS variables and the native Swift palette come from. Auth screens read this, never the
-// app theme, and never a hex value: change the tokens and rebuild.
+// The auth palette is @ponti-studios/ui's identity, read through the roles the
+// sign-in screen needs. Auth screens read this, never the app theme, and never a
+// hex value: a colour change is a ui release.
 export interface AuthColors {
   background: string;
   card: string;
@@ -18,9 +17,27 @@ export interface AuthColors {
   dangerBackground: string;
 }
 
-const palette = authPalette satisfies Record<'light' | 'dark', AuthColors>;
+function authColors(theme: (typeof colorThemes)['light']): AuthColors {
+  return {
+    background: theme.background,
+    card: theme.card,
+    panel: theme.secondary,
+    text: theme['text-primary'],
+    muted: theme['text-secondary'],
+    primary: theme.primary,
+    primaryText: theme['primary-foreground'],
+    border: theme['control-border'],
+    danger: theme['text-destructive'],
+    dangerBackground: theme['destructive-subtle'],
+  };
+}
 
-export { AUTH_RADIUS };
+const palette = {
+  light: authColors(colorThemes.light),
+  dark: authColors(colorThemes.dark),
+};
+
+export const AUTH_RADIUS = radii.xl;
 
 export function useAuthColors(): AuthColors {
   return useColorScheme() === 'dark' ? palette.dark : palette.light;

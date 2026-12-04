@@ -8,7 +8,7 @@
 }
 .sectionLabel {
   margin: 0;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -35,23 +35,23 @@
   flex: 1;
   min-width: 0;
   padding: 10px 12px;
-  border: 1px solid var(--auth-border);
+  border: 1px solid var(--control-border);
   border-radius: 0;
   outline: none;
-  color: var(--auth-text);
-  background: var(--auth-panel);
+  color: var(--text-primary);
+  background: var(--secondary);
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.2px;
 }
 .nameInput:focus {
-  border-color: var(--auth-primary);
-  background: var(--auth-card);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--auth-primary) 12%, transparent);
+  border-color: var(--primary);
+  background: var(--card);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
 }
 .email {
   margin: 0;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 13px;
 }
 .saveRow {
@@ -62,7 +62,7 @@
 .saveButton {
   margin: 0;
   padding: 6px 14px;
-  border: 1px solid var(--auth-border);
+  border: 1px solid var(--control-border);
   border-radius: 0;
   background: #fff;
   color: #0a0a0a;
@@ -74,7 +74,7 @@
   cursor: pointer;
 }
 .saveButton:hover {
-  border-color: var(--auth-primary);
+  border-color: var(--primary);
 }
 .saveButton:disabled {
   opacity: 0.5;
@@ -82,11 +82,11 @@
 }
 .saveStatus {
   margin: 0;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 13px;
 }
 .saveStatus[data-error] {
-  color: var(--auth-danger);
+  color: var(--destructive);
 }
 .usageSummary {
   display: flex;
@@ -95,7 +95,7 @@
 }
 .usageAmount {
   margin: 0;
-  color: var(--auth-text);
+  color: var(--text-primary);
   font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.4px;
@@ -103,7 +103,7 @@
 }
 .usageLimit {
   margin: 0;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
@@ -111,7 +111,7 @@
   height: 8px;
   border-radius: 0;
   overflow: hidden;
-  background: var(--auth-border);
+  background: var(--control-border);
 }
 .usageBarFill {
   height: 100%;
@@ -121,34 +121,34 @@
 }
 .usageReset {
   margin: 0;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.45;
 }
 .usageReset[data-over-limit] {
-  color: var(--auth-danger);
+  color: var(--destructive);
 }
 .dangerButton {
   width: 100%;
   margin: 0;
   padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--auth-danger) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--destructive) 35%, transparent);
   border-radius: 8px;
   background: transparent;
-  color: var(--auth-danger);
+  color: var(--destructive);
   font-size: 14px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
 .dangerButton:hover {
-  background: var(--auth-danger-background);
+  background: var(--destructive-subtle);
 }
 
 /* MCP access tokens */
 .mcpCopy {
   margin: 0;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.45;
 }
@@ -168,9 +168,9 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 12px;
-  border: 1px solid var(--auth-border);
+  border: 1px solid var(--control-border);
   border-radius: 8px;
-  background: var(--auth-panel);
+  background: var(--secondary);
 }
 .tokenIdentity {
   display: grid;
@@ -178,28 +178,28 @@
   min-width: 0;
 }
 .tokenName {
-  color: var(--auth-text);
+  color: var(--text-primary);
   font-size: 14px;
   font-weight: 600;
 }
 .tokenMeta {
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 12px;
   overflow-wrap: anywhere;
 }
 .tokenRevoke {
   flex-shrink: 0;
   padding: 4px 10px;
-  border: 1px solid color-mix(in srgb, var(--auth-danger) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--destructive) 35%, transparent);
   border-radius: 6px;
   background: transparent;
-  color: var(--auth-danger);
+  color: var(--destructive);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
 .tokenRevoke:hover {
-  background: var(--auth-danger-background);
+  background: var(--destructive-subtle);
 }
 .tokenRevoke:disabled {
   opacity: 0.5;
@@ -211,7 +211,7 @@
 .tokenAddButton {
   justify-self: start;
   padding: 6px 14px;
-  border: 1px solid var(--auth-border);
+  border: 1px solid var(--control-border);
   border-radius: 0;
   border-color: #0a0a0a;
   background: #0a0a0a;
@@ -227,7 +227,7 @@
     opacity 0.2s ease;
 }
 .tokenAddButton:hover {
-  border-color: var(--auth-primary);
+  border-color: var(--primary);
 }
 .tokenAddButton:active {
   opacity: 0.7;
@@ -259,24 +259,24 @@
   flex: 1;
   min-width: 0;
   padding: 10px 12px;
-  border: 1px solid var(--auth-border);
+  border: 1px solid var(--control-border);
   border-radius: 0;
   outline: none;
-  color: var(--auth-text);
-  background: var(--auth-panel);
+  color: var(--text-primary);
+  background: var(--secondary);
   font-size: 14px;
 }
 .tokenNameInput:focus {
-  border-color: var(--auth-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--auth-primary) 12%, transparent);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
 }
 .tokenReveal {
   display: grid;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--auth-primary) 40%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
   border-radius: 8px;
-  background: var(--auth-panel);
+  background: var(--secondary);
 }
 .tokenReveal[hidden] {
   display: none;
@@ -291,8 +291,8 @@
   min-width: 0;
   padding: 8px 10px;
   border-radius: 6px;
-  background: var(--auth-card);
-  color: var(--auth-text);
+  background: var(--card);
+  color: var(--text-primary);
   font-size: 12px;
   word-break: break-all;
   user-select: all;
@@ -307,11 +307,11 @@
 /* One column, sections divided by a hairline (account settings, option A). */
 .divided {
   padding-top: 18px;
-  border-top: 1px solid var(--auth-border);
+  border-top: 1px solid var(--control-border);
 }
 .bigAmount {
   margin: 0;
-  color: var(--auth-text);
+  color: var(--text-primary);
   font-size: 52px;
   font-weight: 500;
   letter-spacing: -0.065em;
@@ -319,12 +319,12 @@
   font-variant-numeric: tabular-nums;
 }
 .primaryButton {
-  border-color: var(--auth-primary);
-  background: var(--auth-primary);
-  color: var(--auth-primary-text, #fff);
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground, #fff);
 }
 .payments summary {
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 13px;
   cursor: pointer;
 }
@@ -338,12 +338,12 @@
 .payments th,
 .payments td {
   padding: 6px 8px 6px 0;
-  border-top: 1px solid var(--auth-border);
+  border-top: 1px solid var(--control-border);
   text-align: left;
 }
 .payments th {
   border-top: 0;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -355,14 +355,14 @@
   gap: 8px;
 }
 .dangerText {
-  border-color: color-mix(in srgb, var(--auth-danger) 35%, transparent);
-  color: var(--auth-danger);
+  border-color: color-mix(in srgb, var(--destructive) 35%, transparent);
+  color: var(--destructive);
 }
 .deleteBox {
   display: grid;
   gap: 10px;
   padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--auth-danger) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--destructive) 35%, transparent);
   border-radius: 8px;
 }
 
@@ -389,7 +389,7 @@
 }
 .pageTitle {
   margin: 4px 0 0;
-  color: var(--auth-text);
+  color: var(--text-primary);
   font-size: clamp(44px, 6vw, 68px);
   font-weight: 500;
   letter-spacing: -0.065em;
@@ -414,7 +414,7 @@
 }
 .whoName {
   overflow: hidden;
-  color: var(--auth-text);
+  color: var(--text-primary);
   font-size: 16px;
   font-weight: 600;
   text-overflow: ellipsis;
@@ -422,14 +422,14 @@
 }
 .whoEmail {
   overflow: hidden;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .heroLabel {
   margin: 0 0 4px;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -437,7 +437,7 @@
 }
 .heroNote {
   margin: 6px 0 0;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 13px;
 }
 .addButton {
@@ -462,9 +462,9 @@
 }
 .card {
   overflow: hidden;
-  border: 1px solid var(--auth-border);
+  border: 1px solid var(--control-border);
   border-radius: 0;
-  background: var(--auth-card);
+  background: var(--card);
 }
 .card[data-account-section] {
   padding: 24px;
@@ -478,9 +478,9 @@
   margin: 0;
   padding: 10px 18px;
   border: 0;
-  border-bottom: 1px solid var(--auth-border);
+  border-bottom: 1px solid var(--control-border);
   background: transparent;
-  color: var(--auth-text);
+  color: var(--text-primary);
   font: inherit;
   text-align: left;
   text-decoration: none;
@@ -492,7 +492,7 @@
 }
 .navRow:hover,
 .navRow:active {
-  background: var(--auth-panel);
+  background: var(--secondary);
 }
 .iconTile {
   display: grid;
@@ -513,13 +513,13 @@
 .navValue {
   max-width: 42%;
   overflow: hidden;
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .chevron {
-  color: var(--auth-muted);
+  color: var(--text-secondary);
   font-size: 22px;
   line-height: 1;
   opacity: 0.7;
@@ -530,7 +530,7 @@
   padding: 10px 18px;
   border: 0;
   background: transparent;
-  color: var(--auth-danger);
+  color: var(--destructive);
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -561,11 +561,11 @@
   width: 100%;
   max-width: 560px;
   max-height: 86%;
-  border: 1px solid var(--auth-border);
+  border: 1px solid var(--control-border);
   border-bottom: 0;
   border-radius: 28px 28px 0 0;
   box-shadow: 0 -12px 40px rgb(0 0 0 / 0.25);
-  background: var(--auth-background);
+  background: var(--background);
   animation: rise 0.28s ease-out both;
 }
 .grab {
@@ -574,7 +574,7 @@
   height: 4px;
   margin-top: 8px;
   border-radius: 2px;
-  background: var(--auth-border);
+  background: var(--control-border);
 }
 .sheetHead {
   display: flex;
@@ -584,7 +584,7 @@
 }
 .sheetTitle {
   margin: 0;
-  color: var(--auth-text);
+  color: var(--text-primary);
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.2px;
@@ -592,10 +592,10 @@
 .doneButton {
   margin: 0;
   padding: 6px 14px;
-  border: 1px solid var(--auth-border);
+  border: 1px solid var(--control-border);
   border-radius: 999px;
-  background: var(--auth-panel);
-  color: var(--auth-primary);
+  background: var(--secondary);
+  color: var(--primary);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;

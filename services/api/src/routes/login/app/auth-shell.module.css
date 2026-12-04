@@ -6,7 +6,7 @@
 .auth-grid {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(var(--auth-border) 1px, transparent 1px);
+  background-image: radial-gradient(var(--control-border) 1px, transparent 1px);
   background-size: 28px 28px;
   mask-image: radial-gradient(circle at 50% 40%, #000 0%, transparent 70%);
   opacity: 0;

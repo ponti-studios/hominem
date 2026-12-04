@@ -76,7 +76,7 @@ export function EmailSendForm({ email, error, resumeQuery, onEmailChange }: Emai
       ref={formRef}
     >
       <input name="resume" type="hidden" value={resumeQuery} />
-      <label className="text-[13px] font-medium text-auth-text" htmlFor="email">
+      <label className="text-[13px] font-medium text-foreground" htmlFor="email">
         Email address
       </label>
       <div

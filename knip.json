@@ -15,8 +15,8 @@
       "project": ["app/**/*.{ts,tsx}", "tests/**/*.ts"]
     },
     "services/api": {
-      "entry": ["src/index.ts", "scripts/**/*.ts"],
-      "project": ["src/**/*.{ts,tsx}", "scripts/**/*.ts"]
+      "entry": ["src/index.ts", "scripts/**/*.ts", "src/routes/login/app/styles.css"],
+      "project": ["src/**/*.{ts,tsx,css}", "scripts/**/*.ts"]
     },
     "services/evals": {
       "entry": [
