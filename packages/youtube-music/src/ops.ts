@@ -18,7 +18,7 @@ export const YTM_COMMANDS = [
 export type YtmCommand = (typeof YTM_COMMANDS)[number];
 
 export const isYtmCommand = (value: string | undefined): value is YtmCommand =>
-  value !== undefined && (YTM_COMMANDS as readonly string[]).includes(value);
+  YTM_COMMANDS.some((command) => command === value);
 
 /** Python track_line(): raw track -> CLI output shape. */
 export const trackLine = (t: Partial<Track> | null | undefined): Track => ({
@@ -31,7 +31,7 @@ export const trackLine = (t: Partial<Track> | null | undefined): Track => ({
 
 export const isAuthError = (error: unknown): boolean => {
   if (typeof error === 'object' && error !== null) {
-    const { status } = error as { status?: unknown };
+    const status = 'status' in error ? error.status : undefined;
     if (status === 401 || status === 403) return true;
   }
   const msg = error instanceof Error ? error.message : String(error);

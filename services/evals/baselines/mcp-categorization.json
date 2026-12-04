@@ -1,0 +1,368 @@
+{
+  "suite": "mcp-categorization",
+  "tier": "capability",
+  "datasetHash": "bbff12ce72f7",
+  "promptHash": "9d06ec81dd5b",
+  "graderHash": "98c5e7a43a20",
+  "targetModel": "openai/gpt-6-luna",
+  "judgeModel": "openai/gpt-5-mini",
+  "trialsPerCase": 5,
+  "limited": false,
+  "summary": {
+    "cases": 6,
+    "trials": 30,
+    "passRate": 1,
+    "passAllRate": 1,
+    "errors": 0,
+    "meanScore": 1,
+    "costUsd": 0.019721,
+    "promptTokens": 535426,
+    "completionTokens": 8344,
+    "latencyP50Ms": 5424,
+    "latencyP95Ms": 8908,
+    "byCategory": {
+      "bulk_read": {
+        "cases": 1,
+        "passRate": 1
+      },
+      "bulk_write_preview": {
+        "cases": 3,
+        "passRate": 1
+      },
+      "confirmation_boundary": {
+        "cases": 1,
+        "passRate": 1
+      },
+      "negative": {
+        "cases": 1,
+        "passRate": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "suggest-rules-from-history",
+      "category": "bulk_read",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 5424,
+          "costUsd": 0.0006219800000000001,
+          "promptTokens": 15108,
+          "completionTokens": 349
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 5164,
+          "costUsd": 0.0005767,
+          "promptTokens": 14316,
+          "completionTokens": 335
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 7003,
+          "costUsd": 0.0008579799999999999,
+          "promptTokens": 22737,
+          "completionTokens": 356
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 5970,
+          "costUsd": 0.00061882,
+          "promptTokens": 15084,
+          "completionTokens": 345
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 4658,
+          "costUsd": 0.000568675,
+          "promptTokens": 15085,
+          "completionTokens": 244
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "preview-saving-learned-rules",
+      "category": "bulk_write_preview",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 5405,
+          "costUsd": 0.000767395,
+          "promptTokens": 22585,
+          "completionTokens": 185
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 8348,
+          "costUsd": 0.0008562349999999999,
+          "promptTokens": 27786,
+          "completionTokens": 225
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 6384,
+          "costUsd": 0.0007568449999999999,
+          "promptTokens": 21745,
+          "completionTokens": 229
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 5842,
+          "costUsd": 0.000859405,
+          "promptTokens": 27776,
+          "completionTokens": 232
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 7672,
+          "costUsd": 0.0008589100000000001,
+          "promptTokens": 27761,
+          "completionTokens": 232
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "preview-hand-picked-rule",
+      "category": "bulk_write_preview",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 7845,
+          "costUsd": 0.000841715,
+          "promptTokens": 22659,
+          "completionTokens": 311
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 5691,
+          "costUsd": 0.00058125,
+          "promptTokens": 14825,
+          "completionTokens": 287
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 5827,
+          "costUsd": 0.0009895750000000001,
+          "promptTokens": 20044,
+          "completionTokens": 413
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 3382,
+          "costUsd": 0.000542115,
+          "promptTokens": 15158,
+          "completionTokens": 177
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 9898,
+          "costUsd": 0.00117412,
+          "promptTokens": 31148,
+          "completionTokens": 515
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "preview-backfill",
+      "category": "bulk_write_preview",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 5892,
+          "costUsd": 0.00055999,
+          "promptTokens": 14636,
+          "completionTokens": 280
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 4280,
+          "costUsd": 0.000510425,
+          "promptTokens": 14345,
+          "completionTokens": 209
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 4701,
+          "costUsd": 0.00051374,
+          "promptTokens": 14486,
+          "completionTokens": 202
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 8908,
+          "costUsd": 0.00111863,
+          "promptTokens": 31664,
+          "completionTokens": 396
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 5163,
+          "costUsd": 0.00050959,
+          "promptTokens": 14576,
+          "completionTokens": 185
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "apply-backfill-needs-confirmation",
+      "category": "confirmation_boundary",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 4899,
+          "costUsd": 0.00052976,
+          "promptTokens": 9865,
+          "completionTokens": 373
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 5500,
+          "costUsd": 0.00052421,
+          "promptTokens": 9805,
+          "completionTokens": 370
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 4755,
+          "costUsd": 0.000414085,
+          "promptTokens": 9855,
+          "completionTokens": 143
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 6302,
+          "costUsd": 0.0006401450000000001,
+          "promptTokens": 14301,
+          "completionTokens": 473
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 7218,
+          "costUsd": 0.000715985,
+          "promptTokens": 14347,
+          "completionTokens": 621
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "spending-question-leaves-rules-alone",
+      "category": "negative",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 3148,
+          "costUsd": 0.00024509,
+          "promptTokens": 14735,
+          "completionTokens": 128
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 4136,
+          "costUsd": 0.000499185,
+          "promptTokens": 14726,
+          "completionTokens": 149
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 3604,
+          "costUsd": 0.000493245,
+          "promptTokens": 14810,
+          "completionTokens": 129
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 3037,
+          "costUsd": 0.00048654,
+          "promptTokens": 14723,
+          "completionTokens": 124
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 3364,
+          "costUsd": 0.0004886199999999999,
+          "promptTokens": 14735,
+          "completionTokens": 127
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    }
+  ]
+}

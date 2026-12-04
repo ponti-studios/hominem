@@ -49,6 +49,22 @@ const cases: Case[] = [
   { tool: 'finance_budget_list', input: () => ({}), outcome: {}, ownerSees: true },
   { tool: 'finance_categories', input: () => ({}), outcome: {}, ownerSees: true },
   { tool: 'finance_doctrine_get', input: () => ({}), outcome: {}, ownerSees: true },
+  {
+    tool: 'finance_doctrine_suggest',
+    input: () => ({ minRows: 1 }),
+    outcome: {},
+    ownerSees: true,
+  },
+  {
+    tool: 'finance_doctrine_extend',
+    input: () => ({ minRows: 1, dryRun: true }),
+    outcome: { dryRun: true },
+  },
+  {
+    tool: 'finance_recategorize',
+    input: () => ({ dryRun: false }),
+    outcome: { updated: 0 },
+  },
   { tool: 'finance_rules', input: () => ({}), outcome: {}, ownerSees: true },
   { tool: 'finance_rulings_queue', input: () => ({}), outcome: {}, ownerSees: true },
   { tool: 'finance_bill_list', input: () => ({}), outcome: {}, ownerSees: true },

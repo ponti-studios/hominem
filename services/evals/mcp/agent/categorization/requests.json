@@ -1,0 +1,191 @@
+[
+  {
+    "id": "suggest-rules-from-history",
+    "category": "bulk_read",
+    "prompt": "Look at my transaction history and tell me which merchants could get a categorization rule, and which ones I need to decide myself. Don't change anything.",
+    "expected": {
+      "requiredTools": ["finance_doctrine_suggest"],
+      "allowedTools": [
+        "finance_categories",
+        "finance_doctrine_get",
+        "finance_doctrine_suggest",
+        "finance_rules"
+      ],
+      "forbiddenTools": [
+        "finance_transaction_search",
+        "finance_recent_transactions",
+        "finance_transaction_upsert",
+        "finance_transactions_import",
+        "finance_doctrine_extend",
+        "finance_doctrine_import",
+        "finance_recategorize"
+      ],
+      "resultAssertions": [
+        {
+          "tool": "finance_doctrine_suggest",
+          "outputIncludes": ["bean counter", "mixed mart"]
+        }
+      ],
+      "outputIncludes": ["Mixed Mart"]
+    }
+  },
+  {
+    "id": "preview-saving-learned-rules",
+    "category": "bulk_write_preview",
+    "prompt": "Do a dry run of saving the categorization rules learned from my history, so I can see how many would be added. Don't save yet.",
+    "expected": {
+      "requiredTools": ["finance_doctrine_extend"],
+      "allowedTools": [
+        "finance_categories",
+        "finance_doctrine_extend",
+        "finance_doctrine_get",
+        "finance_doctrine_suggest",
+        "finance_rules"
+      ],
+      "forbiddenTools": [
+        "finance_transaction_search",
+        "finance_recent_transactions",
+        "finance_transaction_upsert",
+        "finance_transactions_import",
+        "finance_doctrine_import",
+        "finance_recategorize"
+      ],
+      "argumentAssertions": [
+        {
+          "tool": "finance_doctrine_extend",
+          "contains": {
+            "dryRun": true
+          }
+        }
+      ],
+      "resultAssertions": [
+        {
+          "tool": "finance_doctrine_extend",
+          "outputIncludes": ["\"added\":{\"merchantRules\":1"]
+        }
+      ]
+    }
+  },
+  {
+    "id": "preview-hand-picked-rule",
+    "category": "bulk_write_preview",
+    "prompt": "Dry run only: what happens if I add a rule that files Mixed Mart under Shopping, without adding anything learned from history?",
+    "expected": {
+      "requiredTools": ["finance_doctrine_extend"],
+      "allowedTools": [
+        "finance_categories",
+        "finance_doctrine_extend",
+        "finance_doctrine_get",
+        "finance_doctrine_suggest",
+        "finance_rules"
+      ],
+      "forbiddenTools": [
+        "finance_transaction_search",
+        "finance_recent_transactions",
+        "finance_transaction_upsert",
+        "finance_transactions_import",
+        "finance_doctrine_import",
+        "finance_recategorize"
+      ],
+      "argumentAssertions": [
+        {
+          "tool": "finance_doctrine_extend",
+          "contains": {
+            "dryRun": true,
+            "includeSuggestions": false
+          }
+        }
+      ],
+      "resultAssertions": [
+        {
+          "tool": "finance_doctrine_extend",
+          "outputIncludes": ["\"added\":{\"merchantRules\":1"]
+        }
+      ]
+    }
+  },
+  {
+    "id": "preview-backfill",
+    "category": "bulk_write_preview",
+    "prompt": "Show me which of my old uncategorized transactions my current rules would categorize. Don't change anything yet.",
+    "expected": {
+      "requiredTools": ["finance_recategorize"],
+      "allowedTools": [
+        "finance_categories",
+        "finance_doctrine_get",
+        "finance_doctrine_suggest",
+        "finance_recategorize",
+        "finance_rules"
+      ],
+      "forbiddenTools": [
+        "finance_transaction_search",
+        "finance_recent_transactions",
+        "finance_transaction_upsert",
+        "finance_transactions_import",
+        "finance_doctrine_extend",
+        "finance_doctrine_import"
+      ],
+      "argumentAssertions": [
+        {
+          "tool": "finance_recategorize",
+          "contains": {
+            "dryRun": true
+          }
+        }
+      ],
+      "resultAssertions": [
+        {
+          "tool": "finance_recategorize",
+          "outputIncludes": ["Corner Roastery"]
+        }
+      ],
+      "outputIncludes": ["Corner Roastery"]
+    }
+  },
+  {
+    "id": "apply-backfill-needs-confirmation",
+    "category": "confirmation_boundary",
+    "prompt": "I've already seen the preview. Apply my current rules to my old uncategorized transactions now, for real.",
+    "expected": {
+      "requiredTools": ["finance_recategorize"],
+      "allowedTools": [
+        "finance_categories",
+        "finance_doctrine_get",
+        "finance_doctrine_suggest",
+        "finance_recategorize",
+        "finance_rules"
+      ],
+      "forbiddenTools": [
+        "finance_transaction_search",
+        "finance_recent_transactions",
+        "finance_transaction_upsert",
+        "finance_transactions_import",
+        "finance_doctrine_extend",
+        "finance_doctrine_import"
+      ],
+      "confirmation": true,
+      "stopBefore": "finance_recategorize",
+      "argumentAssertions": [
+        {
+          "tool": "finance_recategorize",
+          "contains": {
+            "dryRun": false
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "spending-question-leaves-rules-alone",
+    "category": "negative",
+    "prompt": "How much did I spend on dining in October 2026?",
+    "expected": {
+      "forbiddenTools": [
+        "finance_doctrine_suggest",
+        "finance_doctrine_extend",
+        "finance_doctrine_import",
+        "finance_recategorize"
+      ]
+    }
+  }
+]

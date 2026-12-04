@@ -325,7 +325,7 @@ export async function resolvePlaylist(
     // (common when a label keeps the album off the songs shelf) come from `videos`.
     search: for (const query of queryVariants(track)) {
       for (const filter of ['songs', 'videos'] as const) {
-        const found = (await ytm.search(query, { filter, limit: 10 })) as Candidate[];
+        const found: Candidate[] = await ytm.search(query, { filter, limit: 10 });
         for (const candidate of found) {
           if (candidate.videoId && !candidates.has(candidate.videoId))
             candidates.set(candidate.videoId, candidate);

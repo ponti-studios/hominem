@@ -18,14 +18,13 @@ const fakeFetch = (
   respond: (request: Recorded) => Response,
 ): FetchLike & { requests: Recorded[] } => {
   const requests: Recorded[] = [];
-  const fn = (async (input: string, init: RequestInit) => {
+  const fn: FetchLike = async (input, init) => {
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body;
     const request = { url: input, body };
     requests.push(request);
     return respond(request);
-  }) as FetchLike & { requests: Recorded[] };
-  fn.requests = requests;
-  return fn;
+  };
+  return Object.assign(fn, { requests });
 };
 
 const json = (data: unknown, status = 200): Response =>

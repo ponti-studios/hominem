@@ -20,7 +20,12 @@ run *args:
 
 # Run the live MCP suite end to end with no manual steps: reset a disposable eval account, mint a throwaway
 # token, seed, run, then revoke on exit. Needs the local API up (default http://localhost:4040).
-live *args:
+live *args: (_live "mcp-user-requests" "seed-test-account" "" args)
+
+# Same, for the merchant categorization tools, then prove their writes over MCP without a model.
+live-categorization *args: (_live "mcp-categorization" "seed-categorization" "verify-categorization" args)
+
+_live suite seed verify *args:
     #!/usr/bin/env bash
     set -euo pipefail
     set -a; source '{{ ENV_FILE }}'; set +a
@@ -41,8 +46,9 @@ live *args:
     pnpm --filter @hominem/api test-user token --email "$HOMINEM_EVAL_SEED_ACCOUNT" \
       --env-file "$tokenfile" --var HOMINEM_EVAL_MCP_TOKEN
     set -a; source "$tokenfile"; set +a
-    pnpm --filter @hominem/evals exec tsx seed/seed-test-account.mts
-    pnpm --filter @hominem/evals eval run --suite mcp-user-requests {{ args }}
+    pnpm --filter @hominem/evals exec tsx seed/{{ seed }}.mts
+    pnpm --filter @hominem/evals eval run --suite {{ suite }} {{ args }}
+    if [ -n '{{ verify }}' ]; then pnpm --filter @hominem/evals exec tsx seed/{{ verify }}.mts; fi
 
 # Promote the latest full run to the committed baselines (review the diff first).
 baseline:

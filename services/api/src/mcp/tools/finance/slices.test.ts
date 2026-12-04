@@ -15,6 +15,9 @@ describe('finance tool slices', () => {
     expect(names).toContain('finance_transactions_import');
     expect(names).toContain('finance_doctrine_get');
     expect(names).toContain('finance_doctrine_import');
+    expect(names).toContain('finance_doctrine_suggest');
+    expect(names).toContain('finance_doctrine_extend');
+    expect(names).toContain('finance_recategorize');
     expect(names).toContain('finance_budget_create');
     expect(names).toContain('finance_budget_list');
     expect(names).toContain('finance_budget_get');

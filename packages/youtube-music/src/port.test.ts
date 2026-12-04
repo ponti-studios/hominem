@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert';
 
 import { test } from 'vitest';
 
-import type { YTMusic } from './facade.ts';
+import { YTMusic } from './facade.ts';
 import {
   artistScore,
   durationScore,
@@ -44,7 +44,7 @@ const candidate = (overrides: Record<string, unknown> = {}) => ({
 });
 
 const fakeYtm = (overrides: Record<string, unknown> = {}): YTMusic =>
-  ({
+  Object.assign(Object.create(YTMusic.prototype), {
     search: async () => [candidate()],
     getLibraryPlaylists: async () => [],
     createPlaylist: async () => 'PLNEW',
@@ -65,7 +65,7 @@ const fakeYtm = (overrides: Record<string, unknown> = {}): YTMusic =>
       ],
     }),
     ...overrides,
-  }) as unknown as YTMusic;
+  });
 
 const playlistOf = (tracks: PortTrack[], name = 'crate.test'): PortPlaylist => ({
   id: 'PLSPOT',
@@ -377,9 +377,7 @@ const harness = (
     harvest: () => 1,
     createClient: async () => client,
     fetchSpotifyPlaylist: async () => spotify,
-    log: ((_connector: string, _argv: string[], row: Record<string, unknown>) => {
-      logs.push(row);
-    }) as unknown as YtmDeps['log'],
+    log: (_connector, _argv, row) => logs.push({ ...row }),
     stdout: (text) => stdout.push(text),
     stderr: (text) => stderr.push(text),
     now: () => 1_700_000_000_000,

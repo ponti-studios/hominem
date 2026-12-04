@@ -138,6 +138,11 @@ function toolOutput(result: unknown): {
   };
 }
 
+/** Argument assertions are about the real tool, not the call_read_tool / call_write_tool wrapper. */
+export function underlyingArguments(wrapper: Record<string, unknown>): Record<string, unknown> {
+  return isRecord(wrapper.arguments) ? wrapper.arguments : {};
+}
+
 function parseArguments(raw: string | undefined): Record<string, unknown> {
   try {
     const parsed: unknown = JSON.parse(raw ?? '{}');
@@ -246,7 +251,7 @@ export default class McpLiveAgentProvider implements ApiProvider {
           if (underlying) toolCalls.push(underlying);
           calls.push({
             tool: underlying ?? name,
-            input,
+            input: underlying ? underlyingArguments(input) : input,
             output: outcome.output,
             ...(outcome.failed ? { error: 'failed' } : {}),
             status: outcome.confirmation

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { YTMusic } from './facade.ts';
-import type { YTMusic as VendorClient } from './vendor/client.ts';
+import { YTMusic as VendorClient } from './vendor/client.ts';
 
 /** A vendored-client stub: the facade only maps its results and forwards arguments. */
 const stubClient = (overrides: Record<string, unknown> = {}): VendorClient => {
@@ -20,11 +20,15 @@ const stubClient = (overrides: Record<string, unknown> = {}): VendorClient => {
     deletePlaylist: vi.fn(async () => 'STATUS_SUCCEEDED'),
     ...overrides,
   };
-  return Object.assign(calls, { __calls: calls }) as unknown as VendorClient;
+  const client: VendorClient = Object.assign(Object.create(VendorClient.prototype), calls);
+  recorded.set(client, calls);
+  return client;
 };
 
+const recorded = new WeakMap<VendorClient, Record<string, ReturnType<typeof vi.fn>>>();
+
 const callsOf = (client: VendorClient): Record<string, ReturnType<typeof vi.fn>> =>
-  (client as unknown as { __calls: Record<string, ReturnType<typeof vi.fn>> }).__calls;
+  recorded.get(client) ?? {};
 
 const facadeWith = (
   overrides: Record<string, unknown> = {},
@@ -137,7 +141,7 @@ describe('facade result shaping', () => {
 
   it('rejects an unsupported search filter before any request', async () => {
     const { ytm, client } = facadeWith();
-    await expect(ytm.search('q', { filter: 'albums' as never })).rejects.toThrow(
+    await expect(ytm.search('q', JSON.parse('{"filter":"albums"}'))).rejects.toThrow(
       /unsupported search filter/,
     );
     expect(callsOf(client)['search']).not.toHaveBeenCalled();

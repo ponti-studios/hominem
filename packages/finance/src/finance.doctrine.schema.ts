@@ -150,6 +150,129 @@ export const doctrineImportOutputSchema = z.object({
   }),
 });
 
+const historyWindow = {
+  from: z.iso
+    .date()
+    .optional()
+    .describe('Only learn from transactions posted on or after this date. Omit for all history.'),
+  minRows: z
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .default(2)
+    .describe('Categorized rows a merchant needs before it gets a rule.'),
+  minAgreement: z
+    .number()
+    .min(0.5)
+    .max(1)
+    .default(0.8)
+    .describe('Share of those rows that must agree on one category.'),
+};
+
+const ruleTotals = z.object({
+  merchantRules: z.number().int().nonnegative(),
+  tagRules: z.number().int().nonnegative(),
+});
+
+const namedCount = z.object({ name: z.string(), count: z.number().int().nonnegative() });
+
+export const doctrineSuggestInputSchema = z.object(historyWindow).strict();
+
+export const doctrineSuggestOutputSchema = z.object({
+  totals: ruleTotals.describe('Every rule found; the lists below show the busiest 100.'),
+  merchantRules: z.array(syncDoctrineSchema.shape.merchantRules.element).max(100),
+  tagRules: z.array(syncDoctrineSchema.shape.tagRules.element).max(100),
+  mixed: z
+    .array(
+      z.object({
+        merchant: z.string(),
+        uncategorized: z.number().int().nonnegative(),
+        categories: z.array(namedCount),
+      }),
+    )
+    .max(100)
+    .describe('Merchants whose history disagrees. Ask the person; do not guess.'),
+  unmatched: z
+    .array(z.object({ merchant: z.string(), uncategorized: z.number().int().nonnegative() }))
+    .max(100)
+    .describe('Uncategorized merchants with too little history for a rule.'),
+  coverage: z.object({
+    uncategorized: z.number().int().nonnegative(),
+    coveredNow: z.number().int().nonnegative(),
+    coveredWithSuggestions: z.number().int().nonnegative(),
+  }),
+});
+
+export const doctrineExtendInputSchema = z
+  .object({
+    ...historyWindow,
+    includeSuggestions: z
+      .boolean()
+      .default(true)
+      .describe(
+        'Add every rule finance_doctrine_suggest finds for the same history settings. The server recomputes them, so never copy them into merchantRules.',
+      ),
+    excludeMerchants: z
+      .array(rulePattern)
+      .max(1000)
+      .default([])
+      .describe('Suggested merchants to leave out.'),
+    merchantRules: syncDoctrineSchema.shape.merchantRules
+      .default([])
+      .describe('Rules the person chose. They win over suggestions for the same merchant.'),
+    tagRules: syncDoctrineSchema.shape.tagRules.default([]),
+    dryRun: z.boolean().default(false).describe('Report the outcome without writing.'),
+  })
+  .strict();
+
+export const doctrineExtendOutputSchema = z.object({
+  status: z.enum(['created', 'replaced', 'unchanged']),
+  fingerprint: z.string(),
+  dryRun: z.boolean(),
+  added: ruleTotals,
+  shadowed: z
+    .array(z.string())
+    .max(5000)
+    .describe('Chosen patterns an earlier stored rule already answers differently.'),
+  ruleCounts: doctrineImportOutputSchema.shape.ruleCounts,
+});
+
+export const recategorizeInputSchema = z
+  .object({
+    from: z.iso.date().optional().describe('First posted date to include.'),
+    to: z.iso.date().optional().describe('Last posted date to include.'),
+    dryRun: z.boolean().describe('true previews without writing. Always preview first.'),
+    sampleLimit: z.number().int().min(0).max(200).default(25),
+  })
+  .strict();
+
+export const recategorizeOutputSchema = z.object({
+  dryRun: z.boolean(),
+  hasDoctrine: z.boolean(),
+  scanned: z.number().int().nonnegative(),
+  matched: z.number().int().nonnegative(),
+  updated: z.number().int().nonnegative(),
+  tagged: z.number().int().nonnegative(),
+  byCategory: z.array(namedCount).max(200),
+  unknownCategories: z
+    .array(namedCount)
+    .max(200)
+    .describe('Categories rules name that do not exist. Nothing is filed into them.'),
+  sample: z
+    .array(
+      z.object({
+        id: z.string(),
+        postedOn: z.string(),
+        merchant: z.string(),
+        amountCents: z.number().int(),
+        currencyCode: z.string(),
+        category: z.string(),
+      }),
+    )
+    .max(200),
+});
+
 export type SyncDoctrine = z.input<typeof syncDoctrineSchema>;
 export type MatchMode = NonNullable<SyncDoctrine['merchantRules'][number]['matchMode']>;
 export type DoctrineRule = Pick<
