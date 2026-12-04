@@ -156,7 +156,7 @@ export function TransactionFilters({
           if ((key === 'dateFrom' || key === 'dateTo') && value) {
             try {
               const date = value instanceof Date ? value : new Date(String(value));
-              displayValue = date.toLocaleDateString();
+              displayValue = date.toLocaleDateString('en-US');
               displayKey = key === 'dateFrom' ? 'From' : 'To';
             } catch {
               // Keep original value if date parsing fails

@@ -22,7 +22,7 @@ const currencyFormatters = new Map<string, Intl.NumberFormat>();
 function formatCurrency(amount: number, currencyCode: string): string {
   let formatter = currencyFormatters.get(currencyCode);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(undefined, { style: 'currency', currency: currencyCode });
+    formatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: currencyCode });
     currencyFormatters.set(currencyCode, formatter);
   }
   return formatter.format(amount);
@@ -34,7 +34,7 @@ function fractionDigitsFor(currencyCode: string): number {
   let digits = currencyFractionDigitCounts.get(currencyCode);
   if (digits === undefined) {
     digits =
-      new Intl.NumberFormat(undefined, {
+      new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: currencyCode,
       }).resolvedOptions().maximumFractionDigits ?? 2;
@@ -48,7 +48,7 @@ const plainNumberFormatters = new Map<number, Intl.NumberFormat>();
 function plainNumberFor(digits: number): Intl.NumberFormat {
   let formatter = plainNumberFormatters.get(digits);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(undefined, {
+    formatter = new Intl.NumberFormat('en-US', {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     });

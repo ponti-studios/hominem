@@ -483,7 +483,7 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
                 }
                 sub={
                   runwayMetrics.zeroDate !== null
-                    ? `Until ${runwayMetrics.zeroDate.toLocaleDateString()}`
+                    ? `Until ${runwayMetrics.zeroDate.toLocaleDateString('en-US')}`
                     : undefined
                 }
                 tone={runwayMetrics.isRunwayDangerous ? 'danger' : 'default'}
@@ -614,7 +614,7 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
                     <span>
                       <span className="font-medium">{purchase.description}</span>{' '}
                       <span className="text-sm text-muted-foreground">
-                        on {new Date(purchase.date).toLocaleDateString()}
+                        on {new Date(purchase.date).toLocaleDateString('en-US')}
                       </span>
                     </span>
                   ),

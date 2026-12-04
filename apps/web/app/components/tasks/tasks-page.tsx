@@ -119,7 +119,7 @@ function TaskRow({ task, index }: { task: Task; index: number }) {
             {schedule ? (
               <span
                 className={cn(!completed && schedule.overdue && 'text-destructive-text')}
-                title={schedule.at.toLocaleString()}
+                title={schedule.at.toLocaleString('en-US')}
               >
                 {schedule.label}
               </span>
@@ -197,7 +197,7 @@ export function TasksPage() {
 
   return (
     <main className="h-full overflow-auto">
-      <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
+      <div className="mx-auto w-full max-w-3xl px-4 pt-8 pb-28 sm:px-6 sm:pt-10 sm:pb-32">
         <SectionIntro
           actions={
             <CreateTaskDialog

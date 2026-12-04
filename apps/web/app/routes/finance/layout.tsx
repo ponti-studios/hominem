@@ -11,7 +11,7 @@ export default function FinanceLayout() {
       <div className="min-h-0 flex-1 overflow-auto">
         <Container className="py-0" size="lg">
           <DomainNav domainId="finance" />
-          <div className="py-6 sm:py-8">
+          <div className="pt-6 pb-28 sm:pt-8 sm:pb-32">
             <Outlet />
           </div>
         </Container>

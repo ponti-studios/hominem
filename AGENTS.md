@@ -79,6 +79,7 @@ just db migrate
 ## Documentation
 
 - The root `README.md` is the front door to Hominem documentation ([docs/](docs/)).
+- Moving a component into `@ponti-studios/ui`: follow [docs/component-extraction.md](docs/component-extraction.md). It covers the API rules (nodes not routes), the release flow, the catalog bump, and the two traps that waste the most time (locale-dependent SSR formatting and duplicate components).
 - Durable product, architecture, design, security, and operational decisions in the appropriate numbered documentation under the root `docs/` directory.
   - Do not create `docs/` directories inside apps, packages, or services.
 - Keep package READMEs to setup and local entrypoint information; link to the root documentation for governing decisions.

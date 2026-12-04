@@ -127,7 +127,7 @@ function EditCollectionDialog({
   );
 }
 
-const dateFormatter = new Intl.DateTimeFormat(undefined, {
+const dateFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
@@ -251,7 +251,7 @@ export function CollectionDetailPage({ collectionId }: { collectionId: string })
 
   return (
     <main className="h-full overflow-auto">
-      <Container size="sm">
+      <Container className="pb-28 sm:pb-32" size="sm">
         <DetailHero
           eyebrow="Collections"
           back={<BackLink to="/collections" label="Back to collections" variant="icon" />}

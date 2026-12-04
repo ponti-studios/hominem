@@ -28,7 +28,7 @@ type FinanceOverviewProps = {
 
 // Intl construction is the expensive half of formatting and these run per
 // row/tick, so hold one formatter instance per distinct input.
-const dayMonther = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
+const dayMonther = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short' });
 
 function formatDay(value: string) {
   const day = new Date(`${value}T12:00:00`);
@@ -40,7 +40,7 @@ const accountBalanceFormatters = new Map<string, Intl.NumberFormat>();
 function formatAccountBalance(amount: number, currency: string) {
   let formatter = accountBalanceFormatters.get(currency);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(undefined, {
+    formatter = new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency,
       currencyDisplay: 'narrowSymbol',
