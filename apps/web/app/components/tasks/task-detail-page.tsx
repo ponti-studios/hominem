@@ -31,7 +31,7 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
   if (!task) {
     return (
       <main className="h-full overflow-auto">
-        <div className="mx-auto w-full max-w-2xl px-4 py-8 pb-28 sm:px-6 sm:py-10">
+        <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
           <Link
             aria-label="Back to tasks"
             className="inline-flex size-9 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:text-foreground"
@@ -94,7 +94,7 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
 
   return (
     <main className="h-full overflow-auto">
-      <div className="mx-auto w-full max-w-2xl px-4 py-8 pb-28 sm:px-6 sm:py-10">
+      <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
         <div className="flex items-center justify-between gap-3">
           <Link
             aria-label="Back to tasks"

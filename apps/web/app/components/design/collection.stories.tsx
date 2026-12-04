@@ -1,14 +1,17 @@
+import { Button } from '@ponti-studios/ui/primitives';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { Link } from 'react-router';
 
+import { ListHeader } from '~/components/design';
 import { InitialsAvatar } from '~/components/design/avatar';
 import { Container } from '~/components/design/container';
 import { KeyValue, KeyValueList } from '~/components/design/key-value';
 import { List, RowLink } from '~/components/design/lists';
 import { Meter } from '~/components/design/meter';
 import { SearchInput } from '~/components/design/search-input';
-import { SectionHeader } from '~/components/design/section-header';
 import { BlockSkeleton, ListSkeleton } from '~/components/design/skeleton';
+import { SectionCard } from '~/components/design/surfaces';
 import { Badge } from '~/components/ui/badge';
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -30,7 +33,7 @@ export const RowLinks: StoryObj = {
   name: 'RowLink + List',
   render: () => (
     <Shell>
-      <div className="overflow-hidden rounded-sm border border-border bg-card">
+      <div className="overflow-hidden rounded-3xl border border-border bg-card">
         <List.Items ariaLabel="Tasks">
           <li>
             <RowLink
@@ -97,15 +100,48 @@ export const CompoundList: StoryObj = {
 };
 
 export const Headers: StoryObj = {
-  name: 'SectionHeader',
+  name: 'ListHeader',
   render: () => (
     <Shell>
-      <div className="rounded-sm border border-border bg-card p-5">
-        <SectionHeader title="Accounts" actionLabel="All accounts" actionTo="/finance/accounts" />
-      </div>
-      <div className="rounded-sm border border-border bg-card p-5">
-        <SectionHeader title="Top merchants" description="By spending this month" />
-      </div>
+      <SectionCard>
+        <ListHeader
+          action={
+            <Button asChild size="sm" variant="outline">
+              <Link to="/finance/accounts" viewTransition>
+                All accounts
+              </Link>
+            </Button>
+          }
+          count={12}
+          title="Accounts"
+        />
+        <List.Items ariaLabel="Accounts">
+          <li>
+            <RowLink
+              title="American Express Green"
+              subtitle="Credit card"
+              to="/finance/accounts/amex"
+              trailing="-$1,429"
+            />
+          </li>
+          <li>
+            <RowLink
+              subtitle="Checking"
+              title="Checking"
+              to="/finance/accounts/checking"
+              trailing="$2,310.55"
+            />
+          </li>
+        </List.Items>
+      </SectionCard>
+      <SectionCard>
+        <ListHeader description="By spending this month" title="Top merchants" />
+        <List.Items ariaLabel="Top merchants">
+          <li>
+            <RowLink title="Whole Foods" to="/finance/merchants/whole-foods" trailing="$240" />
+          </li>
+        </List.Items>
+      </SectionCard>
     </Shell>
   ),
 };
@@ -114,7 +150,7 @@ export const KeyValues: StoryObj = {
   name: 'KeyValue + KeyValueList',
   render: () => (
     <Shell>
-      <div className="rounded-sm border border-border bg-card px-5">
+      <div className="rounded-3xl border border-border bg-card px-5">
         <KeyValueList>
           <KeyValue label="Income" tone="success" value="$4,200" />
           <KeyValue label="Net cash flow" value="-$750" />
@@ -129,7 +165,7 @@ export const Meters: StoryObj = {
   name: 'Meter',
   render: () => (
     <Shell>
-      <div className="grid gap-5 rounded-sm border border-border bg-card p-5">
+      <div className="grid gap-5 rounded-3xl border border-border bg-card p-5">
         <Meter label="Whole Foods" valueLabel="$214.50" percent={100} />
         <Meter label="Shell" valueLabel="$86.20" percent={40} description="of top merchant spend" />
         <Meter label="Netflix" valueLabel="$15.49" percent={7} />
@@ -142,7 +178,7 @@ export const Skeletons: StoryObj = {
   name: 'ListSkeleton + BlockSkeleton',
   render: () => (
     <Shell>
-      <div className="overflow-hidden rounded-sm border border-border bg-card">
+      <div className="overflow-hidden rounded-3xl border border-border bg-card">
         <ListSkeleton rows={3} />
       </div>
       <BlockSkeleton />
@@ -173,7 +209,7 @@ export const Avatars: StoryObj = {
   name: 'InitialsAvatar',
   render: () => (
     <Shell>
-      <div className="flex items-center gap-4 rounded-sm border border-border bg-card p-5">
+      <div className="flex items-center gap-4 rounded-3xl border border-border bg-card p-5">
         <InitialsAvatar name="Alex Example" />
         <InitialsAvatar name="Jo" size="md" />
         <InitialsAvatar name="sam@example.com" />

@@ -1,8 +1,7 @@
 import { BriefcaseIcon, FolderIcon, PlusIcon } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { AddButton } from '~/components/design';
-import { SectionHeader } from '~/components/design/section-header';
+import { AddButton, ListHeader } from '~/components/design';
 import { CareerCollection } from '~/modules/career/components/career/career-list';
 import { createCareerServerClient } from '~/modules/career/lib/server-client';
 import { formatDateRange } from '~/modules/career/lib/utils/dateRange';
@@ -51,45 +50,6 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, 'loaderD
   );
 }
 
-function SummarySection({
-  title,
-  viewAllTo,
-  addTo,
-  addLabel,
-  children,
-}: {
-  title: string;
-  viewAllTo: string;
-  addTo: string;
-  addLabel: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section>
-      <SectionHeader
-        title={title}
-        actions={
-          <>
-            <Link
-              to={viewAllTo}
-              viewTransition
-              className="font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
-            >
-              View all →
-            </Link>
-            <AddButton asChild label={addLabel}>
-              <Link to={addTo}>
-                <PlusIcon aria-hidden />
-              </Link>
-            </AddButton>
-          </>
-        }
-      />
-      <div className="mt-4">{children}</div>
-    </section>
-  );
-}
-
 function WorkSummary({
   engagements,
 }: {
@@ -103,13 +63,29 @@ function WorkSummary({
   }>;
 }) {
   return (
-    <SummarySection
-      title="Work history"
-      viewAllTo="/career/work"
-      addTo="/career/work/new"
-      addLabel="Add role"
-    >
+    <section>
       <CareerCollection
+        header={
+          <ListHeader
+            action={
+              <>
+                <Link
+                  to="/career/work"
+                  viewTransition
+                  className="font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  View all →
+                </Link>
+                <AddButton asChild label="Add role">
+                  <Link to="/career/work/new">
+                    <PlusIcon aria-hidden />
+                  </Link>
+                </AddButton>
+              </>
+            }
+            title="Work history"
+          />
+        }
         items={engagements}
         keyFor={(e) => e.id}
         hrefFor={(e) => `/career/work/${e.id}`}
@@ -129,7 +105,7 @@ function WorkSummary({
           ),
         }}
       />
-    </SummarySection>
+    </section>
   );
 }
 
@@ -146,13 +122,29 @@ function ProjectsSummary({
   }>;
 }) {
   return (
-    <SummarySection
-      title="Projects"
-      viewAllTo="/career/projects"
-      addTo="/career/projects/new"
-      addLabel="Add project"
-    >
+    <section>
       <CareerCollection
+        header={
+          <ListHeader
+            action={
+              <>
+                <Link
+                  to="/career/projects"
+                  viewTransition
+                  className="font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  View all →
+                </Link>
+                <AddButton asChild label="Add project">
+                  <Link to="/career/projects/new">
+                    <PlusIcon aria-hidden />
+                  </Link>
+                </AddButton>
+              </>
+            }
+            title="Projects"
+          />
+        }
         items={projects}
         keyFor={(p) => p.id}
         hrefFor={(p) => `/career/projects/${p.id}`}
@@ -172,6 +164,6 @@ function ProjectsSummary({
           ),
         }}
       />
-    </SummarySection>
+    </section>
   );
 }

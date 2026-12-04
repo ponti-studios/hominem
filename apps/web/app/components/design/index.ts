@@ -10,7 +10,7 @@ export { Currency } from './currency';
 export { ChartCard } from './chart-card';
 export { Field, SelectField } from './form-field';
 export { List, RowLink } from './lists';
-export { SectionHeader } from './section-header';
+export { ListHeader } from '@ponti-studios/ui/data-display';
 export { Meter } from './meter';
 export { BlockSkeleton, ListSkeleton } from './skeleton';
 export { Container } from './container';

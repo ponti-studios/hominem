@@ -19,6 +19,8 @@ interface CareerCollectionProps<T> {
   meta?: (item: T) => ReactNode;
   trailing?: (item: T) => ReactNode;
   leading?: (item: T) => ReactNode;
+  /** ListHeader (or any strip) rendered as the card's first row. */
+  header?: ReactNode;
   empty: CareerCollectionEmptyProps;
   className?: string;
 }
@@ -34,24 +36,29 @@ export function CareerCollection<T>({
   meta,
   trailing,
   leading,
+  header,
   empty,
   className,
 }: CareerCollectionProps<T>) {
   if (items.length === 0) {
     return (
       <div className={className}>
-        <PanelState
-          title={typeof empty.title === 'string' ? empty.title : 'Nothing here yet'}
-          description={typeof empty.description === 'string' ? empty.description : undefined}
-          icon={empty.icon}
-          action={empty.action}
-        />
+        <SectionCard>
+          {header}
+          <PanelState
+            title={typeof empty.title === 'string' ? empty.title : 'Nothing here yet'}
+            description={typeof empty.description === 'string' ? empty.description : undefined}
+            icon={empty.icon}
+            action={empty.action}
+          />
+        </SectionCard>
       </div>
     );
   }
 
   return (
     <SectionCard className={className}>
+      {header}
       <List.Items ariaLabel="Items">
         {items.map((item) => (
           <li key={keyFor(item)}>

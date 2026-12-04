@@ -3,7 +3,7 @@ import { useId } from 'react';
 
 import { cn } from '~/lib/utils';
 
-/** Raised surface every domain builds on. Replaces ad-hoc rounded-sm borders. */
+/** Raised surface every domain builds on. Same shape as the kit's SurfacePanel. */
 export function SectionCard({
   children,
   className,
@@ -16,7 +16,7 @@ export function SectionCard({
   return (
     <m.section
       animate={{ opacity: 1, y: 0 }}
-      className={cn('hairline overflow-hidden rounded-sm bg-card', className)}
+      className={cn('overflow-hidden rounded-3xl border border-border bg-card', className)}
       initial={{ opacity: 0, y: 16 }}
       transition={{
         delay: Math.min(index * 0.06, 0.3),

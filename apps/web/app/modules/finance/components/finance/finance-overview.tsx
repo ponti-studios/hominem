@@ -1,7 +1,9 @@
 import type { AccountListOutput } from '@hominem/rpc/finance';
+import { Button } from '@ponti-studios/ui/primitives';
 import { eachDayOfInterval, format, startOfMonth } from 'date-fns';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import {
   Area,
   AreaChart,
@@ -12,10 +14,9 @@ import {
   YAxis,
 } from 'recharts';
 
-import { ChartCard, List, PanelState, SectionCard } from '~/components/design';
+import { ChartCard, List, ListHeader, PanelState, SectionCard } from '~/components/design';
 import { KeyValue, KeyValueList } from '~/components/design/key-value';
 import { RowLink } from '~/components/design/lists';
-import { SectionHeader } from '~/components/design/section-header';
 import { AccountName } from '~/modules/finance/components/accounts/account-name';
 import { useMonthlyStats } from '~/modules/finance/hooks/use-monthly-stats';
 import { useTimeSeriesData } from '~/modules/finance/hooks/use-time-series';
@@ -222,30 +223,32 @@ export function FinanceOverview({ accounts }: FinanceOverviewProps) {
 
       {accounts.length > 0 ? (
         <SectionCard index={2}>
-          <div>
-            <SectionHeader
-              title="Accounts"
-              actionLabel="All accounts"
-              actionTo="/finance/accounts"
-            />
-            <div className="mt-3">
-              <List.Items ariaLabel="Accounts">
-                {accounts.map((account) => (
-                  <li key={account.id}>
-                    <RowLink
-                      to={`/finance/accounts/${account.id}`}
-                      title={<AccountName name={account.name} type={account.accountType} />}
-                      trailing={
-                        <span className="w-28 shrink-0 text-right text-foreground">
-                          {formatAccountBalance(account.balanceCents / 100, account.currencyCode)}
-                        </span>
-                      }
-                    />
-                  </li>
-                ))}
-              </List.Items>
-            </div>
-          </div>
+          <ListHeader
+            action={
+              <Button asChild size="sm" variant="outline">
+                <Link to="/finance/accounts" viewTransition>
+                  All accounts
+                </Link>
+              </Button>
+            }
+            count={accounts.length}
+            title="Accounts"
+          />
+          <List.Items ariaLabel="Accounts">
+            {accounts.map((account) => (
+              <li key={account.id}>
+                <RowLink
+                  to={`/finance/accounts/${account.id}`}
+                  title={<AccountName name={account.name} type={account.accountType} />}
+                  trailing={
+                    <span className="w-28 shrink-0 text-right text-foreground">
+                      {formatAccountBalance(account.balanceCents / 100, account.currencyCode)}
+                    </span>
+                  }
+                />
+              </li>
+            ))}
+          </List.Items>
         </SectionCard>
       ) : null}
     </section>
