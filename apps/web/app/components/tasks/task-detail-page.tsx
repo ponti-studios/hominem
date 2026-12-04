@@ -1,24 +1,22 @@
-import { Check, RotateCcw, Trash2 } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { EmptyState } from '@ponti-studios/ui/feedback';
+import { SurfacePanel } from '@ponti-studios/ui/layout';
+import { Badge, Button } from '@ponti-studios/ui/primitives';
+import { ArrowLeft, Check, ChevronRight, RotateCcw, Trash2 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router';
 
-import {
-  BackLink,
-  BlockSkeleton,
-  Container,
-  DetailHero,
-  DetailSection,
-  List,
-  PanelState,
-  RowLink,
-  SectionCard,
-  SectionHeader,
-} from '~/components/design';
-import { Badge } from '~/components/ui/badge';
-import { Button } from '~/components/ui/button';
+import { BlockSkeleton } from '~/components/design';
 import { useCompleteTask, useDeleteTask, useTaskDetail, useUpdateTask } from '~/hooks/use-tasks';
-import { taskPriorityVariant } from '~/lib/task-badges';
+import { cn } from '~/lib/utils';
 
 import { TaskForm } from './task-form';
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h2 className="mb-4 text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
+      {children}
+    </h2>
+  );
+}
 
 export function TaskDetailPage({ taskId }: { taskId: string }) {
   const navigate = useNavigate();
@@ -33,18 +31,23 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
   if (!task) {
     return (
       <main className="h-full overflow-auto">
-        <Container size="xs">
-          <BackLink to="/tasks" label="Tasks" variant="icon" />
+        <div className="mx-auto w-full max-w-2xl px-4 py-8 pb-28 sm:px-6 sm:py-10">
+          <Link
+            aria-label="Back to tasks"
+            className="inline-flex size-9 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:text-foreground"
+            to="/tasks"
+            viewTransition
+          >
+            <ArrowLeft aria-hidden className="size-4" />
+          </Link>
           {isPending ? (
-            <div className="flex flex-col gap-2">
-              <BlockSkeleton className="h-12" label="Loading task" />
-              <BlockSkeleton className="h-12" label="Loading task" />
-              <BlockSkeleton className="h-12" label="Loading task" />
+            <div className="mt-6 flex flex-col gap-2">
+              <BlockSkeleton className="h-16" label="Loading task" />
+              <BlockSkeleton className="h-64" label="Loading task" />
             </div>
           ) : null}
           {error ? (
-            <PanelState
-              title="Task unavailable"
+            <EmptyState
               action={
                 <Button
                   onClick={() => {
@@ -56,15 +59,19 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
                   Try again
                 </Button>
               }
+              description="We couldn't reach this task. Check your connection and retry."
+              title="Task unavailable"
+              variant="dashed"
             />
           ) : null}
           {!isPending && !error ? (
-            <PanelState
-              title="Not found"
+            <EmptyState
               description="This task doesn't exist, or you don't have access to it."
+              title="Not found"
+              variant="dashed"
             />
           ) : null}
-        </Container>
+        </div>
       </main>
     );
   }
@@ -87,52 +94,77 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
 
   return (
     <main className="h-full overflow-auto">
-      <Container size="xs">
-        <DetailHero
-          eyebrow="Tasks"
-          back={<BackLink to="/tasks" label="Back to tasks" variant="icon" />}
-          title={task.title}
-          badges={
-            isCompleted ? (
-              <span className="text-sm text-muted-foreground">Completed</span>
-            ) : task.priority ? (
-              <Badge variant={taskPriorityVariant[task.priority] ?? 'outline'}>
-                {task.priority}
-              </Badge>
-            ) : undefined
-          }
-          actions={
-            <>
-              <Button
-                disabled={completeTask.isPending}
-                onClick={handleToggleComplete}
-                size="sm"
-                variant={isCompleted ? 'outline' : 'default'}
-              >
-                {isCompleted ? (
-                  <>
-                    <RotateCcw className="size-4" /> Reopen
-                  </>
-                ) : (
-                  <>
-                    <Check className="size-4" /> Complete
-                  </>
-                )}
-              </Button>
-              <Button
-                aria-label="Delete task"
-                disabled={deleteTask.isPending}
-                onClick={handleDelete}
-                size="icon-sm"
-                variant="ghost"
-              >
-                <Trash2 className="size-4 text-destructive-text" />
-              </Button>
-            </>
-          }
-        />
+      <div className="mx-auto w-full max-w-2xl px-4 py-8 pb-28 sm:px-6 sm:py-10">
+        <div className="flex items-center justify-between gap-3">
+          <Link
+            aria-label="Back to tasks"
+            className="inline-flex size-9 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground transition-colors hover:text-foreground"
+            to="/tasks"
+            viewTransition
+          >
+            <ArrowLeft aria-hidden className="size-4" />
+          </Link>
+          <div className="flex items-center gap-2">
+            <Button
+              disabled={completeTask.isPending}
+              isLoading={completeTask.isPending}
+              onClick={handleToggleComplete}
+              variant={isCompleted ? 'outline' : 'default'}
+            >
+              {isCompleted ? (
+                <>
+                  <RotateCcw aria-hidden /> Reopen
+                </>
+              ) : (
+                <>
+                  <Check aria-hidden /> Complete
+                </>
+              )}
+            </Button>
+            <Button
+              aria-label="Delete task"
+              disabled={deleteTask.isPending}
+              onClick={handleDelete}
+              variant="ghost"
+            >
+              <Trash2 aria-hidden className="size-4 text-destructive-text" />
+            </Button>
+          </div>
+        </div>
 
-        <DetailSection title="Task">
+        <header className="mt-6 mb-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
+              Task
+            </p>
+            {isCompleted ? (
+              <Badge variant="secondary">Completed</Badge>
+            ) : task.priority ? (
+              <Badge variant={task.priority === 'high' ? 'destructive' : 'outline'}>
+                {task.priority} priority
+              </Badge>
+            ) : null}
+            {task.artifactType === 'task_list' ? (
+              <Badge variant="outline">{children.length} sub-tasks</Badge>
+            ) : null}
+          </div>
+          <h1
+            className={cn(
+              'mt-2 text-balance text-3xl font-semibold tracking-tight',
+              isCompleted ? 'text-muted-foreground line-through' : 'text-foreground',
+            )}
+          >
+            {task.title}
+          </h1>
+          {task.description ? (
+            <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+              {task.description}
+            </p>
+          ) : null}
+        </header>
+
+        <SurfacePanel>
+          <SectionTitle>Details</SectionTitle>
           <TaskForm
             hideSubmitUntilDirty
             initialTask={task}
@@ -144,42 +176,46 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
             submitLabel="Save changes"
             variant="spacious"
           />
-        </DetailSection>
+        </SurfacePanel>
 
         {task.artifactType === 'task_list' ? (
-          <SectionCard>
-            <SectionHeader
-              title={`Sub-tasks · ${children.length} item${children.length === 1 ? '' : 's'}`}
-            />
-            <div className="mt-3">
-              {children.length === 0 ? (
-                <PanelState title="No sub-tasks yet" />
-              ) : (
-                <List.Items ariaLabel="Sub-tasks">
-                  {children.map((child) => (
-                    <li key={child.id}>
-                      <RowLink
-                        to={`/tasks/${child.id}`}
-                        title={
-                          <span
-                            className={
-                              child.status === 'completed'
-                                ? 'truncate text-sm text-muted-foreground line-through'
-                                : 'truncate text-sm'
-                            }
-                          >
-                            {child.title}
-                          </span>
-                        }
+          <SurfacePanel className="mt-4">
+            <SectionTitle>Sub-tasks</SectionTitle>
+            {children.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Break this into steps and they'll show up here.
+              </p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {children.map((child) => (
+                  <li key={child.id}>
+                    <Link
+                      className="group flex items-center justify-between gap-3 py-2.5 text-sm"
+                      to={`/tasks/${child.id}`}
+                      viewTransition
+                    >
+                      <span
+                        className={cn(
+                          'truncate',
+                          child.status === 'completed'
+                            ? 'text-muted-foreground line-through'
+                            : 'text-foreground',
+                        )}
+                      >
+                        {child.title}
+                      </span>
+                      <ChevronRight
+                        aria-hidden
+                        className="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5"
                       />
-                    </li>
-                  ))}
-                </List.Items>
-              )}
-            </div>
-          </SectionCard>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SurfacePanel>
         ) : null}
-      </Container>
+      </div>
     </main>
   );
 }

@@ -1,3 +1,4 @@
+import { BrandMark } from '@ponti-studios/ui/navigation';
 import { Command } from 'lucide-react';
 import { memo } from 'react';
 import { Link } from 'react-router';
@@ -38,10 +39,7 @@ export const AppSidebar = memo(function AppSidebar({
         to="/"
         viewTransition
       >
-        <span aria-hidden className="size-6 rounded-sm bg-primary" />
-        <span className="font-mono text-xs font-medium tracking-[0.2em] text-foreground uppercase">
-          Hominem
-        </span>
+        <BrandMark className="h-8" label="Hominem home" />
       </Link>
 
       <nav aria-label="Main navigation" className="flex min-h-0 flex-1 flex-col gap-0.5">
@@ -85,7 +83,7 @@ export const AppSidebar = memo(function AppSidebar({
 
       <div className="mt-3 flex shrink-0 items-center gap-2 border-t border-border px-2 pt-3">
         <button
-          className="hairline flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-sm px-2 text-left text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="hairline flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-left text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           onClick={onPaletteOpen}
           type="button"
         >

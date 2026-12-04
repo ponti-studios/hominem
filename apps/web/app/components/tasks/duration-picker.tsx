@@ -1,6 +1,4 @@
-import { Stepper } from '@ponti-studios/ui/forms';
-
-import { Input } from '~/components/ui/input';
+import { Input, Stepper } from '@ponti-studios/ui/forms';
 
 export function DurationPicker({
   value,
@@ -28,7 +26,7 @@ export function DurationPicker({
         type="number"
         value={value}
       />
-      <span className="text-xs text-muted-foreground">minutes</span>
+      <span className="text-sm text-muted-foreground">minutes</span>
     </div>
   );
 }

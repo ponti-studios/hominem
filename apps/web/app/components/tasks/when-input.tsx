@@ -1,10 +1,33 @@
-import { LoaderCircle, Sparkles } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Input, Label } from '@ponti-studios/ui/forms';
+import { Button } from '@ponti-studios/ui/primitives';
+import { Sparkles } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
 
-import { Button } from '~/components/ui/button';
-import { Input } from '~/components/ui/input';
 import type { TaskFormDraft, TaskFormPatch } from '~/hooks/use-task-form-draft';
 import { useTaskWhenParser, mapParsedBlockToDraftPatch } from '~/hooks/use-task-when-parser';
+
+function DateTimeField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        onChange={(event) => onChange(event.target.value)}
+        type="datetime-local"
+        value={value}
+      />
+    </div>
+  );
+}
 
 export function WhenInput({
   dueAt,
@@ -22,6 +45,7 @@ export function WhenInput({
   const parser = useTaskWhenParser();
   const lastParsed = useRef('');
   const pendingText = useRef<string | null>(null);
+  const phraseId = useId();
   const [whenText, setWhenText] = useState('');
   const [message, setMessage] = useState<string | null>(null);
 
@@ -48,54 +72,47 @@ export function WhenInput({
   return (
     <div className="space-y-3">
       <div className="flex gap-2">
-        <Input
-          aria-label="Describe when"
-          onBlur={() => {
-            void parse();
-          }}
-          onChange={(event) => setWhenText(event.target.value)}
-          placeholder="Tomorrow at 2pm for an hour"
-          value={whenText}
-        />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <Label className="sr-only" htmlFor={phraseId}>
+            Describe when
+          </Label>
+          <Input
+            id={phraseId}
+            onBlur={() => {
+              void parse();
+            }}
+            onChange={(event) => setWhenText(event.target.value)}
+            placeholder="Tomorrow at 2pm for an hour"
+            value={whenText}
+          />
+        </div>
         <Button
           disabled={parser.isPending || !whenText.trim()}
+          isLoading={parser.isPending}
           onClick={() => {
             void parse();
           }}
-          size="sm"
           type="button"
           variant="secondary"
         >
-          {parser.isPending ? <LoaderCircle className="animate-spin" /> : <Sparkles />} Parse
+          {parser.isPending ? null : <Sparkles aria-hidden />}
+          Parse
         </Button>
       </div>
-      {message ? <p className="text-xs text-muted-foreground">{message}</p> : null}
+      {message ? <p className="text-sm text-muted-foreground">{message}</p> : null}
       <div className="grid grid-cols-2 gap-3">
-        <label className="space-y-1 text-xs text-muted-foreground">
-          <span>Due</span>
-          <Input
-            onChange={(event) => setField('dueAt', event.target.value)}
-            type="datetime-local"
-            value={dueAt}
-          />
-        </label>
-        <label className="space-y-1 text-xs text-muted-foreground">
-          <span>Start</span>
-          <Input
-            onChange={(event) => setField('scheduledStartAt', event.target.value)}
-            type="datetime-local"
-            value={scheduledStartAt}
-          />
-        </label>
-      </div>
-      <label className="block space-y-1 text-xs text-muted-foreground">
-        <span>End</span>
-        <Input
-          onChange={(event) => setField('scheduledEndAt', event.target.value)}
-          type="datetime-local"
-          value={scheduledEndAt}
+        <DateTimeField label="Due" onChange={(value) => setField('dueAt', value)} value={dueAt} />
+        <DateTimeField
+          label="Start"
+          onChange={(value) => setField('scheduledStartAt', value)}
+          value={scheduledStartAt}
         />
-      </label>
+      </div>
+      <DateTimeField
+        label="End"
+        onChange={(value) => setField('scheduledEndAt', value)}
+        value={scheduledEndAt}
+      />
     </div>
   );
 }

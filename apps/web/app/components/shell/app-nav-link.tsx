@@ -67,7 +67,7 @@ export function AppNavLink({
       <NavLink
         className={({ isActive }) =>
           cn(
-            'ml-4 flex min-h-10 items-center rounded-sm px-3 pl-11 text-sm transition-colors duration-150',
+            'ml-4 flex min-h-10 items-center rounded-xl px-3 pl-11 text-sm transition-colors duration-150',
             isActive
               ? 'bg-muted font-medium text-foreground'
               : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -88,7 +88,7 @@ export function AppNavLink({
       className={({ isActive }) => {
         const selected = isActive || activeContext;
         return cn(
-          'group relative flex min-h-10 items-center gap-3 rounded-sm px-3 py-2 text-sm transition-colors duration-150',
+          'group relative flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors duration-150',
           selected
             ? 'bg-primary text-primary-foreground'
             : 'text-muted-foreground hover:bg-muted hover:text-foreground',
