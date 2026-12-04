@@ -1,6 +1,7 @@
 import { Outlet, redirect } from 'react-router';
 
 import { Container } from '~/components/design/container';
+import { DomainNav } from '~/components/shell/domain-nav';
 import { createCareerServerClient } from '~/modules/career/lib/server-client';
 
 import type { Route } from './+types/layout';
@@ -23,8 +24,11 @@ export default function CareerLayout() {
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <div className="min-h-0 flex-1 overflow-auto">
-        <Container size="lg">
-          <Outlet />
+        <Container className="py-0" size="lg">
+          <DomainNav domainId="career" />
+          <div className="py-6 sm:py-8">
+            <Outlet />
+          </div>
         </Container>
       </div>
     </div>

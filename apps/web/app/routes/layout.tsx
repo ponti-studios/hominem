@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Outlet, data, useLocation, useNavigate } from 'react-router';
+import { DockNav } from '@ponti-studios/ui/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, Outlet, data, useLocation, useNavigate } from 'react-router';
 
-import { AppSidebar } from '~/components/shell/app-sidebar';
-import { AppTopbar } from '~/components/shell/app-topbar';
+import { AccountMenu } from '~/components/account-menu';
 import { CommandPalette } from '~/components/shell/command-palette';
 import { RouteTransition } from '~/components/shell/route-transition';
-import { Dialog, DialogContent, DialogTitle } from '~/components/ui/dialog';
+import { ENABLED_DOMAINS } from '~/domains';
 import { userContext } from '~/lib/middleware';
 import { GO_SEQUENCES, domainForPath } from '~/lib/navigation';
 
@@ -16,41 +16,12 @@ export async function loader({ context }: Route.LoaderArgs) {
   return data({ user });
 }
 
-function prettify(segment: string): string {
-  return segment
-    .split('-')
-    .map((part) => (part ? part[0]?.toUpperCase() + part.slice(1) : part))
-    .join(' ');
-}
-
-function useCrumbs(pathname: string) {
-  return useMemo(() => {
-    const domain = domainForPath(pathname);
-    if (!domain) {
-      const seg = pathname.split('/').filter(Boolean).pop();
-      return [{ label: seg ? prettify(seg) : 'Home' }];
-    }
-    const sub = [...domain.subNav]
-      .sort((a, b) => b.path.length - a.path.length)
-      .find((s) => pathname === s.path || pathname.startsWith(`${s.path}/`));
-    const crumbs: { label: string; path?: string }[] = [{ label: domain.label, path: domain.path }];
-    if (sub && sub.path !== domain.path) crumbs.push({ label: sub.label, path: sub.path });
-    const rest = pathname
-      .slice((sub?.path ?? domain.path).length)
-      .split('/')
-      .filter(Boolean);
-    for (const segment of rest) crumbs.push({ label: prettify(segment) });
-    return crumbs;
-  }, [pathname]);
-}
-
 export default function Layout({ loaderData }: Route.ComponentProps) {
   const { user } = loaderData;
   const location = useLocation();
   const navigate = useNavigate();
-  const crumbs = useCrumbs(location.pathname);
+  const activeDomain = domainForPath(location.pathname);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [navigationOpen, setNavigationOpen] = useState(false);
   const openPalette = useCallback(() => setPaletteOpen(true), []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
 
@@ -92,41 +63,33 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
     };
   }, [navigate, paletteOpen]);
 
+  const items = ENABLED_DOMAINS.map((domain) => {
+    const Icon = domain.icon;
+    return {
+      href: domain.path,
+      label: domain.label,
+      icon: <Icon aria-hidden className="size-5" />,
+      active: activeDomain?.id === domain.id,
+    };
+  });
+
   return (
-    <div className="flex h-[100svh] min-h-[100svh] w-full flex-row overflow-hidden bg-transparent text-foreground">
+    <div className="flex h-[100svh] min-h-[100svh] w-full flex-col overflow-hidden bg-transparent text-foreground">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden pb-24 sm:pb-28">
+        <RouteTransition>
+          <Outlet />
+        </RouteTransition>
+      </div>
+
       {user ? (
-        <AppSidebar onPaletteOpen={openPalette} pathname={location.pathname} user={user} />
+        <DockNav
+          account={<AccountMenu user={user} />}
+          items={items}
+          renderLink={(linkProps, item) => <Link to={item.href} {...linkProps} />}
+          search={{ label: 'Search or ask', onActivate: openPalette }}
+        />
       ) : null}
-      <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {user ? (
-          <AppTopbar
-            onNavigationOpen={() => setNavigationOpen(true)}
-            pageTitle={crumbs.at(-1)?.label ?? 'Home'}
-          />
-        ) : null}
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <RouteTransition>
-            <Outlet />
-          </RouteTransition>
-        </div>
-      </main>
-      {user ? (
-        <Dialog onOpenChange={setNavigationOpen} open={navigationOpen}>
-          <DialogContent
-            className="!top-0 !left-0 !h-[100dvh] !w-72 !max-w-[85vw] !translate-x-0 !translate-y-0 !gap-0 !rounded-none !p-0 !ring-0 md:hidden"
-            showCloseButton
-          >
-            <DialogTitle className="sr-only">Navigation</DialogTitle>
-            <AppSidebar
-              mobile
-              onPaletteOpen={openPalette}
-              onNavigate={() => setNavigationOpen(false)}
-              pathname={location.pathname}
-              user={user}
-            />
-          </DialogContent>
-        </Dialog>
-      ) : null}
+
       <CommandPalette onClose={closePalette} open={paletteOpen} />
     </div>
   );

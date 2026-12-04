@@ -1,0 +1,44 @@
+import { NavLink } from 'react-router';
+
+import { DOMAINS, type Domain } from '~/domains';
+import { cn } from '~/lib/utils';
+
+/**
+ * The sections inside a domain, in the domain registry's own order. The dock
+ * carries the domains; this carries the pages under the one you're in, so
+ * moving from Finance to Transactions doesn't mean opening a menu.
+ */
+export function DomainNav({ domainId }: { domainId: Domain['id'] }) {
+  const domain = DOMAINS.find((candidate) => candidate.id === domainId);
+  if (!domain || domain.subNav.length === 0) return null;
+
+  return (
+    <nav
+      aria-label={domain.label}
+      className="sticky top-0 z-10 -mx-4 border-b border-border bg-background/85 px-4 backdrop-blur sm:-mx-6 sm:px-6"
+    >
+      <ul className="flex items-center gap-1 overflow-x-auto">
+        {domain.subNav.map((item) => (
+          <li key={item.path}>
+            <NavLink
+              className={({ isActive }) =>
+                cn(
+                  'inline-flex h-11 items-center border-b-2 px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors',
+                  isActive
+                    ? 'border-primary text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground',
+                )
+              }
+              end={item.end}
+              prefetch="intent"
+              to={item.path}
+              viewTransition
+            >
+              {item.label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}

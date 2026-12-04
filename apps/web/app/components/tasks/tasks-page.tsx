@@ -197,7 +197,7 @@ export function TasksPage() {
 
   return (
     <main className="h-full overflow-auto">
-      <div className="mx-auto w-full max-w-3xl px-4 py-8 pb-28 sm:px-6 sm:py-10">
+      <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
         <SectionIntro
           actions={
             <CreateTaskDialog

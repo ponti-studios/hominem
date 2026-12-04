@@ -1,9 +1,9 @@
 import { humanizeIdentifier } from '@hominem/utils/text';
 import { Briefcase, Calendar, FileText, PaperclipIcon, StickyNoteIcon } from 'lucide-react';
-import { data, Outlet, redirect } from 'react-router';
+import { NavLink, data, Outlet, redirect } from 'react-router';
 
 import { BackLink, DeleteButton, DetailHero } from '~/components/design';
-import { AppNavLink } from '~/components/shell/app-nav-link';
+import { cn } from '~/lib/utils';
 import { QuickActions } from '~/modules/career/components/career/applications/QuickActions';
 import { StatusBadge } from '~/modules/career/components/status-badge';
 import { formText } from '~/modules/career/lib/route-utils';
@@ -133,20 +133,30 @@ export default function ApplicationDetailLayout({ loaderData }: Route.ComponentP
         }
       />
 
-      <nav
-        aria-label="Application"
-        className="flex shrink-0 items-center gap-1 overflow-x-auto rounded-2xl border border-border p-1.5"
-      >
-        {tabItems.map((tab) => (
-          <AppNavLink
-            key={tab.to}
-            to={tab.to}
-            end={tab.end}
-            variant="pill"
-            label={tab.label}
-            icon={<tab.icon />}
-          />
-        ))}
+      <nav aria-label="Application" className="border-b border-border">
+        <ul className="flex items-center gap-1 overflow-x-auto">
+          {tabItems.map((tab) => (
+            <li key={tab.to}>
+              <NavLink
+                className={({ isActive }) =>
+                  cn(
+                    'inline-flex h-11 items-center gap-1.5 border-b-2 px-2.5 text-[13px] font-medium whitespace-nowrap transition-colors',
+                    isActive
+                      ? 'border-primary text-foreground'
+                      : 'border-transparent text-muted-foreground hover:text-foreground',
+                  )
+                }
+                end={tab.end}
+                prefetch="intent"
+                to={tab.to}
+                viewTransition
+              >
+                <tab.icon aria-hidden className="size-3.5" />
+                {tab.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
       </nav>
 
       <div className="pt-2">

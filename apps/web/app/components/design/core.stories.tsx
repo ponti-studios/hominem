@@ -10,7 +10,6 @@ import {
   SectionCard,
   Stat,
 } from '~/components/design';
-import { AppNavLink } from '~/components/shell/app-nav-link';
 import { Button } from '~/components/ui/button';
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -153,29 +152,6 @@ export const AddAction: StoryObj = {
         <AddButton label="New task" />
         <AddButton label="New collection" />
       </div>
-    </Shell>
-  ),
-};
-
-export const NavLinks: StoryObj = {
-  name: 'AppNavLink',
-  render: () => (
-    <Shell>
-      <div className="max-w-xs">
-        <AppNavLink to="/tasks" label="Tasks" variant="sidebar" />
-        <AppNavLink to="/finance" label="Finance" variant="sidebar" />
-        <div className="mt-1 mb-2 flex flex-col gap-0.5">
-          <AppNavLink to="/finance/analytics" label="Analytics" variant="nested" />
-          <AppNavLink to="/finance/affordability" label="Afford it?" variant="nested" />
-        </div>
-      </div>
-      <div className="mt-6 flex gap-1">
-        <AppNavLink to="/finance" label="Overview" variant="pill" />
-        <AppNavLink to="/finance/runway" label="Runway" variant="pill" />
-      </div>
-      <p className="mt-4 font-mono text-[11px] text-muted-foreground uppercase">
-        Active state follows the router location
-      </p>
     </Shell>
   ),
 };
