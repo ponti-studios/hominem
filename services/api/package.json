@@ -92,7 +92,7 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "resend": "catalog:",
-    "ws": "^8.22.0",
+    "ws": "^8.23.0",
     "zod": "catalog:"
   },
   "devDependencies": {
