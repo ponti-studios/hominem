@@ -1,6 +1,7 @@
 import { SignInScreen, type OtpStatus } from '@ponti-studios/ui/native';
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FeatureErrorBoundary } from '~/components/error-boundary/FeatureErrorBoundary';
 import { fontFamilies } from '~/components/theme';
@@ -17,6 +18,7 @@ const CODE_LENGTH = 6;
 function AuthScreen() {
   const { isSignedIn, requestEmailOtp, verifyEmailOtp } = useAuth();
   const isHoldingSignIn = useSignInHold();
+  const insets = useSafeAreaInsets();
   const { email: linkEmail, token: linkToken } = useLocalSearchParams<{
     email?: string;
     token?: string;
@@ -111,6 +113,8 @@ function AuthScreen() {
       emailValid={flow.isEmailReady}
       otpStatus={otpStatus}
       fonts={{ display: fontFamilies.serifMedium, sans: fontFamilies.sans }}
+      topInset={insets.top}
+      bottomInset={insets.bottom}
       copy={{
         signInTitle: t.auth.signIn.title,
         emailLabel: t.auth.emailEntry.emailLabel,
