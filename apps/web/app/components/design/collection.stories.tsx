@@ -1,10 +1,12 @@
+import { Button } from '@ponti-studios/ui/primitives';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { Link } from 'react-router';
 
+import { ListHeader } from '~/components/design';
 import { InitialsAvatar } from '~/components/design/avatar';
 import { Container } from '~/components/design/container';
 import { KeyValue, KeyValueList } from '~/components/design/key-value';
-import { ListHeader } from '~/components/design/list-header';
 import { List, RowLink } from '~/components/design/lists';
 import { Meter } from '~/components/design/meter';
 import { SearchInput } from '~/components/design/search-input';
@@ -103,8 +105,13 @@ export const Headers: StoryObj = {
     <Shell>
       <SectionCard>
         <ListHeader
-          actionLabel="All accounts"
-          actionTo="/finance/accounts"
+          action={
+            <Button asChild size="sm" variant="outline">
+              <Link to="/finance/accounts" viewTransition>
+                All accounts
+              </Link>
+            </Button>
+          }
           count={12}
           title="Accounts"
         />

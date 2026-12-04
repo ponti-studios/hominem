@@ -1,7 +1,9 @@
 import type { AccountListOutput } from '@hominem/rpc/finance';
+import { Button } from '@ponti-studios/ui/primitives';
 import { eachDayOfInterval, format, startOfMonth } from 'date-fns';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import {
   Area,
   AreaChart,
@@ -222,8 +224,13 @@ export function FinanceOverview({ accounts }: FinanceOverviewProps) {
       {accounts.length > 0 ? (
         <SectionCard index={2}>
           <ListHeader
-            actionLabel="All accounts"
-            actionTo="/finance/accounts"
+            action={
+              <Button asChild size="sm" variant="outline">
+                <Link to="/finance/accounts" viewTransition>
+                  All accounts
+                </Link>
+              </Button>
+            }
             count={accounts.length}
             title="Accounts"
           />
