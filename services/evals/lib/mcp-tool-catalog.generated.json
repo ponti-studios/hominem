@@ -4413,6 +4413,141 @@
   {
     "type": "function",
     "function": {
+      "name": "finance_doctrine_extend",
+      "description": "Append rules to the stored sync doctrine in one call: every rule learned from history (the server recomputes them) plus any the user chose, without re-sending the doctrine. Existing rules stay and keep priority. Changes how future syncs categorize; it does not touch stored transactions. dryRun reports the outcome without writing. Mode: write. Use when: The user wants the suggested rules saved, or wants to add their own merchant rules. Do not use when: Do not use to recategorize stored transactions; use finance_recategorize.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "description": "Only learn from transactions posted on or after this date. Omit for all history.",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "minRows": {
+            "default": 2,
+            "description": "Categorized rows a merchant needs before it gets a rule.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "minAgreement": {
+            "default": 0.8,
+            "description": "Share of those rows that must agree on one category.",
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 1
+          },
+          "includeSuggestions": {
+            "default": true,
+            "description": "Add every rule finance_doctrine_suggest finds for the same history settings. The server recomputes them, so never copy them into merchantRules.",
+            "type": "boolean"
+          },
+          "excludeMerchants": {
+            "default": [],
+            "description": "Suggested merchants to leave out.",
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          "merchantRules": {
+            "default": [],
+            "description": "Rules the person chose. They win over suggestions for the same merchant.",
+            "maxItems": 5000,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "matchMode": {
+                  "default": "contains",
+                  "description": "How the pattern is matched against the normalized merchant name.",
+                  "type": "string",
+                  "enum": ["exact", "contains", "startsWith"]
+                },
+                "pattern": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "category": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "note": {
+                  "description": "Provenance for dated rulings — preserved verbatim, never interpreted.",
+                  "type": "string",
+                  "maxLength": 1000
+                }
+              },
+              "required": ["matchMode", "pattern", "category"],
+              "additionalProperties": false
+            }
+          },
+          "tagRules": {
+            "default": [],
+            "maxItems": 5000,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "matchMode": {
+                  "default": "contains",
+                  "description": "How the pattern is matched against the normalized merchant name.",
+                  "type": "string",
+                  "enum": ["exact", "contains", "startsWith"]
+                },
+                "pattern": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "tags": {
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "note": {
+                  "description": "Provenance for dated rulings — preserved verbatim, never interpreted.",
+                  "type": "string",
+                  "maxLength": 1000
+                }
+              },
+              "required": ["matchMode", "pattern", "tags"],
+              "additionalProperties": false
+            }
+          },
+          "dryRun": {
+            "default": false,
+            "description": "Report the outcome without writing.",
+            "type": "boolean"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": [
+          "minRows",
+          "minAgreement",
+          "includeSuggestions",
+          "excludeMerchants",
+          "merchantRules",
+          "tagRules",
+          "dryRun"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
       "name": "finance_doctrine_get",
       "description": "Read the deterministic ingest doctrine: ordered merchant, tag, amount, transfer and income rules plus category tag lenses, applied by external transaction syncs before import. Categories and tags are names, resolved at import time. Mode: read-only. Use when: An external sync needs the current categorization rules, or the user asks what the ingest doctrine is. Do not use when: Do not use to categorize by hand or to file ledger transactions; use the finance transactions tools.  Produces: merchant rules, tag rules, category tag lenses.",
       "parameters": {
@@ -4685,6 +4820,41 @@
   {
     "type": "function",
     "function": {
+      "name": "finance_doctrine_suggest",
+      "description": "Learn merchant and tag rules from the whole transaction history in one call. Returns proposed rules, merchants whose history disagrees, merchants with too little history, and how many uncategorized transactions the rules would cover. Writes nothing. To preview what saving these rules would add, call finance_doctrine_extend with dryRun true. Never page through transactions to work out rules. Mode: read-only. Use when: The user wants merchants categorized, asks to set up or improve categorization rules, or asks which merchants lack rules. Do not use when: Do not use to read the stored rules; use finance_doctrine_get.  Produces: proposed merchant rules, mixed merchants, coverage.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "description": "Only learn from transactions posted on or after this date. Omit for all history.",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "minRows": {
+            "default": 2,
+            "description": "Categorized rows a merchant needs before it gets a rule.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "minAgreement": {
+            "default": 0.8,
+            "description": "Share of those rows that must agree on one category.",
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 1
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["minRows", "minAgreement"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
       "name": "finance_monthly_stats",
       "description": "Summarize posted, non-excluded activity for one month by currency: income, expenses, net, transaction count, top tag and top merchant. Mixed-currency months return null for combined monetary values and include currencyBreakdown. Computed from posted, non-excluded transactions in the range. Spending is every negative amount, so transfers between accounts are included. Mode: read-only. Use when: The user asks how a month went financially. Do not use when: Do not use for multi-month trends.  Produces: monthly income, monthly expenses, monthly net.",
       "parameters": {
@@ -4741,6 +4911,43 @@
         },
         "$schema": "http://json-schema.org/draft-07/schema#",
         "required": ["currencyCode", "dryRun"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "finance_recategorize",
+      "description": "Apply the stored sync doctrine to every uncategorized transaction in one call. Never replaces a category or tags a person set, and never creates categories. Run with dryRun true first and show the result; write only after the user agrees. Never recategorize transactions one at a time. Mode: write, confirmation required. Use when: The user wants older or already-synced transactions categorized with the current rules. Do not use when: Do not use to correct one transaction by hand; use finance_transaction_upsert.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "description": "First posted date to include.",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "to": {
+            "description": "Last posted date to include.",
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true previews without writing. Always preview first."
+          },
+          "sampleLimit": {
+            "default": 25,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["dryRun", "sampleLimit"],
         "additionalProperties": false
       }
     }

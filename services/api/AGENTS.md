@@ -16,6 +16,8 @@ duplicate or contradict it.
 - Use `pnpm --filter @hominem/api build` for the complete API build (browser assets, server/worker bundles, and declarations). `node build.mjs` builds only the server and worker bundles. Use `pnpm test --filter=@hominem/api...` and `pnpm --filter @hominem/api dev` for its normal lanes.
 - Hosted-login browser assets are built by Vite. In development Vite runs in middleware mode inside the API's Node server, so its HMR endpoints share the Portless API origin. In production `pnpm build:assets` emits content-hashed assets and a manifest to `dist/public`; `PageFrame` resolves its CSS and browser entry from that manifest. Never commit generated browser assets or CSS.
 
+- A job takes a fixed number of requests, however much data there is. If an MCP or RPC caller would need to page through rows or write them one at a time to finish a job, add a set-based server operation instead, and test that it does the whole job in one call.
+
 ## Career domain
 
 - `app.career_applications.status` is `NOT NULL` with no column default, and a constraint trigger (`20260810150000_normalize_career_application_pipeline.sql`) rejects any status other than `WISHLIST`, `ACCEPTED`, `REJECTED`, or `WITHDRAWN` unless the application already has a matching active pipeline stage (`APPLIED` needs an `APPLICATION`-kind stage, `SCREENING` needs `SCREEN`, `OFFER` needs `OFFER`). A stage-less create must default to `status: 'WISHLIST'` — see `createCareerApplication` in `src/application/career.service.ts`. Any test or script inserting directly into `app.career_applications` needs an explicit `status` for the same reason.

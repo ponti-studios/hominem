@@ -265,3 +265,5 @@ runId,gitSha,promptHash,suite,tier,cases,trials,limited,passRate,passAllRate,err
 2026-11-19T06-32-31-830Z,7fe6c2885,9d06ec81dd5b,mcp-user-requests,capability,44,3,false,0.9773,0.9318,0,0.085065,2764550,28664,7588,18132,openai/gpt-6-luna,openai/gpt-5-mini
 2026-11-19T06-38-40-873Z,7fe6c2885,9d06ec81dd5b,mcp-user-requests,capability,3,3,true,0.7778,0.6667,0,0.011901,402953,4933,12197,33078,openai/gpt-6-luna,openai/gpt-5-mini
 2026-11-19T06-39-51-712Z,7fe6c2885,9d06ec81dd5b,mcp-user-requests,capability,44,3,false,1,1,0,0.084838,2766354,27901,7394,18619,openai/gpt-6-luna,openai/gpt-5-mini
+2026-12-04T23-13-22-018Z,e510bc86f,9d06ec81dd5b,mcp-categorization,capability,6,3,false,0.3333,0.3333,0,0.012481,310475,5004,4757,11553,openai/gpt-6-luna,openai/gpt-5-mini
+2026-12-04T23-14-33-163Z,e510bc86f,9d06ec81dd5b,mcp-categorization,capability,6,3,false,1,1,0,0.012099,325013,5524,5761,11608,openai/gpt-6-luna,openai/gpt-5-mini

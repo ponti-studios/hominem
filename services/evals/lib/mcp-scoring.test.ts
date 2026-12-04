@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 
+import { underlyingArguments } from '../providers/mcp-live-agent';
 import { canExecute, requestConfirmation, resolveConfirmation, scoreMcpTrace } from './mcp-scoring';
 
 test('scores independent reads without requiring an exact sequence', () => {
@@ -260,4 +261,13 @@ test('alreadyHolds also waives a requiredAnyOf group of write tools, but not one
   expect(scoreMcpTrace(read({ budgets: [{ amountCents: 60000 }] }), expected).passed).toEqual(true);
   expect(scoreMcpTrace(read({ budgets: [] }), expected).passed).toEqual(false);
   expect(scoreMcpTrace({ toolCalls: [], calls: [] }, expected).passed).toEqual(false);
+});
+
+test('live traces record the real tool arguments rather than the wrapper', () => {
+  expect(
+    underlyingArguments({ name: 'finance_recategorize', arguments: { dryRun: true } }),
+  ).toEqual({
+    dryRun: true,
+  });
+  expect(underlyingArguments({ name: 'finance_doctrine_get' })).toEqual({});
 });

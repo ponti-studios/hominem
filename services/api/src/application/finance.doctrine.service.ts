@@ -3,7 +3,17 @@ import { createHash } from 'node:crypto';
 import { db } from '@hominem/db/core';
 import { FinanceDoctrineRepository } from '@hominem/db/finance';
 import {
+  categorize,
+  EMPTY_DOCTRINE,
+  normalizeMerchant,
+  recategorizeTransactions,
+  suggestDoctrineRules,
+} from '@hominem/finance-services';
+import {
+  doctrineExtendInputSchema,
   doctrineImportInputSchema,
+  doctrineSuggestInputSchema,
+  recategorizeInputSchema,
   syncDoctrineSchema,
 } from '@hominem/finance-services/finance.doctrine.schema';
 
@@ -83,5 +93,81 @@ export async function importSyncDoctrine(userId: string, input: unknown) {
     updatedAt: saved.updatedAt,
     dryRun: false,
     ruleCounts,
+  };
+}
+
+const emptyDoctrine = () => syncDoctrineSchema.parse(EMPTY_DOCTRINE);
+
+export async function suggestSyncDoctrine(userId: string, input: unknown) {
+  const options = doctrineSuggestInputSchema.parse(input);
+  const { doctrine } = await getSyncDoctrine(userId);
+  const found = await suggestDoctrineRules(userId, doctrine ?? emptyDoctrine(), options);
+  return {
+    totals: { merchantRules: found.merchantRules.length, tagRules: found.tagRules.length },
+    merchantRules: found.merchantRules.slice(0, 100),
+    tagRules: found.tagRules.slice(0, 100),
+    mixed: found.mixed.slice(0, 100),
+    unmatched: found.unmatched.slice(0, 100),
+    coverage: found.coverage,
+  };
+}
+
+/** Appends to the stored doctrine, so nobody has to send the whole thing back to add a rule. */
+export async function extendSyncDoctrine(userId: string, input: unknown) {
+  const options = doctrineExtendInputSchema.parse(input);
+  const current = (await getSyncDoctrine(userId)).doctrine ?? emptyDoctrine();
+  const suggested = options.includeSuggestions
+    ? await suggestDoctrineRules(userId, current, options)
+    : { merchantRules: [], tagRules: [] };
+  const excluded = new Set(options.excludeMerchants.map(normalizeMerchant));
+  const append = <Rule extends { matchMode?: string; pattern: string }>(
+    stored: Rule[],
+    chosen: Rule[],
+    learned: Rule[],
+  ) => {
+    const key = (rule: Rule) => JSON.stringify([rule.matchMode, normalizeMerchant(rule.pattern)]);
+    const seen = new Set(stored.map(key));
+    const keep = [
+      ...chosen,
+      ...learned.filter((rule) => !excluded.has(normalizeMerchant(rule.pattern))),
+    ].filter((rule) => {
+      if (seen.has(key(rule))) return false;
+      seen.add(key(rule));
+      return true;
+    });
+    return { all: [...stored, ...keep], added: keep.length };
+  };
+  const merchants = append(current.merchantRules, options.merchantRules, suggested.merchantRules);
+  const tags = append(current.tagRules, options.tagRules, suggested.tagRules);
+  const shadowed = options.merchantRules
+    .filter((rule) => {
+      const answer = categorize(rule.pattern, null, current);
+      return answer !== '' && answer !== rule.category;
+    })
+    .map((rule) => rule.pattern);
+  const saved = await importSyncDoctrine(userId, {
+    doctrine: { ...current, merchantRules: merchants.all, tagRules: tags.all },
+    dryRun: options.dryRun,
+  });
+  return {
+    status: saved.status,
+    fingerprint: saved.fingerprint,
+    dryRun: saved.dryRun,
+    added: { merchantRules: merchants.added, tagRules: tags.added },
+    shadowed,
+    ruleCounts: saved.ruleCounts,
+  };
+}
+
+export async function recategorizeWithDoctrine(userId: string, input: unknown) {
+  const options = recategorizeInputSchema.parse(input);
+  const { doctrine } = await getSyncDoctrine(userId);
+  const result = await recategorizeTransactions(userId, doctrine ?? emptyDoctrine(), options);
+  return {
+    dryRun: options.dryRun,
+    hasDoctrine: doctrine !== null,
+    ...result,
+    byCategory: result.byCategory.slice(0, 200),
+    unknownCategories: result.unknownCategories.slice(0, 200),
   };
 }

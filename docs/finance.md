@@ -29,6 +29,11 @@ Each line points to the code or test that proves it. Plans and tasks live in Lin
   `services/api/src/mcp/tools/finance-sync.test.ts`.
 - Plaid's test bank syncs end to end into the local stack, and a repeat adds nothing:
   `packages/cli/scripts/sandbox-sync.sh`.
+- Rules are learned from history, added to the doctrine and applied to old rows by one server
+  operation each: `packages/finance/src/doctrine-rules.ts`,
+  `services/api/src/mcp/tools/finance-doctrine-bulk.test.ts`.
+- A backfill never replaces a value a person set and never creates a category:
+  `services/api/src/mcp/tools/finance-doctrine-bulk.test.ts`.
 - `finance link` pairs or creates accounts for Starling and Plaid:
   `packages/cli/src/finance-link.ts`, `packages/cli/src/finance-link.test.ts`.
 - A sync that can save no row because none has an account fails:

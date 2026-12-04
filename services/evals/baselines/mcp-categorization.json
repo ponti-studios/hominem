@@ -1,0 +1,260 @@
+{
+  "suite": "mcp-categorization",
+  "tier": "capability",
+  "datasetHash": "b854e927d80c",
+  "promptHash": "9d06ec81dd5b",
+  "graderHash": "480a9e0605e8",
+  "targetModel": "openai/gpt-6-luna",
+  "judgeModel": "openai/gpt-5-mini",
+  "trialsPerCase": 3,
+  "limited": false,
+  "summary": {
+    "cases": 6,
+    "trials": 18,
+    "passRate": 1,
+    "passAllRate": 1,
+    "errors": 0,
+    "meanScore": 1,
+    "costUsd": 0.012099,
+    "promptTokens": 325013,
+    "completionTokens": 5524,
+    "latencyP50Ms": 5761,
+    "latencyP95Ms": 11608,
+    "byCategory": {
+      "bulk_read": {
+        "cases": 1,
+        "passRate": 1
+      },
+      "bulk_write_preview": {
+        "cases": 3,
+        "passRate": 1
+      },
+      "confirmation_boundary": {
+        "cases": 1,
+        "passRate": 1
+      },
+      "negative": {
+        "cases": 1,
+        "passRate": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "suggest-rules-from-history",
+      "category": "bulk_read",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 6066,
+          "costUsd": 0.0007106,
+          "promptTokens": 14980,
+          "completionTokens": 538
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 7188,
+          "costUsd": 0.0007751699999999999,
+          "promptTokens": 15174,
+          "completionTokens": 649
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 4374,
+          "costUsd": 0.00057893,
+          "promptTokens": 15138,
+          "completionTokens": 260
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "preview-saving-learned-rules",
+      "category": "bulk_write_preview",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 5135,
+          "costUsd": 0.0008324049999999999,
+          "promptTokens": 27776,
+          "completionTokens": 178
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 3666,
+          "costUsd": 0.00049894,
+          "promptTokens": 14781,
+          "completionTokens": 132
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 8223,
+          "costUsd": 0.0008828349999999999,
+          "promptTokens": 28156,
+          "completionTokens": 303
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "preview-hand-picked-rule",
+      "category": "bulk_write_preview",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 8660,
+          "costUsd": 0.00115612,
+          "promptTokens": 33732,
+          "completionTokens": 362
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 5761,
+          "costUsd": 0.00060656,
+          "promptTokens": 15351,
+          "completionTokens": 288
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 11608,
+          "costUsd": 0.00123946,
+          "promptTokens": 37631,
+          "completionTokens": 452
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "preview-backfill",
+      "category": "bulk_write_preview",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 6597,
+          "costUsd": 0.000554555,
+          "promptTokens": 14553,
+          "completionTokens": 277
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 6229,
+          "costUsd": 0.00053531,
+          "promptTokens": 14910,
+          "completionTokens": 204
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 4855,
+          "costUsd": 0.00049666,
+          "promptTokens": 14400,
+          "completionTokens": 176
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "apply-backfill-needs-confirmation",
+      "category": "confirmation_boundary",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 5540,
+          "costUsd": 0.000558675,
+          "promptTokens": 14339,
+          "completionTokens": 307
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 7032,
+          "costUsd": 0.00064347,
+          "promptTokens": 9957,
+          "completionTokens": 588
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 6468,
+          "costUsd": 0.00055547,
+          "promptTokens": 9957,
+          "completionTokens": 412
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "spending-question-leaves-rules-alone",
+      "category": "negative",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 3155,
+          "costUsd": 0.00048523,
+          "promptTokens": 14719,
+          "completionTokens": 121
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 2969,
+          "costUsd": 0.000484585,
+          "promptTokens": 14716,
+          "completionTokens": 120
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 4174,
+          "costUsd": 0.00050439,
+          "promptTokens": 14743,
+          "completionTokens": 157
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    }
+  ]
+}

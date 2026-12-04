@@ -10,6 +10,7 @@ adds trials, baselines, and a regression gate.
 just evals list        # suites, tiers, case counts, hashes (free)
 just evals check       # validate every suite + baseline, no model calls (this is what CI runs)
 just evals run         # run everything live, gate against baselines
+just evals live-categorization  # categorization tools against the local API
 just evals run --suite voice-cleanup --trials 3
 just evals baseline    # promote the latest full run to baselines/ (review the diff!)
 just evals calibrate   # score the judge against human labels
