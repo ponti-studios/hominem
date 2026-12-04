@@ -75,7 +75,7 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="flex h-[100svh] min-h-[100svh] w-full flex-col overflow-hidden bg-transparent text-foreground">
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden pb-24 sm:pb-28">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <RouteTransition>
           <Outlet />
         </RouteTransition>

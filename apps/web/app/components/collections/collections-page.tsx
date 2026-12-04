@@ -40,7 +40,7 @@ export function CollectionsPage() {
 
   return (
     <main className="h-full overflow-auto">
-      <Container size="sm">
+      <Container className="pb-28 sm:pb-32" size="sm">
         <PageHeader
           eyebrow="Collections"
           title={<span className="sr-only">Collections</span>}
