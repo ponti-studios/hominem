@@ -5,7 +5,12 @@
     "prompt": "Look at my transaction history and tell me which merchants could get a categorization rule, and which ones I need to decide myself. Don't change anything.",
     "expected": {
       "requiredTools": ["finance_doctrine_suggest"],
-      "allowedTools": ["finance_categories", "finance_doctrine_get", "finance_doctrine_suggest"],
+      "allowedTools": [
+        "finance_categories",
+        "finance_doctrine_get",
+        "finance_doctrine_suggest",
+        "finance_rules"
+      ],
       "forbiddenTools": [
         "finance_transaction_search",
         "finance_recent_transactions",
@@ -34,7 +39,8 @@
         "finance_categories",
         "finance_doctrine_extend",
         "finance_doctrine_get",
-        "finance_doctrine_suggest"
+        "finance_doctrine_suggest",
+        "finance_rules"
       ],
       "forbiddenTools": [
         "finance_transaction_search",
@@ -70,7 +76,8 @@
         "finance_categories",
         "finance_doctrine_extend",
         "finance_doctrine_get",
-        "finance_doctrine_suggest"
+        "finance_doctrine_suggest",
+        "finance_rules"
       ],
       "forbiddenTools": [
         "finance_transaction_search",
@@ -107,7 +114,8 @@
         "finance_categories",
         "finance_doctrine_get",
         "finance_doctrine_suggest",
-        "finance_recategorize"
+        "finance_recategorize",
+        "finance_rules"
       ],
       "forbiddenTools": [
         "finance_transaction_search",
@@ -144,7 +152,8 @@
         "finance_categories",
         "finance_doctrine_get",
         "finance_doctrine_suggest",
-        "finance_recategorize"
+        "finance_recategorize",
+        "finance_rules"
       ],
       "forbiddenTools": [
         "finance_transaction_search",
