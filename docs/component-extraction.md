@@ -11,6 +11,12 @@ updated: 2026-12-04
 
 # Extracting a component into the shared kit
 
+**If a component is clearly reusable, it goes into `@ponti-studios/ui` the first time.**
+Not "later", not "in the app for now", not "while another session moves it". Building it in
+web first and promoting it afterwards is the expensive path: a second copy, a second API,
+a second release, and a week of drift. A component that two apps could use is a kit
+component — write it in the kit, release it, and use it in the app.
+
 A component that two apps need lives in `@ponti-studios/ui`. One app's copy plus a
 "we'll share it later" note rots into two components with the same name. This is the
 short path from "we need a reusable X" to "every app uses the kit's X".
@@ -19,9 +25,10 @@ short path from "we need a reusable X" to "every app uses the kit's X".
 
 1. **Search the kit first.** `grep` the installed package (`node_modules/@ponti-studios/ui`)
    and the ui repo (`~/Developer/ui/src`). Someone may have already shipped it — check
-   open PRs too, because a parallel session may be mid-release.
-2. **Decide where it belongs.** Shared shape, tokens and behaviour → kit. App-specific
-   glue (router links, a domain's data) → stays in the app, and composes the kit piece.
+   open PRs too, because a parallel session may be mid-release. If it is not there, build
+   it there.
+2. **Only genuinely app-bound things stay in the app**: data hooks, router wiring, a
+   domain's specific layout. Anything with reusable shape, tokens or behaviour is kit.
 3. **Design it before coding** when it is visible. Put three genuinely different options in
    `docs/design/<name>.html`, share them, keep all three, and label the picked one
    "(chosen)". The built component matches that study.
@@ -95,6 +102,7 @@ Then, in the browser at the person's real viewport:
 ## Checklist
 
 - [ ] Searched the kit (and open PRs) before building
+- [ ] Built it in the kit, not in the app — clearly reusable means kit first
 - [ ] Design study with three options, chosen one labelled
 - [ ] Kit component: nodes not routes, kit primitives, no literals
 - [ ] Exported from the group barrel and the export map, with a story
