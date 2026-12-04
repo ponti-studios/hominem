@@ -7,9 +7,8 @@ Accepted (2026-12-03)
 ## Decision
 
 `@ponti-studios/rnkit` folds into `@ponti-studios/ui`'s existing `./native`
-entry. One package, MIT, publicly installable. `@ponti-studios/rnkit` keeps
-publishing for one minor version as a re-export shim so Omiro and Still migrate
-without a coordinated release day.
+entry. One package, MIT, publicly installable. `@ponti-studios/rnkit` is deleted and its repository archived. There is no
+shim: Omiro, Still and Thames import `@ponti-studios/ui/native` directly.
 
 The two packages are layers, not duplicates. `@ponti-studios/ui/native` is 269
 lines of primitives (`NativeButton`, `NativeSurface`, `NativeBadge`,
@@ -56,8 +55,8 @@ and `/motion`. rnkit carries `DrawerColors` / `FormColors` /
 
 ## Consequences
 
-- `@ponti-studios/rnkit` is transitional: it re-exports, it gains no features,
-  and it is deleted one minor after the move.
+- `@ponti-studios/rnkit` is gone. Consumers import `@ponti-studios/ui/native`;
+  there is no compatibility package to install or check.
 - `SignInScreen` is rebuilt once, in its final home. The move happens after the
   sand identity lands in ui and before the rebuild, so no work is done twice.
 - A product no longer chooses between two React Native kits.

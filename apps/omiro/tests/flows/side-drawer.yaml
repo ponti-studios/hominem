@@ -1,6 +1,6 @@
 appId: com.pontistudios.hakumi.dev
 ---
-# Side drawer evidence (@ponti-studios/rnkit Drawer):
+# Side drawer evidence (@ponti-studios/ui/native Drawer):
 #   - menu button opens it, scrim tap closes it
 #   - edge pull opens it, a drag back closes it
 #   - a row navigates and closes the drawer
