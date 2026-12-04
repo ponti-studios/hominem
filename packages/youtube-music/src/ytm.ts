@@ -119,7 +119,8 @@ const asPrivacy = (value: string | undefined): PrivacyStatus =>
   value === 'PUBLIC' || value === 'UNLISTED' ? value : 'PRIVATE';
 
 async function dispatch(argv: string[], deps: YtmDeps): Promise<unknown> {
-  const cmd = argv[0] as string;
+  const cmd = argv[0] ?? '';
+  const arg = (index: number): string => argv[index] ?? '';
   const call = <T>(fn: (yt: YTMusic) => Promise<T>): Promise<T> =>
     callWithRetry(fn, (force) => getClient(force ?? false, deps));
   switch (cmd) {
@@ -136,7 +137,7 @@ async function dispatch(argv: string[], deps: YtmDeps): Promise<unknown> {
       return pls.map((p) => ({ title: p.title, playlistId: p.playlistId, count: p.count }));
     }
     case 'playlist': {
-      const pl = await call((yt) => yt.getPlaylist(argv[1] as string, { limit: null }));
+      const pl = await call((yt) => yt.getPlaylist(arg(1), { limit: null }));
       return { title: pl.title, count: pl.tracks.length, tracks: pl.tracks.map(trackLine) };
     }
     case 'search': {
@@ -147,22 +148,20 @@ async function dispatch(argv: string[], deps: YtmDeps): Promise<unknown> {
     }
     case 'create': {
       const pid = await call((yt) =>
-        yt.createPlaylist(argv[1] as string, '', { privacyStatus: asPrivacy(argv[2]) }),
+        yt.createPlaylist(arg(1), '', { privacyStatus: asPrivacy(argv[2]) }),
       );
       return { ok: true, playlistId: pid };
     }
     case 'add': {
-      const r = await call((yt) => yt.addPlaylistItems(argv[1] as string, argv.slice(2)));
+      const r = await call((yt) => yt.addPlaylistItems(arg(1), argv.slice(2)));
       return { ok: true, result: r };
     }
     case 'add-playlist': {
-      const r = await call((yt) =>
-        yt.editPlaylist(argv[1] as string, { addPlaylistId: argv[2] as string }),
-      );
+      const r = await call((yt) => yt.editPlaylist(arg(1), { addPlaylistId: arg(2) }));
       return { ok: true, result: r };
     }
     case 'remove': {
-      const pid = argv[1] as string;
+      const pid = arg(1);
       const vids = new Set(argv.slice(2));
       return call(async (yt) => {
         const pl = await yt.getPlaylist(pid, { limit: null });
@@ -187,11 +186,11 @@ async function dispatch(argv: string[], deps: YtmDeps): Promise<unknown> {
         else if (rest[i] === '--description') opts.description = rest[i + 1];
         else if (rest[i] === '--privacy') opts.privacyStatus = asPrivacy(rest[i + 1]);
       }
-      const r = await call((yt) => yt.editPlaylist(argv[1] as string, opts));
+      const r = await call((yt) => yt.editPlaylist(arg(1), opts));
       return { ok: true, result: r };
     }
     case 'delete': {
-      const r = await call((yt) => yt.deletePlaylist(argv[1] as string));
+      const r = await call((yt) => yt.deletePlaylist(arg(1)));
       return { ok: true, result: String(r).slice(0, 200) };
     }
     case 'port': {

@@ -351,7 +351,7 @@ async function apiCall(
 }
 
 function trackLine(t: Record<string, unknown> | null | undefined): SpotifyTrack {
-  const album = t?.['album'] as Record<string, unknown> | undefined;
+  const album = asRecord(t?.['album']);
   return {
     title: typeof t?.['name'] === 'string' ? t['name'] : null,
     artists: records(t?.['artists'])
@@ -518,8 +518,8 @@ async function readPlaylistItems(
       `/playlists/${encodeURIComponent(playlistId)}/items`,
       { params: { limit: String(limit), offset: String(offset) } },
     );
-    const page = ((body['items'] ?? []) as Record<string, unknown>[]).map((entry) =>
-      trackLine((entry['item'] ?? entry['track']) as Record<string, unknown> | null),
+    const page = records(body['items']).map((entry) =>
+      trackLine(asRecord(entry['item'] ?? entry['track'])),
     );
     tracks.push(...page);
     offset += page.length;
@@ -576,11 +576,11 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
     session = await spotifySession();
   } catch (err) {
     if (err instanceof NamedError) {
-      process.stderr.write(`${(err as Error).message}\n`);
+      process.stderr.write(`${err.message}\n`);
       return 2;
     }
     // token failures already logged their own row
-    out({ ok: false, error: String((err as Error).message).slice(0, 300) });
+    out({ ok: false, error: errorText(err).slice(0, 300) });
     return 2;
   }
   const { token, apiBase } = session;

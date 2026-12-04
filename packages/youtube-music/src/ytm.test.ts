@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { beforeEach, test } from 'vitest';
 
-import type { YTMusic } from './facade.ts';
+import { YTMusic } from './facade.ts';
 import type { PlaylistDetail, PrivacyStatus } from './types.ts';
 import { CLIENT_TTL_S, getClient, resetClientCache, runYtm, USAGE, type YtmDeps } from './ytm.ts';
 
@@ -42,7 +42,7 @@ const track = (videoId: string, setVideoId: string | null = 'set') => ({
 });
 
 const fakeClient = (overrides: Partial<Record<string, unknown>> = {}): YTMusic =>
-  ({
+  Object.assign(Object.create(YTMusic.prototype), {
     getLibraryPlaylists: async () => [{ title: 'drill', playlistId: 'PL1', count: 48 }],
     getPlaylist: async (): Promise<PlaylistDetail> => ({
       title: 'drill',
@@ -56,7 +56,7 @@ const fakeClient = (overrides: Partial<Record<string, unknown>> = {}): YTMusic =
     removePlaylistItems: async () => 'STATUS_SUCCEEDED',
     deletePlaylist: async () => 'STATUS_SUCCEEDED',
     ...overrides,
-  }) as unknown as YTMusic;
+  });
 
 const harness = (client: YTMusic = fakeClient(), harvested = 7): Harness => {
   const logs: LogRow[] = [];
@@ -70,9 +70,7 @@ const harness = (client: YTMusic = fakeClient(), harvested = 7): Harness => {
       authPath: '/nonexistent/auth.json',
       harvest: () => harvested,
       createClient: async () => client,
-      log: ((_connector: string, _argv: string[], row: LogRow) => {
-        logs.push(row);
-      }) as unknown as YtmDeps['log'],
+      log: (_connector, _argv, row) => logs.push(row),
       stdout: (text) => stdout.push(text),
       stderr: (text) => stderr.push(text),
       now: () => 1_700_000_000_000,
@@ -241,8 +239,12 @@ test('ytm: getClient harvests when the auth file is missing and caches after', a
   const authPath = join(dir, 'auth.json');
   let harvests = 0;
   let created = 0;
-  const deps = {
-    ...harness().deps,
+  const deps: YtmDeps = {
+    log: () => undefined,
+    fetchSpotifyPlaylist: () => Promise.reject(new Error('not used')),
+    stdout: () => undefined,
+    stderr: () => undefined,
+    now: () => Date.now(),
     harvest: () => {
       harvests += 1;
       writeFileSync(authPath, '{}', { mode: 0o600 });
@@ -253,7 +255,7 @@ test('ytm: getClient harvests when the auth file is missing and caches after', a
       return fakeClient();
     },
     authPath,
-  } as YtmDeps;
+  };
   try {
     await getClient(false, deps);
     await getClient(false, deps);

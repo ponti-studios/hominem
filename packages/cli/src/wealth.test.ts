@@ -50,7 +50,7 @@ describe('wealth sync client', () => {
         warnings: expect.arrayContaining([expect.stringContaining('still loading')]),
       });
       // A row missing from a partial pull mustn't count as cancelled.
-      expect(calls[0].arguments.plaid as object).not.toHaveProperty('present_ids');
+      expect(calls[0].arguments.plaid).not.toHaveProperty('present_ids');
       expect(await readSyncState(home)).not.toHaveProperty('plaid_max');
       status = 'HISTORICAL_UPDATE_COMPLETE';
       expect(await sync()).toBe(0);
@@ -82,7 +82,10 @@ describe('wealth sync client', () => {
     const { sync } = await import('./wealth.js');
     expect(await sync()).toBe(0);
     const chunks = calls.flatMap((call) => {
-      const plaid = call.arguments.plaid as { transactions: typeof rows } | undefined;
+      const plaid = z
+        .object({ transactions: z.array(z.looseObject({ amount: z.number() })) })
+        .optional()
+        .parse(call.arguments.plaid);
       return plaid ? [plaid.transactions] : [];
     });
     expect(chunks.map((chunk) => chunk.length)).toEqual([1000, 500]);
@@ -145,10 +148,7 @@ describe('wealth sync client', () => {
     expect(await readSyncState(home)).toMatchObject({
       plaid_items: { 'item-working': '2026-01-04' },
     });
-    expect((await readSyncState(home)) as object).not.toHaveProperty([
-      'plaid_items',
-      'item-broken',
-    ]);
+    expect(await readSyncState(home)).not.toHaveProperty(['plaid_items', 'item-broken']);
   });
 
   it('trusts no last four digits while an unread bank has none on record', async ({ home }) => {

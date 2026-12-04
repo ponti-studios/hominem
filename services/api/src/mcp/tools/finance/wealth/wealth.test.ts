@@ -1024,20 +1024,20 @@ describe('wealth report tools', () => {
   it('leaves a pending Starling row out of the settled reconciliation', async () => {
     const rows = await Promise.all(
       [
-        ['settled', -10, false],
-        ['pending', -40, true],
-      ].map(([name, amount, pending]) =>
+        { name: 'settled', amount: -10, pending: false },
+        { name: 'pending', amount: -40, pending: true },
+      ].map(({ name, amount, pending }) =>
         seedTransaction({
           ...SPEND,
           accountId: checkingId,
           postedOn: '2026-11-21',
           description: `Pending fixture ${name}`,
           merchantName: `Pending fixture ${name}`,
-          amount: amount as number,
+          amount,
           currencyCode: 'GBP',
           source: 'starling',
           externalId: `wealth-pending-${name}`,
-          pending: pending as boolean,
+          pending,
         }),
       ),
     );

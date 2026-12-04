@@ -5,6 +5,7 @@ import { NotFoundError, ValidationError } from '@hominem/db/errors';
 import { FileRepository } from '@hominem/db/files';
 import { ContainerRepository, VesselConfigRepository } from '@hominem/db/possessions';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
 import {
   attachPossessionImage,
@@ -33,7 +34,9 @@ const cleanup = vi.hoisted(() => ({ add: vi.fn() }));
 vi.mock('@hominem/queues', () => ({ chatFileCleanupQueue: cleanup }));
 
 const queuedFileIds = () =>
-  cleanup.add.mock.calls.flatMap(([, payload]) => (payload as { fileIds: string[] }).fileIds);
+  cleanup.add.mock.calls.flatMap(
+    ([, payload]) => z.object({ fileIds: z.array(z.string()) }).parse(payload).fileIds,
+  );
 
 const alice = 'd4000001-0000-4000-8000-000000000001';
 const bob = 'd4000001-0000-4000-8000-000000000002';

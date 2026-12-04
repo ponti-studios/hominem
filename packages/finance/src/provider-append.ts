@@ -297,7 +297,11 @@ export async function appendProviderTransactions(
 ): Promise<SheetImportSummary & { warnings: string[] }> {
   const { dryRun = false } = options;
   // The pending ID only matters here; the shared importer doesn't know the key.
-  const transactions = options.transactions.map(({ pendingExternalId: _, ...row }) => row);
+  const transactions = options.transactions.map((input) => {
+    const row = { ...input };
+    delete row.pendingExternalId;
+    return row;
+  });
   const { valid, rejected } = await validateSheetBatch(userId, transactions);
   const warnings: string[] = [];
   // Only rows carrying a real provider ID can be matched this way; the rest keep

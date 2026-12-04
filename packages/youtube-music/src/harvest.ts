@@ -127,12 +127,14 @@ export const readCookieFile = (path: string, key: Buffer): CookiePairs => {
   try {
     const rows = db
       .prepare('SELECT host_key, name, value, encrypted_value FROM cookies')
-      .all() as unknown as {
-      host_key: string;
-      name: string;
-      value: string;
-      encrypted_value: Uint8Array;
-    }[];
+      .all()
+      .map((row) => ({
+        host_key: String(row['host_key']),
+        name: String(row['name']),
+        value: String(row['value'] ?? ''),
+        encrypted_value:
+          row['encrypted_value'] instanceof Uint8Array ? row['encrypted_value'] : null,
+      }));
     const pairs: CookiePairs = {};
     for (const row of rows) {
       if (!isYouTubeHost(row.host_key)) continue;

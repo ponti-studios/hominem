@@ -6,6 +6,7 @@ import {
   seedTransactions,
 } from '@hominem/finance-services/test/factory';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { getSyncDoctrine } from '../../application/finance.doctrine.service';
 import { createToolRegistry } from '../tool-registry';
@@ -152,11 +153,12 @@ describe('finance provider tools', () => {
     beforeEach(async () => {
       const seeded = await registry.callTool(userId, 'finance_seed', { accounts });
       const ids = Object.fromEntries(
-        (
-          seeded.structuredContent as {
-            accounts: Array<{ provider_account_id: string; id: string }>;
-          }
-        ).accounts.map((account) => [account.provider_account_id, account.id]),
+        z
+          .object({
+            accounts: z.array(z.object({ provider_account_id: z.string(), id: z.string() })),
+          })
+          .parse(seeded.structuredContent)
+          .accounts.map((account) => [account.provider_account_id, account.id]),
       );
       await seedTransactions(userId, [
         { accountId: ids['bank-a'], amount: 100, description: 'in', currencyCode: 'GBP' },

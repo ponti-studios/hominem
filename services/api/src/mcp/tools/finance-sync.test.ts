@@ -704,8 +704,10 @@ describe('finance_sync posted rows the bank no longer stands behind', () => {
       });
     }
     const result = await checkStarling({ present_ids: ['feed-other'] });
-    const warnings = result.structuredContent?.['warnings'] as string[];
-    expect(warnings).toHaveLength(11);
-    expect(warnings.at(-1)).toBe('...and 3 more posted rows the bank does not list for Starling.');
+    expect(result.structuredContent?.['warnings']).toHaveLength(11);
+    expect(result.structuredContent).toHaveProperty(
+      ['warnings', 10],
+      '...and 3 more posted rows the bank does not list for Starling.',
+    );
   });
 });
