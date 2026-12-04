@@ -14,8 +14,8 @@ catalogs:
       specifier: 1.64.1
       version: 1.64.1
     '@ponti-studios/ui':
-      specifier: 4.1.0
-      version: 4.1.0
+      specifier: 5.0.1
+      version: 5.0.1
     '@react-router/dev':
       specifier: 8.5.3
       version: 8.5.3
@@ -208,7 +208,7 @@ importers:
         version: link:../../packages/env
       '@hominem/rpc':
         specifier: workspace:*
-        version: file:packages/rpc(24895ee747fc93e4f4e6f6b0c47eb248)
+        version: file:packages/rpc(@types/react@19.2.18)(date-fns@4.4.0)(expo-constants@58.0.13)(expo-linking@58.0.14)(expo-secure-store@58.0.2(expo@58.0.19))(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(supports-color@8.1.1)(tailwindcss@4.3.3)(vitest@5.0.5)
       '@hominem/storage':
         specifier: workspace:*
         version: link:../../packages/storage
@@ -223,7 +223,7 @@ importers:
         version: link:../../packages/auth
       '@ponti-studios/ui':
         specifier: 'catalog:'
-        version: 4.1.0(119dd4ef4a1b0abc597d9c0100ac191f)
+        version: 5.0.1(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(tailwindcss@4.3.3)
       '@react-native-community/netinfo':
         specifier: 12.0.1
         version: 12.0.1(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)
@@ -434,7 +434,7 @@ importers:
         version: link:../../packages/env
       '@hominem/rpc':
         specifier: workspace:*
-        version: file:packages/rpc(80da1676af2b08bdd1798ee3c4353620)
+        version: file:packages/rpc(@playwright/test@1.64.1)(@types/react@19.2.18)(date-fns@4.4.0)(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(supports-color@8.1.1)(tailwindcss@4.3.3)(vitest@5.0.5)
       '@hominem/utils':
         specifier: workspace:*
         version: link:../../packages/utils
@@ -443,7 +443,7 @@ importers:
         version: link:../../packages/auth
       '@ponti-studios/ui':
         specifier: 'catalog:'
-        version: 4.1.0(119dd4ef4a1b0abc597d9c0100ac191f)
+        version: 5.0.1(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(tailwindcss@4.3.3)
       '@radix-ui/react-dropdown-menu':
         specifier: ^2.2.1
         version: 2.2.1(@types/react-dom@19.2.4(@types/react@19.2.18))(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -986,7 +986,7 @@ importers:
         version: link:../../packages/auth
       '@ponti-studios/ui':
         specifier: 'catalog:'
-        version: 4.1.0(119dd4ef4a1b0abc597d9c0100ac191f)
+        version: 5.0.1(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(tailwindcss@4.3.3)
       '@scalar/hono-api-reference':
         specifier: ^0.12.13
         version: 0.12.13(hono@4.13.23)
@@ -4866,15 +4866,12 @@ packages:
       '@playwright/test':
         optional: true
 
-  '@ponti-studios/ui@4.1.0':
-    resolution: {integrity: sha512-0FZuND6veyzXbc065M9IozKumssbA8iVhRD2w5IdIbQX960b2a4TIQcBLgsVgWXp/q/DeTxhUPUfa59X+VOumg==, tarball: https://npm.pkg.github.com/download/@ponti-studios/ui/4.1.0/6a959193a44f77ccad09a381e81451f5347ece12}
+  '@ponti-studios/ui@5.0.1':
+    resolution: {integrity: sha512-lqhBALbeazuyT2O1MrsuCXt2AtHqOweKmpWYP7AlCD9/9T+V9Ed9vbp6P0xxt4SwNpu/q/F0dctEclelOYrn1A==, tarball: https://npm.pkg.github.com/download/@ponti-studios/ui/5.0.1/7252c34bcc9ef9499b92774fad25aa25e74ebeef}
     hasBin: true
     peerDependencies:
-      '@shopify/react-native-skia': '>=2'
       react: 19.2.8
-      react-dom: 19.2.8
       react-native: '>=0.80'
-      react-native-reanimated: '>=4'
       tailwindcss: '>=4'
 
   '@posthog/browser-common@0.10.5':
@@ -14822,7 +14819,7 @@ snapshots:
       - pg-native
       - react
 
-  '@hominem/api@file:services/api(72cf1cba2243914fb03cf53a4caa722b)':
+  '@hominem/api@file:services/api(@playwright/test@1.64.1)(@types/react@19.2.18)(date-fns@4.4.0)(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(supports-color@8.1.1)(tailwindcss@4.3.3)(vitest@5.0.5)':
     dependencies:
       '@better-auth/cimd': 1.7.12(602bc35a80e77f7cae6c79b3fe248970)
       '@better-auth/expo': 1.7.12(better-auth@1.7.12(@opentelemetry/api@1.10.0)(pg@8.23.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(vitest@5.0.5))(expo-constants@58.0.13)(expo-linking@58.0.14)(expo-secure-store@58.0.2(expo@58.0.19))
@@ -14845,7 +14842,7 @@ snapshots:
       '@modelcontextprotocol/server': 2.4.0
       '@opentelemetry/api': 1.10.0
       '@ponti-studios/auth': file:packages/auth(@playwright/test@1.64.1)
-      '@ponti-studios/ui': 4.1.0(119dd4ef4a1b0abc597d9c0100ac191f)
+      '@ponti-studios/ui': 5.0.1(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(tailwindcss@4.3.3)
       '@scalar/hono-api-reference': 0.12.13(hono@4.13.23)
       '@tanstack/react-query': 5.104.5(@types/react@19.2.18)(react@19.2.8)
       better-auth: 1.7.12(@opentelemetry/api@1.10.0)(drizzle-orm@0.45.4(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(expo-sqlite@58.0.14(expo@58.0.19)(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8))(kysely@0.29.7)(pg@8.23.1))(mongodb@7.9.1(@aws-sdk/credential-providers@3.1154.0)(socks@2.8.10))(pg@8.23.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(vitest@5.0.5)
@@ -14870,7 +14867,6 @@ snapshots:
       - '@playwright/test'
       - '@prisma/client'
       - '@react-email/render'
-      - '@shopify/react-native-skia'
       - '@sveltejs/kit'
       - '@tanstack/react-start'
       - '@tanstack/solid-start'
@@ -14894,7 +14890,6 @@ snapshots:
       - pg-native
       - prisma
       - react-native
-      - react-native-reanimated
       - redis
       - rxjs
       - solid-js
@@ -14905,7 +14900,7 @@ snapshots:
       - vitest
       - vue
 
-  '@hominem/api@file:services/api(faa4ff3f28846bc4af9fdcdcdce1887a)':
+  '@hominem/api@file:services/api(@types/react@19.2.18)(date-fns@4.4.0)(expo-constants@58.0.13)(expo-linking@58.0.14)(expo-secure-store@58.0.2(expo@58.0.19))(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(supports-color@8.1.1)(tailwindcss@4.3.3)(vitest@5.0.5)':
     dependencies:
       '@better-auth/cimd': 1.7.12(602bc35a80e77f7cae6c79b3fe248970)
       '@better-auth/expo': 1.7.12(better-auth@1.7.12(@opentelemetry/api@1.10.0)(pg@8.23.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(vitest@5.0.5))(expo-constants@58.0.13)(expo-linking@58.0.14)(expo-secure-store@58.0.2(expo@58.0.19))
@@ -14928,7 +14923,7 @@ snapshots:
       '@modelcontextprotocol/server': 2.4.0
       '@opentelemetry/api': 1.10.0
       '@ponti-studios/auth': file:packages/auth(@playwright/test@1.64.1)
-      '@ponti-studios/ui': 4.1.0(119dd4ef4a1b0abc597d9c0100ac191f)
+      '@ponti-studios/ui': 5.0.1(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(tailwindcss@4.3.3)
       '@scalar/hono-api-reference': 0.12.13(hono@4.13.23)
       '@tanstack/react-query': 5.104.5(@types/react@19.2.18)(react@19.2.8)
       better-auth: 1.7.12(@opentelemetry/api@1.10.0)(drizzle-orm@0.45.4(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(expo-sqlite@58.0.14(expo@58.0.19)(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8))(kysely@0.29.7)(pg@8.23.1))(mongodb@7.9.1(@aws-sdk/credential-providers@3.1154.0)(socks@2.8.10))(pg@8.23.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(vitest@5.0.5)
@@ -14953,7 +14948,6 @@ snapshots:
       - '@playwright/test'
       - '@prisma/client'
       - '@react-email/render'
-      - '@shopify/react-native-skia'
       - '@sveltejs/kit'
       - '@tanstack/react-start'
       - '@tanstack/solid-start'
@@ -14977,7 +14971,6 @@ snapshots:
       - pg-native
       - prisma
       - react-native
-      - react-native-reanimated
       - redis
       - rxjs
       - solid-js
@@ -15052,9 +15045,9 @@ snapshots:
       - redis
       - supports-color
 
-  '@hominem/rpc@file:packages/rpc(24895ee747fc93e4f4e6f6b0c47eb248)':
+  '@hominem/rpc@file:packages/rpc(@playwright/test@1.64.1)(@types/react@19.2.18)(date-fns@4.4.0)(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(supports-color@8.1.1)(tailwindcss@4.3.3)(vitest@5.0.5)':
     dependencies:
-      '@hominem/api': file:services/api(faa4ff3f28846bc4af9fdcdcdce1887a)
+      '@hominem/api': file:services/api(@playwright/test@1.64.1)(@types/react@19.2.18)(date-fns@4.4.0)(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(supports-color@8.1.1)(tailwindcss@4.3.3)(vitest@5.0.5)
       '@hominem/chat': file:packages/chat(react@19.2.8)
       '@tanstack/react-query': 5.104.5(@types/react@19.2.18)(react@19.2.8)
       hono: 4.13.23
@@ -15070,7 +15063,6 @@ snapshots:
       - '@playwright/test'
       - '@prisma/client'
       - '@react-email/render'
-      - '@shopify/react-native-skia'
       - '@sveltejs/kit'
       - '@tanstack/react-start'
       - '@tanstack/solid-start'
@@ -15094,7 +15086,6 @@ snapshots:
       - pg-native
       - prisma
       - react-native
-      - react-native-reanimated
       - redis
       - rxjs
       - solid-js
@@ -15105,9 +15096,9 @@ snapshots:
       - vitest
       - vue
 
-  '@hominem/rpc@file:packages/rpc(80da1676af2b08bdd1798ee3c4353620)':
+  '@hominem/rpc@file:packages/rpc(@types/react@19.2.18)(date-fns@4.4.0)(expo-constants@58.0.13)(expo-linking@58.0.14)(expo-secure-store@58.0.2(expo@58.0.19))(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(supports-color@8.1.1)(tailwindcss@4.3.3)(vitest@5.0.5)':
     dependencies:
-      '@hominem/api': file:services/api(72cf1cba2243914fb03cf53a4caa722b)
+      '@hominem/api': file:services/api(@types/react@19.2.18)(date-fns@4.4.0)(expo-constants@58.0.13)(expo-linking@58.0.14)(expo-secure-store@58.0.2(expo@58.0.19))(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(supports-color@8.1.1)(tailwindcss@4.3.3)(vitest@5.0.5)
       '@hominem/chat': file:packages/chat(react@19.2.8)
       '@tanstack/react-query': 5.104.5(@types/react@19.2.18)(react@19.2.8)
       hono: 4.13.23
@@ -15123,7 +15114,6 @@ snapshots:
       - '@playwright/test'
       - '@prisma/client'
       - '@react-email/render'
-      - '@shopify/react-native-skia'
       - '@sveltejs/kit'
       - '@tanstack/react-start'
       - '@tanstack/solid-start'
@@ -15147,7 +15137,6 @@ snapshots:
       - pg-native
       - prisma
       - react-native
-      - react-native-reanimated
       - redis
       - rxjs
       - solid-js
@@ -16635,25 +16624,23 @@ snapshots:
     optionalDependencies:
       '@playwright/test': 1.64.1
 
-  '@ponti-studios/ui@4.1.0(119dd4ef4a1b0abc597d9c0100ac191f)':
+  '@ponti-studios/ui@5.0.1(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(tailwindcss@4.3.3)':
     dependencies:
       '@babel/runtime': 7.29.7
       '@base-ui/react': 1.9.0(@types/react@19.2.18)(date-fns@4.4.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@radix-ui/colors': 3.0.0
-      '@shopify/react-native-skia': 2.14.0(71abb9ddf835c6b8287d29423f65fa01)
       class-variance-authority: 0.7.1
       clsx: 2.1.1
       lucide-react: 1.62.0(@types/react@19.2.18)(react@19.2.8)
       react: 19.2.8
-      react-dom: 19.2.8(react@19.2.8)
       react-native: 0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1)
-      react-native-reanimated: 4.7.1(react-native-worklets@0.13.0(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(supports-color@8.1.1))(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)
       tailwind-merge: 3.7.0
       tailwindcss: 4.3.3
     transitivePeerDependencies:
       - '@date-fns/tz'
       - '@types/react'
       - date-fns
+      - react-dom
 
   '@posthog/browser-common@0.10.5':
     dependencies:

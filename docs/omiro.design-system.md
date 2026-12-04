@@ -104,13 +104,12 @@ Sign-in is the hosted login wearing the app's native clothes: it borrows the
 web page's palette, type and words instead of the inbox's lavender language.
 The launch moment still belongs to the mascot.
 
-**Sign-in palette.** `components/auth/palette.ts` maps `@ponti-studios/ui/tokens`
-onto the roles the sign-in screen needs — the same source the hosted login's
-stylesheet comes from (see
-[design-system-strategy.md](design-system-strategy.md)). Auth screens read this
-palette, not the restyle theme, so a change to the app's lavender ground never
-touches sign-in. Never paste a hex into a screen. Headings, the email address and the code digits are Fraunces
-(`fontFamilies.serif`, `serifMedium`); everything else stays Geist.
+**Sign-in screen.** `app/(auth)/index.tsx` renders `SignInScreen` from
+`@ponti-studios/ui/native`: the kit owns the layout, the palette, the copy
+defaults and the mark, while the app passes its own translations, Fraunces and
+Geist through `copy` and `fonts`, and keeps its analytics, haptics and redirect.
+Auth screens never read the restyle theme, so a change to the app's lavender
+ground never touches sign-in. Never paste a hex into a screen.
 
 **Sign-in mark.** `AuthMark` pairs the Monotone head — a die-cut sticker, kept
 as a transparent 512px WebP at `assets/images/hominem-mark.webp` — with the

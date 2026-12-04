@@ -11,7 +11,7 @@
   padding: 20px;
   border: 1px solid var(--control-border);
   border-radius: 0;
-  background: #f5f5f5;
+  background: var(--muted);
   text-align: left;
 }
 .hero {
