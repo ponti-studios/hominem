@@ -11,8 +11,11 @@ export default [
     layout('routes/layout.tsx', [
       index('routes/home.tsx'),
       route('collections', 'routes/collections/collections.tsx'),
+      route('collections/shared', 'routes/collections/collections.shared.tsx'),
       route('collections/:collectionId', 'routes/collections/collections.$collectionId.tsx'),
       route('tasks', 'routes/tasks/tasks.tsx'),
+      route('tasks/completed', 'routes/tasks/tasks.completed.tsx'),
+      route('tasks/all', 'routes/tasks/tasks.all.tsx'),
       route('tasks/:taskId', 'routes/tasks/tasks.$taskId.tsx'),
 
       // Finance sub-app (docs/web.sub-apps.md)
