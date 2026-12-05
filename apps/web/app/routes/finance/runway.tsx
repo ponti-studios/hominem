@@ -1,5 +1,5 @@
 import { CHART_COLORS } from '@ponti-studios/ui';
-import { AlertTriangle, Calendar, DollarSign, TrendingDown } from 'lucide-react';
+import { AlertTriangle, Calendar, TrendingDown, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { data, useFetcher } from 'react-router';
 import {
@@ -251,9 +251,13 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
     }
   };
 
-  // Until a forecast currency is chosen, these amounts aren't in any currency.
-  const money = (amount: number) =>
-    live?.currencyCode ? formatCurrency(amount, live.currencyCode) : '—';
+  const currencyCode = live.currencyCode;
+  // Until a forecast currency is chosen, ledger amounts aren't in any currency.
+  const money = (amount: number) => (currencyCode ? formatCurrency(amount, currencyCode) : '—');
+  // The typed-in scenario still works without one; it just shows bare numbers.
+  const scenarioMoney = (amount: number) =>
+    currencyCode ? formatCurrency(amount, currencyCode) : amount.toLocaleString('en-US');
+  const unit = currencyCode ? ` (${currencyCode})` : '';
 
   return (
     <div className="flex flex-col gap-6">
@@ -280,7 +284,7 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
                   value={money(live.startingCash)}
                   sub={`Across ${live.liquidAccounts.length} liquid accounts, as of ${live.asOfDate}`}
                 />
-                <DollarSign aria-hidden className="mt-3 size-4 text-muted-foreground" />
+                <Wallet aria-hidden className="mt-3 size-4 text-muted-foreground" />
               </div>
             </SectionCard>
             <SectionCard index={1}>
@@ -462,13 +466,13 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
         <div className="grid gap-4 md:grid-cols-4">
           <SectionCard>
             <div className="p-5">
-              <Stat label="Current Balance" value={formatCurrency(initialBalance)} />
-              <DollarSign aria-hidden className="mt-3 size-4 text-muted-foreground" />
+              <Stat label="Current Balance" value={scenarioMoney(initialBalance)} />
+              <Wallet aria-hidden className="mt-3 size-4 text-muted-foreground" />
             </div>
           </SectionCard>
           <SectionCard>
             <div className="p-5">
-              <Stat label="Monthly Burn Rate" value={formatCurrency(monthlyExpenses)} />
+              <Stat label="Monthly Burn Rate" value={scenarioMoney(monthlyExpenses)} />
               <TrendingDown aria-hidden className="mt-3 size-4 text-muted-foreground" />
             </div>
           </SectionCard>
@@ -495,7 +499,7 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
             <div className="p-5">
               <Stat
                 label="Minimum Balance"
-                value={formatCurrency(runwayMetrics.minimumBalance)}
+                value={scenarioMoney(runwayMetrics.minimumBalance)}
                 tone={runwayMetrics.minimumBalance < 0 ? 'danger' : 'default'}
               />
               <TrendingDown aria-hidden className="mt-3 size-4 text-muted-foreground" />
@@ -512,7 +516,7 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
               These inputs are independent of your ledger forecast.
             </p>
             <div className="mt-4 flex flex-col gap-4">
-              <Field label="Manually entered starting balance ($)">
+              <Field label={`Manually entered starting balance${unit}`}>
                 {(id) => (
                   <Input
                     type="number"
@@ -522,7 +526,7 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
                   />
                 )}
               </Field>
-              <Field label="Manually entered monthly expenses ($)">
+              <Field label={`Manually entered monthly expenses${unit}`}>
                 {(id) => (
                   <Input
                     type="number"
@@ -561,7 +565,7 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
                 )}
               </Field>
               <div className="grid grid-cols-2 gap-4">
-                <Field label="Amount ($)">
+                <Field label={`Amount${unit}`}>
                   {(id) => (
                     <Input
                       type="number"
@@ -624,7 +628,7 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
                   header: 'Amount',
                   align: 'right',
                   render: (purchase) => (
-                    <span className="font-semibold">{formatCurrency(purchase.amount)}</span>
+                    <span className="font-semibold">{scenarioMoney(purchase.amount)}</span>
                   ),
                 },
                 {
@@ -644,7 +648,7 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
             />
             <div className="flex items-center justify-between border-t border-border pt-3 font-semibold text-foreground">
               <span>Total Planned Expenses:</span>
-              <span>{formatCurrency(runwayMetrics.totalPlannedExpenses)}</span>
+              <span>{scenarioMoney(runwayMetrics.totalPlannedExpenses)}</span>
             </div>
           </div>
         </SectionCard>
@@ -665,10 +669,11 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
                 axisLine={false}
                 tickLine={false}
                 tick={{ fill: 'var(--text-secondary)', fontSize: 11 }}
-                tickFormatter={(value) => formatCurrency(value)}
+                width={72}
+                tickFormatter={(value) => scenarioMoney(value)}
               />
               <Tooltip
-                formatter={(value) => [formatCurrency(Number(value)), 'Projected Balance']}
+                formatter={(value) => [scenarioMoney(Number(value)), 'Projected Balance']}
                 labelStyle={{ color: CHART_COLORS.neutral }}
                 contentStyle={{
                   backgroundColor: 'var(--popover)',

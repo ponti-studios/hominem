@@ -113,6 +113,7 @@ describeIntegration('finance diagnostics integration', () => {
       postedOn: '2026-03-02',
       amount: 500,
     });
+    expect(pairs[0]?.first.currencyCode).toBe(pairs[0]?.second.currencyCode);
 
     const small = await findTransferPairs({ userId: ownerId, minAmount: 10 });
     expect(small.map((pair) => pair.absoluteAmount)).toEqual([500, 20]);
@@ -179,6 +180,7 @@ describeIntegration('finance diagnostics integration', () => {
           accountName: 'Checking',
           postedOn: '2026-03-01',
           absoluteAmount: 4.5,
+          currencyCode: 'USD',
           description: 'coffee',
           count: 2,
         },
