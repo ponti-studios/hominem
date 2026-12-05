@@ -70,6 +70,10 @@ export function FinanceTransaction({
         ? ArrowUpRight
         : ArrowDownLeft;
 
+  // Typed up front so the custom property needs no cast.
+  const entranceStyle: (React.CSSProperties & { '--ledger-enter': number }) | undefined =
+    entranceIndex === undefined ? undefined : { '--ledger-enter': entranceIndex };
+
   return (
     <li
       className={cn(
@@ -78,11 +82,7 @@ export function FinanceTransaction({
         entranceIndex !== undefined && 'finance-transaction-enter',
         selected && 'bg-muted',
       )}
-      style={
-        entranceIndex === undefined
-          ? undefined
-          : ({ '--ledger-enter': entranceIndex } as React.CSSProperties)
-      }
+      style={entranceStyle}
     >
       <List.Row
         leading={
