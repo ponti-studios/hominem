@@ -7,7 +7,7 @@ export function AccountTypeIcon({
   type: string;
   className?: string;
 }) {
-  const Icon = type.toLowerCase() === 'credit' ? CreditCard : Building2;
+  const Icon = type.toLowerCase().startsWith('credit') ? CreditCard : Building2;
 
   return <Icon className={className} aria-hidden />;
 }

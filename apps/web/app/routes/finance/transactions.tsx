@@ -2,7 +2,7 @@ import { useApiClient } from '@hominem/rpc/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftRight, Ellipsis, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import {
@@ -29,6 +29,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
+import { DayHeading } from '~/modules/finance/components/transactions/day-heading';
 import {
   FinanceTransaction,
   FinanceTransactionHeader,
@@ -552,22 +553,27 @@ export default function FinanceTransactionsPage() {
           </li>
         ) : null}
         {transactions.map((transaction, index) => (
-          <FinanceTransaction
-            key={transaction.id}
-            transaction={transaction}
-            entranceIndex={index < 5 ? index : undefined}
-            selected={selectedIdSet.has(transaction.id)}
-            suggestion={suggestionFor(transaction)}
-            queued={queuedById.get(transaction.id) === 'queued'}
-            onSelect={() =>
-              setSelected((current) =>
-                selectedIdSet.has(transaction.id)
-                  ? current.filter((id) => id !== transaction.id)
-                  : [...current, transaction.id],
-              )
-            }
-            onOpen={() => openTransaction(transaction)}
-          />
+          <Fragment key={transaction.id}>
+            {transaction.postedOn.slice(0, 10) !==
+            transactions[index - 1]?.postedOn.slice(0, 10) ? (
+              <DayHeading date={transaction.postedOn.slice(0, 10)} />
+            ) : null}
+            <FinanceTransaction
+              transaction={transaction}
+              entranceIndex={index < 5 ? index : undefined}
+              selected={selectedIdSet.has(transaction.id)}
+              suggestion={suggestionFor(transaction)}
+              queued={queuedById.get(transaction.id) === 'queued'}
+              onSelect={() =>
+                setSelected((current) =>
+                  selectedIdSet.has(transaction.id)
+                    ? current.filter((id) => id !== transaction.id)
+                    : [...current, transaction.id],
+                )
+              }
+              onOpen={() => openTransaction(transaction)}
+            />
+          </Fragment>
         ))}
       </List.Items>
       <div className="flex items-center justify-between py-3 text-sm text-muted-foreground">

@@ -155,7 +155,12 @@ export default function TransactionsPage({ loaderData }: Route.ComponentProps) {
           onRefresh={refreshData}
           loading={loading}
         />
-        <TransactionsList loading={loading} error={errorMessage} transactions={transactions} />
+        <TransactionsList
+          loading={loading}
+          error={errorMessage}
+          transactions={transactions}
+          groupedByDay={sortOptions[0]?.field === 'date'}
+        />
         {!loading && !errorMessage && totalPages > 1 ? (
           <List.Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
         ) : null}

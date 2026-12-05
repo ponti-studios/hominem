@@ -1,10 +1,13 @@
 import { EmptyState } from '@ponti-studios/ui/feedback';
 import { Skeleton } from '@ponti-studios/ui/feedback';
 import { Receipt } from 'lucide-react';
+import { Fragment } from 'react';
 
 import { List } from '~/components/design';
+import { DayHeading } from '~/modules/finance/components/transactions/day-heading';
 import { FinanceTransaction } from '~/modules/finance/components/transactions/finance-transaction';
 import type { useFinanceTransactions } from '~/modules/finance/hooks/use-finance-data';
+import { groupByDay } from '~/modules/finance/lib/overview';
 
 type TransactionFromAPI = ReturnType<typeof useFinanceTransactions>['transactions'][number];
 
@@ -12,9 +15,16 @@ type TransactionsListProps = {
   loading: boolean;
   error: string | null;
   transactions: TransactionFromAPI[];
+  /** Only true while the list is sorted by date; any other order scatters the days. */
+  groupedByDay?: boolean;
 };
 
-export function TransactionsList({ loading, error, transactions }: TransactionsListProps) {
+export function TransactionsList({
+  loading,
+  error,
+  transactions,
+  groupedByDay = false,
+}: TransactionsListProps) {
   if (loading) {
     return (
       <List.Items ariaLabel="Transactions">
@@ -55,9 +65,18 @@ export function TransactionsList({ loading, error, transactions }: TransactionsL
 
   return (
     <List.Items ariaLabel="Transactions">
-      {transactions.map((transaction) => (
-        <FinanceTransaction key={transaction.id} transaction={transaction} />
-      ))}
+      {groupedByDay
+        ? groupByDay(transactions).map((group) => (
+            <Fragment key={group.date}>
+              <DayHeading date={group.date} />
+              {group.rows.map((transaction) => (
+                <FinanceTransaction key={transaction.id} transaction={transaction} />
+              ))}
+            </Fragment>
+          ))
+        : transactions.map((transaction) => (
+            <FinanceTransaction key={transaction.id} transaction={transaction} />
+          ))}
     </List.Items>
   );
 }
