@@ -7,6 +7,7 @@ import { useSearchParams } from 'react-router';
 
 import {
   CurrencyField,
+  List,
   PageHeader,
   SelectField,
   TextAreaInput,
@@ -536,19 +537,19 @@ export default function FinanceTransactionsPage() {
           />
         </div>
       )}
-      <section role="list" aria-label="Transactions" className="mt-1 border-y border-border">
+      <List.Items ariaLabel="Transactions" className="mt-1 border-y border-border">
         {transactionQuery.isLoading ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">Loading transactions…</p>
+          <li className="py-10 text-center text-sm text-muted-foreground">Loading transactions…</li>
         ) : null}
         {transactionQuery.error ? (
-          <p role="alert" className="py-8 text-center text-sm text-destructive">
+          <li role="alert" className="py-8 text-center text-sm text-destructive">
             {transactionQuery.error.message}
-          </p>
+          </li>
         ) : null}
         {!transactionQuery.isLoading && !transactionQuery.error && transactions.length === 0 ? (
-          <p className="py-12 text-center text-sm text-muted-foreground">
+          <li className="py-12 text-center text-sm text-muted-foreground">
             No transactions match these filters.
-          </p>
+          </li>
         ) : null}
         {transactions.map((transaction, index) => (
           <FinanceTransaction
@@ -568,7 +569,7 @@ export default function FinanceTransactionsPage() {
             onOpen={() => openTransaction(transaction)}
           />
         ))}
-      </section>
+      </List.Items>
       <div className="flex items-center justify-between py-3 text-sm text-muted-foreground">
         <span>{transactionQuery.data?.filteredCount ?? 0} transactions</span>
         <Button

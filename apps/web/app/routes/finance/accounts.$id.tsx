@@ -1,9 +1,9 @@
 import { Alert, AlertDescription, AlertTitle } from '@ponti-studios/ui/feedback';
-import { Badge } from '@ponti-studios/ui/primitives';
 import { RefreshCcw } from 'lucide-react';
 import { useState } from 'react';
 import { redirect, useParams } from 'react-router';
 
+import { ListHeader, SectionCard } from '~/components/design';
 import { AccountHeader } from '~/modules/finance/components/accounts/account-header';
 import { AccountSpendingChart } from '~/modules/finance/components/accounts/account-spending-chart';
 import { TransactionsList } from '~/modules/finance/components/transactions/transactions-list';
@@ -113,12 +113,8 @@ export default function AccountDetailsPage({ loaderData }: Route.ComponentProps)
 
       <AccountSpendingChart accountId={accountId} accountName={account.name} />
 
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-semibold">Transactions</h2>
-          <Badge variant="secondary">{initialTransactionsResult.filteredCount} total</Badge>
-        </div>
-
+      <SectionCard>
+        <ListHeader count={initialTransactionsResult.filteredCount} title="Transactions" />
         <TransactionsList
           loading={transactionsLoading}
           error={transactionsError}
@@ -126,7 +122,7 @@ export default function AccountDetailsPage({ loaderData }: Route.ComponentProps)
             transactions.length > 0 ? transactions : (initialTransactionsResult.data ?? [])
           }
         />
-      </div>
+      </SectionCard>
     </div>
   );
 }

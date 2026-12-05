@@ -5,20 +5,17 @@ import { describe, expect, it } from 'vitest';
 import { Currency } from './currency';
 
 describe('Currency', () => {
-  it('keeps currency affixes separate from right-aligned tabular values', () => {
+  it('keeps the symbol next to its amount, with pence and tabular digits', () => {
     render(
       <>
         <Currency amount={-225.7} currencyCode="USD" />
         <Currency amount={-225.7} currencyCode="GBP" />
-        <Currency amount={-225.7} currencyCode="EUR" />
+        <Currency amount={0.11} currencyCode="EUR" />
       </>,
     );
 
-    const values = screen.getAllByText('225.70');
-    expect(values).toHaveLength(3);
-    for (const value of values) {
-      expect(value).toHaveClass('text-right');
-      expect(value.parentElement).toHaveClass('tabular-nums');
+    for (const value of ['-$225.70', '-£225.70', '€0.11']) {
+      expect(screen.getByText(value)).toHaveClass('tabular-nums');
     }
   });
 });

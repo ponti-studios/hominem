@@ -3,45 +3,39 @@ import { Link } from 'react-router';
 
 import { cn } from '~/lib/utils';
 
-type RowLinkProps = {
-  to: string;
+type RowContentProps = {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
+  subtitleClassName?: string;
   badges?: React.ReactNode;
   leading?: React.ReactNode;
   /** Right-side secondary content (dates, counts). */
   meta?: React.ReactNode;
   /** Right-side primary content (amounts, totals). */
   trailing?: React.ReactNode;
+};
+
+type RowLinkProps = RowContentProps & {
+  to: string;
   chevron?: boolean;
   className?: string;
 };
 
-/**
- * The universal list row. Tasks, collections, accounts, and (later)
- * career collections all render this: title + badges + subtitle on the
- * left, meta + trailing + chevron on the right. Lives inside `List.Items`.
- */
-export function RowLink({
-  to,
+const rowClass = 'group flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5';
+const rowHoverClass = 'transition-colors duration-150 hover:bg-muted';
+
+function RowContent({
   title,
   subtitle,
+  subtitleClassName,
   badges,
   leading,
   meta,
   trailing,
-  chevron = true,
-  className,
-}: RowLinkProps) {
+  children,
+}: RowContentProps & { children?: React.ReactNode }) {
   return (
-    <Link
-      to={to}
-      viewTransition
-      className={cn(
-        'group flex items-center justify-between gap-4 px-4 py-3.5 transition-colors duration-150 hover:bg-muted sm:px-5',
-        className,
-      )}
-    >
+    <>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           {leading}
@@ -49,20 +43,46 @@ export function RowLink({
           {badges}
         </div>
         {subtitle ? (
-          <p className="mt-0.5 truncate text-sm text-muted-foreground">{subtitle}</p>
+          <p className={cn('mt-0.5 truncate text-sm text-muted-foreground', subtitleClassName)}>
+            {subtitle}
+          </p>
         ) : null}
       </div>
       <div className="flex shrink-0 items-center gap-3 text-[13px] text-muted-foreground tabular-nums">
         {meta}
         {trailing}
+        {children}
+      </div>
+    </>
+  );
+}
+
+/**
+ * The universal list row. Tasks, collections, accounts, and (later)
+ * career collections all render this: title + badges + subtitle on the
+ * left, meta + trailing + chevron on the right. Lives inside `List.Items`.
+ */
+export function RowLink({ to, chevron = true, className, ...content }: RowLinkProps) {
+  return (
+    <Link to={to} viewTransition className={cn(rowClass, rowHoverClass, className)}>
+      <RowContent {...content}>
         {chevron ? (
           <ChevronRight
             aria-hidden
             className="size-4 text-muted-foreground transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-foreground"
           />
         ) : null}
-      </div>
+      </RowContent>
     </Link>
+  );
+}
+
+/** The same row without a destination, for rows that select or open in place. */
+function ListRow({ className, ...content }: RowContentProps & { className?: string }) {
+  return (
+    <div className={cn(rowClass, className)}>
+      <RowContent {...content} />
+    </div>
   );
 }
 
@@ -190,5 +210,6 @@ function ListRoot({
 export const List = Object.assign(ListRoot, {
   Search: ListSearch,
   Items: ListItems,
+  Row: ListRow,
   Pagination: ListPagination,
 });
