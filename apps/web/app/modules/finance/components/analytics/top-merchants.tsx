@@ -1,3 +1,5 @@
+import { format } from 'date-fns';
+
 import { RankedList } from '~/modules/finance/components/analytics/ranked-list';
 import { useFinanceTopMerchants } from '~/modules/finance/hooks/use-finance-top-merchants';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
@@ -19,8 +21,9 @@ export function TopMerchants({
   currency,
 }: TopMerchantsProps) {
   const { data, isLoading, error } = useFinanceTopMerchants({
-    from: dateFrom?.toISOString().split('T')[0],
-    to: dateTo?.toISOString().split('T')[0],
+    // Formatted in local time: toISOString would slip a day east of Greenwich.
+    from: dateFrom ? format(dateFrom, 'yyyy-MM-dd') : undefined,
+    to: dateTo ? format(dateTo, 'yyyy-MM-dd') : undefined,
     account: selectedAccount !== 'all' ? selectedAccount : undefined,
     tag: selectedTag || undefined,
     currency,

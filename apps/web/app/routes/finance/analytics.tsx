@@ -73,10 +73,12 @@ export default function FinanceAnalyticsPage() {
         error={series.error?.message ?? null}
       />
       <BudgetOverview selectedMonthYear={getLastMonthFromRange(dates.from, dates.to)} />
-      <div className="grid items-start gap-4 empty:hidden lg:grid-cols-2 lg:[&>:only-child]:col-span-2">
-        <TopTags {...filters} currency={series.currency} />
-        <TopMerchants {...filters} selectedTag={tag} currency={series.currency} />
-      </div>
+      {series.currency ? (
+        <div className="grid items-start gap-4 empty:hidden lg:grid-cols-2 lg:[&>:only-child]:col-span-2">
+          <TopTags {...filters} currency={series.currency} />
+          <TopMerchants {...filters} selectedTag={tag} currency={series.currency} />
+        </div>
+      ) : null}
       {series.currency && !series.isLoading ? (
         <MonthlyBreakdown
           data={series.data?.data ?? []}
