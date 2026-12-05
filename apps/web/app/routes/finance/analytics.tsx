@@ -37,8 +37,9 @@ export default function FinanceAnalyticsPage() {
   const filters = { dateFrom: dates.from, dateTo: dates.to, selectedAccount: account };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="space-y-5">
       <PageHeader
+        eyebrow="Finance"
         title="Analytics"
         actions={
           <CurrencyTabs

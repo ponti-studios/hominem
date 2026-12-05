@@ -1,7 +1,7 @@
 import { BriefcaseIcon, FolderIcon, PlusIcon } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { AddButton, ListHeader } from '~/components/design';
+import { AddButton, ListHeader, PageHeader } from '~/components/design';
 import { CareerCollection } from '~/modules/career/components/career/career-list';
 import { createCareerServerClient } from '~/modules/career/lib/server-client';
 import { formatDateRange } from '~/modules/career/lib/utils/dateRange';
@@ -43,7 +43,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 export default function Home({ loaderData }: Pick<Route.ComponentProps, 'loaderData'>) {
   return (
-    <div className="flex flex-col gap-10">
+    <div className="space-y-10">
+      <PageHeader eyebrow="Overview" title="Career" />
       <WorkSummary engagements={loaderData.engagements} />
       <ProjectsSummary projects={loaderData.projects} />
     </div>

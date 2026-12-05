@@ -6,8 +6,8 @@ import {
   BackLink,
   DeleteButton,
   DetailField,
-  DetailHero,
   DetailSection,
+  PageHeader,
 } from '~/components/design';
 import { List, RowLink } from '~/components/design/lists';
 import { Button } from '~/components/ui/button';
@@ -94,9 +94,9 @@ export default function ProjectDetailRoute({ loaderData }: Route.ComponentProps)
   if (isEditing) {
     return (
       <div>
-        <DetailHero
+        <PageHeader
           eyebrow="Projects"
-          back={<BackLink to="/career/projects" label="Projects" variant="icon" />}
+          back={<BackLink to="/career/projects" label="Projects" />}
           title="Edit project"
           actions={
             <Button variant="ghost" size="sm" onClick={() => setIsEditing(false)}>
@@ -117,11 +117,11 @@ export default function ProjectDetailRoute({ loaderData }: Route.ComponentProps)
 
   return (
     <div>
-      <DetailHero
+      <PageHeader
         eyebrow="Projects"
-        back={<BackLink to="/career/projects" label="Projects" variant="icon" />}
+        back={<BackLink to="/career/projects" label="Projects" />}
         title={project.title}
-        subtitle={project.organization ?? undefined}
+        description={project.organization ?? undefined}
         badges={
           project.status ? (
             <StatusBadge

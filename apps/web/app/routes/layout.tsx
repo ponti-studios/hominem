@@ -1,9 +1,11 @@
 import { DockNav } from '@ponti-studios/ui/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, data, useLocation, useNavigate } from 'react-router';
 
 import { AccountMenu } from '~/components/account-menu';
+import { PageFrame } from '~/components/design/page-frame';
 import { CommandPalette } from '~/components/shell/command-palette';
+import { DomainNav } from '~/components/shell/domain-nav';
 import { RouteTransition } from '~/components/shell/route-transition';
 import { ENABLED_DOMAINS } from '~/domains';
 import { userContext } from '~/lib/middleware';
@@ -24,6 +26,12 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const openPalette = useCallback(() => setPaletteOpen(true), []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
+  const scroller = useRef<HTMLElement>(null);
+
+  // Every page shares one scroll container, so a new page starts at the top.
+  useEffect(() => {
+    scroller.current?.scrollTo(0, 0);
+  }, [location.pathname]);
 
   useEffect(() => {
     let pendingG = false;
@@ -77,7 +85,14 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
     <div className="flex h-[100svh] min-h-[100svh] w-full flex-col overflow-hidden bg-transparent text-foreground">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <RouteTransition>
-          <Outlet />
+          <main className="min-h-0 flex-1 overflow-auto" ref={scroller}>
+            <PageFrame>
+              {activeDomain ? <DomainNav domainId={activeDomain.id} /> : null}
+              <div className="pt-6 pb-28 sm:pt-8 sm:pb-32">
+                <Outlet />
+              </div>
+            </PageFrame>
+          </main>
         </RouteTransition>
       </div>
 

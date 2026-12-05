@@ -12,8 +12,9 @@ import type { ActionFunctionArgs, MetaFunction } from 'react-router';
 import { Form, redirect } from 'react-router';
 
 import { DetailSection, PageHeader } from '~/components/design';
-import { Container } from '~/components/design/container';
+import { BackLink } from '~/components/design/detail';
 import { FormActions, FormGrid, TextAreaInput, TextInput } from '~/components/design/forms';
+import { NarrowColumn } from '~/components/design/page-frame';
 import { formText } from '~/modules/career/lib/route-utils';
 import { createCareerServerClient } from '~/modules/career/lib/server-client';
 import { isJobApplicationStatus, JobApplicationStatus } from '~/modules/career/lib/types/career';
@@ -63,8 +64,12 @@ export async function action({ request }: ActionFunctionArgs) {
 
 export default function CreateJobApplication() {
   return (
-    <Container size="xs">
-      <PageHeader eyebrow="Career · Applications" title="New Application" />
+    <NarrowColumn>
+      <PageHeader
+        back={<BackLink to="/career/applications" label="Applications" />}
+        eyebrow="Applications"
+        title="New application"
+      />
       <DetailSection title="Application">
         <Form method="post" className="flex flex-col gap-4">
           <FormGrid>
@@ -157,6 +162,6 @@ export default function CreateJobApplication() {
           <FormActions submitLabel="Create Application" />
         </Form>
       </DetailSection>
-    </Container>
+    </NarrowColumn>
   );
 }

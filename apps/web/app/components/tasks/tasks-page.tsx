@@ -1,5 +1,5 @@
 import { EmptyState } from '@ponti-studios/ui/feedback';
-import { SectionIntro, SurfacePanel } from '@ponti-studios/ui/layout';
+import { SurfacePanel } from '@ponti-studios/ui/layout';
 import { Badge, Button, SegmentedControl } from '@ponti-studios/ui/primitives';
 import { Check, ChevronRight, Inbox, Plus, TriangleAlert } from 'lucide-react';
 import { m } from 'motion/react';
@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { ListSkeleton } from '~/components/design';
+import { PageHeader } from '~/components/design/page-header';
 import { useCompleteTask, useTasksList } from '~/hooks/use-tasks';
 import { formatTaskDate } from '~/lib/task-badges';
 import { cn } from '~/lib/utils';
@@ -196,10 +197,72 @@ export function TasksPage() {
   }[statusFilter];
 
   return (
-    <main className="h-full overflow-auto">
-      <div className="mx-auto w-full max-w-3xl px-4 pt-8 pb-28 sm:px-6 sm:pt-10 sm:pb-32">
-        <SectionIntro
-          actions={
+    <div>
+      <PageHeader
+        eyebrow="To do"
+        actions={
+          <CreateTaskDialog
+            trigger={
+              <Button>
+                <Plus aria-hidden /> New task
+              </Button>
+            }
+          />
+        }
+        description={
+          tasks.length === 0
+            ? 'Things to do, scheduled or not.'
+            : `${openCount} open · ${completedCount} completed`
+        }
+        title="Tasks"
+      />
+
+      <div className="mb-4">
+        <SegmentedControl
+          label="Filter tasks by status"
+          onValueChange={(next) => {
+            const [selected] = next;
+            if (selected && isStatusFilter(selected)) setStatusFilter(selected);
+          }}
+          options={FILTERS.map((filter) => ({
+            ariaLabel: `${filter.label}, ${counts[filter.value]} ${
+              counts[filter.value] === 1 ? 'task' : 'tasks'
+            }`,
+            value: filter.value,
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                {filter.label}
+                <span className="text-[11px] tabular-nums opacity-60">{counts[filter.value]}</span>
+              </span>
+            ),
+          }))}
+          value={[statusFilter]}
+        />
+      </div>
+
+      {isPending ? (
+        <SurfacePanel className="p-2">
+          <ListSkeleton rows={4} />
+        </SurfacePanel>
+      ) : null}
+
+      {error ? (
+        <EmptyState
+          action={
+            <Button onClick={handleRetry} variant="secondary">
+              Try again
+            </Button>
+          }
+          description="We couldn't reach your list. Check your connection and retry."
+          icon={<TriangleAlert className="size-6" />}
+          title="Tasks unavailable"
+          variant="dashed"
+        />
+      ) : null}
+
+      {!isPending && !error && filtered.length === 0 ? (
+        <EmptyState
+          action={
             <CreateTaskDialog
               trigger={
                 <Button>
@@ -208,87 +271,22 @@ export function TasksPage() {
               }
             />
           }
-          description={
-            tasks.length === 0
-              ? 'Things to do, scheduled or not.'
-              : `${openCount} open · ${completedCount} completed`
-          }
-          title="Tasks"
+          description={emptyCopy.description}
+          icon={<Inbox className="size-6" />}
+          title={emptyCopy.title}
+          variant="dashed"
         />
+      ) : null}
 
-        <div className="mt-6 mb-4">
-          <SegmentedControl
-            label="Filter tasks by status"
-            onValueChange={(next) => {
-              const [selected] = next;
-              if (selected && isStatusFilter(selected)) setStatusFilter(selected);
-            }}
-            options={FILTERS.map((filter) => ({
-              ariaLabel: `${filter.label}, ${counts[filter.value]} ${
-                counts[filter.value] === 1 ? 'task' : 'tasks'
-              }`,
-              value: filter.value,
-              label: (
-                <span className="inline-flex items-center gap-1.5">
-                  {filter.label}
-                  <span className="text-[11px] tabular-nums opacity-60">
-                    {counts[filter.value]}
-                  </span>
-                </span>
-              ),
-            }))}
-            value={[statusFilter]}
-          />
-        </div>
-
-        {isPending ? (
-          <SurfacePanel className="p-2">
-            <ListSkeleton rows={4} />
-          </SurfacePanel>
-        ) : null}
-
-        {error ? (
-          <EmptyState
-            action={
-              <Button onClick={handleRetry} variant="secondary">
-                Try again
-              </Button>
-            }
-            description="We couldn't reach your list. Check your connection and retry."
-            icon={<TriangleAlert className="size-6" />}
-            title="Tasks unavailable"
-            variant="dashed"
-          />
-        ) : null}
-
-        {!isPending && !error && filtered.length === 0 ? (
-          <EmptyState
-            action={
-              <CreateTaskDialog
-                trigger={
-                  <Button>
-                    <Plus aria-hidden /> New task
-                  </Button>
-                }
-              />
-            }
-            description={emptyCopy.description}
-            icon={<Inbox className="size-6" />}
-            title={emptyCopy.title}
-            variant="dashed"
-          />
-        ) : null}
-
-        {!isPending && !error && filtered.length > 0 ? (
-          <SurfacePanel className="overflow-hidden p-0">
-            <ul aria-label="Tasks" className="divide-y divide-border">
-              {filtered.map((task, index) => (
-                <TaskRow index={index} key={task.id} task={task} />
-              ))}
-            </ul>
-          </SurfacePanel>
-        ) : null}
-      </div>
-    </main>
+      {!isPending && !error && filtered.length > 0 ? (
+        <SurfacePanel className="overflow-hidden p-0">
+          <ul aria-label="Tasks" className="divide-y divide-border">
+            {filtered.map((task, index) => (
+              <TaskRow index={index} key={task.id} task={task} />
+            ))}
+          </ul>
+        </SurfacePanel>
+      ) : null}
+    </div>
   );
 }

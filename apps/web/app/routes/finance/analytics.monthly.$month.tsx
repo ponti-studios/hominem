@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@ponti-studios/ui/prim
 import { redirect, useParams } from 'react-router';
 
 import { PageHeader } from '~/components/design';
+import { BackLink } from '~/components/design/detail';
 import { MonthlySummaryCard } from '~/modules/finance/components/analytics/monthly-summary-card';
 import { useMonthlyStats } from '~/modules/finance/hooks/use-monthly-stats';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
@@ -42,8 +43,12 @@ export default function MonthlyAnalyticsPage({ loaderData }: Route.ComponentProp
       : (stats?.tagSpending ?? []);
 
   return (
-    <div className="p-4 md:p-8">
-      <PageHeader eyebrow="Finance · Analytics" title="Monthly Analytics" />
+    <div>
+      <PageHeader
+        back={<BackLink to="/finance/analytics" label="Analytics" />}
+        eyebrow="Analytics"
+        title="Monthly analytics"
+      />
 
       {isLoading && (
         <div className="flex flex-col gap-4">

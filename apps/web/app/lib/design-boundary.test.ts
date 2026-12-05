@@ -93,6 +93,25 @@ describe('design system boundary', () => {
     expect(css).not.toMatch(/--(?:background|primary|border-default):\s*#/);
   });
 
+  // One page column and one page title. The app layout owns the frame, and
+  // PageHeader owns the h1; pages only fill them.
+  const PAGE_SHELL: [string, RegExp, string[]][] = [
+    ['a hand-rolled page title', /<h1\b|<SectionIntro\b/, ['app/routes/$.tsx']],
+    ['its own <main>', /<(?:m\.|motion\.)?main\b/, ['app/root.tsx', 'app/routes/layout.tsx']],
+    ['its own page frame', /<PageFrame\b/, ['app/routes/layout.tsx', 'app/routes/p.$slug.tsx']],
+    ['its own page width', /\bmx-auto\b[^"'`]*\bmax-w-(?:[2-7]xl|screen)/, []],
+  ];
+
+  for (const [what, pattern, allowed] of PAGE_SHELL) {
+    it(`no page brings ${what}`, () => {
+      const offenders = files
+        .filter((full) => !full.startsWith(DESIGN_DIR))
+        .filter((full) => pattern.test(readFileSync(full, 'utf8')))
+        .map((full) => `app${full.replace(APP_DIR, '')}`);
+      expect(offenders.filter((file) => !allowed.includes(file))).toEqual([]);
+    });
+  }
+
   for (const [pattern, allowed] of Object.entries(GRANDFATHERED)) {
     it(`no new '${pattern}' outside the migration backlog`, () => {
       const offenders = files

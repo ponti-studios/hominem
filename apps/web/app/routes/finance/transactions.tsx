@@ -361,9 +361,8 @@ export default function FinanceTransactionsPage() {
   };
 
   return (
-    <m.main
+    <m.div
       animate={{ opacity: 1, transform: 'translateY(0px)' }}
-      className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
       data-slot="finance-transactions-page"
       initial={{
         opacity: 0,
@@ -374,11 +373,17 @@ export default function FinanceTransactionsPage() {
         ease: [0.23, 1, 0.32, 1],
       }}
     >
-      <PageHeader title="Transactions" />
-      <p className="mt-2 text-sm text-muted-foreground">
-        Press <kbd className="rounded border border-border px-1.5 py-0.5 font-mono text-xs">⌘K</kbd>{' '}
-        to search or filter.
-      </p>
+      <PageHeader
+        eyebrow="Finance"
+        title="Transactions"
+        description={
+          <>
+            Press{' '}
+            <kbd className="rounded border border-border px-1.5 py-0.5 font-mono text-xs">⌘K</kbd>{' '}
+            to search or filter.
+          </>
+        }
+      />
 
       <AnimatePresence initial={false}>
         {selected.length > 0 && (
@@ -763,6 +768,6 @@ export default function FinanceTransactionsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </m.main>
+    </m.div>
   );
 }

@@ -80,8 +80,8 @@ export default function ReconcilePage({ loaderData }: Route.ComponentProps) {
   const accountNames = new Map(staleness.map((entry) => [entry.accountId, entry.accountName]));
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader eyebrow="Finance · Reconcile" title="Reconcile" />
+    <div className="space-y-4">
+      <PageHeader eyebrow="Finance" title="Reconcile" />
 
       {actionData && !actionData.ok ? (
         <Alert variant="destructive">

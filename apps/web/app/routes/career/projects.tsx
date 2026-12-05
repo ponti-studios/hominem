@@ -45,7 +45,7 @@ export default function ProjectsRoute({ loaderData }: Route.ComponentProps) {
 
   return (
     <CollectionIndex
-      eyebrow="Career · Projects"
+      eyebrow="Career"
       title="Projects"
       addTo="/career/projects/new"
       addLabel="Add project"

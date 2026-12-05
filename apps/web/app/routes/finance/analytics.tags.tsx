@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { List, PageHeader, PanelState } from '~/components/design';
 import { Chip } from '~/components/design/chip';
 import { DataTable } from '~/components/design/data-table';
+import { BackLink } from '~/components/design/detail';
 import { ListSkeleton } from '~/components/design/skeleton';
 import { SectionCard } from '~/components/design/surfaces';
 import { Badge } from '~/components/ui/badge';
@@ -201,8 +202,12 @@ export default function TagsAnalyticsPage() {
   const loading = isLoading || accountsLoading;
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader eyebrow="Finance · Analytics" title="Tags Breakdown" />
+    <div className="space-y-4">
+      <PageHeader
+        back={<BackLink to="/finance/analytics" label="Analytics" />}
+        eyebrow="Analytics"
+        title="Tags breakdown"
+      />
 
       <List variant="plain">
         <TransactionFilters

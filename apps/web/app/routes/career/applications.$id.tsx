@@ -2,7 +2,7 @@ import { humanizeIdentifier } from '@hominem/utils/text';
 import { Briefcase, Calendar, FileText, PaperclipIcon, StickyNoteIcon } from 'lucide-react';
 import { NavLink, data, Outlet, redirect } from 'react-router';
 
-import { BackLink, DeleteButton, DetailHero } from '~/components/design';
+import { BackLink, DeleteButton, PageHeader } from '~/components/design';
 import { cn } from '~/lib/utils';
 import { QuickActions } from '~/modules/career/components/career/applications/QuickActions';
 import { StatusBadge } from '~/modules/career/components/status-badge';
@@ -104,12 +104,12 @@ export default function ApplicationDetailLayout({ loaderData }: Route.ComponentP
     application.currentStage.toLowerCase() !== statusLabel?.toLowerCase();
 
   return (
-    <div className="flex flex-col gap-6">
-      <DetailHero
+    <div className="space-y-6">
+      <PageHeader
         eyebrow="Applications"
-        back={<BackLink to="/career/applications" label="Applications" variant="icon" />}
+        back={<BackLink to="/career/applications" label="Applications" />}
         title={application.title}
-        subtitle={
+        description={
           application.location
             ? `${application.company} · ${application.location}`
             : application.company

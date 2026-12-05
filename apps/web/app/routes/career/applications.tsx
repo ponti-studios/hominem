@@ -106,7 +106,7 @@ export default function ApplicationsRoute({
 
   return (
     <CollectionIndex
-      eyebrow="Career · Applications"
+      eyebrow="Career"
       title="Applications"
       addTo="/career/applications/new"
       addLabel="Add application"

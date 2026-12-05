@@ -1,5 +1,4 @@
 import { Input } from '@ponti-studios/ui/forms';
-import { SectionIntro } from '@ponti-studios/ui/layout';
 import {
   Card,
   CardContent,
@@ -13,6 +12,7 @@ import { useId } from 'react';
 import { Form } from 'react-router';
 
 import { Currency } from '~/components/design';
+import { PageHeader } from '~/components/design/page-header';
 import { parseTransfersParams } from '~/modules/finance/lib/inputs';
 import { createFinanceServerClient } from '~/modules/finance/lib/server-client';
 
@@ -41,7 +41,7 @@ export default function TransfersPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="space-y-6">
-      <SectionIntro title="Transfer pairs" />
+      <PageHeader eyebrow="Finance" title="Transfers" />
 
       <Card>
         <CardHeader>

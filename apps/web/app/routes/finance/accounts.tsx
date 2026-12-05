@@ -5,7 +5,6 @@ import {
   EmptyState,
   Spinner,
 } from '@ponti-studios/ui/feedback';
-import { SectionIntro } from '@ponti-studios/ui/layout';
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ponti-studios/ui/primitives';
 import {
   AlertTriangle,
@@ -19,6 +18,7 @@ import {
 import { useState } from 'react';
 import { Link } from 'react-router';
 
+import { PageHeader } from '~/components/design/page-header';
 import { useAllAccounts } from '~/modules/finance/hooks/use-finance-data';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import { createFinanceServerClient } from '~/modules/finance/lib/server-client';
@@ -117,8 +117,9 @@ export default function AccountsPage({ loaderData }: Route.ComponentProps) {
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      <SectionIntro
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Finance"
         title="Accounts"
         actions={
           <div className="flex flex-wrap gap-2">

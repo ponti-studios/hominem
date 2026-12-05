@@ -132,15 +132,19 @@ only — it declares no palette.
 Do not add generic introductions, decorative badges, redundant labels, or
 dashboard widgets. Keep necessary information and controls intact.
 
-### Route headers
+### Page frame and route headers
 
-- Keep every route header on the same structure: a compact mono section label
-  and its actions share the first row; the page title and any useful supporting
-  sentence follow beneath. Detail routes use the same first row and add their
-  back control before the section label.
-- Use the shared `PageHeader` or `DetailHero` component. Do not hand-roll a
-  route-specific header. A visually omitted title must remain as an accessible
-  heading.
+- Every signed-in page sits in one column, `PageFrame`, which the app layout
+  applies along with the section nav, scrolling and the space above the dock.
+  Pages never set their own max-width or outer padding. Forms and reading views
+  use `NarrowColumn`, left-aligned inside the frame so the title does not move.
+- Every page titles itself with `PageHeader`: a compact mono section label and
+  its actions share the first row, then the title and any useful supporting
+  sentence. The label is the domain ("Finance") on its pages, and the parent
+  page on a child route, which also puts its back control before the label.
+  Domain home pages are titled with the domain name.
+- The title matches the page's name in the navigation where there is one. Do
+  not hide it or hand-roll an `h1`.
 - Use the shared `AddButton` for compact add actions. It displays the plus icon
   and exposes the action name as its accessible label and tooltip.
 - Explain the purpose of a status or invitation panel in its heading and empty

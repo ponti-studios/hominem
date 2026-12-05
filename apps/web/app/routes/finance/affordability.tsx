@@ -139,7 +139,7 @@ export default function AffordabilityPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Can I afford this?" />
+      <PageHeader eyebrow="Finance" title="Can I afford this?" />
 
       {contextQuery.isLoading ? (
         <p role="status" className="text-sm text-muted-foreground">

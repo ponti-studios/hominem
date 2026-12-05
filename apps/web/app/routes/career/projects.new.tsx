@@ -1,7 +1,8 @@
 import { redirect } from 'react-router';
 
 import { DetailSection, PageHeader } from '~/components/design';
-import { Container } from '~/components/design/container';
+import { BackLink } from '~/components/design/detail';
+import { NarrowColumn } from '~/components/design/page-frame';
 import { ProjectEditor } from '~/modules/career/components/career/projects/ProjectEditor';
 import { PROJECT_STATUSES } from '~/modules/career/lib/career-options';
 import { formChoice, formText } from '~/modules/career/lib/route-utils';
@@ -53,8 +54,12 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function NewProjectRoute({ loaderData, actionData }: Route.ComponentProps) {
   return (
-    <Container size="xs">
-      <PageHeader eyebrow="Career · Projects" title="Add project" />
+    <NarrowColumn>
+      <PageHeader
+        back={<BackLink to="/career/projects" label="Projects" />}
+        eyebrow="Projects"
+        title="Add project"
+      />
       <DetailSection title="Project">
         <ProjectEditor engagements={loaderData.engagements} submitLabel="Add project" />
         {actionData?.error && (
@@ -63,6 +68,6 @@ export default function NewProjectRoute({ loaderData, actionData }: Route.Compon
           </p>
         )}
       </DetailSection>
-    </Container>
+    </NarrowColumn>
   );
 }

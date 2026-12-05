@@ -7,8 +7,8 @@ import {
   BackLink,
   DeleteButton,
   DetailField,
-  DetailHero,
   DetailSection,
+  PageHeader,
 } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import { PositionEditor } from '~/modules/career/components/career/work/PositionEditor';
@@ -97,9 +97,9 @@ export default function WorkDetailPage({ loaderData }: Route.ComponentProps) {
   if (isEditing) {
     return (
       <div>
-        <DetailHero
+        <PageHeader
           eyebrow="Work history"
-          back={<BackLink to="/career/work" label="Work history" variant="icon" />}
+          back={<BackLink to="/career/work" label="Work history" />}
           title="Edit engagement"
           actions={
             <Button variant="ghost" size="sm" onClick={() => setIsEditing(false)}>
@@ -116,11 +116,11 @@ export default function WorkDetailPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <div>
-      <DetailHero
+      <PageHeader
         eyebrow="Work history"
-        back={<BackLink to="/career/work" label="Work history" variant="icon" />}
+        back={<BackLink to="/career/work" label="Work history" />}
         title={position.title}
-        subtitle={position.company}
+        description={position.company}
         badges={
           <>
             {position.isCurrent && <StatusBadge tone="success" label="Current" />}

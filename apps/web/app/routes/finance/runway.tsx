@@ -102,8 +102,8 @@ export async function action({ request }: Route.ActionArgs) {
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const message = error instanceof Error ? error.message : 'Something went wrong';
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Finance · Runway" title="Financial Runway Calculator" />
+    <div className="space-y-6">
+      <PageHeader eyebrow="Finance" title="Runway" />
       <div className="rounded-sm border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive-text">
         {message}
       </div>
@@ -186,8 +186,8 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
 
   if (!live || !settings) {
     return (
-      <div className="flex flex-col gap-6">
-        <PageHeader eyebrow="Finance · Runway" title="Financial Runway Calculator" />
+      <div className="space-y-6">
+        <PageHeader eyebrow="Finance" title="Runway" />
       </div>
     );
   }
@@ -260,10 +260,10 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
   const unit = currencyCode ? ` (${currencyCode})` : '';
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Finance · Runway"
-        title="Financial Runway Calculator"
+        eyebrow="Finance"
+        title="Runway"
         actions={
           runwayMetrics.isRunwayDangerous ? (
             <span className="inline-flex h-7 items-center gap-1.5 rounded-sm bg-destructive/10 px-3 text-[13px] font-medium text-destructive-text">
