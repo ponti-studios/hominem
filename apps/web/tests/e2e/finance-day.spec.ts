@@ -106,7 +106,7 @@ test('Maya’s Monday money review', async ({ page }) => {
 
     await page.getByLabel(/Purchase amount/).fill('2400');
     const cashOverride = page.getByLabel(/Available cash/);
-    if (await cashOverride.count()) await cashOverride.fill('6105');
+    if (await cashOverride.isEditable()) await cashOverride.fill('6105');
     await page.getByLabel(/Average monthly income/).fill('15717');
     await page.getByLabel(/Average monthly expenses/).fill('6638');
 
@@ -124,14 +124,16 @@ test('Maya’s Monday money review', async ({ page }) => {
   // 08:19 — How much is the bookshop habit, really?
   await test.step('Search: the bookshop charges', async () => {
     await page.getByRole('link', { name: 'Overview', exact: true }).click();
-    await page.getByRole('button', { name: 'Search transactions and accounts' }).click();
-    const search = page.getByRole('textbox', { name: 'Search transactions and accounts' });
+    await page.getByRole('button', { name: 'Search or ask' }).click();
+    const search = page.getByRole('combobox', {
+      name: 'Search transactions, accounts, pages, and actions',
+    });
     await search.fill('bookshop');
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByRole('option').first()).toBeVisible();
     await page.waitForTimeout(900);
     await search.press('Enter');
-    await expect(page).toHaveURL(/\/finance\?search=bookshop/i);
+    await expect(page).toHaveURL(/\/finance\/transactions\?search=bookshop/i);
     await page.waitForTimeout(900);
   });
 });

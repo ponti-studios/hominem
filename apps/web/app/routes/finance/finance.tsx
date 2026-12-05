@@ -1,7 +1,8 @@
+import { Button } from '@ponti-studios/ui/primitives';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
-import { List } from '~/components/design';
+import { List, ListHeader, SectionCard } from '~/components/design';
 import { FinanceOverview } from '~/modules/finance/components/finance/finance-overview';
 import { TransactionFilters } from '~/modules/finance/components/finance/transaction-filters';
 import { TransactionsList } from '~/modules/finance/components/transactions/transactions-list';
@@ -126,7 +127,18 @@ export default function TransactionsPage({ loaderData }: Route.ComponentProps) {
       <h1 className="sr-only">Finance</h1>
       <FinanceOverview accounts={[...accountsMap.values()]} />
 
-      <List>
+      <SectionCard index={3}>
+        <ListHeader
+          action={
+            <Button asChild size="sm" variant="outline">
+              <Link to="/finance/transactions" viewTransition>
+                All transactions
+              </Link>
+            </Button>
+          }
+          count={totalTransactions}
+          title="Transactions"
+        />
         <TransactionFilters
           id="transaction-filters"
           accountsMap={accountsMap}
@@ -143,21 +155,11 @@ export default function TransactionsPage({ loaderData }: Route.ComponentProps) {
           onRefresh={refreshData}
           loading={loading}
         />
-        <TransactionsList
-          loading={loading}
-          error={errorMessage}
-          transactions={transactions}
-          variant="divided"
-        />
-        {!loading && !errorMessage && transactions.length > 0 ? (
-          <List.Pagination
-            currentPage={page}
-            totalPages={totalPages}
-            onPageChange={setPage}
-            summary={`${totalTransactions.toLocaleString('en-US')} transaction${totalTransactions === 1 ? '' : 's'}`}
-          />
+        <TransactionsList loading={loading} error={errorMessage} transactions={transactions} />
+        {!loading && !errorMessage && totalPages > 1 ? (
+          <List.Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
         ) : null}
-      </List>
+      </SectionCard>
     </div>
   );
 }

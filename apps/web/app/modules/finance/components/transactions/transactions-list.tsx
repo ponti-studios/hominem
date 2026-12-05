@@ -12,27 +12,20 @@ type TransactionsListProps = {
   loading: boolean;
   error: string | null;
   transactions: TransactionFromAPI[];
-  variant?: 'card' | 'divided';
 };
 
-export function TransactionsList({
-  loading,
-  error,
-  transactions,
-  variant = 'card',
-}: TransactionsListProps) {
+export function TransactionsList({ loading, error, transactions }: TransactionsListProps) {
   if (loading) {
     return (
-      <List.Items as="div" ariaLabel="Transactions" variant={variant}>
+      <List.Items ariaLabel="Transactions">
         {Array.from({ length: 5 }, (_, i) => (
-          <div
+          <li
             key={`tx-skeleton-${i}`}
-            role="listitem"
-            className="flex h-12 items-center justify-between gap-4 border-b border-border px-4 last:border-b-0 sm:px-5"
+            className="flex h-12 items-center justify-between gap-4 px-4 sm:px-5"
           >
             <Skeleton className="h-4 w-2/3" />
             <Skeleton className="h-4 w-16" />
-          </div>
+          </li>
         ))}
       </List.Items>
     );
@@ -61,7 +54,7 @@ export function TransactionsList({
   }
 
   return (
-    <List.Items as="div" ariaLabel="Transactions" variant={variant}>
+    <List.Items ariaLabel="Transactions">
       {transactions.map((transaction) => (
         <FinanceTransaction key={transaction.id} transaction={transaction} />
       ))}

@@ -27,25 +27,30 @@ const transaction: FinanceTransactionData = {
 };
 
 describe('FinanceTransaction', () => {
-  it('renders a one-line merchant, category state, and amount with selection', () => {
+  it('renders merchant, category state, and amount with selection', () => {
     const onSelect = vi.fn();
+    const onOpen = vi.fn();
     render(
       <FinanceTransaction
         transaction={transaction}
         selected
         suggestion="Groceries"
         onSelect={onSelect}
-        onOpen={vi.fn()}
+        onOpen={onOpen}
       />,
     );
 
     expect(screen.getByText('Corner Shop')).toBeInTheDocument();
-    expect(screen.getByText('Groceries · Suggested')).toBeInTheDocument();
-    expect(screen.getByLabelText('-£12.50')).toBeInTheDocument();
+    // Rendered twice: under the name on phones, as a column from `sm` up.
+    expect(screen.getAllByText('Groceries · Suggested')).toHaveLength(2);
+    expect(screen.getByText('-£12.50')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Select Corner Shop' })).toBeChecked();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Corner Shop' }));
     expect(onSelect).toHaveBeenCalledOnce();
+    expect(onOpen).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Corner Shop' }));
+    expect(onOpen).toHaveBeenCalledOnce();
     expect(screen.queryByText('2026-11-14')).not.toBeInTheDocument();
-    expect(screen.getByText('Corner Shop').className).toContain('truncate');
+    expect(screen.getByTitle('Corner Shop').parentElement?.className).toContain('truncate');
   });
 });

@@ -81,14 +81,14 @@ afterEach(() => {
 });
 
 describe('Finance Transactions ledger', () => {
-  it('shows a single-line transaction and applies a category to selected rows', async () => {
+  it('shows a transaction and applies a category to selected rows', async () => {
     const user = userEvent.setup();
     renderPage();
 
     expect(screen.getByText('Coffee Shop')).toBeInTheDocument();
     expect(screen.queryByLabelText('Search transactions')).not.toBeInTheDocument();
-    expect(screen.getByTitle('Uncategorized')).toBeInTheDocument();
-    expect(screen.getByLabelText('-£8.50')).toBeInTheDocument();
+    expect(screen.getByTitle('Uncategorized')).toHaveTextContent('Uncategorized');
+    expect(screen.getByText('-£8.50')).toBeInTheDocument();
     await user.click(screen.getByRole('checkbox', { name: 'Select Coffee Shop' }));
     expect(screen.getByText('1 selected')).toBeInTheDocument();
 

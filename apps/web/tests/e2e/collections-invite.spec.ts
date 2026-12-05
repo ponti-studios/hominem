@@ -49,7 +49,7 @@ test('owner creates a collection and invites a collaborator', async ({ page }) =
   await page.getByRole('button', { name: 'Invite' }).click();
   await expect(inviteDialog).toBeVisible();
   await inviteDialog.getByPlaceholder('name@example.com').fill(collaboratorEmail);
-  await inviteDialog.locator('[data-slot="select-trigger"]').click();
+  await inviteDialog.getByRole('combobox', { name: 'Role' }).click();
   await page.getByRole('option', { name: 'Editor' }).click();
   const inviteResponsePromise = page.waitForResponse(
     (response) =>
@@ -60,15 +60,16 @@ test('owner creates a collection and invites a collaborator', async ({ page }) =
   const inviteResponse = await inviteResponsePromise;
   expect(inviteResponse.ok()).toBeTruthy();
 
-  await expect(page.getByText('Collaborators · 2 members')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Collaborators' }).getByRole('listitem')).toHaveCount(
+    2,
+  );
   await expect(page.getByText(collaboratorEmail)).toBeVisible();
   await expect(page.getByText('Pending')).toBeVisible();
 });
 
-test('collaborator sees and accepts the invite from notifications', async () => {
+test('collaborator sees and accepts the invite from the collections page', async () => {
   await collaboratorPage.goto('/collections');
   await collaboratorPage.waitForLoadState('networkidle');
-  await collaboratorPage.getByRole('button', { name: 'Open account menu' }).click();
   await expect(collaboratorPage.getByText(collectionName)).toBeVisible();
   await expect(collaboratorPage.getByText('invited you as editor').first()).toBeVisible();
 
@@ -82,7 +83,6 @@ test('collaborator sees and accepts the invite from notifications', async () => 
   expect(acceptResponse.ok()).toBeTruthy();
   await expect(collaboratorPage.getByText('Accepted').first()).toBeVisible();
 
-  await collaboratorPage.keyboard.press('Escape');
   await collaboratorPage.reload();
   await expect(
     collaboratorPage.getByRole('link', { name: new RegExp(collectionName) }),
