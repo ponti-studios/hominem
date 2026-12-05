@@ -1,5 +1,5 @@
-import type { Task, TasksCreateInput, TasksUpdateInput } from '@hominem/rpc/types';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { TasksCreateInput } from '@hominem/rpc/types';
+import { useCallback, useState } from 'react';
 
 export type Priority = 'low' | 'medium' | 'high';
 
@@ -33,27 +33,18 @@ function fromLocalInputValue(value: string) {
   return value ? new Date(value).toISOString() : null;
 }
 
-export function hasDetails(task: Task) {
-  return (
-    task.priority !== 'medium' ||
-    Boolean(task.dueAt || task.scheduledStartAt || task.durationMinutes || task.location)
-  );
-}
+const EMPTY_DRAFT: TaskFormDraft = {
+  title: '',
+  description: '',
+  priority: 'medium',
+  dueAt: '',
+  scheduledStartAt: '',
+  scheduledEndAt: '',
+  durationMinutes: '',
+  location: '',
+};
 
-function draftFromTask(task?: Task): TaskFormDraft {
-  return {
-    title: task?.title ?? '',
-    description: task?.description ?? '',
-    priority: task?.priority === 'low' || task?.priority === 'high' ? task.priority : 'medium',
-    dueAt: toLocalInputValue(task?.dueAt),
-    scheduledStartAt: toLocalInputValue(task?.scheduledStartAt),
-    scheduledEndAt: toLocalInputValue(task?.scheduledEndAt),
-    durationMinutes: task?.durationMinutes ? String(task.durationMinutes) : '',
-    location: task?.location ?? '',
-  };
-}
-
-/** Single shared validator so create + edit can't drift. Returns an error message or null. */
+/** Returns an error message or null. */
 export function validateTaskDraft(draft: TaskFormDraft): string | null {
   if (!draft.title.trim()) return 'Title is required.';
   const nextStart = fromLocalInputValue(draft.scheduledStartAt);
@@ -73,19 +64,8 @@ export function validateTaskDraft(draft: TaskFormDraft): string | null {
   return null;
 }
 
-export function useTaskFormDraft(initialTask?: Task) {
-  const [draft, setDraft] = useState(() => draftFromTask(initialTask));
-  // Reset only when navigating to a different task — never on background
-  // refetch identity changes, which would wipe unsaved edits mid-typing.
-  const taskIdRef = useRef(initialTask?.id);
-  useEffect(() => {
-    if (initialTask?.id !== taskIdRef.current) {
-      taskIdRef.current = initialTask?.id;
-      setDraft(draftFromTask(initialTask));
-    }
-  }, [initialTask]);
-
-  const reset = useCallback(() => setDraft(draftFromTask(initialTask)), [initialTask]);
+export function useTaskFormDraft() {
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
 
   const setField = useCallback(
     <K extends keyof TaskFormDraft>(field: K, value: TaskFormDraft[K]) => {
@@ -125,43 +105,5 @@ export function useTaskFormDraft(initialTask?: Task) {
     [draft],
   );
 
-  const toUpdateInput = useCallback(
-    (): TasksUpdateInput => ({
-      title: draft.title.trim(),
-      description: draft.description.trim() || null,
-      priority: draft.priority,
-      dueAt: fromLocalInputValue(draft.dueAt),
-      scheduledStartAt: fromLocalInputValue(draft.scheduledStartAt),
-      scheduledEndAt: fromLocalInputValue(draft.scheduledEndAt),
-      durationMinutes: draft.durationMinutes.trim() ? Number(draft.durationMinutes) : null,
-      location: draft.location.trim() || null,
-    }),
-    [draft],
-  );
-
-  const isDirty = useMemo(() => {
-    if (!initialTask) return false;
-    const initial = draftFromTask(initialTask);
-    return (
-      draft.title.trim() !== initial.title ||
-      draft.description.trim() !== initial.description ||
-      draft.priority !== initial.priority ||
-      draft.dueAt !== initial.dueAt ||
-      draft.scheduledStartAt !== initial.scheduledStartAt ||
-      draft.scheduledEndAt !== initial.scheduledEndAt ||
-      draft.durationMinutes !== initial.durationMinutes ||
-      draft.location.trim() !== initial.location
-    );
-  }, [draft, initialTask]);
-
-  return {
-    draft,
-    setDraft,
-    reset,
-    setField,
-    applyParsedWhen,
-    toCreateInput,
-    toUpdateInput,
-    isDirty,
-  };
+  return { draft, setField, applyParsedWhen, toCreateInput };
 }

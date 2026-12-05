@@ -1,32 +1,156 @@
+import type { Task, TasksUpdateInput } from '@hominem/rpc/types';
 import { EmptyState } from '@ponti-studios/ui/feedback';
 import { SurfacePanel } from '@ponti-studios/ui/layout';
-import { Badge, Button } from '@ponti-studios/ui/primitives';
-import { Check, ChevronRight, RotateCcw, Trash2 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router';
+import { Button } from '@ponti-studios/ui/primitives';
+import { Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router';
 
 import { BackLink, BlockSkeleton, NarrowColumn, PageHeader } from '~/components/design';
 import { useCompleteTask, useDeleteTask, useTaskDetail, useUpdateTask } from '~/hooks/use-tasks';
 import { cn } from '~/lib/utils';
 
-import { TaskForm } from './task-form';
+import { InlineText } from './inline-text';
+import { Subtasks } from './subtasks';
+import { TaskCheck } from './task-check';
+import { TaskProperties } from './task-properties';
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="mb-4 text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
+    <h2 className="mt-8 mb-3 font-mono text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
       {children}
     </h2>
   );
 }
 
-export function TaskDetailPage({ taskId }: { taskId: string }) {
+function TaskView({ task, subtasks }: { task: Task; subtasks: Task[] }) {
   const navigate = useNavigate();
-  const { data, error, isPending, refetch } = useTaskDetail(taskId);
-  const updateTask = useUpdateTask(taskId);
-  const completeTask = useCompleteTask(taskId);
-  const deleteTask = useDeleteTask(taskId);
+  const updateTask = useUpdateTask(task.id);
+  const completeTask = useCompleteTask(task.id);
+  const deleteTask = useDeleteTask(task.id);
+  const completed =
+    (completeTask.isPending ? completeTask.variables : null) ?? task.status === 'completed';
+  const done = subtasks.filter((child) => child.status === 'completed').length;
 
+  /** Every edit on this screen saves by itself. False means it didn't stick. */
+  async function save(patch: TasksUpdateInput) {
+    try {
+      await updateTask.mutateAsync(patch);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function handleDelete() {
+    if (!window.confirm(`Delete "${task.title}"? This can't be undone.`)) return;
+    deleteTask.mutate(undefined, {
+      onSuccess: () => {
+        void navigate(task.parentTaskId ? `/tasks/${task.parentTaskId}` : '/tasks', {
+          viewTransition: true,
+        });
+      },
+    });
+  }
+
+  const status = updateTask.isPending ? 'Saving…' : updateTask.isSuccess ? 'Saved' : '';
+  const failed = updateTask.isError || completeTask.isError || deleteTask.isError;
+
+  return (
+    <NarrowColumn>
+      <PageHeader
+        actions={
+          <>
+            <span className="text-xs text-muted-foreground" role="status">
+              {status}
+            </span>
+            <Button
+              aria-label="Delete task"
+              disabled={deleteTask.isPending}
+              onClick={handleDelete}
+              size="sm"
+              variant="ghost"
+            >
+              <Trash2 aria-hidden className="size-4 text-muted-foreground" />
+            </Button>
+          </>
+        }
+        back={
+          task.parentTaskId ? (
+            <BackLink label="Back to parent task" to={`/tasks/${task.parentTaskId}`} />
+          ) : (
+            <BackLink label="Back to tasks" to="/tasks" />
+          )
+        }
+        eyebrow={task.parentTaskId ? 'Sub-task' : 'Tasks'}
+        title={
+          <span className="mt-2 flex items-start gap-3">
+            <TaskCheck
+              className="mt-1.5 size-7 sm:mt-2 [&>svg]:size-4"
+              completed={completed}
+              disabled={completeTask.isPending}
+              onToggle={() => completeTask.mutate(!completed)}
+              title={task.title}
+            />
+            <span className="min-w-0 flex-1">
+              <InlineText
+                className={cn(
+                  // Beats the touch-screen 16px rule for fields; a title this big never zooms.
+                  'text-3xl! leading-[1.1]! tracking-[inherit] sm:text-4xl!',
+                  completed && 'text-muted-foreground line-through',
+                )}
+                label="Title"
+                maxLength={120}
+                onSave={(title) => save({ title })}
+                required
+                value={task.title}
+              />
+            </span>
+          </span>
+        }
+      />
+
+      {failed ? (
+        <p className="mb-4 text-sm text-destructive-text" role="alert">
+          That change didn't save. Try again.
+        </p>
+      ) : null}
+
+      <InlineText
+        className="mb-6 min-h-16 text-[15px] leading-7"
+        label="Notes"
+        maxLength={2000}
+        multiline
+        onSave={(description) => save({ description: description || null })}
+        placeholder="Add notes…"
+        value={task.description ?? ''}
+      />
+
+      <SurfacePanel className="overflow-hidden p-0">
+        <TaskProperties
+          pendingPriority={updateTask.isPending ? updateTask.variables.priority : undefined}
+          save={save}
+          task={task}
+        />
+      </SurfacePanel>
+
+      {/* One level of nesting: a sub-task only shows this if it somehow has its own. */}
+      {!task.parentTaskId || subtasks.length > 0 ? (
+        <>
+          <SectionTitle>
+            Sub-tasks{subtasks.length > 0 ? ` · ${done} of ${subtasks.length}` : ''}
+          </SectionTitle>
+          <SurfacePanel className="overflow-hidden p-0">
+            <Subtasks parentId={task.id} tasks={subtasks} />
+          </SurfacePanel>
+        </>
+      ) : null}
+    </NarrowColumn>
+  );
+}
+
+export function TaskDetailPage({ taskId }: { taskId: string }) {
+  const { data, error, isPending, refetch } = useTaskDetail(taskId);
   const task = data?.task;
-  const children = data?.children ?? [];
 
   if (!task) {
     return (
@@ -71,131 +195,5 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
     );
   }
 
-  const isCompleted = task.status === 'completed';
-
-  function goToTasksList() {
-    // eslint-disable-next-line no-void -- fire-and-forget navigation, result intentionally unused
-    void navigate('/tasks', { viewTransition: true });
-  }
-
-  function handleToggleComplete() {
-    completeTask.mutate(!isCompleted);
-  }
-
-  function handleDelete() {
-    if (!window.confirm(`Delete "${task?.title}"? This can't be undone.`)) return;
-    deleteTask.mutate(undefined, { onSuccess: goToTasksList });
-  }
-
-  return (
-    <NarrowColumn>
-      <PageHeader
-        back={<BackLink to="/tasks" label="Back to tasks" />}
-        eyebrow="Tasks"
-        title={
-          <span className={cn(isCompleted && 'text-muted-foreground line-through')}>
-            {task.title}
-          </span>
-        }
-        description={task.description || undefined}
-        badges={
-          <>
-            {isCompleted ? (
-              <Badge variant="secondary">Completed</Badge>
-            ) : task.priority ? (
-              <Badge variant={task.priority === 'high' ? 'destructive' : 'outline'}>
-                {task.priority} priority
-              </Badge>
-            ) : null}
-            {task.artifactType === 'task_list' ? (
-              <Badge variant="outline">{children.length} sub-tasks</Badge>
-            ) : null}
-          </>
-        }
-        actions={
-          <>
-            <Button
-              disabled={completeTask.isPending}
-              isLoading={completeTask.isPending}
-              onClick={handleToggleComplete}
-              size="sm"
-              variant={isCompleted ? 'outline' : 'default'}
-            >
-              {isCompleted ? (
-                <>
-                  <RotateCcw aria-hidden /> Reopen
-                </>
-              ) : (
-                <>
-                  <Check aria-hidden /> Complete
-                </>
-              )}
-            </Button>
-            <Button
-              aria-label="Delete task"
-              disabled={deleteTask.isPending}
-              onClick={handleDelete}
-              size="sm"
-              variant="ghost"
-            >
-              <Trash2 aria-hidden className="size-4 text-destructive-text" />
-            </Button>
-          </>
-        }
-      />
-
-      <SurfacePanel>
-        <SectionTitle>Details</SectionTitle>
-        <TaskForm
-          hideSubmitUntilDirty
-          initialTask={task}
-          key={task.id}
-          mode="edit"
-          onSubmit={(input) => updateTask.mutate(input)}
-          pending={updateTask.isPending}
-          serverError={updateTask.isError ? 'Could not save changes.' : null}
-          submitLabel="Save changes"
-          variant="spacious"
-        />
-      </SurfacePanel>
-
-      {task.artifactType === 'task_list' ? (
-        <SurfacePanel className="mt-4">
-          <SectionTitle>Sub-tasks</SectionTitle>
-          {children.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Break this into steps and they'll show up here.
-            </p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {children.map((child) => (
-                <li key={child.id}>
-                  <Link
-                    className="group flex items-center justify-between gap-3 py-2.5 text-sm"
-                    to={`/tasks/${child.id}`}
-                    viewTransition
-                  >
-                    <span
-                      className={cn(
-                        'truncate',
-                        child.status === 'completed'
-                          ? 'text-muted-foreground line-through'
-                          : 'text-foreground',
-                      )}
-                    >
-                      {child.title}
-                    </span>
-                    <ChevronRight
-                      aria-hidden
-                      className="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5"
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </SurfacePanel>
-      ) : null}
-    </NarrowColumn>
-  );
+  return <TaskView key={task.id} subtasks={data.children} task={task} />;
 }

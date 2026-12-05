@@ -78,10 +78,9 @@ export function useUpdateTask(taskId: string) {
       await throwIfFailed(response, 'Task update failed.');
       return response.json();
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: taskDetailKey(taskId) });
-      void queryClient.invalidateQueries({ queryKey: tasksKey });
-    },
+    // Returned so a save only settles once the fresh task is on screen; the detail key
+    // sits under the list key, so this refreshes both.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tasksKey }),
   });
 }
 
