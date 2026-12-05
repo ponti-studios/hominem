@@ -29,9 +29,17 @@ interface TagBreakdownParams {
   account?: string | undefined;
   tag?: string | undefined;
   limit?: number | undefined;
+  currency?: string | undefined;
 }
 
-export function useTagBreakdown({ from, to, account, tag, limit = 5 }: TagBreakdownParams) {
+export function useTagBreakdown({
+  from,
+  to,
+  account,
+  tag,
+  limit = 5,
+  currency,
+}: TagBreakdownParams) {
   return useFinanceQuery<TagBreakdownOutput>(
     [
       'finance',
@@ -43,6 +51,7 @@ export function useTagBreakdown({ from, to, account, tag, limit = 5 }: TagBreakd
         account,
         tag,
         limit,
+        currency,
       },
     ],
     ({ finance }) =>
@@ -53,6 +62,7 @@ export function useTagBreakdown({ from, to, account, tag, limit = 5 }: TagBreakd
             ...(to ? { to: format(to, 'yyyy-MM-dd') } : {}),
             ...(account && account !== 'all' ? { account } : {}),
             ...(tag ? { tag } : {}),
+            ...(currency ? { currency } : {}),
             limit: String(limit),
           },
         })

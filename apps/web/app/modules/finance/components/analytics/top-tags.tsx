@@ -16,11 +16,9 @@ export function TopTags({ dateFrom, dateTo, selectedAccount, currency }: TopTags
     to: dateTo,
     account: selectedAccount,
     limit: 50,
+    currency,
   });
-  const tags = (data?.breakdown ?? [])
-    .filter((item) => item.tag !== '(untagged)')
-    .filter((item) => !currency || item.currencyCode === currency)
-    .slice(0, 5);
+  const tags = (data?.breakdown ?? []).filter((item) => item.tag !== '(untagged)').slice(0, 5);
   const largest = Math.max(...tags.map((item) => item.amount), 0);
 
   return (

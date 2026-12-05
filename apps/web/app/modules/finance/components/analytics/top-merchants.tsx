@@ -23,12 +23,10 @@ export function TopMerchants({
     to: dateTo?.toISOString().split('T')[0],
     account: selectedAccount !== 'all' ? selectedAccount : undefined,
     tag: selectedTag || undefined,
-    // The report interleaves currencies, so ask for extra and keep the one on screen.
-    limit: 20,
+    currency,
+    limit: 5,
   });
-  const merchants = (data?.merchants ?? [])
-    .filter((merchant) => !currency || merchant.currencyCode === currency)
-    .slice(0, 5);
+  const merchants = data?.merchants ?? [];
   const largest = Math.max(...merchants.map((merchant) => merchant.totalSpent), 0);
 
   return (

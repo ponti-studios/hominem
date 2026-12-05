@@ -30,6 +30,7 @@ export interface FinanceReportFilter {
   /** A tag id (UUID) or a tag name. */
   tag?: string | undefined;
   limit?: number | undefined;
+  currency?: string | undefined;
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -83,6 +84,7 @@ export async function getTagBreakdownReport(userId: string, filter: FinanceRepor
     .where('t.pending', '=', false)
     .where(sql<boolean>`t.amount < 0`);
   if (filter.accountId) query = query.where('t.accountId', '=', filter.accountId);
+  if (filter.currency) query = query.where('t.currencyCode', '=', filter.currency);
   if (filter.from) query = query.where('t.postedOn', '>=', filter.from);
   if (filter.to) query = query.where('t.postedOn', '<=', filter.to);
   if (filter.tag) {
@@ -121,6 +123,7 @@ export async function getTagBreakdownReport(userId: string, filter: FinanceRepor
     .where('t.pending', '=', false)
     .where(sql<boolean>`t.amount < 0`);
   if (filter.accountId) totalsQuery = totalsQuery.where('t.accountId', '=', filter.accountId);
+  if (filter.currency) totalsQuery = totalsQuery.where('t.currencyCode', '=', filter.currency);
   if (filter.from) totalsQuery = totalsQuery.where('t.postedOn', '>=', filter.from);
   if (filter.to) totalsQuery = totalsQuery.where('t.postedOn', '<=', filter.to);
   if (filter.tag) {
@@ -242,6 +245,7 @@ export async function getTopMerchantsReport(userId: string, filter: FinanceRepor
   const { merchants, currencyCode, warnings } = await getTopMerchantsByContract({
     userId,
     ...toContractFilter(filter),
+    ...(filter.currency ? { currencyCode: filter.currency } : {}),
     limit: filter.limit ? Math.max(1, Math.floor(filter.limit)) : 10,
   });
   return { merchants, currencyCode, warnings };

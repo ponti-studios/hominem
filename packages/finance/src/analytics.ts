@@ -159,6 +159,7 @@ export async function getTopMerchantsByContract(input: {
   tagIds?: string[];
   tagNames?: string[];
   limit?: number;
+  currencyCode?: string;
 }): Promise<{
   merchants: Array<{
     name: string;

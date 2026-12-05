@@ -188,6 +188,9 @@ describeIntegration('finance analytics integration', () => {
         currencyCode: 'GBP',
       });
       expect(otherCurrency).toEqual({ currencyCodes: ['USD'], data: [] });
+
+      const noPounds = await getTopMerchantsByContract({ userId: ownerId, currencyCode: 'GBP' });
+      expect(noPounds.merchants).toEqual([]);
     },
   );
 
