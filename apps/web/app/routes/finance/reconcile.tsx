@@ -4,13 +4,12 @@ import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Form, Link, data, useActionData, useNavigation, useRevalidator } from 'react-router';
 
-import { PageHeader, SectionCard } from '~/components/design';
+import { Currency, PageHeader, SectionCard } from '~/components/design';
 import { DataTable } from '~/components/design/data-table';
 import { SelectField } from '~/components/design/form-field';
 import { FormGrid, TextInput } from '~/components/design/forms';
 import { Badge } from '~/components/ui/badge';
 import { parseTrueUpForm } from '~/modules/finance/lib/inputs';
-import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import { createFinanceServerClient } from '~/modules/finance/lib/server-client';
 
 import type { Route } from './+types/reconcile';
@@ -127,7 +126,9 @@ export default function ReconcilePage({ loaderData }: Route.ComponentProps) {
                   key: 'balance',
                   header: 'Balance',
                   align: 'right',
-                  render: (entry) => formatCurrency(entry.balance),
+                  render: (entry) => (
+                    <Currency amount={entry.balance} currencyCode={entry.currencyCode} />
+                  ),
                 },
                 {
                   key: 'last',
@@ -205,9 +206,15 @@ export default function ReconcilePage({ loaderData }: Route.ComponentProps) {
           <div className="p-5 sm:p-6">
             <h2 className="text-[15px] font-semibold text-foreground">Ledger breakdown</h2>
             <p className="mt-1 text-[13px] text-muted-foreground">
-              {breakdown
-                ? `${breakdown.accountName} · ledger ${formatCurrency(breakdown.balance)} · per-description signs`
-                : 'Unknown account.'}
+              {breakdown ? (
+                <>
+                  {breakdown.accountName} · ledger{' '}
+                  <Currency amount={breakdown.balance} currencyCode={breakdown.currencyCode} /> ·
+                  per-description signs
+                </>
+              ) : (
+                'Unknown account.'
+              )}
             </p>
             {breakdown ? (
               <div className="mt-4">
@@ -230,7 +237,7 @@ export default function ReconcilePage({ loaderData }: Route.ComponentProps) {
                       align: 'right',
                       render: (row) => (
                         <span className={row.signedSum < 0 ? 'text-destructive-text' : undefined}>
-                          {formatCurrency(row.signedSum)}
+                          <Currency amount={row.signedSum} currencyCode={breakdown.currencyCode} />
                         </span>
                       ),
                     },
@@ -238,7 +245,9 @@ export default function ReconcilePage({ loaderData }: Route.ComponentProps) {
                       key: 'abs',
                       header: 'Abs',
                       align: 'right',
-                      render: (row) => formatCurrency(row.absSum),
+                      render: (row) => (
+                        <Currency amount={row.absSum} currencyCode={breakdown.currencyCode} />
+                      ),
                     },
                   ]}
                 />
@@ -288,7 +297,9 @@ export default function ReconcilePage({ loaderData }: Route.ComponentProps) {
                     key: 'amount',
                     header: 'Amount',
                     align: 'right',
-                    render: (entry) => formatCurrency(entry.amount),
+                    render: (entry) => (
+                      <Currency amount={entry.amount} currencyCode={entry.currencyCode} />
+                    ),
                   },
                 ]}
               />
@@ -300,7 +311,8 @@ export default function ReconcilePage({ loaderData }: Route.ComponentProps) {
               <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
                 {gates.duplicateGroups.slice(0, 10).map((group, index) => (
                   <li key={`${group.accountId}-${group.postedOn}-${group.absoluteAmount}-${index}`}>
-                    {group.count}× {formatCurrency(group.absoluteAmount)} ·{' '}
+                    {group.count}×{' '}
+                    <Currency amount={group.absoluteAmount} currencyCode={group.currencyCode} /> ·{' '}
                     {accountNames.get(group.accountId) ?? '—'} · {group.postedOn} ·{' '}
                     {group.description || '—'}
                   </li>

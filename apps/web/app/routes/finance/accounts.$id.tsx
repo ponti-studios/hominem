@@ -111,7 +111,7 @@ export default function AccountDetailsPage({ loaderData }: Route.ComponentProps)
         isLoading={isLoading}
       />
 
-      <AccountSpendingChart accountId={accountId} accountName={account.name} />
+      <AccountSpendingChart accountId={accountId} />
 
       <SectionCard>
         <ListHeader count={initialTransactionsResult.filteredCount} title="Transactions" />

@@ -1,4 +1,3 @@
-import { formatCurrency } from '@hominem/utils';
 import {
   Alert,
   AlertDescription,
@@ -21,6 +20,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { useAllAccounts } from '~/modules/finance/hooks/use-finance-data';
+import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import { createFinanceServerClient } from '~/modules/finance/lib/server-client';
 
 import type { Route } from './+types/accounts';

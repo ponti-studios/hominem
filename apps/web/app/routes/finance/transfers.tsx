@@ -12,8 +12,8 @@ import { ArrowRight } from 'lucide-react';
 import { useId } from 'react';
 import { Form } from 'react-router';
 
+import { Currency } from '~/components/design';
 import { parseTransfersParams } from '~/modules/finance/lib/inputs';
-import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import { createFinanceServerClient } from '~/modules/finance/lib/server-client';
 
 import type { Route } from './+types/transfers';
@@ -110,7 +110,9 @@ export default function TransfersPage({ loaderData }: Route.ComponentProps) {
           {pairs.map((pair) => (
             <Card key={`${pair.first.transactionId}-${pair.second.transactionId}`}>
               <CardHeader>
-                <CardTitle>{formatCurrency(pair.absoluteAmount)}</CardTitle>
+                <CardTitle>
+                  <Currency amount={pair.absoluteAmount} currencyCode={pair.first.currencyCode} />
+                </CardTitle>
                 <CardDescription>
                   {pair.first.postedOn} → {pair.second.postedOn}
                 </CardDescription>
@@ -133,7 +135,7 @@ export default function TransfersPage({ loaderData }: Route.ComponentProps) {
                     <div className="flex items-center gap-2 tabular-nums">
                       <span className="text-xs text-muted-foreground">{label}</span>
                       <ArrowRight className="size-4 text-muted-foreground" />
-                      <span>{formatCurrency(leg.amount)}</span>
+                      <Currency amount={leg.amount} currencyCode={leg.currencyCode} />
                     </div>
                   </div>
                 ))}

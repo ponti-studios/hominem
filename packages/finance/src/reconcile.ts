@@ -15,6 +15,7 @@ export interface ReconciliationStaleness {
   accountName: string;
   accountType: string;
   lifecycleStatus: string;
+  currencyCode: string;
   balance: number;
   lastReconciled: string | null;
 }
@@ -31,6 +32,7 @@ export interface LedgerBreakdownRow {
 export interface AccountLedgerBreakdown {
   accountId: string;
   accountName: string;
+  currencyCode: string;
   balance: number;
   rows: LedgerBreakdownRow[];
 }
@@ -95,7 +97,7 @@ export async function getReconciliationStaleness(
 ): Promise<ReconciliationStaleness[]> {
   const accounts = await db
     .selectFrom('app.financeAccounts')
-    .select(['id', 'name', 'accountType', 'lifecycleStatus'])
+    .select(['id', 'name', 'accountType', 'lifecycleStatus', 'currencyCode'])
     .where('userId', '=', userId)
     .orderBy('name', 'asc')
     .orderBy('id', 'asc')
@@ -131,6 +133,7 @@ export async function getReconciliationStaleness(
       accountName: account.name,
       accountType: account.accountType,
       lifecycleStatus: account.lifecycleStatus,
+      currencyCode: account.currencyCode,
       balance: balanceByAccount.get(account.id) ?? 0,
       lastReconciled: reconciledByAccount.get(account.id) ?? null,
     }))
@@ -149,7 +152,7 @@ export async function getAccountLedgerBreakdown(
 ): Promise<AccountLedgerBreakdown | null> {
   const account = await db
     .selectFrom('app.financeAccounts')
-    .select(['id', 'name'])
+    .select(['id', 'name', 'currencyCode'])
     .where('id', '=', accountId)
     .where('userId', '=', userId)
     .executeTakeFirst();
@@ -175,6 +178,7 @@ export async function getAccountLedgerBreakdown(
   return {
     accountId: account.id,
     accountName: account.name,
+    currencyCode: account.currencyCode,
     balance: await getLedgerSum(userId, accountId),
     rows: rows.map((entry) => ({
       description: entry.description ?? '',

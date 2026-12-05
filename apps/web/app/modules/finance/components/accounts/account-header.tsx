@@ -1,4 +1,3 @@
-import { formatCurrency } from '@hominem/utils';
 import { Button } from '@ponti-studios/ui/primitives';
 import {
   Card,
@@ -9,6 +8,7 @@ import {
 } from '@ponti-studios/ui/primitives';
 import { Building2, CreditCard, Eye, EyeOff, RefreshCcw } from 'lucide-react';
 
+import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import type { Account } from '~/modules/finance/lib/types/account.types';
 
 interface AccountHeaderProps {

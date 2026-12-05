@@ -18,6 +18,7 @@ export interface TransferPairLeg {
   postedOn: string;
   description: string | null;
   amount: number;
+  currencyCode: string;
 }
 
 export interface TransferPair {
@@ -38,6 +39,7 @@ export interface DuplicateGroup {
   accountName: string;
   postedOn: string;
   absoluteAmount: number;
+  currencyCode: string;
   description: string;
   count: number;
 }
@@ -47,6 +49,7 @@ export interface SignViolation {
   accountId: string;
   transactionType: string;
   amount: number;
+  currencyCode: string;
 }
 
 export interface EmptyAccount {
@@ -109,6 +112,7 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
       't1.postedOn as t1PostedOn',
       't1.description as t1Description',
       't1.amount as t1Amount',
+      't1.currencyCode as currencyCode',
       't2.id as t2Id',
       't2.accountId as t2AccountId',
       'a2.name as t2AccountName',
@@ -123,6 +127,8 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
     .whereRef('t1.accountId', '!=', 't2.accountId')
     .where(sql<boolean>`t1.id < t2.id`)
     .where(sql<boolean>`abs(t1.amount) = abs(t2.amount)`)
+    // The same figure in two currencies is two different amounts of money.
+    .whereRef('t1.currencyCode', '=', 't2.currencyCode')
     .where(sql<boolean>`abs(t1.amount) >= ${minAmount}`)
     .where(sql<boolean>`abs(t1.posted_on - t2.posted_on) <= ${windowDays}`)
     .orderBy(sql`abs(t1.amount)`, 'desc')
@@ -138,6 +144,7 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
       postedOn: toDateOnly(row.t1PostedOn),
       description: row.t1Description,
       amount: toNumber(row.t1Amount),
+      currencyCode: row.currencyCode,
     };
     const second: TransferPairLeg = {
       transactionId: row.t2Id,
@@ -146,6 +153,7 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
       postedOn: toDateOnly(row.t2PostedOn),
       description: row.t2Description,
       amount: toNumber(row.t2Amount),
+      currencyCode: row.currencyCode,
     };
     const ordered =
       first.postedOn < second.postedOn ||
@@ -215,6 +223,7 @@ export async function getValidationGates(userId: string): Promise<ValidationGate
       'account.name as accountName',
       'transaction.postedOn as postedOn',
       sql<number>`abs(transaction.amount)`.as('absoluteAmount'),
+      'transaction.currencyCode as currencyCode',
       sql<string>`lower(transaction.description)`.as('description'),
       sql<number>`count(*)`.as('count'),
     ])
@@ -224,6 +233,7 @@ export async function getValidationGates(userId: string): Promise<ValidationGate
       'account.name',
       'transaction.postedOn',
       sql`abs(transaction.amount)`,
+      'transaction.currencyCode',
       sql`lower(transaction.description)`,
     ])
     .having(sql<boolean>`count(*) > 1`)
@@ -236,14 +246,14 @@ export async function getValidationGates(userId: string): Promise<ValidationGate
       select 1
       from app.finance_transactions
       where user_id = ${userId}
-      group by account_id, posted_on, abs(amount), lower(description)
+      group by account_id, posted_on, abs(amount), currency_code, lower(description)
       having count(*) > 1
     ) duplicate_groups
   `.execute(db);
 
   const signViolations = await db
     .selectFrom('app.financeTransactions')
-    .select(['id', 'accountId', 'transactionType', 'amount'])
+    .select(['id', 'accountId', 'transactionType', 'amount', 'currencyCode'])
     .where('userId', '=', userId)
     .where(
       sql<boolean>`((transaction_type = 'debit' and amount > 0) or (transaction_type = 'credit' and amount < 0))`,
@@ -274,6 +284,7 @@ export async function getValidationGates(userId: string): Promise<ValidationGate
       accountName: entry.accountName,
       postedOn: toDateOnly(entry.postedOn),
       absoluteAmount: toNumber(entry.absoluteAmount),
+      currencyCode: entry.currencyCode,
       description: entry.description ?? '',
       count: Number(entry.count),
     })),
@@ -283,6 +294,7 @@ export async function getValidationGates(userId: string): Promise<ValidationGate
       accountId: entry.accountId,
       transactionType: entry.transactionType,
       amount: toNumber(entry.amount),
+      currencyCode: entry.currencyCode,
     })),
     signViolationCount: Number(signViolationCount.rows[0]?.count ?? 0),
     uncategorizedTransactions: Number(coverage.uncategorized),
