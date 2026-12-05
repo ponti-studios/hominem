@@ -11,6 +11,7 @@ interface TimeSeriesParams {
   includeStats?: boolean | undefined;
   compareToPrevious?: boolean | undefined;
   groupBy?: 'month' | 'week' | 'day' | undefined;
+  currency?: string | undefined;
   enabled?: boolean | undefined;
 }
 
@@ -22,6 +23,7 @@ export function useTimeSeriesData({
   includeStats = true,
   compareToPrevious = true,
   groupBy = 'month',
+  currency,
   enabled = true,
 }: TimeSeriesParams) {
   const query = useFinanceQuery<SpendingTimeSeriesOutput>(
@@ -37,6 +39,7 @@ export function useTimeSeriesData({
         includeStats,
         compareToPrevious,
         groupBy,
+        currency,
       },
     ],
     ({ finance }) =>
@@ -47,6 +50,7 @@ export function useTimeSeriesData({
             ...(dateTo ? { to: format(dateTo, 'yyyy-MM-dd') } : {}),
             ...(account && account !== 'all' ? { account } : {}),
             ...(tag ? { tag } : {}),
+            ...(currency ? { currency } : {}),
             includeStats: String(includeStats),
             compareToPrevious: String(compareToPrevious),
             groupBy,

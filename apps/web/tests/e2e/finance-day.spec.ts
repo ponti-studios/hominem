@@ -44,7 +44,7 @@ test('Maya’s Monday money review', async ({ page }) => {
   await test.step('Analytics: income, expenses, and top merchants', async () => {
     await page.getByRole('link', { name: 'Analytics', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Analytics', exact: true })).toBeVisible();
-    await expect(page.getByText('TOTAL EXPENSES')).toBeVisible();
+    await expect(page.getByText('Spent per month')).toBeVisible();
 
     await page.getByRole('button', { name: 'Bar', exact: true }).click();
     await page.getByRole('heading', { name: 'Top Merchants' }).scrollIntoViewIfNeeded();

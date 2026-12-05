@@ -173,6 +173,7 @@ export type TransactionStats = {
 };
 
 export type SpendingTimeSeriesOutput = {
+  currencyCodes: string[];
   data: TimeSeriesDataPoint[];
   stats?: TimeSeriesStats | null;
 };

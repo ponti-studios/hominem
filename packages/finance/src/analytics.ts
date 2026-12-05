@@ -12,9 +12,12 @@ type AnalyticsFilters = {
   dateTo?: string;
   tagIds?: string[];
   tagNames?: string[];
+  currencyCode?: string;
 };
 
-function analyticsFilters(input: AnalyticsFilters) {
+function analyticsFilters(
+  input: Omit<AnalyticsFilters, 'currencyCode'> & { currencyCode?: string | undefined },
+) {
   const parsed = financeTransactionQueryContractSchema.parse(input);
   const tagIds = parsed.tagIds ?? [];
   const tagNames = parsed.tagNames ?? [];
@@ -40,6 +43,7 @@ function analyticsFilters(input: AnalyticsFilters) {
     and t.excluded = false
     and t.pending = false
     ${parsed.accountId ? sql`and t.account_id = ${parsed.accountId}` : sql``}
+    ${input.currencyCode ? sql`and t.currency_code = ${input.currencyCode}` : sql``}
     ${parsed.dateFrom ? sql`and t.posted_on >= ${parsed.dateFrom}` : sql``}
     ${parsed.dateTo ? sql`and t.posted_on <= ${parsed.dateTo}` : sql``}
     ${tagFilter}
@@ -384,7 +388,10 @@ export async function getSpendingTimeSeriesByContract(input: {
   limit?: number;
   groupBy?: 'month' | 'week' | 'day';
   includeStats?: boolean;
+  currencyCode?: string;
 }): Promise<{
+  /** Currencies present under the other filters, busiest first. */
+  currencyCodes: string[];
   data: Array<{
     date: string;
     amount: number;
@@ -414,6 +421,15 @@ export async function getSpendingTimeSeriesByContract(input: {
       : input.groupBy === 'week'
         ? sql<string>`to_char(date_trunc('week', t.posted_on::timestamp), 'YYYY-MM-DD')`
         : sql<string>`to_char(t.posted_on, 'YYYY-MM-DD')`;
+  const currencies = await db
+    .selectFrom('app.financeTransactions as t')
+    .select(['t.currencyCode', sql<number>`count(t.id)`.as('count')])
+    .where(analyticsFilters({ ...input, currencyCode: undefined }))
+    .groupBy('t.currencyCode')
+    .orderBy('count', 'desc')
+    .orderBy('t.currencyCode', 'asc')
+    .execute();
+  const currencyCodes = currencies.map((row) => row.currencyCode);
   const rows = await db
     .selectFrom('app.financeTransactions as t')
     .select([
@@ -448,7 +464,7 @@ export async function getSpendingTimeSeriesByContract(input: {
   const data = allData.slice(-normalizedLimit);
 
   if (!input.includeStats) {
-    return { data };
+    return { currencyCodes, data };
   }
 
   const totals = allData.map((item) => item.income + item.expenses);
@@ -457,6 +473,7 @@ export async function getSpendingTimeSeriesByContract(input: {
   const last = totals[totals.length - 1] ?? 0;
 
   return {
+    currencyCodes,
     data,
     stats: {
       total,

@@ -19,16 +19,16 @@ if (!['hominem', 'hominem-test'].includes(connection.pathname.slice(1))) {
 }
 
 const accounts = [
-  { name: 'Everyday Checking', type: 'depository', mask: '1042', currency: 'USD' },
-  { name: 'High Yield Savings', type: 'depository', mask: '2288', currency: 'USD' },
-  { name: 'Rewards Credit Card', type: 'credit', mask: '4419', currency: 'USD' },
-  { name: 'Travel Card', type: 'credit', mask: '8803', currency: 'USD' },
-  { name: 'Brokerage', type: 'investment', mask: '7301', currency: 'USD' },
-  { name: 'Retirement 401(k)', type: 'investment', mask: '6117', currency: 'USD' },
-  { name: 'Health Savings Account', type: 'depository', mask: '3820', currency: 'USD' },
-  { name: 'Household Cash', type: 'cash', mask: '0001', currency: 'USD' },
-  { name: 'Auto Loan', type: 'loan', mask: '5124', currency: 'USD' },
-  { name: 'Side Business', type: 'depository', mask: '9026', currency: 'USD' },
+  { name: 'Everyday Checking', type: 'depository', mask: '1042', currency: 'GBP' },
+  { name: 'High Yield Savings', type: 'depository', mask: '2288', currency: 'GBP' },
+  { name: 'Rewards Credit Card', type: 'credit', mask: '4419', currency: 'GBP' },
+  { name: 'Travel Card', type: 'credit', mask: '8803', currency: 'GBP' },
+  { name: 'Brokerage', type: 'investment', mask: '7301', currency: 'GBP' },
+  { name: 'Retirement 401(k)', type: 'investment', mask: '6117', currency: 'GBP' },
+  { name: 'Health Savings Account', type: 'depository', mask: '3820', currency: 'GBP' },
+  { name: 'Household Cash', type: 'cash', mask: '0001', currency: 'GBP' },
+  { name: 'Auto Loan', type: 'loan', mask: '5124', currency: 'GBP' },
+  { name: 'Side Business', type: 'depository', mask: '9026', currency: 'GBP' },
 ] as const;
 
 const categories = [
@@ -187,6 +187,7 @@ async function main() {
       id: seedUuid(`${user.id}:${SEED}:transaction:${index}`),
       userId: user.id,
       accountId,
+      currencyCode: accounts[accountIndex]?.currency ?? 'GBP',
       amount: signedAmount,
       description: transfer
         ? index % 2

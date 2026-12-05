@@ -51,6 +51,7 @@ export function useTagBreakdown({ from, to, account, tag, limit = 5 }: TagBreakd
           query: {
             ...(from ? { from: format(from, 'yyyy-MM-dd') } : {}),
             ...(to ? { to: format(to, 'yyyy-MM-dd') } : {}),
+            ...(account && account !== 'all' ? { account } : {}),
             ...(tag ? { tag } : {}),
             limit: String(limit),
           },
