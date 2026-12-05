@@ -53,4 +53,14 @@ describe('FinanceTransaction', () => {
     expect(screen.queryByText('2026-11-14')).not.toBeInTheDocument();
     expect(screen.getByTitle('Corner Shop').parentElement?.className).toContain('truncate');
   });
+
+  it('hands its position to the stagger, first row included', () => {
+    const { container } = render(
+      <FinanceTransaction transaction={transaction} entranceIndex={0} />,
+    );
+
+    const row = container.querySelector('li');
+    expect(row).toHaveClass('finance-transaction-enter');
+    expect(row?.style.getPropertyValue('--ledger-enter')).toBe('0');
+  });
 });

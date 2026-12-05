@@ -78,7 +78,11 @@ export function FinanceTransaction({
         entranceIndex !== undefined && 'finance-transaction-enter',
         selected && 'bg-muted',
       )}
-      data-ledger-enter={entranceIndex}
+      style={
+        entranceIndex === undefined
+          ? undefined
+          : ({ '--ledger-enter': entranceIndex } as React.CSSProperties)
+      }
     >
       <List.Row
         leading={
