@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 
 import { PageHeader } from '~/components/design';
+import { BackLink } from '~/components/design/detail';
 import { AccountSelect } from '~/modules/finance/components/account-select';
 import { CurrencyTabs } from '~/modules/finance/components/analytics/currency-tabs';
 import { MonthlyBreakdown } from '~/modules/finance/components/analytics/monthly-breakdown';
@@ -27,9 +28,10 @@ export default function TagAnalyticsPage() {
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="space-y-5">
       <PageHeader
-        eyebrow="Finance · Analytics"
+        back={<BackLink to="/finance/analytics" label="Analytics" />}
+        eyebrow="Analytics"
         title={`Tag analysis: ${tag}`}
         actions={
           <>

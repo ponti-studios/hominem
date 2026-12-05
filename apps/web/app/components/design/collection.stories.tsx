@@ -5,10 +5,10 @@ import { Link } from 'react-router';
 
 import { ListHeader } from '~/components/design';
 import { InitialsAvatar } from '~/components/design/avatar';
-import { Container } from '~/components/design/container';
 import { KeyValue, KeyValueList } from '~/components/design/key-value';
 import { List, RowLink } from '~/components/design/lists';
 import { Meter } from '~/components/design/meter';
+import { NarrowColumn, PageFrame } from '~/components/design/page-frame';
 import { SearchInput } from '~/components/design/search-input';
 import { BlockSkeleton, ListSkeleton } from '~/components/design/skeleton';
 import { SectionCard } from '~/components/design/surfaces';
@@ -218,17 +218,20 @@ export const Avatars: StoryObj = {
   ),
 };
 
-export const Containers: StoryObj = {
-  name: 'Container',
+export const Frame: StoryObj = {
+  name: 'PageFrame',
   render: () => (
-    <div className="min-h-full bg-background text-foreground">
-      {(['sm', 'md', 'lg'] as const).map((size) => (
-        <Container key={size} size={size}>
+    <div className="min-h-full bg-background py-6 text-foreground">
+      <PageFrame className="space-y-3">
+        <div className="rounded-sm border border-dashed border-border p-4 font-mono text-xs text-muted-foreground">
+          PageFrame: every page
+        </div>
+        <NarrowColumn>
           <div className="rounded-sm border border-dashed border-border p-4 font-mono text-xs text-muted-foreground">
-            Container size=&quot;{size}&quot;
+            NarrowColumn: forms and reading
           </div>
-        </Container>
-      ))}
+        </NarrowColumn>
+      </PageFrame>
     </div>
   ),
 };

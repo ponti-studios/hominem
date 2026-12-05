@@ -67,7 +67,7 @@ test('Maya’s Monday money review', async ({ page }) => {
   // 08:11 — How long does the cash last?
   await test.step('Runway: live cash trajectory', async () => {
     await page.getByRole('link', { name: 'Runway', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Financial Runway Calculator' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Runway', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Live trajectory' })).toBeVisible();
     await page.waitForTimeout(900);
   });
@@ -87,7 +87,7 @@ test('Maya’s Monday money review', async ({ page }) => {
   // 08:15 — Any transfers counted twice?
   await test.step('Transfers: widen the detection window', async () => {
     await page.getByRole('link', { name: 'Transfers', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Transfer pairs' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Transfers', exact: true })).toBeVisible();
     await page.getByLabel('Min amount').fill('25');
     await page.getByRole('button', { name: 'Apply' }).click();
     await page.waitForTimeout(900);

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { List, ListHeader, SectionCard } from '~/components/design';
+import { PageHeader } from '~/components/design/page-header';
 import { FinanceOverview } from '~/modules/finance/components/finance/finance-overview';
 import { TransactionFilters } from '~/modules/finance/components/finance/transaction-filters';
 import { TransactionsList } from '~/modules/finance/components/transactions/transactions-list';
@@ -123,8 +124,8 @@ export default function TransactionsPage({ loaderData }: Route.ComponentProps) {
           : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="sr-only">Finance</h1>
+    <div className="space-y-6">
+      <PageHeader eyebrow="Overview" title="Finance" />
       <FinanceOverview accounts={[...accountsMap.values()]} />
 
       <SectionCard index={3}>

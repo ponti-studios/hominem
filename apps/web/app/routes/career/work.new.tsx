@@ -1,7 +1,8 @@
 import { redirect } from 'react-router';
 
 import { DetailSection, PageHeader } from '~/components/design';
-import { Container } from '~/components/design/container';
+import { BackLink } from '~/components/design/detail';
+import { NarrowColumn } from '~/components/design/page-frame';
 import { PositionEditor } from '~/modules/career/components/career/work/PositionEditor';
 import { ENGAGEMENT_KINDS } from '~/modules/career/lib/career-options';
 import { formChoice, formText } from '~/modules/career/lib/route-utils';
@@ -55,11 +56,15 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function NewPositionPage() {
   return (
-    <Container size="xs">
-      <PageHeader eyebrow="Career · Work" title="New Engagement" />
+    <NarrowColumn>
+      <PageHeader
+        back={<BackLink to="/career/work" label="Work history" />}
+        eyebrow="Work history"
+        title="New engagement"
+      />
       <DetailSection title="Engagement">
         <PositionEditor submitLabel="Create engagement" />
       </DetailSection>
-    </Container>
+    </NarrowColumn>
   );
 }

@@ -1,3 +1,5 @@
+import { PageFrame } from '~/components/design/page-frame';
+import { PageHeader } from '~/components/design/page-header';
 import { createCareerServerClient } from '~/modules/career/lib/server-client';
 
 import { Route } from './+types/p.$slug';
@@ -17,21 +19,15 @@ export default function PublicProfilePage({ loaderData }: Route.ComponentProps) 
   const { profile, positions, projects, skills } = loaderData;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12">
-      <header className="mb-12">
-        <h1 className="heading-1">
-          {profile.firstName} {profile.lastName}
-        </h1>
-        {profile.headline && (
-          <p className="heading-3 text-muted-foreground mt-1">{profile.headline}</p>
-        )}
-        {profile.location && (
-          <p className="body-2 text-muted-foreground mt-2">{profile.location}</p>
-        )}
-        {profile.summary && (
-          <p className="body-1 mt-6 max-w-prose whitespace-pre-wrap">{profile.summary}</p>
-        )}
-      </header>
+    <PageFrame className="max-w-2xl py-12">
+      <PageHeader
+        eyebrow="Portfolio"
+        title={`${profile.firstName} ${profile.lastName}`}
+        description={[profile.headline, profile.location].filter(Boolean).join(' · ') || undefined}
+      />
+      {profile.summary && (
+        <p className="body-1 mb-12 max-w-prose whitespace-pre-wrap">{profile.summary}</p>
+      )}
 
       {positions.length > 0 && (
         <section className="mb-12">
@@ -101,7 +97,7 @@ export default function PublicProfilePage({ loaderData }: Route.ComponentProps) 
           <p className="caption1 text-muted-foreground">{profile.copyright}</p>
         </footer>
       )}
-    </div>
+    </PageFrame>
   );
 }
 

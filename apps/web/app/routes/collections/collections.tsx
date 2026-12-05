@@ -6,9 +6,5 @@ export const meta = () => [{ title: 'Collections' }];
 
 // eslint-disable-next-line no-unused-vars -- route module signature requires the typed props param
 export default function CollectionsRoute(_: Route.ComponentProps) {
-  return (
-    <div className="h-full overflow-auto">
-      <CollectionsPage />
-    </div>
-  );
+  return <CollectionsPage />;
 }

@@ -1,7 +1,8 @@
 import { Form, redirect } from 'react-router';
 
-import { BackLink, DeleteButton, DetailHero, DetailSection } from '~/components/design';
+import { BackLink, DeleteButton, DetailSection, PageHeader } from '~/components/design';
 import { FormActions, TextAreaInput, TextInput } from '~/components/design/forms';
+import { NarrowColumn } from '~/components/design/page-frame';
 import { formText } from '~/modules/career/lib/route-utils';
 import { createCareerServerClient } from '~/modules/career/lib/server-client';
 
@@ -56,12 +57,12 @@ export default function TestimonialDetailRoute({ loaderData, actionData }: Route
   const { testimonial } = loaderData;
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
-      <DetailHero
+    <NarrowColumn>
+      <PageHeader
         eyebrow="Testimonials"
-        back={<BackLink to="/career/testimonials" label="Testimonials" variant="icon" />}
+        back={<BackLink to="/career/testimonials" label="Testimonials" />}
         title={testimonial.name}
-        subtitle={
+        description={
           [testimonial.title, testimonial.company].filter(Boolean).join(' at ') || undefined
         }
         actions={<DeleteButton itemName={testimonial.name} />}
@@ -93,6 +94,6 @@ export default function TestimonialDetailRoute({ loaderData, actionData }: Route
           <FormActions submitLabel="Save changes" />
         </Form>
       </DetailSection>
-    </div>
+    </NarrowColumn>
   );
 }

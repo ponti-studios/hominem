@@ -40,7 +40,7 @@ export default function WorkPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <CollectionIndex
-      eyebrow="Career · Work"
+      eyebrow="Career"
       title="Work history"
       addTo="/career/work/new"
       addLabel="Add engagement"

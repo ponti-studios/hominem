@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { FormProvider, useForm, type SubmitHandler } from 'react-hook-form';
 import { useRevalidator } from 'react-router';
 
-import { BackLink, DetailSection, PageHeader, PanelState } from '~/components/design';
-import { Container } from '~/components/design/container';
+import { DetailSection, PageHeader, PanelState } from '~/components/design';
+import { NarrowColumn } from '~/components/design/page-frame';
 import { Button } from '~/components/ui/button';
 import {
   BasicInfoForm,
@@ -270,28 +270,21 @@ export function ProfilePage({ loaderData }: { loaderData: ProfileLoaderData }) {
   };
 
   return (
-    <Container size="sm">
-      <BackLink to="/career" label="Career" />
+    <NarrowColumn>
       <PageHeader
-        eyebrow="Career · Profile"
+        eyebrow="Career"
         title="Profile"
+        description={isPublic ? undefined : 'Make your profile public to generate a PDF.'}
         actions={
-          <div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => handleDownloadPdf()}
-              disabled={pdfGenerating}
-            >
-              <Download className="size-4" />
-              {pdfGenerating ? 'Generating PDF…' : 'Download PDF'}
-            </Button>
-            {!isPublic ? (
-              <p className="mt-1 px-1 text-[13px] text-muted-foreground">
-                Make your profile public to generate a PDF.
-              </p>
-            ) : null}
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => handleDownloadPdf()}
+            disabled={pdfGenerating}
+          >
+            <Download className="size-4" />
+            {pdfGenerating ? 'Generating PDF…' : 'Download PDF'}
+          </Button>
         }
       />
 
@@ -347,6 +340,6 @@ export function ProfilePage({ loaderData }: { loaderData: ProfileLoaderData }) {
           onDelete={handleDeleteCertification}
         />
       </div>
-    </Container>
+    </NarrowColumn>
   );
 }
