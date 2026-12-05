@@ -10,14 +10,14 @@ import type { McpTrace } from '../lib/mcp-scoring';
 //
 // Env:
 //   HOMINEM_EVAL_MCP_TOKEN  personal MCP token (hmt_...) for the test account. Required.
-//   HOMINEM_EVAL_API_URL    default http://localhost:4040. Local loopback or api.lvh.me only.
+//   HOMINEM_EVAL_API_URL    default http://localhost:4040. Local loopback or api.hominem.localhost only.
 //   OPENROUTER_API_KEY      model access.
 
 // Discovery costs turns too: search_tools, get_tool_details, then the call itself is about three
 // turns per underlying action, so 8 cut off agents that were still making progress.
 const MAX_TURNS = 12;
 const DEFAULT_API = 'http://localhost:4040';
-const ALLOWED_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', 'api.lvh.me']);
+const ALLOWED_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', 'api.hominem.localhost']);
 const DISCOVERY = new Set([
   'search_tools',
   'get_tool_details',
@@ -52,7 +52,7 @@ export function resolveApiBase(raw = process.env.HOMINEM_EVAL_API_URL ?? DEFAULT
   const url = new URL(raw);
   if (!ALLOWED_HOSTS.has(url.hostname)) {
     throw new Error(
-      `HOMINEM_EVAL_API_URL must be local (localhost, 127.0.0.1, api.lvh.me); got ${url.hostname}`,
+      `HOMINEM_EVAL_API_URL must be local (localhost, 127.0.0.1, api.hominem.localhost); got ${url.hostname}`,
     );
   }
   return url.origin;

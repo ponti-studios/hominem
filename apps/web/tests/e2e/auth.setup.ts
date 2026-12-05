@@ -20,7 +20,7 @@ test('prepare the authenticated web browser state', async ({ page, context }) =>
   const separator = sessionCookie.indexOf('=');
   if (separator <= 0) throw new Error('E2E_SESSION_COOKIE must be a name=value cookie');
 
-  const webUrl = process.env.WEB_URL ?? 'https://web.lvh.me';
+  const webUrl = process.env.WEB_URL ?? 'https://web.hominem.localhost';
   const webHost = new URL(webUrl).hostname;
   const isLocalhost = webHost === 'localhost' || webHost === '127.0.0.1';
 
@@ -28,7 +28,11 @@ test('prepare the authenticated web browser state', async ({ page, context }) =>
     {
       name: sessionCookie.slice(0, separator),
       value: sessionCookie.slice(separator + 1),
-      domain: isLocalhost ? webHost : webHost.endsWith('.lvh.me') ? '.lvh.me' : webHost,
+      domain: isLocalhost
+        ? webHost
+        : webHost.endsWith('.hominem.localhost')
+          ? '.hominem.localhost'
+          : webHost,
       path: '/',
       httpOnly: true,
       secure: !isLocalhost,

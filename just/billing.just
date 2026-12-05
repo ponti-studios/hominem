@@ -16,10 +16,10 @@ stripe-listen:
         echo 'error: stripe CLI not installed — brew install stripe/stripe-cli/stripe' >&2
         exit 1
     }
-    echo '> Forwarding billing webhooks to https://api.lvh.me/webhooks/stripe/billing'
+    echo '> Forwarding billing webhooks to https://api.hominem.localhost/webhooks/stripe/billing'
     echo '> Set the printed whsec_... as BILLING_STRIPE_WEBHOOK_SECRET in services/api/.env, then restart the API.'
     stripe listen --events customer.subscription.created,customer.subscription.updated,customer.subscription.deleted \
-        --forward-to https://api.lvh.me/webhooks/stripe/billing
+        --forward-to https://api.hominem.localhost/webhooks/stripe/billing
 
 # One-command hosted Test Mode checkout verification: seeds a disposable account, pays with the
 # test card, then asserts the webhook-delivered entitlement and allowance. Requires stripe-setup

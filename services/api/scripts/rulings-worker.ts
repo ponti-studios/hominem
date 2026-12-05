@@ -33,7 +33,7 @@ if (!endpoint || !token) throw new Error('Set HOMINEM_MCP_URL and HOMINEM_MCP_TO
 if (mode !== 'prep-only') throw new Error('Rulings execution is not enabled.');
 const url = new URL(endpoint);
 if (
-  !['api.ponti.io', 'api.lvh.me', 'localhost', '127.0.0.1'].includes(url.hostname) ||
+  !['api.ponti.io', 'api.hominem.localhost', 'localhost', '127.0.0.1'].includes(url.hostname) ||
   !['https:', 'http:'].includes(url.protocol) ||
   (url.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(url.hostname)) ||
   url.pathname !== '/api/mcp' ||

@@ -144,7 +144,7 @@ jobs:
           # use it: each matrix job has its own throwaway Postgres, so the flows' deleting the
           # account's tasks and memories before every sample touches nothing the smoke suite
           # (or anything else) uses.
-          export E2E_TEST_EMAIL=test@lvh.me
+          export E2E_TEST_EMAIL=test@hominem.localhost
           # e2e:setup prints the session cookie as `export E2E_*` lines: keep those
           # out of the log, show everything else, and bound it so a hang fails fast.
           # Match only those lines — its closing hint also contains a quoted

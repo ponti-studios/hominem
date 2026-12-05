@@ -22,7 +22,7 @@ local test identities.
 - Leave `STRIPE_API_BASE_URL` unset so subscription calls reach Stripe. The
   local Stripe fake is for Thames credit top-ups and does not implement this
   subscription flow.
-- Use `test@lvh.me` for a single local test identity when it has no existing
+- Use `test@hominem.localhost` for a single local test identity when it has no existing
   subscription. If it already has a plan, use a disposable
   `@test.hominem.dev` identity as described by `hominem-auth-e2e`.
 - Use only Stripe's documented test card details. Do not enter a personal card

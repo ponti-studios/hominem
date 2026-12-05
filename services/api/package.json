@@ -112,7 +112,7 @@
     "vite": "catalog:"
   },
   "portless": {
-    "name": "api",
+    "name": "api.hominem",
     "script": "dev:app"
   }
 }

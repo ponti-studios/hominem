@@ -3,8 +3,8 @@ import { fileURLToPath } from 'node:url';
 
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 
-const webUrl = process.env.WEB_URL ?? 'https://web.lvh.me';
-const apiUrl = process.env.API_URL ?? 'https://api.lvh.me';
+const webUrl = process.env.WEB_URL ?? 'https://web.hominem.localhost';
+const apiUrl = process.env.API_URL ?? 'https://api.hominem.localhost';
 const runId = Date.now().toString(36);
 const tag = `E2E ${runId}`;
 const slug = `e2e-career-${runId}`;

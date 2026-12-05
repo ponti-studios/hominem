@@ -2,34 +2,6 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "web",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@hominem/web", "dev"],
-      "port": 4445,
-      "autoPort": true,
-      "url": "http://localhost:4445"
-    },
-    {
-      "name": "api-localhost",
-      "runtimeExecutable": "bash",
-      "runtimeArgs": [
-        "-c",
-        "PORT=4040 API_URL=http://localhost:4040 WEB_URL=http://localhost:4445 AUTH_COOKIE_DOMAIN= pnpm --filter @hominem/api dev:app"
-      ],
-      "port": 4040,
-      "url": "http://localhost:4040"
-    },
-    {
-      "name": "web-localhost",
-      "runtimeExecutable": "bash",
-      "runtimeArgs": [
-        "-c",
-        "VITE_PUBLIC_API_URL=http://localhost:4040 HOMINEM_INTERNAL_API_URL=http://localhost:4040 PUBLIC_APP_URL=http://localhost:4445 pnpm --filter @hominem/web dev:app"
-      ],
-      "port": 4445,
-      "url": "http://localhost:4445"
-    },
-    {
       "name": "ui-storybook",
       "runtimeExecutable": "bash",
       "runtimeArgs": ["-c", "cd $HOME/Developer/ui && pnpm exec storybook dev -p 6006 --ci"],

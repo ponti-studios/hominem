@@ -14,19 +14,13 @@ pane's `preview_start` for anything you'll drive or screenshot in a browser.
 Stop services you started once you're done with them, unless the user is
 actively using them.
 
-The desktop Browser pane blocks asset requests to `lvh.me` (a domain block, not
-a port block; see the Consequences section of
-[the local dev domain ADR](../../../docs/decisions/auth.local-tld.md)). For a
-signed-in preview there, start both `api-localhost` and `web-localhost` from
-`.claude/launch.json`. They run a second API and web on
-`http://localhost:4040` and `http://localhost:4445` with the URL variables
-overridden and `AUTH_COOKIE_DOMAIN` empty, so the session cookie is host-only
-and shared across the two ports. Sign in as `test@lvh.me`; the code lands in the
-scripted mailbox (`hominem-auth-e2e` skill). Your `.env` files and the portless
-`lvh.me` stack are untouched, and `lvh.me` stays the default.
+With `pnpm dev` running, the Browser pane can open
+`https://web.hominem.localhost` directly (`preview_start` with that `url`) and
+sign in as `test@hominem.localhost`; the code lands in the scripted mailbox
+(`hominem-auth-e2e` skill).
 
 A Claude Code cloud session's egress proxy has a separate, port-based
-restriction on non-443 HTTPS ports; don't conflate the two.
+restriction on non-443 HTTPS ports.
 
 ## First-time setup: env files in a new worktree
 
@@ -42,10 +36,10 @@ scripts/sync-worktree-env.sh --force    # also overwrite files that already exis
 
 It never overwrites an existing file by default, so it's safe to re-run.
 Copying alone would leave the main checkout's plain portless hostnames
-(`api.lvh.me`, `career.lvh.me`, ...) in place, but a linked worktree
+(`api.hominem.localhost`, `career.hominem.localhost`, ...) in place, but a linked worktree
 is actually served at a branch-prefixed hostname (see "First-time setup:
 portless proxy" below) — so for every file it just copied, the script also
-resolves this worktree's real URLs via `pnpm exec portless get <name>` and
+resolves this worktree's real URLs via `pnpm exec portless get <name>.hominem` and
 patches the `API_URL`/`WEB_URL`/`CAREER_URL`/`FINANCE_URL`/
 `VITE_PUBLIC_API_URL`/`HOMINEM_INTERNAL_API_URL`/`PUBLIC_APP_URL` values in
 place. This needs the portless proxy already running (see below) — if it
@@ -60,52 +54,30 @@ skipped) is never rewritten — hand-edited values are left alone.
 [portless](https://github.com/vercel-labs/portless), configured per-package
 (each app's `package.json` has its own `"portless": { "name", "script" }`
 key — see below; there is no root `portless.json`), which gives each service
-a stable `https://<name>.lvh.me` URL instead of
+a stable `https://<name>.hominem.localhost` URL instead of
 a fixed port — this is what lets the same app run from multiple worktrees
 without a port collision (portless prefixes the worktree's branch name onto
 the hostname automatically).
 
-The TLD is `lvh.me`, not the `.localhost` default — `lvh.me` is a public
-domain with wildcard DNS to `127.0.0.1` (like `nip.io`), and it has to be a
-real registrable domain for cross-subdomain login to work at all: Chrome
-(confirmed empirically) silently refuses to set any cookie with
-`Domain=localhost` or `Domain=.localhost`, even though the `Set-Cookie`
-response header looks completely correct — there's no client-visible error,
-sign-in just quietly never persists a session. `apps/*/playwright.config.ts`
-already relies on the same `lvh.me` fact for e2e cross-subdomain auth.
-
-Don't reach for `--tld test` as a fix for this — it hits the identical wall.
-Chrome's restriction isn't specific to the literal string "localhost"; it
-covers the whole RFC 2606 reserved special-use-TLD group (`localhost`,
-`test`, `example`, `invalid`), confirmed empirically the same way. Portless
-itself supports any custom `--tld`, and a self-hosted reverse proxy (Caddy,
-etc.) with its own local CA doesn't change this either — the constraint is
-Chrome's cookie policy, not the proxying layer. Only a real, non-reserved
-registrable domain works. See
-[the local dev domain ADR](../../../docs/decisions/auth.local-tld.md) for the full
-investigation and the alternatives ruled out.
+Hostnames sit one label under `.localhost` (`web.hominem.localhost`), so the
+session cookie can be shared with `AUTH_COOKIE_DOMAIN=hominem.localhost`.
+Browsers silently drop a cookie set for bare `Domain=localhost`. See
+[the local dev domain ADR](../../../docs/decisions/auth.local-tld.md).
 
 The proxy runs on port 443 (the default HTTPS port, so origins need no
-`:port` suffix — just `https://<name>.lvh.me`), bound as a **root-owned
+`:port` suffix — just `https://<name>.hominem.localhost`), bound as a **root-owned
 launchd service** installed once via:
 
 ```bash
-sudo pnpm exec portless service install --tld lvh.me
+sudo pnpm exec portless service install
 ```
 
 This writes `/Library/LaunchDaemons/sh.portless.proxy.plist`
 (`RunAtLoad`/`KeepAlive` both true), so the proxy starts at boot and
-restarts itself if it ever dies — no per-session `sudo` needed, and no
-elevation-prompt-hangs-in-a-non-interactive-session problem, since nothing
-short of a reboot or `sudo portless service uninstall` ever needs to start
-it again. (Portless used to run on an unprivileged port, 4200, started ad
-hoc per session specifically to dodge the `sudo` requirement — the repo
-moved off that in favor of port 443 plus this always-on service; see
-[the local dev domain ADR](../../../docs/decisions/auth.local-tld.md) for
-the record of that tradeoff.) Check `pnpm exec portless service status`
+restarts itself if it ever dies. Check `pnpm exec portless service status`
 if you're unsure whether it's installed and running. Once it's up,
 `pnpm dev` runs auto-attach to it instead of trying to start their own.
-`.env.example` defaults already point at `https://<name>.lvh.me` (no
+`.env.example` defaults already point at `https://<name>.hominem.localhost` (no
 port).
 
 Each of `api`/`web`/`career`/`finance`'s `package.json` has its own
@@ -126,10 +98,10 @@ SSR `useContext` failure even though the workspace install is now consistent.
 Smoke-test the actual origins selected for the run:
 
 ```bash
-curl -k -o /dev/null -w '%{http_code}\n' https://api.lvh.me/
-curl -k -o /dev/null -w '%{http_code}\n' https://web.lvh.me/tasks
-curl -k -o /dev/null -w '%{http_code}\n' https://career.lvh.me/
-curl -k -o /dev/null -w '%{http_code}\n' https://finance.lvh.me/
+curl -k -o /dev/null -w '%{http_code}\n' https://api.hominem.localhost/
+curl -k -o /dev/null -w '%{http_code}\n' https://web.hominem.localhost/tasks
+curl -k -o /dev/null -w '%{http_code}\n' https://career.hominem.localhost/
+curl -k -o /dev/null -w '%{http_code}\n' https://finance.hominem.localhost/
 ```
 
 The Web `/tasks` endpoint returning `302` is expected when the browser is not
@@ -149,10 +121,10 @@ The Playwright auth setup requires `E2E_SESSION_COOKIE`; skipped scenarios must
 retain their exact harness limitation in the evidence rather than being
 counted as passing.
 
-Because portless gives each app its own subdomain (`api.lvh.me`,
-`career.lvh.me`, `finance.lvh.me`, `web.lvh.me`) rather than just a
+Because portless gives each app its own subdomain (`api.hominem.localhost`,
+`career.hominem.localhost`, `finance.hominem.localhost`, `web.hominem.localhost`) rather than just a
 different port on the same host, the hosted-login session cookie needs
-`services/api`'s `AUTH_COOKIE_DOMAIN=lvh.me` (see `.env.example`) to be
+`services/api`'s `AUTH_COOKIE_DOMAIN=hominem.localhost` (see `.env.example`) to be
 shared across them via Better Auth's cross-subdomain cookies — without it,
 login appears to succeed but the other apps never see the session and bounce
 back to `/login`. See [docs/authentication.md](../../../docs/authentication.md)

@@ -5,7 +5,7 @@ import { seedBudgetsOfRecord } from '../src/application/finance-budgets.service'
 // Seeds the budgets of record for one user: Groceries 25000 cents monthly and Dining Out
 // 30000 cents monthly. Category-level only — there are no tag or merchant budgets.
 const DATABASE_URL = process.env.DATABASE_URL;
-const USER_EMAIL = process.env.BUDGET_SEED_USER_EMAIL ?? 'test@lvh.me';
+const USER_EMAIL = process.env.BUDGET_SEED_USER_EMAIL ?? 'test@hominem.localhost';
 const PRIMARY_CURRENCY = process.env.BUDGET_SEED_PRIMARY_CURRENCY ?? 'GBP';
 
 if (!DATABASE_URL) throw new Error('DATABASE_URL is required');

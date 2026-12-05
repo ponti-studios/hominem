@@ -5,7 +5,7 @@ import { refreshTransactionMoney } from '@hominem/finance-services';
 
 const SEED = 'hominem-finance-demo-v1';
 const DATABASE_URL = process.env.DATABASE_URL;
-const USER_EMAIL = process.env.FINANCE_SEED_USER_EMAIL ?? 'test@lvh.me';
+const USER_EMAIL = process.env.FINANCE_SEED_USER_EMAIL ?? 'test@hominem.localhost';
 const ACCOUNT_COUNT = 10;
 const TRANSACTION_COUNT = 1000;
 

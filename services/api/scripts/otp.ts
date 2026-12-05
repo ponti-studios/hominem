@@ -23,7 +23,7 @@ function die(message: string): never {
 async function main(): Promise<void> {
   const email = process.argv[2]?.trim();
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    die('Usage: just otp <email>\nExample: just otp test@lvh.me');
+    die('Usage: just otp <email>\nExample: just otp test@hominem.localhost');
   }
 
   const mailboxFile = resolveScriptedMailboxPath();

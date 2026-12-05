@@ -1,6 +1,6 @@
 ---
 name: hominem-auth-e2e
-description: Authenticate as the stable test@lvh.me account or an isolated synthetic user against the local Better Auth email-OTP flow (curl or browser). Use whenever an end-to-end test needs a logged-in session.
+description: Authenticate as the stable test@hominem.localhost account or an isolated synthetic user against the local Better Auth email-OTP flow (curl or browser). Use whenever an end-to-end test needs a logged-in session.
 ---
 
 Shared auth plumbing for e2e verification in this repo. Every
@@ -25,24 +25,20 @@ needs eyes.
 
 ## Which URLs to use
 
-The plain `http://localhost:4040` (API) / `http://localhost:4445` (web)
-ports below are `lib.sh`'s and `packages/env`'s fallback defaults, and match
-what the Browser pane's `.claude/launch.json` config starts on its own. If
-the ambient dev environment was instead started with `pnpm dev` (the normal
-path — see the `hominem-development` skill), the apps run through the
-portless proxy at `https://api.lvh.me` / `https://web.lvh.me`
-instead (`lvh.me`, not `.localhost` — see the `hominem-development` skill
-for why; the proxy itself runs on the default HTTPS port 443, so no port
-suffix is needed), and `lib.sh`'s curl helpers need
-`HOMINEM_API_URL=https://api.lvh.me` set to reach it. Check which is
-actually running before picking a URL. The auth helper refuses API URLs other
-than local loopback or `https://api.lvh.me`, so it cannot send the stable test
+Under `pnpm dev` (the normal path; see the `hominem-development` skill) the
+apps run through the portless proxy at `https://api.hominem.localhost` and
+`https://web.hominem.localhost`, and `lib.sh`'s curl helpers need
+`HOMINEM_API_URL=https://api.hominem.localhost`. The plain
+`http://localhost:4040` / `:4445` ports are only the fallback defaults for apps
+run without portless. Check which is running before picking a URL. The auth
+helper refuses API URLs other than local loopback or
+`https://api.hominem.localhost`, so it cannot send the stable test
 identity to a remote or production service.
 
 ## Default to the stable test user
 
 For any test that only needs **one** identity, use the stable default
-account — `test@lvh.me` — instead of minting a fresh disposable
+account — `test@hominem.localhost` — instead of minting a fresh disposable
 one. It signs in the same way every time (`hominem_signin_default` /
 `driver.sh signin-default`), persists across sessions, and is exempt
 from `hominem_delete_user` (it can never be deleted through this
@@ -53,13 +49,13 @@ pair, just sign in and go.
 Only create a disposable `@test.hominem.dev` account when a test
 genuinely needs a **second, distinct** identity — e.g. an owner and an
 invitee who must not be the same person, like a collection-invite test's
-fast path. In that shape, `test@lvh.me` is naturally the owner
+fast path. In that shape, `test@hominem.localhost` is naturally the owner
 and a fresh `*-e2e@test.hominem.dev` account is the invitee.
 
 ## Safety rail (read this before calling anything)
 
 Every function/command here refuses any email that isn't either exactly
-`test@lvh.me` or ending in `@test.hominem.dev`. This is not a
+`test@hominem.localhost` or ending in `@test.hominem.dev`. This is not a
 suggestion to relax if it's inconvenient — a past session deleted a real
 user's data by trusting a row it hadn't verified it created itself. The
 rail exists so that mistake can't happen through these scripts, full
@@ -69,7 +65,7 @@ stop:
   email to "act as them" from a script — the real logged-in user always
   acts through the browser, because that's the only place their actual
   session lives.
-- `hominem_delete_user` refuses `test@lvh.me` outright — that
+- `hominem_delete_user` refuses `test@hominem.localhost` outright — that
   account is meant to persist across sessions. "Cleanup" for it means
   deleting the _data it created this run_ (a feature driver's job), never the
   account.
@@ -82,7 +78,7 @@ stop:
 ```bash
 source "$(dirname "${BASH_SOURCE[0]}")/../hominem-auth-e2e/lib.sh"
 
-hominem_signin_default                                  # -> prints userId for test@lvh.me
+hominem_signin_default                                  # -> prints userId for test@hominem.localhost
 jar="$(hominem_cookiejar_for "$HOMINEM_STABLE_TEST_USER")"
 curl -sS -b "$jar" "$HOMINEM_API_URL/api/collections/invites"    # now authenticated
 
@@ -116,10 +112,10 @@ that returns them, so there is nothing to misconfigure into a leak.
 ```bash
 D=.agents/skills/hominem-auth-e2e/driver.sh
 $D signin-default
-$D whoami test@lvh.me
+$D whoami test@hominem.localhost
 
 # read the latest captured OTP for an email (empty when none captured yet):
-$D otp test@lvh.me
+$D otp test@hominem.localhost
 
 # second identity, only when needed:
 $D signup owner-e2e@test.hominem.dev
@@ -128,7 +124,7 @@ $D delete-user owner-e2e@test.hominem.dev
 
 ## Getting the browser itself logged in as a test account
 
-1. `navigate` to `http://localhost:4445` — redirects to the `:4040`
+1. `navigate` to `https://web.hominem.localhost` — redirects to the API
    hosted login if signed out.
 2. Click the email field, `type` the test email, click Continue.
 3. The OTP screen is 6 separate single-char boxes, not one field.
@@ -140,7 +136,7 @@ $D delete-user owner-e2e@test.hominem.dev
    before signing in (the curl helpers always send first; a browser
    session that verifies once then signs out must walk the flow again,
    not re-type the same code — it would fail with INVALID_OTP).
-4. Click Verify — redirects back to `:4445`, signed in.
+4. Click Verify — redirects back to the web app, signed in.
 
 ## Logging the browser out
 

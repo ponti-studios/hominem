@@ -86,7 +86,7 @@ beforeEach(async () => {
       send(res, 200, {
         id: 'testuid',
         display_name: 'Test User',
-        email: 'test@lvh.me',
+        email: 'test@hominem.localhost',
         product: 'premium',
       });
       return;

@@ -70,7 +70,7 @@ async function callBetterAuth(input: {
   // of the API, so the incoming request's Origin (e.g. the browser's
   // portless-443 host) must never leak into Better Auth's CSRF check — only
   // the configured API origin is a trusted origin (surface-host examples:
-  // the proxy serves api.lvh.me on 443 while API_URL is api.lvh.me:4200).
+  // the proxy serves api.hominem.localhost on 443 while API_URL names a port).
   headers.set('origin', input.env.API_URL);
   return input.auth.handler(
     new Request(new URL(`/api/auth${input.path}`, input.env.API_URL), {
