@@ -162,7 +162,9 @@ function ScheduleRow({ task, save }: { task: Task; save: Save }) {
 
   async function commitStart() {
     if (!startDraft || !isComplete(startDraft)) return setStartDraft(null);
-    if (await save(slot(toIso(startDraft), length ?? 60))) setStartDraft(null);
+    if (await save(slot(toIso(startDraft), length ?? 60))) {
+      setStartDraft((current) => (current === startDraft ? null : current));
+    }
   }
 
   async function applyPhrase() {
@@ -185,7 +187,7 @@ function ScheduleRow({ task, save }: { task: Task; save: Save }) {
         ...(patch.location && !task.location ? { location: patch.location } : {}),
       };
       if (Object.keys(update).length > 0 && (await save(update))) {
-        setPhrase('');
+        setPhrase((current) => (current.trim() === text ? '' : current));
         setNote(patch.dueAt ? 'Set the due date.' : hint);
       } else {
         setNote(hint);
@@ -288,7 +290,7 @@ function DueRow({ task, save, completed }: { task: Task; save: Save; completed: 
     if (!draft) return;
     if (draft.date && !isComplete(draft.date)) return setDraft(null);
     const dueAt = draft.date ? toIso(`${draft.date}T${draft.time || '00:00'}`) : null;
-    if (await save({ dueAt })) setDraft(null);
+    if (await save({ dueAt })) setDraft((current) => (current === draft ? null : current));
   }
 
   const fields = [

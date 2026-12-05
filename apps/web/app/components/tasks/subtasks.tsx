@@ -46,7 +46,7 @@ export function Subtasks({ parentId, tasks }: { parentId: string; tasks: Task[] 
     if (!next || createTask.isPending) return;
     createTask.mutate(
       { title: next, artifactType: 'task', parentTaskId: parentId },
-      { onSuccess: () => setTitle('') },
+      { onSuccess: () => setTitle((current) => (current.trim() === next ? '' : current)) },
     );
   }
 

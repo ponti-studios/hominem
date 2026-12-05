@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { InlineText } from './inline-text';
@@ -38,5 +38,19 @@ describe('InlineText', () => {
     fireEvent.blur(field);
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(field.value).toBe('Optician');
+  });
+
+  it('keeps text typed while an earlier save is still on its way', async () => {
+    let finish: (saved: boolean) => void = () => {};
+    const { onSave, field } = setup(
+      vi.fn(() => new Promise<boolean>((resolve) => (finish = resolve))),
+    );
+    fireEvent.change(field, { target: { value: 'Optician' } });
+    fireEvent.blur(field);
+    fireEvent.change(field, { target: { value: 'Optician at noon' } });
+    await act(async () => finish(true));
+    expect(field.value).toBe('Optician at noon');
+    fireEvent.blur(field);
+    expect(onSave).toHaveBeenLastCalledWith('Optician at noon');
   });
 });

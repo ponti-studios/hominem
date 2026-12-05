@@ -32,6 +32,7 @@ export function InlineText({
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const reverting = useRef(false);
+  const saving = useRef<string | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
   const shown = draft ?? value;
 
@@ -55,12 +56,21 @@ export function InlineText({
 
   async function commit() {
     const next = draft?.trim();
-    if (reverting.current || next === undefined || next === value || (required && !next)) {
+    if (reverting.current || next === undefined || (required && !next)) {
       reverting.current = false;
       setDraft(null);
       return;
     }
-    if (await onSave(next)) setDraft(null);
+    // While a save is on its way, that text is what the field is about to hold.
+    if (next === (saving.current ?? value)) {
+      if (saving.current === null) setDraft(null);
+      return;
+    }
+    saving.current = next;
+    const saved = await onSave(next);
+    if (saving.current === next) saving.current = null;
+    // Anything typed since this save started stays put.
+    if (saved) setDraft((current) => (current === draft ? null : current));
   }
 
   return (
