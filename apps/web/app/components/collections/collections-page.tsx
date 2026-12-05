@@ -23,7 +23,7 @@ export function CollectionsPage({ view }: { view: 'all' | 'shared' }) {
   const { data, error, isPending, refetch } = useCollectionsList();
   const shared = view === 'shared';
   const collections = (data?.collections ?? []).filter(
-    (collection) => !shared || collection.visibility === 'shared',
+    (collection) => !shared || collection.shared,
   );
   const pageCollections = collections.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const pageCount = Math.max(1, Math.ceil(collections.length / PAGE_SIZE));
@@ -82,7 +82,7 @@ export function CollectionsPage({ view }: { view: 'all' | 'shared' }) {
                     title={collection.name}
                     subtitle={collection.description ?? undefined}
                     badges={
-                      collection.visibility === 'shared' ? (
+                      collection.shared ? (
                         <Badge className="gap-1" variant="secondary">
                           <Users className="size-3" /> Shared
                         </Badge>
