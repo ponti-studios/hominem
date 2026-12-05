@@ -1,89 +1,94 @@
 import { getLastMonthFromRange } from '@hominem/utils/dates';
-import { SectionIntro } from '@ponti-studios/ui/layout';
-import { subMonths } from 'date-fns';
 import { useState } from 'react';
 
-import { AnalyticsChartDisplay } from '~/modules/finance/components/analytics/analytics-chart-display';
-import { AnalyticsFilters } from '~/modules/finance/components/analytics/analytics-filters';
-import { AnalyticsStatisticsSummary } from '~/modules/finance/components/analytics/analytics-statistics-summary';
+import { PageHeader } from '~/components/design';
+import {
+  AnalyticsControls,
+  type RangeValue,
+} from '~/modules/finance/components/analytics/analytics-controls';
+import { CurrencyTabs } from '~/modules/finance/components/analytics/currency-tabs';
 import { MonthlyBreakdown } from '~/modules/finance/components/analytics/monthly-breakdown';
+import { SpendingTrends } from '~/modules/finance/components/analytics/spending-trends';
 import { TopMerchants } from '~/modules/finance/components/analytics/top-merchants';
 import { TopTags } from '~/modules/finance/components/analytics/top-tags';
 import { BudgetOverview } from '~/modules/finance/components/budget-overview';
+import { useCurrencySeries } from '~/modules/finance/hooks/use-currency-series';
+import { type GroupBy, presetRange } from '~/modules/finance/lib/ranges';
 
 export default function FinanceAnalyticsPage() {
-  const [dateFrom, setDateFrom] = useState<Date | undefined>(subMonths(new Date(), 6));
-  const [dateTo, setDateTo] = useState<Date | undefined>(new Date());
-  const [selectedAccount, setSelectedAccount] = useState<string>('all');
-  const [selectedTag, setSelectedTag] = useState<string>('');
-  const [includeStats, setIncludeStats] = useState<boolean>(true);
-  const [compareToPrevious, setCompareToPrevious] = useState<boolean>(true);
-  const [groupBy, setGroupBy] = useState<'month' | 'week' | 'day'>('month');
-  const [chartType, setChartType] = useState<'area' | 'bar'>('area');
+  const [range, setRange] = useState<RangeValue>('6m');
+  const [dates, setDates] = useState(() => presetRange('6m', new Date()));
+  const [account, setAccount] = useState('all');
+  const [tag, setTag] = useState('');
+  const [groupBy, setGroupBy] = useState<GroupBy>('month');
+  const [chosenCurrency, setChosenCurrency] = useState<string>();
 
-  const lastMonthYear = getLastMonthFromRange(dateFrom, dateTo);
+  const series = useCurrencySeries(
+    {
+      dateFrom: dates.from,
+      dateTo: dates.to,
+      account: account === 'all' ? undefined : account,
+      tag: tag || undefined,
+      groupBy,
+      includeStats: true,
+    },
+    chosenCurrency,
+  );
+  const filters = { dateFrom: dates.from, dateTo: dates.to, selectedAccount: account };
 
   return (
-    <div className="flex flex-col gap-6">
-      <SectionIntro title="Analytics" />
-
-      <AnalyticsFilters
-        dateFrom={dateFrom}
-        setDateFrom={setDateFrom}
-        dateTo={dateTo}
-        setDateTo={setDateTo}
-        selectedAccount={selectedAccount}
-        setSelectedAccount={setSelectedAccount}
-        selectedTag={selectedTag}
-        setSelectedTag={setSelectedTag}
-        groupBy={groupBy}
-        setGroupBy={setGroupBy}
-        includeStats={includeStats}
-        setIncludeStats={setIncludeStats}
-        compareToPrevious={compareToPrevious}
-        setCompareToPrevious={setCompareToPrevious}
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Analytics"
+        actions={
+          <CurrencyTabs
+            currencies={series.currencies}
+            value={series.currency}
+            onChange={setChosenCurrency}
+          />
+        }
       />
-
-      <div className="flex flex-col gap-4 lg:flex-row [&>*]:min-w-0 [&>*]:flex-1">
-        <AnalyticsStatisticsSummary
-          dateFrom={dateFrom}
-          dateTo={dateTo}
-          selectedAccount={selectedAccount}
-          selectedTag={selectedTag}
-          includeStats={includeStats}
+      <AnalyticsControls
+        range={range}
+        onRangeChange={(next) => {
+          setRange(next);
+          // Custom keeps whatever is on screen as its starting point.
+          if (next !== 'custom') setDates(presetRange(next, new Date()));
+        }}
+        dateFrom={dates.from}
+        dateTo={dates.to}
+        onDatesChange={(from, to) => setDates({ from, to })}
+        account={account}
+        onAccountChange={setAccount}
+        tag={tag}
+        onTagChange={setTag}
+        groupBy={groupBy}
+        onGroupByChange={setGroupBy}
+      />
+      <SpendingTrends
+        data={series.data}
+        currency={series.currency}
+        groupBy={groupBy}
+        loading={series.isLoading}
+        error={series.error?.message ?? null}
+      />
+      <BudgetOverview selectedMonthYear={getLastMonthFromRange(dates.from, dates.to)} />
+      {series.currency ? (
+        <div className="grid items-start gap-4 empty:hidden lg:grid-cols-2 lg:[&>:only-child]:col-span-2">
+          <TopTags {...filters} currency={series.currency} />
+          <TopMerchants {...filters} selectedTag={tag} currency={series.currency} />
+        </div>
+      ) : null}
+      {series.currency && !series.isLoading ? (
+        <MonthlyBreakdown
+          data={series.data?.data ?? []}
+          currency={series.currency}
+          groupBy={groupBy}
+          dateFrom={dates.from}
+          dateTo={dates.to}
+          selectedTag={tag}
         />
-        <BudgetOverview selectedMonthYear={lastMonthYear} />
-      </div>
-
-      <AnalyticsChartDisplay
-        chartType={chartType}
-        setChartType={setChartType}
-        dateFrom={dateFrom}
-        dateTo={dateTo}
-        selectedAccount={selectedAccount}
-        selectedTag={selectedTag}
-        groupBy={groupBy}
-        compareToPrevious={compareToPrevious}
-      />
-
-      <MonthlyBreakdown
-        title="Monthly Breakdown"
-        dateFrom={dateFrom}
-        dateTo={dateTo}
-        selectedAccount={selectedAccount}
-        selectedTag={selectedTag}
-        compareToPrevious={compareToPrevious}
-        groupBy={groupBy}
-      />
-
-      <TopTags dateFrom={dateFrom} dateTo={dateTo} selectedAccount={selectedAccount} />
-
-      <TopMerchants
-        dateFrom={dateFrom}
-        dateTo={dateTo}
-        selectedAccount={selectedAccount}
-        selectedTag={selectedTag}
-      />
+      ) : null}
     </div>
   );
 }

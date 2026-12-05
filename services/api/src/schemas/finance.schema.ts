@@ -487,23 +487,28 @@ function normalizeReportQuery(raw: unknown): Record<string, unknown> {
     // Web clients may send a non-UUID sentinel (e.g. "all") for the account filter.
     ...(account && REST_ACCOUNT_UUID.test(account) ? { accountId: account } : {}),
     ...(typeof query.tag === 'string' ? { tag: query.tag } : {}),
+    ...(typeof query.currency === 'string' ? { currency: query.currency } : {}),
     ...(typeof query.limit === 'string' ? { limit: Number(query.limit) } : {}),
   };
 }
 
 const restLimitSchema = z.number().int().min(1).max(REST_LIMIT_MAX);
+const restCurrencySchema = z
+  .string()
+  .regex(/^[A-Z]{3}$/)
+  .optional();
 
 export const financeTopMerchantsQuerySchema = z.preprocess(
   normalizeReportQuery,
   financeTopMerchantsFieldsSchema
-    .extend({ limit: restLimitSchema.default(10) })
+    .extend({ limit: restLimitSchema.default(10), currency: restCurrencySchema })
     .superRefine(rejectInvertedRange),
 );
 
 export const financeTagBreakdownQuerySchema = z.preprocess(
   normalizeReportQuery,
   financeTagBreakdownFieldsSchema
-    .extend({ limit: restLimitSchema.default(5) })
+    .extend({ limit: restLimitSchema.default(5), currency: restCurrencySchema })
     .superRefine(rejectInvertedRange),
 );
 

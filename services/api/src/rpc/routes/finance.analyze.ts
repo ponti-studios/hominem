@@ -26,6 +26,10 @@ const spendingTimeSeriesSchema = z.object({
   groupBy: z.enum(['month', 'week', 'day']).optional(),
   includeStats: z.coerce.boolean().optional(),
   compareToPrevious: z.coerce.boolean().optional(),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .optional(),
 });
 
 // Web clients may send a non-UUID sentinel (e.g. "all") for the account filter.
@@ -83,6 +87,7 @@ export const analyzeRoutes = new Hono<AppContext>()
         limit,
         ...(input.groupBy ? { groupBy: input.groupBy } : {}),
         ...(input.includeStats !== undefined ? { includeStats: input.includeStats } : {}),
+        ...(input.currency ? { currencyCode: input.currency } : {}),
       });
 
       return c.json(output);

@@ -8,6 +8,7 @@ type UseFinanceTopMerchantsParams = {
   account?: string | undefined;
   tag?: string | undefined;
   limit?: number | undefined;
+  currency?: string | undefined;
 };
 
 export function useFinanceTopMerchants({
@@ -16,9 +17,10 @@ export function useFinanceTopMerchants({
   account,
   tag,
   limit,
+  currency,
 }: UseFinanceTopMerchantsParams) {
   return useFinanceQuery<TopMerchantsOutput>(
-    ['finance', 'analyze', 'top-merchants', { from, to, account, tag, limit }],
+    ['finance', 'analyze', 'top-merchants', { from, to, account, tag, limit, currency }],
     ({ finance }) =>
       finance.analyze['top-merchants']
         .$get({
@@ -27,6 +29,7 @@ export function useFinanceTopMerchants({
             ...(to ? { to } : {}),
             ...(account ? { account } : {}),
             ...(tag ? { tag } : {}),
+            ...(currency ? { currency } : {}),
             ...(typeof limit === 'number' ? { limit: String(limit) } : {}),
           },
         })

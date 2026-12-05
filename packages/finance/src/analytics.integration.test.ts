@@ -178,6 +178,19 @@ describeIntegration('finance analytics integration', () => {
       expect(series.data[0]?.expenses).toBe(120);
       expect(series.stats?.totalIncome).toBe(3000);
       expect(series.stats?.totalExpenses).toBe(120);
+      expect(series.currencyCodes).toEqual(['USD']);
+
+      const otherCurrency = await getSpendingTimeSeriesByContract({
+        userId: ownerId,
+        dateFrom: '2026-01-01',
+        dateTo: '2026-01-31',
+        groupBy: 'month',
+        currencyCode: 'GBP',
+      });
+      expect(otherCurrency).toEqual({ currencyCodes: ['USD'], data: [] });
+
+      const noPounds = await getTopMerchantsByContract({ userId: ownerId, currencyCode: 'GBP' });
+      expect(noPounds.merchants).toEqual([]);
     },
   );
 
