@@ -127,6 +127,8 @@ export type TransactionUpdateData = {
   recurring?: boolean | null;
 };
 
+type _BudgetListEndpoint = HonoClient['api']['finance']['budget']['list']['$get'];
+export type BudgetListOutput = InferResponseType<_BudgetListEndpoint, 200>;
 type _TransactionListEndpoint = HonoClient['api']['finance']['transactions']['list']['$get'];
 export type TransactionListOutput = InferResponseType<_TransactionListEndpoint, 200>;
 type _TransactionOptionsEndpoint = HonoClient['api']['finance']['transactions']['options']['$get'];

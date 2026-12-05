@@ -208,6 +208,7 @@ const cases: Case[] = [
   },
   { route: 'GET /ledger/transfers', status: 200, ownerSees: true },
   { route: 'GET /ledger/runway', status: 200, ownerSees: true },
+  { route: 'GET /budget/list', status: 200 },
   { route: 'GET /runway/settings', status: 200, ownerSees: true },
   { route: 'POST /runway/settings/currency', input: () => ({ currencyCode: 'GBP' }), status: 200 },
   {
