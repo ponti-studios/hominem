@@ -14,18 +14,19 @@ pane's `preview_start` for anything you'll drive or screenshot in a browser.
 Stop services you started once you're done with them, unless the user is
 actively using them.
 
-`.claude/launch.json`'s `career`/`finance`/`web` entries open the Browser pane
-at `http://localhost:<port>`, not the portless `https://<name>.lvh.me` URL: the
-desktop Browser pane blocks asset requests to `lvh.me` (a domain block, not a
-port block; the evidence is in the Consequences section of
-[the local dev domain ADR](../../../docs/decisions/auth.local-tld.md)). Loading
-the app's fixed local port avoids the block, but `localhost` does not share the
-`AUTH_COOKIE_DOMAIN=lvh.me` session cookie (see
-[docs/authentication.md](../../../docs/authentication.md)), so a login there
-does not persist across apps. For an authenticated preview, drive the portless
-origins directly with `curl` or Playwright instead. A Claude Code cloud
-session's egress proxy has a separate, port-based restriction on non-443 HTTPS
-ports; don't conflate the two.
+The desktop Browser pane blocks asset requests to `lvh.me` (a domain block, not
+a port block; see the Consequences section of
+[the local dev domain ADR](../../../docs/decisions/auth.local-tld.md)). For a
+signed-in preview there, start both `api-localhost` and `web-localhost` from
+`.claude/launch.json`. They run a second API and web on
+`http://localhost:4040` and `http://localhost:4445` with the URL variables
+overridden and `AUTH_COOKIE_DOMAIN` empty, so the session cookie is host-only
+and shared across the two ports. Sign in as `test@lvh.me`; the code lands in the
+scripted mailbox (`hominem-auth-e2e` skill). Your `.env` files and the portless
+`lvh.me` stack are untouched, and `lvh.me` stays the default.
+
+A Claude Code cloud session's egress proxy has a separate, port-based
+restriction on non-443 HTTPS ports; don't conflate the two.
 
 ## First-time setup: env files in a new worktree
 
