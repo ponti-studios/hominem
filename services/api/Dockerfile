@@ -8,6 +8,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY patches ./patches
 COPY scripts ./scripts
 COPY packages ./packages
+COPY services/proactivity ./services/proactivity
 COPY services/api ./services/api
 COPY tsconfig.profiles ./tsconfig.profiles
 COPY tsconfig.base.json ./
