@@ -27,7 +27,7 @@ export function UsageSection({ monthlyUsage }: { monthlyUsage: PlanMonthlyUsageS
     usageSummary: { flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingHorizontal: 16 },
     usageAmount: {
       fontSize: 28,
-      fontWeight: '700',
+      fontWeight: '600',
       letterSpacing: -0.4,
       color: theme.colors.foreground,
     },

@@ -2,8 +2,9 @@ import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeOutUp, useReducedMotion } from 'react-native-reanimated';
 
 import { useAppTheme, useStyles } from '~/components/theme';
-import { Glass } from '~/components/ui/glass';
+import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
+import { Surface } from '~/components/ui/surface';
 import { glassPopIn } from '~/services/motion/native-motion';
 
 export interface TimeToastModel {
@@ -22,17 +23,17 @@ interface TimeToastProps {
   toast: TimeToastModel;
 }
 
-// Transient feedback floating above the capture bar, on glass. Success has a
-// lime badge; errors a coral ring, a coral icon and a retry.
+// Transient feedback floating above the capture bar, on a floating surface. Success has a
+// primary badge; errors a destructive ring, a destructive badge and a retry.
 export function TimeToast({ onDismiss, toast, top }: TimeToastProps) {
   const reducedMotion = useReducedMotion();
-  const { primaryForeground } = useAppTheme().colors;
+  const { destructiveForeground, primaryForeground } = useAppTheme().colors;
   const isError = toast.tone === 'error';
   const styles = useStyles((theme) => ({
     toast: { left: 16, position: 'absolute', right: 16, top },
     surface: {
       alignItems: 'center',
-      borderColor: theme.colors.coral,
+      borderColor: theme.colors.destructive,
       borderWidth: isError ? 2 : 0,
       flexDirection: 'row',
       gap: 14,
@@ -41,31 +42,31 @@ export function TimeToast({ onDismiss, toast, top }: TimeToastProps) {
     },
     badge: {
       alignItems: 'center',
-      backgroundColor: isError ? theme.colors.coral : theme.colors.lime,
-      borderRadius: 24,
+      backgroundColor: isError ? theme.colors.destructive : theme.colors.primary,
+      borderRadius: borderRadii.xl,
       height: 48,
       justifyContent: 'center',
       width: 48,
     },
     badgeText: {
       ...theme.textVariants.subhead,
-      color: theme.colors.limeForeground,
-      fontWeight: '700',
+      color: isError ? theme.colors.destructiveForeground : theme.colors.primaryForeground,
+      fontWeight: '600',
     },
     body: { flex: 1, gap: 1 },
     message: {
       ...theme.textVariants.headline,
-      color: theme.colors.barForeground,
+      color: theme.colors.foreground,
     },
     detail: {
       ...theme.textVariants.footnote,
-      color: theme.colors.barForeground,
+      color: theme.colors.foreground,
       opacity: 0.7,
     },
     action: {
       ...theme.textVariants.subhead,
       color: theme.colors.primaryText,
-      fontWeight: '700',
+      fontWeight: '600',
     },
   }));
 
@@ -77,10 +78,10 @@ export function TimeToast({ onDismiss, toast, top }: TimeToastProps) {
       style={styles.toast}
       testID={isError ? 'time-error-toast' : 'time-success-toast'}
     >
-      <Glass radius="xl" style={styles.surface}>
+      <Surface radius="xl" style={styles.surface}>
         <View style={styles.badge}>
           {isError ? (
-            <AppIcon name="wifi.slash" size={22} tintColor={primaryForeground} />
+            <AppIcon name="wifi.slash" size={22} tintColor={destructiveForeground} />
           ) : (
             <Text style={styles.badgeText}>{toast.badge ?? ''}</Text>
           )}
@@ -119,7 +120,7 @@ export function TimeToast({ onDismiss, toast, top }: TimeToastProps) {
             <AppIcon name="xmark" size={16} />
           </Pressable>
         ) : null}
-      </Glass>
+      </Surface>
     </Animated.View>
   );
 }

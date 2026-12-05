@@ -11,7 +11,6 @@ export function StreamSearchEmpty({ query }: { query: string }) {
         description={t.stream.search.emptyDescription}
         sfSymbol="magnifyingglass"
         title={t.stream.search.emptyTitle(query)}
-        tone="violet"
       />
     </View>
   );

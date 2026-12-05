@@ -10,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useAppTheme } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 
 import AppIcon from './icon';
 
@@ -22,10 +23,9 @@ interface CheckboxProps {
   testID?: string;
 }
 
-// The chunky square checkbox: hollow outline when open, lime fill with a
-// check when done. The pop on completion is a transform on the UI thread.
+// Web's round checkbox: a hairline ring when open, primary with a tick when done.
 export function Checkbox({ accessibilityLabel, checked, onToggle, testID }: CheckboxProps) {
-  const { lime, limeForeground, mutedForeground } = useAppTheme().colors;
+  const { primary, primaryForeground, input } = useAppTheme().colors;
   const scale = useSharedValue(1);
   const reducedMotion = useReducedMotion();
   const previous = useRef(checked);
@@ -51,11 +51,11 @@ export function Checkbox({ accessibilityLabel, checked, onToggle, testID }: Chec
       <Animated.View
         style={[
           styles.box,
-          checked ? { backgroundColor: lime } : { borderColor: mutedForeground, borderWidth: 2.5 },
+          checked ? { backgroundColor: primary } : { borderColor: input, borderWidth: 1.5 },
           animated,
         ]}
       >
-        {checked ? <AppIcon name="checkmark" size={16} tintColor={limeForeground} /> : null}
+        {checked ? <AppIcon name="checkmark" size={16} tintColor={primaryForeground} /> : null}
       </Animated.View>
     </Pressable>
   );
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   box: {
     alignItems: 'center',
     borderCurve: 'continuous',
-    borderRadius: 11,
+    borderRadius: borderRadii.pill,
     height: SIZE,
     justifyContent: 'center',
     width: SIZE,

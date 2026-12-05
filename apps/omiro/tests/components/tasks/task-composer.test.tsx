@@ -16,7 +16,7 @@ vi.mock('~/components/theme', async () => ({
   withAlpha: (color: string) => color,
 }));
 vi.mock('~/components/ui', async () => ({
-  Glass: (await import('../../mocks/glass')).glassModuleMock.Glass,
+  Surface: (await import('../../mocks/surface')).surfaceModuleMock.Surface,
   TextField: ({
     onChangeText,
     onSubmitEditing,

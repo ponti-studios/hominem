@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { setSideDrawerOpen, useSideDrawerOpen } from '~/components/navigation/side-drawer-store';
 import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 import { CHAT_ROUTE, NOTES_ROUTE, SETTINGS_ROUTE, TASKS_ROUTE } from '~/services/navigation/routes';
 
@@ -25,7 +26,7 @@ function DrawerMenu() {
     menu: { flex: 1, gap: 4, paddingHorizontal: 16, paddingTop: insets.top + 24 },
     row: {
       alignItems: 'center',
-      borderRadius: 14,
+      borderRadius: borderRadii.md,
       flexDirection: 'row',
       gap: 14,
       paddingHorizontal: 14,

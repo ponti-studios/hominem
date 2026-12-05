@@ -47,7 +47,7 @@ export function TimeAvailabilityResult({
     pickLabel: {
       ...theme.textVariants.subhead,
       color: theme.colors.primaryForeground,
-      fontWeight: '700',
+      fontWeight: '600',
     },
   }));
   const shown = openings.slice(0, 3);

@@ -26,6 +26,9 @@ vi.mock('react-native', () => ({
   ),
   View: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
+vi.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ bottom: 34, left: 0, right: 0, top: 59 }),
+}));
 vi.mock('~/components/theme', async () => (await import('../../mocks/theme')).themeModuleMock);
 vi.mock('~/components/ui/icon', () => ({ default: () => null }));
 vi.mock('~/components/ui/button', () => ({

@@ -51,7 +51,7 @@ const levelBarStyles = StyleSheet.create({
 });
 
 export function RecordingLevelMeter() {
-  const { barAccent } = useAppTheme().colors;
+  const { primary } = useAppTheme().colors;
   const styles = useStyles(() => ({
     meter: {
       flexDirection: 'row',
@@ -75,7 +75,7 @@ export function RecordingLevelMeter() {
   return (
     <View style={[styles.meter, { height: BAR_MAX_HEIGHT }]}>
       {bars.map((db, index) => (
-        <LevelBar key={index} db={db} tintColor={barAccent} />
+        <LevelBar key={index} db={db} tintColor={primary} />
       ))}
     </View>
   );

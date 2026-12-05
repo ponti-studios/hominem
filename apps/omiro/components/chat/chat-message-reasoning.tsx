@@ -13,7 +13,7 @@ import { ShimmerText } from './chat-thinking-indicator';
 // The model's reasoning, shown above the reply like a tool call. Tapping it
 // opens the full text in a sheet, so the bubble stays about the answer.
 export function MessageReasoning({ message }: { message: ChatMessageItem }) {
-  const { eventForeground, eventSun, neutralTile } = useAppTheme().colors;
+  const { foreground, muted } = useAppTheme().colors;
   const styles = useToolCardStyles();
   const [open, setOpen] = useState(false);
   const reasoning = message.reasoning?.trim();
@@ -31,8 +31,8 @@ export function MessageReasoning({ message }: { message: ChatMessageItem }) {
         style={styles.card}
         testID="message-reasoning"
       >
-        <View style={[styles.tile, { backgroundColor: live ? eventSun : neutralTile }]}>
-          <AppIcon name="sparkles" size={16} tintColor={eventForeground} />
+        <View style={[styles.tile, { backgroundColor: live ? muted : muted }]}>
+          <AppIcon name="sparkles" size={16} tintColor={foreground} />
         </View>
         <View style={styles.body}>
           {live ? (

@@ -65,19 +65,19 @@ const MARK_TICK_MS = 80;
 
 type Mark = { from: number; to: number; at: number };
 
-// Lime at `alpha`, as an 8-digit hex so it composes over either theme surface.
+// A colour at `alpha`, as an 8-digit hex so it composes over either theme surface.
 function withAlpha(hex: string, alpha: number) {
   return `${hex}${Math.round(alpha * 255)
     .toString(16)
     .padStart(2, '0')}`;
 }
 
-// The marker: whatever just arrived is highlighted lime, held a beat, then the
+// The marker: whatever just arrived is highlighted, held a beat, then the
 // highlight wipes away. The text is one <Text> with nested spans, so the reply
 // stays a single bubble and nothing reflows as the highlight changes.
 function StreamingMessageText({ id, textStyle }: { id: string; textStyle: object }) {
   const text = useStreamingMessageText(id);
-  const { lime, limeForeground } = useAppTheme().colors;
+  const { primary, primaryForeground } = useAppTheme().colors;
   const reducedMotion = useReducedMotion();
   const [marks, setMarks] = useState<Mark[]>([]);
   const seen = useRef(0);
@@ -126,8 +126,8 @@ function StreamingMessageText({ id, textStyle }: { id: string; textStyle: object
       <Text
         key={mark.at + ':' + mark.from}
         style={{
-          backgroundColor: withAlpha(lime, alpha),
-          color: alpha > 0.35 ? limeForeground : undefined,
+          backgroundColor: withAlpha(primary, alpha),
+          color: alpha > 0.35 ? primaryForeground : undefined,
         }}
       >
         {text.slice(mark.from, mark.to)}
@@ -168,7 +168,7 @@ export function MessageContent({
       body: textStyle,
       text: textStyle,
       textgroup: textStyle,
-      strong: { fontWeight: '700' as const },
+      strong: { fontWeight: '600' as const },
       em: { fontStyle: 'italic' as const },
       s: { textDecorationLine: 'line-through' as const },
       link: { color: primary, textDecorationLine: 'underline' as const },
@@ -177,7 +177,7 @@ export function MessageContent({
         ...textStyle,
         fontSize: 22,
         lineHeight: 28,
-        fontWeight: '700' as const,
+        fontWeight: '600' as const,
         marginTop: 6,
         marginBottom: 8,
       },
@@ -185,7 +185,7 @@ export function MessageContent({
         ...textStyle,
         fontSize: 19,
         lineHeight: 25,
-        fontWeight: '700' as const,
+        fontWeight: '600' as const,
         marginTop: 6,
         marginBottom: 6,
       },

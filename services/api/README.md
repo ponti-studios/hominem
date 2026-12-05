@@ -48,6 +48,9 @@ the OpenRouter HTTP boundary, including collection tool calls and their
 post-approval completion. The following exact message markers expose the
 timing needed by the Browser playbook:
 
+- `__MAESTRO_SLOW_STREAM__` holds the reply for 9 seconds, long enough for a
+  simulator flow to reach the stop button and still under the 10 second provider
+  idle timeout.
 - `SCRIPT:CANCEL_BEFORE` delays provider response so cancellation can win before
   execution.
 - `SCRIPT:STREAM`, `SCRIPT:DISCONNECT`, `SCRIPT:REPLAY`, and `SCRIPT:ACTIVE_RELOAD`

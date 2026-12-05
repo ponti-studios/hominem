@@ -1,8 +1,10 @@
+import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
   clearPersistedQueryCache,
   mobilePersistOptions,
+  refreshRestoredChats,
   shouldPersistQuery,
 } from '~/services/query-persistence';
 
@@ -41,6 +43,20 @@ describe('mobile query persistence', () => {
       ),
     ).toBe(true);
     expect(shouldPersistQuery(query({ key: ['notes'], data: {}, status: 'pending' }))).toBe(false);
+  });
+
+  it('treats restored chats as stale and leaves other restored data alone', () => {
+    const client = new QueryClient();
+    client.setQueryData(['chats', 'messages', 'chat-1'], []);
+    client.setQueryData(['inbox', 'pages', { limit: 50 }], {});
+    client.setQueryData(['notes', 'detail', 'note-1'], {});
+
+    refreshRestoredChats(client);
+
+    expect(client.getQueryState(['chats', 'messages', 'chat-1'])?.isInvalidated).toBe(true);
+    expect(client.getQueryState(['inbox', 'pages', { limit: 50 }])?.isInvalidated).toBe(true);
+    expect(client.getQueryState(['notes', 'detail', 'note-1'])?.isInvalidated).toBe(false);
+    client.clear();
   });
 
   it('removes the complete persisted cache during a session reset', async () => {

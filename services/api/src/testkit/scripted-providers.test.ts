@@ -202,6 +202,20 @@ describe('scripted OpenRouter provider', () => {
     expect(retry[0]?.choices[0]?.delta?.content).toBe('Scripted response: SCRIPT:PROVIDER_FAIL');
   });
 
+  it('leaves a failure marker in earlier history alone', async () => {
+    const chunks = await collect(
+      streamChatCompletion({
+        model: 'test-model',
+        messages: [
+          { role: 'user', content: 'SCRIPT:PROVIDER_FAIL-HISTORY' },
+          { role: 'user', content: 'A later message' },
+        ],
+      }),
+    );
+
+    expect(chunks[0]?.choices[0]?.delta?.content).toBe('Scripted response: A later message');
+  });
+
   it('delays the cancel-before-execution control', async () => {
     const startedAt = Date.now();
     await collect(

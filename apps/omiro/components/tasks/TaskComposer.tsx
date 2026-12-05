@@ -3,10 +3,10 @@ import { View } from 'react-native';
 
 import { ComposerSendButton } from '~/components/composer/ComposerSendButton';
 import { fontFamilies, useAppTheme, useStyles, withAlpha } from '~/components/theme';
-import { Glass, TextField } from '~/components/ui';
+import { Surface, TextField } from '~/components/ui';
 import { useTaskCreate } from '~/services/tasks/use-task-create';
 
-// The Tasks tab's composer: the same glass bar as Chat and Notes, but it only
+// The Tasks tab's composer: the same floating bar as Chat and Notes, but it only
 // makes tasks. A new task has no day, so it lands in the inbox to be placed.
 interface TaskComposerProps {
   // Opens the keyboard on mount (a quick action or Siri asked for a new task).
@@ -17,7 +17,7 @@ interface TaskComposerProps {
 }
 
 export function TaskComposer({ autoFocus = false, initialTitle = '', onSent }: TaskComposerProps) {
-  const { barForeground } = useAppTheme().colors;
+  const { foreground } = useAppTheme().colors;
   const [title, setTitle] = useState(initialTitle);
   const create = useTaskCreate();
   const styles = useStyles(() => ({
@@ -44,22 +44,22 @@ export function TaskComposer({ autoFocus = false, initialTitle = '', onSent }: T
   };
 
   return (
-    <Glass style={styles.surface} testID="task-composer">
+    <Surface style={styles.surface} testID="task-composer">
       <View style={styles.field}>
         <TextField
           autoFocus={autoFocus}
-          cursorColor={barForeground}
+          cursorColor={foreground}
           focusBorder={false}
           onChangeText={setTitle}
           onSubmitEditing={submit}
           placeholder="Add a task"
-          placeholderTextColor={withAlpha(barForeground, 0.55)}
+          placeholderTextColor={withAlpha(foreground, 0.55)}
           returnKeyType="done"
-          selectionColor={withAlpha(barForeground, 0.35)}
+          selectionColor={withAlpha(foreground, 0.35)}
           style={{
             borderRadius: 0,
             borderWidth: 0,
-            color: barForeground,
+            color: foreground,
             fontFamily: fontFamilies.sans,
             fontSize: 17,
             fontWeight: '500',
@@ -80,6 +80,6 @@ export function TaskComposer({ autoFocus = false, initialTitle = '', onSent }: T
         size={40}
         testID="task-composer-submit"
       />
-    </Glass>
+    </Surface>
   );
 }

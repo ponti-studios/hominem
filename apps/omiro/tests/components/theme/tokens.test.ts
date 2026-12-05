@@ -1,3 +1,7 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { colorThemes } from '@ponti-studios/ui/tokens';
 import { describe, expect, it } from 'vitest';
 
 import { darkColors, lightColors } from '~/components/theme/tokens';
@@ -28,21 +32,48 @@ describe.each([
     expect(contrast(colors.mutedForeground, colors.card)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
-  it('keeps text on action, ink and lime fills readable', () => {
+  it('keeps text on action and destructive fills readable', () => {
     expect(contrast(colors.primaryForeground, colors.primary)).toBeGreaterThanOrEqual(AA_TEXT);
-    expect(contrast(colors.inkForeground, colors.ink)).toBeGreaterThanOrEqual(AA_TEXT);
-    expect(contrast(colors.limeForeground, colors.lime)).toBeGreaterThanOrEqual(AA_TEXT);
-    expect(contrast(colors.destructive, colors.card)).toBeGreaterThanOrEqual(AA_TEXT);
+    expect(contrast(colors.destructiveForeground, colors.destructive)).toBeGreaterThanOrEqual(
+      AA_TEXT,
+    );
+    expect(contrast(colors.destructiveText, colors.card)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
-  it('keeps bar text readable on the glass fallback', () => {
-    expect(contrast(colors.barForeground, colors.bar)).toBeGreaterThanOrEqual(AA_TEXT);
-    expect(contrast(colors.barAccentForeground, colors.barAccent)).toBeGreaterThanOrEqual(AA_TEXT);
-  });
-
-  it('keeps event text readable on every pastel fill', () => {
-    for (const fill of [colors.eventViolet, colors.eventCoral, colors.eventSky, colors.eventSun]) {
-      expect(contrast(colors.eventForeground, fill)).toBeGreaterThanOrEqual(AA_TEXT);
+  it('keeps text readable on the quiet fills', () => {
+    for (const fill of [colors.secondary, colors.muted, colors.accent, colors.destructiveSubtle]) {
+      expect(contrast(colors.foreground, fill)).toBeGreaterThanOrEqual(AA_TEXT);
     }
+    expect(contrast(colors.primaryText, colors.background)).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+});
+
+it('takes every color from the shared studio palette', () => {
+  for (const colors of [lightColors, darkColors]) {
+    for (const value of Object.values(colors)) {
+      expect([...Object.values(colorThemes.light), ...Object.values(colorThemes.dark)]).toContain(
+        value,
+      );
+    }
+  }
+});
+
+describe('design boundary', () => {
+  const root = join(__dirname, '../../..');
+  const sources = ['app', 'components'].flatMap((dir) =>
+    readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' })
+      .filter((name) => /\.tsx?$/.test(name) && !name.includes('.stories.'))
+      .filter((name) => !(dir === 'components' && name.startsWith('theme')))
+      .map((name) => join(dir, name)),
+  );
+  const offenders = (pattern: RegExp) =>
+    sources.filter((file) => pattern.test(readFileSync(join(root, file), 'utf8')));
+
+  it('keeps color literals out of screens and components', () => {
+    expect(offenders(/['"`](#[0-9a-fA-F]{3,8}|rgba?\()/)).toEqual([]);
+  });
+
+  it('keeps glass, gradients and heavy type from coming back', () => {
+    expect(offenders(/expo-glass-effect|backgroundImage|fontWeight: '[89]00'/)).toEqual([]);
   });
 });

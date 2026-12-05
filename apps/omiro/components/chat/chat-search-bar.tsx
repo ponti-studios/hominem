@@ -9,8 +9,9 @@ import {
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { useAppTheme, useStyles } from '~/components/theme';
-import { Glass } from '~/components/ui/glass';
+import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
+import { Surface } from '~/components/ui/surface';
 import t from '~/translations';
 
 interface ChatSearchBarProps {
@@ -33,7 +34,7 @@ export function ChatSearchBar({
   resultCount,
   isSearching,
 }: ChatSearchBarProps) {
-  const { bar, barForeground } = useAppTheme().colors;
+  const { foreground, mutedForeground } = useAppTheme().colors;
   const hasQuery = query.trim().length > 0;
   const styles = useStyles((theme) => ({
     bar: {
@@ -45,22 +46,22 @@ export function ChatSearchBar({
       paddingRight: 6,
     },
     input: {
-      color: theme.colors.barForeground,
+      color: theme.colors.foreground,
       flex: 1,
       fontSize: 17,
       fontWeight: '600',
       paddingVertical: 0,
     },
     count: {
-      color: theme.colors.barForeground,
+      color: theme.colors.foreground,
       fontSize: 13,
-      fontWeight: '700',
+      fontWeight: '600',
       opacity: 0.6,
     },
     close: {
       alignItems: 'center',
-      backgroundColor: theme.colors.barForeground,
-      borderRadius: 22,
+      backgroundColor: theme.colors.secondary,
+      borderRadius: borderRadii.md,
       height: 44,
       justifyContent: 'center',
       width: 44,
@@ -69,24 +70,24 @@ export function ChatSearchBar({
 
   return (
     <Animated.View entering={FadeIn.duration(160)} testID="chat-search-bar">
-      <Glass style={styles.bar}>
-        <AppIcon name="magnifyingglass" size={18} tintColor={barForeground} />
+      <Surface style={styles.bar}>
+        <AppIcon name="magnifyingglass" size={18} tintColor={foreground} />
         <TextInput
           ref={inputRef}
           autoFocus
           accessibilityLabel={t.chat.search.title}
-          cursorColor={barForeground}
+          cursorColor={foreground}
           onChangeText={onChangeQuery}
           placeholder={t.chat.search.placeholder}
-          placeholderTextColor={barForeground}
+          placeholderTextColor={mutedForeground}
           returnKeyType="search"
-          selectionColor={barForeground}
+          selectionColor={foreground}
           style={styles.input}
           testID="chat-search-input"
           value={query}
         />
         {isSearching ? (
-          <ActivityIndicator color={barForeground} size="small" />
+          <ActivityIndicator color={foreground} size="small" />
         ) : hasQuery ? (
           <Text style={styles.count}>{t.chat.search.results(resultCount)}</Text>
         ) : null}
@@ -97,9 +98,9 @@ export function ChatSearchBar({
           style={styles.close}
           testID="chat-search-close"
         >
-          <AppIcon name="xmark" size={18} tintColor={bar} />
+          <AppIcon name="xmark" size={18} tintColor={foreground} />
         </Pressable>
-      </Glass>
+      </Surface>
     </Animated.View>
   );
 }

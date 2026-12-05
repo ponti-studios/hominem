@@ -15,7 +15,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useAppTheme } from '~/components/theme';
 import { nativeMotionSprings } from '~/services/motion/native-motion';
 
-import { Glass } from './glass';
+import { Surface } from './surface';
 
 const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 900;
@@ -34,7 +34,7 @@ interface BottomSheetProps {
   visible: boolean;
 }
 
-// The system's modal surface: a floating glass sheet over a dimmed scrim,
+// The system's modal surface: a floating sheet over a dimmed scrim,
 // lifted above the keyboard. Open, close and drag-to-dismiss are Reanimated shared
 // values (UI thread); React re-renders only when `visible` flips. The Modal
 // stays mounted until the close animation finishes.
@@ -123,7 +123,7 @@ export function BottomSheet({ children, maxHeight, onClose, testID, visible }: B
             ]}
             testID={testID}
           >
-            <Glass radius="2xl" style={styles.surface}>
+            <Surface radius="2xl" style={styles.surface}>
               <GestureDetector gesture={pan}>
                 <View style={styles.grabberArea}>
                   <View
@@ -132,7 +132,7 @@ export function BottomSheet({ children, maxHeight, onClose, testID, visible }: B
                 </View>
               </GestureDetector>
               {children}
-            </Glass>
+            </Surface>
           </Animated.View>
         </KeyboardAvoidingView>
       </GestureHandlerRootView>

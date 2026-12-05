@@ -89,13 +89,13 @@ tags:
 # chat remains usable. The durable generation/message duplicate check belongs in
 # the API evidence record for the chat opened by this flow.
 - tapOn:
-    text: 'Scripted response: ${output.send03}'
+    text: 'Scripted response: ${output.send03}.*'
 - waitForAnimationToEnd:
     timeout: 500
 - tapOn:
     text: 'arrow.clockwise'
 - extendedWaitUntil:
-    visible: 'Scripted response: ${output.send03}'
+    visible: 'Scripted response: ${output.send03}.*'
     timeout: 30000
 - assertVisible:
     id: 'chat-composer-input'

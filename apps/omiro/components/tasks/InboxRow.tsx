@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 
 interface InboxRowProps {
@@ -10,11 +11,11 @@ interface InboxRowProps {
 
 // The only trace of undated tasks on the Tasks tab: a count that opens triage.
 export function InboxRow({ count, onPress }: InboxRowProps) {
-  const { eventForeground, mutedForeground } = useAppTheme().colors;
+  const { foreground, mutedForeground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     row: {
       alignItems: 'center',
-      backgroundColor: theme.colors.eventViolet,
+      backgroundColor: theme.colors.accent,
       borderCurve: 'continuous',
       borderRadius: theme.borderRadii.xl,
       flexDirection: 'row',
@@ -27,12 +28,12 @@ export function InboxRow({ count, onPress }: InboxRowProps) {
       alignItems: 'center',
       backgroundColor: theme.colors.card,
       borderCurve: 'continuous',
-      borderRadius: 12,
+      borderRadius: borderRadii.md,
       height: 36,
       justifyContent: 'center',
       width: 36,
     },
-    label: { ...theme.textVariants.headline, color: theme.colors.eventForeground, flex: 1 },
+    label: { ...theme.textVariants.headline, color: theme.colors.foreground, flex: 1 },
   }));
   return (
     <Pressable
@@ -43,7 +44,7 @@ export function InboxRow({ count, onPress }: InboxRowProps) {
       testID="tasks-inbox-row"
     >
       <View style={styles.tile}>
-        <AppIcon name="tray" size={20} tintColor={eventForeground} />
+        <AppIcon name="tray" size={20} tintColor={foreground} />
       </View>
       <Text style={styles.label}>{`${count} to place`}</Text>
       <AppIcon name="chevron.right" size={16} tintColor={mutedForeground} />

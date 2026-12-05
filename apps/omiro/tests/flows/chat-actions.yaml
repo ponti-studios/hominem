@@ -61,16 +61,15 @@ appId: com.pontistudios.hakumi.dev
 # row is not there, tap once more.
 - runFlow:
     when:
-      notVisible: 'trash'
+      notVisible: 'square.and.pencil'
     commands:
       - tapOn:
           text: '${output.chatActionsMessage}'
       - waitForAnimationToEnd:
           timeout: 500
 
-# UI-03: edit/delete controls are named and available on the user message.
+# UI-03: the edit control is named and available on the user message.
 - assertVisible: 'square.and.pencil'
-- assertVisible: 'trash'
 - tapOn: 'square.and.pencil'
 - waitForAnimationToEnd:
     timeout: 1000
@@ -80,18 +79,14 @@ appId: com.pontistudios.hakumi.dev
 - tapOn: 'Cancel'
 - waitForAnimationToEnd:
     timeout: 500
-- tapOn: 'trash'
-- waitForAnimationToEnd:
-    timeout: 500
-- takeScreenshot: omiro-ui03-delete-confirmation
-- pressKey: Escape
-
-# UI-04: copy/share/listen action labels are present where supported by the
-# message modality. Copy exists for both roles; share and listen are assistant
-# capabilities and may be absent for text-only replies.
+# UI-04: copy is offered on both roles; regenerate only on the reply.
 - assertVisible: 'doc.on.doc'
 - tapOn: 'doc.on.doc'
 - takeScreenshot: omiro-ui04-copy
+- tapOn:
+    text: 'Scripted response: ${output.chatActionsMessage}.*'
+- waitForAnimationToEnd:
+    timeout: 500
 - assertVisible: 'arrow.clockwise'
 - takeScreenshot: omiro-ui04-regenerate
 
@@ -101,14 +96,13 @@ appId: com.pontistudios.hakumi.dev
     id: 'chat-composer-input'
 - takeScreenshot: omiro-ui05-smallest-supported-viewport
 
-# UI-06: keyboard submission and accessible labels.
+# UI-06: a follow-up typed on the keyboard sends and shows in the conversation.
 - tapOn:
     id: 'chat-composer-input'
-- eraseText: 100
 - inputText: 'UI-06-OMIRO-KEYBOARD'
-- pressKey: ENTER
-- waitForAnimationToEnd:
-    timeout: 8000
-- assertVisible: 'UI-06-OMIRO-KEYBOARD'
-- assertVisible: 'Stop reply'
+- tapOn:
+    id: 'composer-submit-message'
+- extendedWaitUntil:
+    visible: 'Scripted response: UI-06-OMIRO-KEYBOARD.*'
+    timeout: 30000
 - takeScreenshot: omiro-ui06-keyboard-accessibility

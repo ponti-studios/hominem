@@ -3,6 +3,8 @@ import { View } from 'react-native';
 import { KeyboardStickyView, useKeyboardState } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { getDockMetrics } from '~/components/navigation/dock-metrics';
+
 import {
   getDockKeyboardOffset,
   getDockRestingInset,
@@ -23,13 +25,14 @@ interface ComposerDockProps {
   testID?: string;
 }
 
-// `clearance` is the extra space under the composer beyond the home
-// indicator: tab screens pass their tab bar's clearance, pushed screens keep
-// the default.
-export function useComposerDockMetrics({ clearance = DEFAULT_CLEARANCE } = {}) {
+export function useComposerDockMetrics({ aboveDock = false } = {}) {
   const insets = useSafeAreaInsets();
   const keyboardHeight = useKeyboardState((state) => state.height);
-  const restingInset = getDockRestingInset({ clearance, safeAreaBottom: insets.bottom });
+  // A tab screen runs under the floating dock, so the composer rests above it. A pushed
+  // screen has no dock and only clears the home indicator.
+  const restingInset = aboveDock
+    ? getDockMetrics(insets.bottom).height
+    : getDockRestingInset({ clearance: DEFAULT_CLEARANCE, safeAreaBottom: insets.bottom });
   return {
     inset: getFloatingDockInset({ keyboardHeight, restingInset }),
     restingInset,
@@ -50,11 +53,16 @@ export function ComposerDock({ children, restingInset, inFlow, testID }: Compose
     );
   }
   return (
+    // Only the composer itself takes touches; the empty space under and beside it
+    // belongs to the list and the floating dock.
     <KeyboardStickyView
       offset={{ closed: 0, opened: getDockKeyboardOffset(restingInset) }}
+      pointerEvents="box-none"
       testID={testID}
     >
-      <View style={{ paddingBottom: restingInset, paddingHorizontal: 12 }}>{children}</View>
+      <View pointerEvents="box-none" style={{ paddingBottom: restingInset, paddingHorizontal: 12 }}>
+        {children}
+      </View>
     </KeyboardStickyView>
   );
 }

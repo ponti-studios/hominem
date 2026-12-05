@@ -1,17 +1,19 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ComposerDock, useComposerDockMetrics } from '~/components/composer/ComposerDock';
 import { ComposerReveal } from '~/components/composer/ComposerReveal';
+import { RootHeader } from '~/components/navigation/root-header';
 import { useStyles } from '~/components/theme';
-import { AuroraBackground } from '~/components/ui/aurora-background';
 import { useRemindersImport } from '~/services/tasks/import/use-reminders-import';
 import type { TaskListItem } from '~/services/tasks/task-types';
 import { useTaskComplete } from '~/services/tasks/use-task-complete';
 import { useTaskDelete } from '~/services/tasks/use-task-delete';
 import { useTaskUpdate } from '~/services/tasks/use-task-update';
 import { useTasksQuery } from '~/services/tasks/use-tasks-query';
+import t from '~/translations';
 
 import { CarriedOverCard } from './CarriedOverCard';
 import { ImportPrompt } from './ImportPrompt';
@@ -35,7 +37,9 @@ export function TasksScreen() {
   const router = useRouter();
   // Set by the New Task quick action and the Add Task shortcut.
   const { add } = useLocalSearchParams<{ add?: string }>();
-  const { inset: composerInset, restingInset } = useComposerDockMetrics({ clearance: 16 });
+  const { inset: composerInset, restingInset } = useComposerDockMetrics({ aboveDock: true });
+  // These screens have no navigation bar, so they keep their rows out from under the status bar.
+  const { top: statusBarHeight } = useSafeAreaInsets();
   const [composerHeight, setComposerHeight] = useState(0);
   // The composer is folded away until the button opens it. A quick add (the `add` param) opens it.
   const [composerOpen, setComposerOpen] = useState(add !== undefined);
@@ -63,7 +67,7 @@ export function TasksScreen() {
     reminders.state.kind !== 'ask';
 
   const styles = useStyles((theme) => ({
-    container: { backgroundColor: theme.colors.background, flex: 1 },
+    container: { backgroundColor: theme.colors.background, flex: 1, paddingTop: statusBarHeight },
     list: { flex: 1 },
     content: { gap: 10, paddingHorizontal: 16, paddingTop: 6 },
     // The composer floats over the list rather than sitting below it.
@@ -71,7 +75,7 @@ export function TasksScreen() {
     more: {
       ...theme.textVariants.footnote,
       color: theme.colors.mutedForeground,
-      fontWeight: '700',
+      fontWeight: '600',
       paddingVertical: 2,
       textAlign: 'center',
     },
@@ -98,13 +102,12 @@ export function TasksScreen() {
 
   return (
     <View style={styles.container} testID="unscheduled-tasks-screen">
-      <AuroraBackground />
       <ScrollView
         contentContainerStyle={[
           styles.content,
           { paddingBottom: composerHeight + restingInset + composerInset + 16 },
         ]}
-        contentInsetAdjustmentBehavior="automatic"
+        contentInsetAdjustmentBehavior="never"
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         style={styles.list}
@@ -113,6 +116,7 @@ export function TasksScreen() {
         showsVerticalScrollIndicator={false}
         testID="unscheduled-task-list"
       >
+        <RootHeader {...t.pages.tasks} />
         {reminders.state.kind === 'ask' ? (
           <ImportPrompt
             busy={reminders.busy}
@@ -173,7 +177,10 @@ export function TasksScreen() {
       </ScrollView>
       <View pointerEvents="box-none" style={styles.dockFloat}>
         <ComposerDock restingInset={restingInset} testID="tasks-composer-dock">
-          <View onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}>
+          <View
+            pointerEvents="box-none"
+            onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}
+          >
             <ComposerReveal
               open={composerOpen}
               onOpen={() => setComposerOpen(true)}

@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 import type { TaskListItem } from '~/services/tasks/task-types';
 
 import { fromLabel } from './task-time';
@@ -19,6 +20,8 @@ export function CarriedOverCard({ task, onOpen, onDone, onMove, onDrop }: Carrie
   const styles = useStyles((theme) => ({
     card: {
       backgroundColor: theme.colors.card,
+      borderColor: theme.colors.border,
+      borderWidth: 1,
       borderCurve: 'continuous',
       borderRadius: theme.borderRadii.xl,
       gap: 10,
@@ -27,10 +30,9 @@ export function CarriedOverCard({ task, onOpen, onDone, onMove, onDrop }: Carrie
     },
     head: { alignItems: 'center', flexDirection: 'row', gap: 14 },
     mark: {
-      borderColor: theme.colors.mutedForeground,
-      borderCurve: 'continuous',
-      borderRadius: 11,
-      borderWidth: 2.5,
+      borderColor: theme.colors.input,
+      borderRadius: theme.borderRadii.pill,
+      borderWidth: 1.5,
       height: 30,
       width: 30,
     },
@@ -40,16 +42,21 @@ export function CarriedOverCard({ task, onOpen, onDone, onMove, onDrop }: Carrie
     actions: { flexDirection: 'row', gap: 8 },
     button: {
       alignItems: 'center',
-      borderRadius: theme.borderRadii.pill,
+      borderRadius: theme.borderRadii.md,
       flex: 1,
       height: 36,
       justifyContent: 'center',
     },
-    done: { backgroundColor: theme.colors.lime },
-    move: { backgroundColor: theme.colors.eventViolet },
+    done: { backgroundColor: theme.colors.primary },
+    move: { backgroundColor: theme.colors.secondary },
     drop: { backgroundColor: theme.colors.card },
-    label: { ...theme.textVariants.chip, color: theme.colors.foreground, fontWeight: '700' },
-    dropLabel: { ...theme.textVariants.chip, color: theme.colors.coralText, fontWeight: '700' },
+    doneLabel: { ...theme.textVariants.chip, color: theme.colors.primaryForeground },
+    label: { ...theme.textVariants.chip, color: theme.colors.foreground, fontWeight: '600' },
+    dropLabel: {
+      ...theme.textVariants.chip,
+      color: theme.colors.destructiveText,
+      fontWeight: '600',
+    },
   }));
   return (
     <View style={styles.card} testID={`carried-${task.id}`}>
@@ -74,7 +81,7 @@ export function CarriedOverCard({ task, onOpen, onDone, onMove, onDrop }: Carrie
           style={[styles.button, styles.done]}
           testID={`carried-done-${task.id}`}
         >
-          <Text style={styles.label}>Done</Text>
+          <Text style={styles.doneLabel}>Done</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"

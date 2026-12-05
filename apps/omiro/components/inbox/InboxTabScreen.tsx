@@ -1,15 +1,17 @@
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { Stack, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Composer } from '~/components/composer/Composer';
 import { ComposerDock, useComposerDockMetrics } from '~/components/composer/ComposerDock';
 import { ComposerReveal } from '~/components/composer/ComposerReveal';
+import { RootHeader } from '~/components/navigation/root-header';
 import { useStyles } from '~/components/theme';
 import { PlannerSheets } from '~/components/time/PlannerSheets';
 import { usePlanner } from '~/components/time/use-planner';
-import { AuroraBackground } from '~/components/ui/aurora-background';
+import { TextField } from '~/components/ui/text-field';
 import { useInboxStreamItems } from '~/services/inbox/use-inbox-stream-items';
 import { clearAllDraft, readAllDraft, writeAllDraft } from '~/services/navigation/launch-state';
 import { NOTES_ROUTE } from '~/services/navigation/routes';
@@ -41,9 +43,9 @@ interface InboxTabScreenProps {
 // so in a popup that jumps to Notes.
 export function InboxTabScreen({ kind }: InboxTabScreenProps) {
   const router = useRouter();
-  const { inset: composerInset, restingInset } = useComposerDockMetrics({
-    clearance: 16,
-  });
+  const { inset: composerInset, restingInset } = useComposerDockMetrics({ aboveDock: true });
+  // These screens have no navigation bar, so they keep their rows out from under the status bar.
+  const { top: statusBarHeight } = useSafeAreaInsets();
   const inbox = useInboxStreamItems();
   const planner = usePlanner();
   const [composerHeight, setComposerHeight] = useState(0);
@@ -51,12 +53,14 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
   const [composerOpen, setComposerOpen] = useState(false);
   const [savedPopupId, setSavedPopupId] = useState<number | null>(null);
   const styles = useStyles((theme) => ({
-    container: { flex: 1, backgroundColor: theme.colors.background },
+    container: { flex: 1, backgroundColor: theme.colors.background, paddingTop: statusBarHeight },
     // Without this, an unstyled FlashList nested in a `flex: 1` parent
     // isn't bounded to the space Yoga reserved for it -- it renders past
     // its own box and overlaps the composer dock sibling below it.
     list: { flex: 1 },
     content: { paddingBottom: 16 },
+    header: { paddingBottom: 12, paddingHorizontal: 16, paddingTop: 6 },
+    search: { backgroundColor: theme.colors.card, fontSize: 16, minHeight: 44 },
     // The composer floats over the list rather than sitting below it.
     dockFloat: { bottom: 0, left: 0, position: 'absolute', right: 0 },
   }));
@@ -64,6 +68,8 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
   const [query, setQuery] = useState('');
   const isSearching = query.trim().length > 0;
   useSpotlightIndex(inbox.items);
+
+  const searchLabel = kind === 'chat' ? t.stream.search.chats : t.stream.search.notes;
 
   const items = useMemo(
     () =>
@@ -123,19 +129,6 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
 
   return (
     <View style={styles.container} testID={`${kind}-tab-screen`}>
-      {/* The system search field: it lives in the navigation bar and filters
-          this tab as you type. */}
-      <Stack.Screen
-        options={{
-          headerSearchBarOptions: {
-            hideWhenScrolling: true,
-            onCancelButtonPress: () => setQuery(''),
-            onChangeText: (event) => setQuery(event.nativeEvent.text),
-            placeholder: kind === 'chat' ? t.stream.search.chats : t.stream.search.notes,
-          },
-        }}
-      />
-      <AuroraBackground />
       <FlashList
         style={styles.list}
         // The list runs under the floating composer. Real reserved space (not
@@ -145,13 +138,30 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
           styles.content,
           { paddingBottom: composerHeight + restingInset + composerInset + 16 },
         ]}
-        contentInsetAdjustmentBehavior="automatic"
+        contentInsetAdjustmentBehavior="never"
         data={items}
         keyExtractor={(item) => item.id}
         // New rows land at the top of this list (an optimistic note, a fresh
         // chat). Keeping the visible row pinned would scroll the list away from
         // them, so let the content grow from the top instead.
         maintainVisibleContentPosition={{ disabled: true }}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <RootHeader {...t.pages[kind]} />
+            <TextField
+              accessibilityLabel={searchLabel}
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+              onChangeText={setQuery}
+              placeholder={searchLabel}
+              returnKeyType="search"
+              style={styles.search}
+              testID={`${kind}-search`}
+              value={query}
+            />
+          </View>
+        }
+        keyboardDismissMode="on-drag"
         ListEmptyComponent={
           inbox.isInitialLoading ? (
             <StreamSkeleton />
@@ -180,12 +190,12 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
           }}
         />
         renderItem={renderItem}
-        scrollIndicatorInsets={{ bottom: composerInset }}
+        scrollIndicatorInsets={{ bottom: restingInset + composerInset }}
         showsVerticalScrollIndicator={false}
       />
       {savedPopupId === null ? null : (
         <SavedPopup
-          bottom={composerInset + composerHeight + 8}
+          bottom={restingInset + composerInset + composerHeight + 8}
           key={savedPopupId}
           label="Saved to Notes"
           onDismiss={() => setSavedPopupId(null)}
@@ -197,7 +207,10 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
       )}
       <View pointerEvents="box-none" style={styles.dockFloat}>
         <ComposerDock restingInset={restingInset} testID={`${kind}-composer-dock`}>
-          <View onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}>
+          <View
+            pointerEvents="box-none"
+            onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}
+          >
             <ComposerReveal
               open={composerOpen}
               onOpen={() => setComposerOpen(true)}

@@ -13,4 +13,8 @@ appId: com.pontistudios.hakumi.dev
 #
 # No-op when the app is already authenticated.
 - runFlow: auth-send-otp.yaml
-- runFlow: auth-verify-otp.yaml
+- runFlow:
+    when:
+      visible:
+        id: auth-brand
+    file: auth-verify-otp.yaml

@@ -6,7 +6,6 @@ import { FeatureErrorBoundary } from '~/components/error-boundary/FeatureErrorBo
 import { useNativeHeaderOptions } from '~/components/navigation/native-header';
 import { ProtectedRouteFallback } from '~/components/protected/protected-route-fallback';
 import { useAppTheme, useStyles } from '~/components/theme';
-import { AuroraBackground } from '~/components/ui/aurora-background';
 import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
 import { APP_NAME } from '~/constants';
@@ -19,8 +18,8 @@ import { useSystemLinks } from '~/services/system/system-links';
 import { TaskSyncProvider } from '~/services/tasks/TaskSyncProvider';
 import t from '~/translations';
 
-// A form sheet with no background of its own sits on the system's glass.
-const glassSheetContent = { backgroundColor: 'transparent' };
+// A form sheet with no background of its own keeps the system sheet material.
+const clearSheetContent = { backgroundColor: 'transparent' };
 
 const springAnimationConfig = {
   damping: 18,
@@ -83,7 +82,6 @@ function ProtectedShell() {
   if (!isUnlocked) {
     return (
       <View style={styles.lockScreen}>
-        <AuroraBackground />
         <AppIcon name="lock.fill" size={34} />
         <Text style={styles.appTitle}>{APP_NAME}</Text>
         <Text style={styles.lockMessage}>{t.auth.unlockMessage}</Text>
@@ -93,7 +91,7 @@ function ProtectedShell() {
             onPress={() => {
               void authenticate();
             }}
-            variant="glass"
+            variant="secondary"
           />
         </View>
       </View>
@@ -153,7 +151,7 @@ function ProtectedShell() {
                 <Stack.Screen
                   name="enhance-sheet"
                   options={{
-                    contentStyle: glassSheetContent,
+                    contentStyle: clearSheetContent,
                     headerShown: false,
                     presentation: 'formSheet',
                     sheetAllowedDetents: 'fitToContents',
@@ -163,7 +161,7 @@ function ProtectedShell() {
                 <Stack.Screen
                   name="chat-to-note-sheet"
                   options={{
-                    contentStyle: glassSheetContent,
+                    contentStyle: clearSheetContent,
                     headerShown: false,
                     presentation: 'formSheet',
                     sheetGrabberVisible: true,

@@ -16,6 +16,8 @@ export function ImportPrompt({ count, busy, onImport, onStartFresh }: ImportProm
   const styles = useStyles((theme) => ({
     card: {
       backgroundColor: theme.colors.card,
+      borderColor: theme.colors.border,
+      borderWidth: 1,
       borderCurve: 'continuous',
       borderRadius: theme.borderRadii.xl,
       gap: 12,

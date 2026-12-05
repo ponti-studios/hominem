@@ -392,11 +392,14 @@ function openRouterResponseBody(request: OpenRouterRequest) {
 
 async function openRouterResponder(rawBody: string): Promise<ScriptedResponse> {
   const body = openRouterRequestSchema.parse(rawBody ? JSON.parse(rawBody) : {});
-  const userText = (body.messages ?? [])
+  const userMessages = (body.messages ?? [])
     .filter((message) => message.role === 'user')
-    .map((message) => (typeof message.content === 'string' ? message.content : ''))
-    .join('\n');
-  const failureMarker = userText.match(/SCRIPT:PROVIDER_FAIL(?:-[A-Z0-9]+)?/i)?.[0].toUpperCase();
+    .map((message) => (typeof message.content === 'string' ? message.content : ''));
+  const userText = userMessages.join('\n');
+  const latestUserText = userMessages.at(-1) ?? '';
+  const failureMarker = latestUserText
+    .match(/SCRIPT:PROVIDER_FAIL(?:-[A-Z0-9]+)?/i)?.[0]
+    .toUpperCase();
   if (!body.response_format && failureMarker && !failedProviderRequests.has(failureMarker)) {
     failedProviderRequests.add(failureMarker);
     return {
@@ -414,11 +417,16 @@ async function openRouterResponder(rawBody: string): Promise<ScriptedResponse> {
     ['SCRIPT:STREAM', 'SCRIPT:DISCONNECT', 'SCRIPT:REPLAY', 'SCRIPT:ACTIVE_RELOAD'].some(
       (control) => hasControl(userText, control),
     );
+  // Holds belong to the turn that asks for them, not to every later turn in the chat. The mock
+  // sends a response all at once, so a hold has to stay under the server's 10s idle timeout.
+  const holdForSimulator = body.stream && hasControl(latestUserText, '__MAESTRO_SLOW_STREAM__');
   const delayBeforeMs =
-    body.stream && hasControl(userText, 'SCRIPT:CANCEL_BEFORE') ? CONTROLLED_DELAY_MS * 12 : 0;
+    holdForSimulator || (body.stream && hasControl(latestUserText, 'SCRIPT:CANCEL_BEFORE'))
+      ? CONTROLLED_DELAY_MS * 12
+      : 0;
   const headers = { 'content-type': body.stream ? 'text/event-stream' : 'application/json' };
 
-  if (!controlledStream) {
+  if (!controlledStream || holdForSimulator) {
     return {
       status: 200,
       headers,

@@ -10,6 +10,7 @@ import {
   type PendingUpload,
 } from '~/components/composer/ComposerContext';
 import { useAppTheme, useStyles } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 import { ShimmerProgressBar } from '~/components/ui/shimmer-progress-bar';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
@@ -36,7 +37,7 @@ function useComposerAttachmentStyles() {
       width: 56,
       height: 56,
       borderCurve: 'continuous',
-      borderRadius: 14,
+      borderRadius: borderRadii.md,
       marginRight: 10,
       overflow: 'hidden',
       backgroundColor: theme.colors.card,

@@ -1,11 +1,8 @@
-import { router } from 'expo-router';
-import type { NativeStackHeaderItem, Stack } from 'expo-router';
+import type { Stack } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useMemo } from 'react';
 
-import { setSideDrawerOpen } from '~/components/navigation/side-drawer-store';
 import { fontFamilies, useAppTheme } from '~/components/theme';
-import { SETTINGS_ROUTE } from '~/services/navigation/routes';
 
 type StackScreenOptions = NonNullable<ComponentProps<typeof Stack.Screen>['options']>;
 
@@ -23,7 +20,7 @@ export function useNativeHeaderOptions(): StackScreenOptions {
       headerLargeTitleStyle: {
         color: foreground,
         fontFamily: fontFamilies.sans,
-        fontWeight: '700',
+        fontWeight: '600',
       },
       headerShadowVisible: false,
       headerTintColor: foreground,
@@ -35,30 +32,5 @@ export function useNativeHeaderOptions(): StackScreenOptions {
   );
 }
 
-// Tab roots keep their title in the top bar, not as a large title below it.
-export const inlineTitleOptions = { headerLargeTitle: false } satisfies StackScreenOptions;
-// The profile button that opens Settings, shown in every tab's header. A
-// system bar button, so it sits in the system's own glass capsule and morphs
-// with the bar.
-export const settingsHeaderRightItems = (): NativeStackHeaderItem[] => [
-  {
-    type: 'button',
-    accessibilityLabel: 'Settings',
-    icon: { type: 'sfSymbol', name: 'person.crop.circle' },
-    identifier: 'settings-button',
-    label: 'Settings',
-    onPress: () => router.push(SETTINGS_ROUTE),
-  },
-];
-
-// The menu button that opens the side drawer, on the left of every tab's header.
-export const menuHeaderLeftItems = (): NativeStackHeaderItem[] => [
-  {
-    type: 'button',
-    accessibilityLabel: 'Menu',
-    icon: { type: 'sfSymbol', name: 'line.3.horizontal' },
-    identifier: 'menu-button',
-    label: 'Menu',
-    onPress: () => setSideDrawerOpen(true),
-  },
-];
+// Tab roots draw web's page header themselves, so the native bar stays off.
+export const rootScreenOptions = { headerShown: false } satisfies StackScreenOptions;

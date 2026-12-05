@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useStyles } from '~/components/theme';
-import { Glass, IconButton } from '~/components/ui';
+import { IconButton, Surface } from '~/components/ui';
 import AppIcon from '~/components/ui/icon';
 
 type IconName = SymbolViewProps['name'];
@@ -12,9 +12,8 @@ type IconName = SymbolViewProps['name'];
 interface FloatingHeaderProps {
   left?: ReactNode;
   right?: ReactNode;
-  // Float over the content instead of sitting above it: the screen's scroll view runs under the
-  // buttons and a fade keeps the status bar legible. The screen pads its content by
-  // `useFloatingHeaderHeight()` so the first row starts clear of the buttons.
+  // Sit over the content instead of above it: the screen's scroll view runs under a solid bar.
+  // The screen pads its content by `useFloatingHeaderHeight()` so the first row starts clear of it.
   overlay?: boolean;
 }
 
@@ -27,11 +26,10 @@ export function useFloatingHeaderHeight() {
   return top + BAR_PADDING_TOP + BUTTON_SIZE + BAR_PADDING_BOTTOM;
 }
 
-// The detail screens' top bar: a glass circle on the left and a glass pill of
-// actions on the right, floating over the page.
+// The detail screens' top bar: a back or close button on the left and the
+// screen's actions on the right.
 export function FloatingHeader({ left, right, overlay = false }: FloatingHeaderProps) {
   const { top } = useSafeAreaInsets();
-  const height = useFloatingHeaderHeight();
   const styles = useStyles((theme) => ({
     bar: {
       flexDirection: 'row',
@@ -41,20 +39,19 @@ export function FloatingHeader({ left, right, overlay = false }: FloatingHeaderP
       paddingTop: top + BAR_PADDING_TOP,
       paddingBottom: BAR_PADDING_BOTTOM,
     },
-    overlayBar: { position: 'absolute', top: 0, right: 0, left: 0, zIndex: 10 },
-    // Solid page colour behind the status bar, easing out below the buttons.
-    fade: {
+    overlayBar: {
       position: 'absolute',
       top: 0,
       right: 0,
       left: 0,
-      height: height + 16,
-      experimental_backgroundImage: `linear-gradient(to bottom, ${theme.colors.background} 0%, ${theme.colors.background} ${Math.round((top / (height + 16)) * 100)}%, ${theme.colors.background}00 100%)`,
+      zIndex: 10,
+      backgroundColor: theme.colors.background,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.border,
     },
   }));
   return (
     <View pointerEvents="box-none" style={overlay ? styles.overlayBar : undefined}>
-      {overlay ? <View pointerEvents="none" style={styles.fade} /> : null}
       <View style={styles.bar}>
         <View>{left}</View>
         <View>{right}</View>
@@ -70,7 +67,7 @@ interface FloatingIconButtonProps {
   testID?: string;
 }
 
-// One 48pt glass circle -- the back / close button.
+// One 48pt floating square -- the back / close button.
 export function FloatingCircleButton({
   accessibilityLabel,
   icon,
@@ -83,19 +80,19 @@ export function FloatingCircleButton({
       onPress={onPress}
       size="lg"
       testID={testID}
-      variant="glass"
+      variant="floating"
     >
       <AppIcon name={icon} size={22} />
     </IconButton>
   );
 }
 
-// A glass pill that groups the screen's action buttons (and any status chip).
+// A floating bar that groups the screen's action buttons (and any status chip).
 export function FloatingActionPill({ children }: { children: ReactNode }) {
   const styles = useStyles(() => ({
     pill: { flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 4 },
   }));
-  return <Glass style={styles.pill}>{children}</Glass>;
+  return <Surface style={styles.pill}>{children}</Surface>;
 }
 
 export function FloatingPillButton({

@@ -35,7 +35,7 @@ export function ErrorFallback({
       textAlign: 'center',
       color: theme.colors.tertiary,
     },
-    title: { fontWeight: '700', textAlign: 'center', color: theme.colors.foreground },
+    title: { fontWeight: '600', textAlign: 'center', color: theme.colors.foreground },
     title1: theme.textVariants.title1,
     title2: theme.textVariants.title2,
   }));

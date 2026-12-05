@@ -11,7 +11,7 @@ appId: com.pontistudios.hakumi.dev
 - openLink: hakumi-dev:///tasks
 - waitForAnimationToEnd:
     timeout: 6000
-- takeScreenshot: feat_02_tasks_aurora
+- takeScreenshot: feat_02_tasks
 # Quick-add route used by the home-screen shortcut and the AddTaskIntent.
 - openLink: hakumi-dev:///tasks?add=Buy%20oat%20milk
 - waitForAnimationToEnd:

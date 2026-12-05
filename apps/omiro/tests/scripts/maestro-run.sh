@@ -30,6 +30,10 @@ booted_udid="$(xcrun simctl list devices booted -j | jq -r '.devices | to_entrie
 [[ -n "$booted_udid" ]] || fail 'no iOS simulator is booted'
 xcrun simctl get_app_container "$booted_udid" "$APP_ID" app >/dev/null 2>&1 || fail "$APP_ID is not installed on the booted simulator"
 
+# The dev client's floating Tools button sits over the compose button, so flows
+# would tap the dev menu instead.
+xcrun simctl spawn "$booted_udid" defaults write "$APP_ID" EXDevMenuShowFloatingActionButton -bool NO
+
 status_json="$(curl --fail --silent --show-error --max-time 5 "$API_URL/api/status")" ||
   fail "API is not reachable at $API_URL"
 
@@ -64,6 +68,17 @@ pkill -f 'test-without-building' 2>/dev/null || true
 pkill -f 'maestro-driver-iosUITests-Runner' 2>/dev/null || true
 sleep 1
 
+# The simulator's keyboard service can end up holding a dead accessibility element, and the next
+# status bar snapshot then kills the Maestro driver (mobile-dev-inc/Maestro#3538). It restarts on
+# demand, so each attempt at the flows starts with a fresh one.
+reset_keyboard_service() {
+  local pid
+  pid="$(xcrun simctl spawn "$booted_udid" launchctl list | awk '$3 == "com.apple.InputUI" { print $1 }')"
+  if [[ "$pid" =~ ^[0-9]+$ ]]; then
+    kill "$pid" 2>/dev/null || true
+  fi
+}
+
 "$SCRIPT_DIR/maestro-auth.sh"
 
 if [[ $# -eq 0 ]]; then
@@ -74,4 +89,5 @@ if [[ $# -eq 0 ]]; then
   set -- "$TESTS_DIR"
 fi
 
-exec maestro test --config "$TESTS_DIR/config.yaml" -e "METRO_URL=$METRO_URL_ENCODED" "$@"
+source "$SCRIPT_DIR/maestro-crash-retry.sh"
+run_flows_surviving_driver_crashes "$@"

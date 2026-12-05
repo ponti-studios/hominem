@@ -9,8 +9,9 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
-import { Glass } from '~/components/ui/glass';
+import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
+import { Surface } from '~/components/ui/surface';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 
 import type { ComposerEntryKind } from './composer.types';
@@ -41,7 +42,7 @@ const options: { kind: ComposerEntryKind; label: string; icon: SFSymbol; iconFil
 // control. The thumb sliding between them is what makes the switch legible.
 export function ComposerKindToggle({ selected, onSelect }: ComposerKindToggleProps) {
   const theme = useAppTheme();
-  const { barAccent, barAccentForeground, barForeground } = theme.colors;
+  const { primary, primaryForeground, foreground } = theme.colors;
   const styles = useStyles(() => ({
     control: {
       flexDirection: 'row',
@@ -66,14 +67,14 @@ export function ComposerKindToggle({ selected, onSelect }: ComposerKindTogglePro
   }));
 
   return (
-    <Glass style={styles.control} testID="composer-kind-control">
+    <Surface style={styles.control} testID="composer-kind-control">
       <Animated.View
         pointerEvents="none"
         style={[
           {
-            backgroundColor: barAccent,
+            backgroundColor: primary,
             borderCurve: 'continuous',
-            borderRadius: 999,
+            borderRadius: borderRadii.md,
             height: SEGMENT_SIZE,
             left: TRACK_PADDING,
             position: 'absolute',
@@ -103,11 +104,11 @@ export function ComposerKindToggle({ selected, onSelect }: ComposerKindTogglePro
             <AppIcon
               name={isSelected ? option.iconFilled : option.icon}
               size={16}
-              tintColor={isSelected ? barAccentForeground : withAlpha(barForeground, 0.75)}
+              tintColor={isSelected ? primaryForeground : withAlpha(foreground, 0.75)}
             />
           </Pressable>
         );
       })}
-    </Glass>
+    </Surface>
   );
 }

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 import { TextField } from '~/components/ui/text-field';
 
@@ -39,7 +40,7 @@ export function LocationSearchField({
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      borderRadius: 16,
+      borderRadius: borderRadii.md,
       backgroundColor: theme.colors.card,
       paddingHorizontal: 12,
       paddingVertical: 10,

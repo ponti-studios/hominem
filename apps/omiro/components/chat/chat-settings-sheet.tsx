@@ -29,7 +29,7 @@ export function ChatSettingsSheet({ visible, onClose }: ChatSettingsSheetProps) 
     sheetContent: { paddingHorizontal: 24 },
     stack: { gap: 24 },
     titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    sheetTitle: { fontSize: 24, fontWeight: '800' },
+    sheetTitle: { fontSize: 24, fontWeight: '600' },
   }));
   const modalRef = useRef<BottomSheetModal>(null);
   const [view, setView] = useState<SheetView>('settings');
