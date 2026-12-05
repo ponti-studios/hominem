@@ -12,12 +12,10 @@ interface ComposerSendButtonProps {
   onPress: () => void;
   /** Button diameter in points; icon scales with it. Defaults to 32. */
   size?: number;
-  // 'lime' is the accent used on the dark composer bar.
-  tone?: 'primary' | 'lime';
   testID?: string;
 }
 
-// Filled circular primary action -- distinct from the plain/bordered
+// Filled primary action -- distinct from the plain/bordered
 // IconButton so it reads as *the* primary action (send, or the enhance
 // sheet's accept checkmark), not just another control among equals. Icon is
 // a prop so it's reusable anywhere that needs this shape.
@@ -28,15 +26,13 @@ export function ComposerSendButton({
   isLoading = false,
   onPress,
   size = 32,
-  tone = 'primary',
   testID,
 }: ComposerSendButtonProps) {
   const colors = useAppTheme().colors;
-  const primary = tone === 'lime' ? colors.lime : colors.primary;
-  const primaryForeground = tone === 'lime' ? colors.limeForeground : colors.primaryForeground;
-  const styles = useStyles(() => ({
+  const { primary, primaryForeground } = colors;
+  const styles = useStyles((theme) => ({
     sendButton: {
-      borderRadius: 999,
+      borderRadius: theme.borderRadii.md,
       alignItems: 'center',
       justifyContent: 'center',
     },

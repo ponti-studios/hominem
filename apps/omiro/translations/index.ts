@@ -7,6 +7,12 @@ const t = {
     cancel: 'Cancel',
     confirm: 'Enhance',
   },
+  // The section label and title each tab shows, worded like web.
+  pages: {
+    chat: { eyebrow: 'Assistant', title: 'Chat' },
+    note: { eyebrow: 'Library', title: 'Notes' },
+    tasks: { eyebrow: 'To do', title: 'Tasks' },
+  },
   stream: {
     search: {
       chats: 'Search chats',

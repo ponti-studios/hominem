@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 
 const ROW_TITLE_WIDTHS = ['60%', '48%', '66%', '40%', '56%'] as const;
 
@@ -11,6 +12,8 @@ export function StreamSkeleton() {
   const styles = useStyles((theme) => ({
     row: {
       backgroundColor: theme.colors.card,
+      borderColor: theme.colors.border,
+      borderWidth: 1,
       borderCurve: 'continuous',
       borderRadius: theme.borderRadii.xl,
       flexDirection: 'row',
@@ -19,7 +22,12 @@ export function StreamSkeleton() {
       marginVertical: 5,
       padding: 16,
     },
-    tile: { backgroundColor: theme.colors.border, borderRadius: 15, height: 44, width: 44 },
+    tile: {
+      backgroundColor: theme.colors.border,
+      borderRadius: borderRadii.md,
+      height: 44,
+      width: 44,
+    },
     lines: { flex: 1, gap: 9, paddingTop: 4 },
     title: { backgroundColor: theme.colors.border, borderRadius: 8, height: 16 },
     preview: {

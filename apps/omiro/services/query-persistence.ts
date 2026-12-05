@@ -1,5 +1,5 @@
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
-import type { Query } from '@tanstack/react-query';
+import type { Query, QueryClient } from '@tanstack/react-query';
 import type { PersistQueryClientOptions } from '@tanstack/react-query-persist-client';
 
 import { storage } from '~/services/storage/mmkv';
@@ -40,6 +40,14 @@ export const mobilePersistOptions: Omit<PersistQueryClientOptions, 'queryClient'
   maxAge: 7 * 24 * 60 * 60_000,
   persister: queryPersister,
 };
+
+// A restored chat, or the list of them, can be older than the server: the app may have closed
+// before the last reply or approval request reached storage. Show it, but fetch again.
+export function refreshRestoredChats(queryClient: QueryClient) {
+  // Not returned: the provider would hold every query back until the fetch finished.
+  void queryClient.invalidateQueries({ queryKey: ['chats'] });
+  void queryClient.invalidateQueries({ queryKey: ['inbox', 'pages'] });
+}
 
 export function clearPersistedQueryCache() {
   return queryPersister.removeClient();

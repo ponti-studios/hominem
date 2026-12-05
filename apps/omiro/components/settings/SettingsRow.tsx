@@ -18,18 +18,17 @@ function useSettingsRowStyles() {
     // An inset grouped card, the way system Settings groups its rows.
     group: {
       backgroundColor: theme.colors.card,
+      borderColor: theme.colors.border,
+      borderWidth: 1,
       borderCurve: 'continuous',
       borderRadius: theme.borderRadii.xl,
       marginHorizontal: 16,
       paddingVertical: 4,
     },
     sectionLabel: {
-      fontSize: 13,
-      fontWeight: '600',
+      ...theme.textVariants.overline,
       color: theme.colors.mutedForeground,
       paddingHorizontal: 32,
-      textTransform: 'uppercase',
-      letterSpacing: 0.4,
     },
   }));
 }

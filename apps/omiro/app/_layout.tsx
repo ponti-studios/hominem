@@ -14,7 +14,7 @@ import {
 } from 'expo-router';
 import { PostHogProvider } from 'posthog-react-native';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
+import { LogBox, Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import {
@@ -38,13 +38,17 @@ import { getContentRoute } from '~/services/navigation/routes';
 import { initObservability } from '~/services/observability';
 import { posthog, posthogClient } from '~/services/posthog';
 import queryClient from '~/services/query-client';
-import { mobilePersistOptions } from '~/services/query-persistence';
+import { mobilePersistOptions, refreshRestoredChats } from '~/services/query-persistence';
 import { recordActiveDay } from '~/services/review-prompt/review-prompt';
 import { applyAppearance } from '~/services/system/appearance';
 
 SplashScreen.preventAutoHideAsync();
 // Before the first frame, so the app never flashes the system appearance.
 applyAppearance();
+// Flows provoke errors on purpose; the dev warning popup would cover the buttons they tap next.
+if (E2E_TESTING) {
+  LogBox.ignoreAllLogs();
+}
 
 function InnerRootLayout() {
   const theme = useAppTheme();
@@ -230,7 +234,11 @@ function RootLayout() {
   const content = (
     <RestyleThemeProvider theme={restyleTheme}>
       <ThemeProvider value={navigationTheme}>
-        <PersistQueryClientProvider client={queryClient} persistOptions={mobilePersistOptions}>
+        <PersistQueryClientProvider
+          client={queryClient}
+          persistOptions={mobilePersistOptions}
+          onSuccess={() => refreshRestoredChats(queryClient)}
+        >
           <SafeAreaProvider initialMetrics={initialWindowMetrics}>
             <GestureHandlerRootView style={{ flex: 1 }}>
               <KeyboardProvider>

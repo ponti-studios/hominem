@@ -50,7 +50,8 @@ export function useInboxStreamItems({ enabled = true }: UseInboxStreamItemsOptio
       return indexInboxPage(queryClient, page);
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor,
-    refetchOnMount: false,
+    // Coming back to the list must not refetch every loaded page, unless something marked it stale.
+    refetchOnMount: (query) => (query.state.isInvalidated ? 'always' : false),
     refetchOnWindowFocus: false,
     staleTime: INBOX_STREAM_STALE_TIME_MS,
     enabled,

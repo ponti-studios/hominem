@@ -47,7 +47,7 @@ export function MessageEditModal({
     >
       <View style={styles.modalContainer}>
         <View style={styles.modalCard}>
-          <Text style={{ color: textPrimary, fontSize: 20, fontWeight: '800' }}>
+          <Text style={{ color: textPrimary, fontSize: 20, fontWeight: '600' }}>
             {t.chat.messageEdit.title}
           </Text>
           <TextField

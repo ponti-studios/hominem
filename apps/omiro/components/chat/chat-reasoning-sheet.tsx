@@ -19,7 +19,7 @@ export function ChatReasoningSheet({
   const { background, border } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     content: { gap: 16, paddingHorizontal: 24 },
-    title: { color: theme.colors.foreground, fontSize: 24, fontWeight: '800' },
+    title: { color: theme.colors.foreground, fontSize: 24, fontWeight: '600' },
     body: { ...theme.textVariants.mono, color: theme.colors.foreground, opacity: 0.85 },
   }));
   const modalRef = useRef<BottomSheetModal>(null);

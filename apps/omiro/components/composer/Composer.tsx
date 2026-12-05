@@ -3,8 +3,8 @@ import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { useStyles } from '~/components/theme';
-import { Glass } from '~/components/ui/glass';
 import { InlineErrorBanner } from '~/components/ui/InlineErrorBanner';
+import { Surface } from '~/components/ui/surface';
 import { VoiceRecordingPanel } from '~/components/voice/VoiceRecordingPanel';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { nativeMotionAnimations } from '~/services/motion/native-motion';
@@ -153,8 +153,8 @@ function ComposerContent(props: ComposerProps) {
   return (
     <Animated.View style={styles.composer} layout={bannerLayout} testID={presentation.shellTestID}>
       {tray}
-      {/* The floating glass pill. Its own margin comes from ComposerDock. */}
-      <Glass
+      {/* The floating composer card. Its own margin comes from ComposerDock. */}
+      <Surface
         collapsable={false}
         radius="xl"
         testID={`${presentation.shellTestID ?? 'composer'}-surface`}
@@ -225,7 +225,7 @@ function ComposerContent(props: ComposerProps) {
             </Animated.View>
           )}
         </View>
-      </Glass>
+      </Surface>
     </Animated.View>
   );
 }

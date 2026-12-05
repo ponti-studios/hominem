@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 import { BottomSheet } from '~/components/ui';
 import AppIcon from '~/components/ui/icon';
 import type { TaskListItem } from '~/services/tasks/task-types';
@@ -47,12 +48,12 @@ export function MoveSheet({ task, onClose, onMove }: MoveSheetProps) {
       alignItems: 'center',
       backgroundColor: theme.colors.background,
       borderCurve: 'continuous',
-      borderRadius: 14,
+      borderRadius: borderRadii.md,
       height: 40,
       justifyContent: 'center',
       width: 40,
     },
-    tilePick: { backgroundColor: theme.colors.eventViolet },
+    tilePick: { backgroundColor: theme.colors.accent },
     label: { ...theme.textVariants.headline, color: theme.colors.foreground, flex: 1 },
     pickLabel: { ...theme.textVariants.headline, color: theme.colors.primaryText, flex: 1 },
     detail: { ...theme.textVariants.footnote, color: mutedForeground, fontWeight: '600' },

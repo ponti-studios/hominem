@@ -52,6 +52,7 @@ export function ChatScreen({ id }: { id: string }) {
   const { isOnline } = useNetworkStatus();
   const styles = useStyles((theme) => ({
     container: { flex: 1 },
+    body: { flex: 1 },
     // The composer floats over the message list rather than sitting below it.
     dockFloat: { bottom: 0, left: 0, position: 'absolute', right: 0 },
     offlineIndicator: {
@@ -241,48 +242,56 @@ export function ChatScreen({ id }: { id: string }) {
             <Text style={styles.offlineText}>{t.chat.offlineIndicator}</Text>
           </View>
         ) : null}
-        <PerfProfiler id="chat-message-list">
-          <ChatScreenMessageList
-            status={{
-              phase: isMessagesLoading ? 'loading' : isMessagesRefreshing ? 'refreshing' : 'ready',
-              error: isConversationGone ? 'missing' : messagesError ? 'load' : null,
-            }}
-            refetchMessages={refetchMessages}
-            onGoBack={() => router.dismissTo(CHAT_ROUTE)}
-            search={search}
-            showDebug={showDebug}
-            onEdit={handleEditMessage}
-            onRegenerate={regenerateMessage}
-            onRetry={retryFailedMessage}
-            generation={generation}
-            topInset={headerHeight}
-            bottomInset={dockHeight}
-          />
-        </PerfProfiler>
-        <View
-          onLayout={(event) => setDockHeight(event.nativeEvent.layout.height)}
-          pointerEvents="box-none"
-          style={styles.dockFloat}
-        >
-          <ChatScreenDock
-            chatId={chatId}
-            restingInset={restingInset}
-            isConversationGone={isConversationGone}
-            pendingToolCall={pendingToolCall}
-            isRespondingToToolCall={isRespondingToToolCall}
-            onRespondToToolCall={(approved) => {
-              void respondToToolCall(approved);
-            }}
-            generation={generation}
-            failedMessageText={failedMessageText}
-            onEditFailedMessage={editFailedMessage}
-            onCancelGeneration={() => {
-              void cancelGeneration();
-            }}
-            onRetryGeneration={retryActiveGeneration}
-            search={search}
-            chatSend={chatSend}
-          />
+        {/* An absolute child ignores its parent's padding, so the floating composer needs this
+            box: it ends where the keyboard padding begins. */}
+        <View style={styles.body}>
+          <PerfProfiler id="chat-message-list">
+            <ChatScreenMessageList
+              status={{
+                phase: isMessagesLoading
+                  ? 'loading'
+                  : isMessagesRefreshing
+                    ? 'refreshing'
+                    : 'ready',
+                error: isConversationGone ? 'missing' : messagesError ? 'load' : null,
+              }}
+              refetchMessages={refetchMessages}
+              onGoBack={() => router.dismissTo(CHAT_ROUTE)}
+              search={search}
+              showDebug={showDebug}
+              onEdit={handleEditMessage}
+              onRegenerate={regenerateMessage}
+              onRetry={retryFailedMessage}
+              generation={generation}
+              topInset={headerHeight}
+              bottomInset={dockHeight}
+            />
+          </PerfProfiler>
+          <View
+            onLayout={(event) => setDockHeight(event.nativeEvent.layout.height)}
+            pointerEvents="box-none"
+            style={styles.dockFloat}
+          >
+            <ChatScreenDock
+              chatId={chatId}
+              restingInset={restingInset}
+              isConversationGone={isConversationGone}
+              pendingToolCall={pendingToolCall}
+              isRespondingToToolCall={isRespondingToToolCall}
+              onRespondToToolCall={(approved) => {
+                void respondToToolCall(approved);
+              }}
+              generation={generation}
+              failedMessageText={failedMessageText}
+              onEditFailedMessage={editFailedMessage}
+              onCancelGeneration={() => {
+                void cancelGeneration();
+              }}
+              onRetryGeneration={retryActiveGeneration}
+              search={search}
+              chatSend={chatSend}
+            />
+          </View>
         </View>
       </KeyboardAvoidingView>
     </>

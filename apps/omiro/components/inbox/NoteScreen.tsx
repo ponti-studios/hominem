@@ -21,6 +21,7 @@ import {
 import { NOTE_TOOLBAR_ID, NoteToolbar } from '~/components/notes/NoteToolbar';
 import { SaveStatusDot } from '~/components/notes/SaveStatusDot';
 import { fontFamilies, useAppTheme, useStyles, withAlpha } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 import { TextField } from '~/components/ui';
 import { ActionMenu } from '~/components/ui/action-menu';
 import { EmptyState } from '~/components/ui/EmptyState';
@@ -110,10 +111,8 @@ function useNoteScreenStyles() {
     saveMessageUnderline: { textDecorationLine: 'underline' },
     attachmentsSection: { marginTop: 24, gap: 8 },
     attachmentsHeader: {
-      fontWeight: '500',
-      letterSpacing: 0.4,
+      ...theme.textVariants.overline,
       color: theme.colors.tertiary,
-      textTransform: 'uppercase',
     },
     attachmentsStrip: { gap: 10, paddingBottom: 4 },
     attachmentThumb: {
@@ -147,7 +146,7 @@ function useNoteScreenStyles() {
       right: 4,
       width: 18,
       height: 18,
-      borderRadius: 9,
+      borderRadius: borderRadii.md,
       backgroundColor: withAlpha(theme.colors.overlayScrim, 0.55),
       alignItems: 'center',
       justifyContent: 'center',
@@ -632,7 +631,7 @@ function NoteEditorBody({
             alignSelf: 'stretch',
             color: textPrimary,
             fontSize: 27,
-            fontWeight: '700' as const,
+            fontWeight: '600' as const,
             letterSpacing: -0.4,
             lineHeight: 34,
             marginBottom: 6,
@@ -818,13 +817,13 @@ function markdownStyles(mdColors: Record<string, string>, codeRadius: number) {
     heading1: {
       color: mdColors['foreground'],
       fontSize: 24,
-      fontWeight: '700' as const,
+      fontWeight: '600' as const,
       marginTop: 12,
     },
     heading2: {
       color: mdColors['foreground'],
       fontSize: 20,
-      fontWeight: '700' as const,
+      fontWeight: '600' as const,
       marginTop: 10,
     },
     heading3: {
@@ -833,7 +832,7 @@ function markdownStyles(mdColors: Record<string, string>, codeRadius: number) {
       fontWeight: '600' as const,
       marginTop: 8,
     },
-    strong: { color: mdColors['foreground'], fontWeight: '700' as const },
+    strong: { color: mdColors['foreground'], fontWeight: '600' as const },
     em: { color: mdColors['foreground'], fontStyle: 'italic' as const },
     link: { color: mdColors.primary, textDecorationLine: 'underline' as const },
     bullet_list: { marginVertical: 6 },

@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
 import t from '~/translations';
@@ -10,14 +11,14 @@ interface StreamLoadErrorProps {
 }
 
 export function StreamLoadError({ onRetry }: StreamLoadErrorProps) {
-  const { eventCoral, eventForeground } = useAppTheme().colors;
+  const { destructiveSubtle, foreground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     container: { alignItems: 'center', gap: 14, paddingHorizontal: 36, paddingTop: 72 },
     tile: {
       alignItems: 'center',
-      backgroundColor: eventCoral,
+      backgroundColor: destructiveSubtle,
       borderCurve: 'continuous',
-      borderRadius: 40,
+      borderRadius: borderRadii.md,
       height: 120,
       justifyContent: 'center',
       transform: [{ rotate: '-6deg' }],
@@ -27,7 +28,7 @@ export function StreamLoadError({ onRetry }: StreamLoadErrorProps) {
       color: theme.colors.foreground,
       fontFamily: fontFamilies.sans,
       fontSize: 26,
-      fontWeight: '800',
+      fontWeight: '600',
       marginTop: 8,
       textAlign: 'center',
     },
@@ -44,7 +45,7 @@ export function StreamLoadError({ onRetry }: StreamLoadErrorProps) {
   return (
     <View style={styles.container} testID="stream-load-error">
       <View style={styles.tile}>
-        <AppIcon name="wifi.exclamationmark" size={48} tintColor={eventForeground} />
+        <AppIcon name="wifi.exclamationmark" size={48} tintColor={foreground} />
       </View>
       <Text style={styles.title}>{t.stream.loadError.title}</Text>
       <Text style={styles.description}>{t.stream.loadError.description}</Text>

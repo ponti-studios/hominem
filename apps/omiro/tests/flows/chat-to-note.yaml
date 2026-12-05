@@ -3,27 +3,15 @@ tags:
   - smoke
 ---
 # Flow: Chat → Note
-# Opens a conversation, sends a message (mocked locally via the MMKV test-mode
-# flag so no real AI tokens are consumed), transforms the conversation to a
-# note via the header menu, and asserts the note appears back in the inbox.
+# Opens a conversation, sends a message to the scripted provider, transforms the
+# conversation to a note via the header menu, and asserts the note appears on the
+# Notes tab.
 #
-# Test mode only mocks the chat-detail send path (useSendMessage), not the
-# inbox start-chat path, so this flow starts from an existing conversation.
-#
-# Content waits are extendedWaitUntil on the expected state (covers mock
-# latency and fails on stuck spinners); plain settle-waits remain only after
-# navigation gestures. One screenshot per acceptance state.
+# Content waits are extendedWaitUntil on the expected state (fails on stuck
+# spinners); plain settle-waits remain only after navigation gestures. One
+# screenshot per acceptance state.
 
-# Write the test-mode flag to MMKV and land on the inbox.
-- openLink: 'hakumi-dev:///enable-test-mode'
-- waitForAnimationToEnd:
-    timeout: 3000
-- openLink: 'hakumi-dev:///chat'
-- waitForAnimationToEnd:
-    timeout: 3000
-- runFlow: ../subflows/ensure-authenticated.yaml
-- assertVisible:
-    id: 'chat-tab-screen'
+- runFlow: ../subflows/reset-to-home.yaml
 - takeScreenshot: omiro_flow_1_home
 
 # Open the most recent conversation.
@@ -36,9 +24,8 @@ tags:
     id: 'chat-composer-input'
 - takeScreenshot: omiro_flow_2_chat_opened
 
-# Send a message through the chat composer; the mock streams 'mock AI response'.
-# The composer is NOT cleared first blindly: this opens an existing chat whose
-# composer can hold a draft.
+# Send a message through the chat composer.
+# The composer is cleared first: an existing chat can hold a draft.
 - tapOn:
     id: 'chat-composer-input'
 - eraseText: 100
@@ -46,7 +33,7 @@ tags:
 - tapOn:
     id: 'composer-submit-message'
 - extendedWaitUntil:
-    visible: 'mock AI response'
+    visible: 'Scripted response: What are the key principles.*'
     timeout: 30000
 - takeScreenshot: omiro_flow_4_ai_responded
 
@@ -76,21 +63,10 @@ tags:
     timeout: 6000
 - takeScreenshot: omiro_flow_7_accepted
 
-# Return to the inbox via the enable-test-mode deep link (redirects to '/').
-- openLink: 'hakumi-dev:///enable-test-mode'
-- waitForAnimationToEnd:
-    timeout: 4000
-- openLink: 'hakumi-dev:///chat'
-- waitForAnimationToEnd:
-    timeout: 3000
-- assertVisible:
-    id: 'chat-tab-screen'
-- takeScreenshot: omiro_flow_8_inbox
-
 # The transformed conversation is a note row on the Notes tab.
-- tapOn: 'Notes'
-- waitForAnimationToEnd:
-    timeout: 2000
-- assertVisible:
-    id: 'inbox-item-note'
+- openLink: 'hakumi-dev:///notes'
+- extendedWaitUntil:
+    visible:
+      id: 'inbox-item-note'
+    timeout: 15000
 - takeScreenshot: omiro_flow_9_note_visible

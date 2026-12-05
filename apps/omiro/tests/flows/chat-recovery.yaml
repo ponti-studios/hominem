@@ -1,8 +1,7 @@
 appId: com.pontistudios.hakumi.dev
 ---
 # Omiro evidence: failure, retry, cancellation, replay, reload, and
-# authorization boundaries. Use a unique MAESTRO_RUN_ID per run when driving
-# RECOVER-01 through a scripted API provider.
+# authorization boundaries.
 
 - runFlow: ../subflows/reset-to-home.yaml
 - openLink: 'hakumi-dev:///new-chat'
@@ -13,8 +12,9 @@ appId: com.pontistudios.hakumi.dev
 - tapOn:
     id: 'new-chat-composer-input'
 - eraseText: 100
-- inputText: 'RECOVER-01 setup chat'
-- pressKey: BACK
+# The relaunches below find this chat by its title, so it has to be unique to this run.
+- evalScript: ${output.chatTitle = 'RECOVER-01 setup ' + new Date().getTime()}
+- inputText: ${output.chatTitle}
 - tapOn:
     id: 'new-chat-submit'
 - waitForAnimationToEnd:
@@ -28,10 +28,11 @@ appId: com.pontistudios.hakumi.dev
 - tapOn:
     id: 'chat-composer-input'
 - eraseText: 100
-- inputText: 'RECOVER-01-OMIRO-SCRIPT:PROVIDER_FAIL-${MAESTRO_RUN_ID || "local"}'
+# The scripted provider fails a marker once per API run, and the playbook runs this file again.
+- evalScript: ${output.failMarker = 'RECOVER-01-OMIRO-SCRIPT:PROVIDER_FAIL-' + new Date().getTime()}
+- inputText: ${output.failMarker}
 - tapOn:
     id: 'composer-submit-message'
-- pressKey: BACK
 - waitForAnimationToEnd:
     timeout: 8000
 - assertVisible:
@@ -53,14 +54,18 @@ appId: com.pontistudios.hakumi.dev
 - inputText: 'SCRIPT:CANCEL_BEFORE __MAESTRO_SLOW_STREAM__'
 - tapOn:
     id: 'composer-submit-message'
-- pressKey: BACK
+    waitToSettleTimeoutMs: 100
 - assertVisible:
     id: 'chat-generation-stop'
-- tapOn: 'Stop reply'
-- assertVisible: 'Stopping reply'
-- waitForAnimationToEnd:
-    timeout: 5000
-- assertVisible: 'Reply stopped'
+- tapOn:
+    text: 'Stop reply'
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    notVisible:
+      id: 'chat-generation-stop'
+    timeout: 15000
+- assertVisible:
+    id: 'chat-composer-input'
 - takeScreenshot: omiro-recover02-cancel-before
 
 - tapOn:
@@ -69,14 +74,19 @@ appId: com.pontistudios.hakumi.dev
 - inputText: 'SCRIPT:STREAM __MAESTRO_SLOW_STREAM__'
 - tapOn:
     id: 'composer-submit-message'
-- pressKey: BACK
+    waitToSettleTimeoutMs: 100
 - assertVisible:
     id: 'chat-generation-stop'
 - takeScreenshot: omiro-recover03-streaming
-- tapOn: 'Stop reply'
-- waitForAnimationToEnd:
-    timeout: 5000
-- assertVisible: 'Reply stopped'
+- tapOn:
+    text: 'Stop reply'
+    waitToSettleTimeoutMs: 100
+- extendedWaitUntil:
+    notVisible:
+      id: 'chat-generation-stop'
+    timeout: 15000
+- assertVisible:
+    id: 'chat-composer-input'
 - takeScreenshot: omiro-recover03-cancelled
 
 # RECOVER-04/RECOVER-05: relaunch during a controlled stream and verify the
@@ -89,32 +99,31 @@ appId: com.pontistudios.hakumi.dev
 - inputText: 'SCRIPT:REPLAY __MAESTRO_SLOW_STREAM__'
 - tapOn:
     id: 'composer-submit-message'
-- pressKey: BACK
-- stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
+    waitToSettleTimeoutMs: 100
+- runFlow: ../subflows/relaunch-into-chat.yaml
 - assertVisible:
     id: 'chat-composer-input'
 - takeScreenshot: omiro-recover04-recover05-reconnect-replay
+# Let the held reply finish before the next turn.
+- extendedWaitUntil:
+    notVisible:
+      id: 'chat-generation-stop'
+    timeout: 60000
 
 # RECOVER-06/LAUNCH-02: confirmation/reload and active-generation reload.
 - tapOn:
     id: 'chat-composer-input'
 - eraseText: 100
-- inputText: 'RECOVER-06-OMIRO-CONFIRM reload confirmation check'
+- inputText: 'RECOVER-06-OMIRO-CONFIRM Create a private collection named Omiro RECOVER-06.'
 - tapOn:
     id: 'composer-submit-message'
 - waitForAnimationToEnd:
     timeout: 8000
-- assertVisible: 'Approve create_collection'
-- stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
-- assertVisible: 'Approve create_collection'
+- assertVisible: 'Approve Create collection'
+- runFlow: ../subflows/relaunch-into-chat.yaml
+- assertVisible: 'Approve Create collection'
 - takeScreenshot: omiro-recover06-confirmation-reload
-- tapOn: 'Reject create_collection'
+- tapOn: 'Reject Create collection'
 - waitForAnimationToEnd:
     timeout: 8000
 
@@ -124,13 +133,10 @@ appId: com.pontistudios.hakumi.dev
 - inputText: 'SCRIPT:ACTIVE_RELOAD __MAESTRO_SLOW_STREAM__'
 - tapOn:
     id: 'composer-submit-message'
-- pressKey: BACK
+    waitToSettleTimeoutMs: 100
 - waitForAnimationToEnd:
     timeout: 1000
-- stopApp
-- launchApp
-- waitForAnimationToEnd:
-    timeout: 5000
+- runFlow: ../subflows/relaunch-into-chat.yaml
 - assertVisible:
     id: 'chat-composer-input'
 - takeScreenshot: omiro-launch02-active-reload

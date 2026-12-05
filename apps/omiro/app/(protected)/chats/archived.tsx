@@ -4,6 +4,7 @@ import { memo, useCallback, useMemo } from 'react';
 import { Pressable, RefreshControl, Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 import { EmptyState } from '~/components/ui/EmptyState';
 import AppIcon from '~/components/ui/icon';
 import { useArchivedChats } from '~/hooks/useArchivedChats';
@@ -47,8 +48,15 @@ function useArchivedStyles() {
   return useStyles((theme) => ({
     headerContainer: { paddingBottom: 8, paddingHorizontal: 16, paddingTop: 8 },
     description: { fontSize: 15, lineHeight: 22, color: theme.colors.mutedForeground },
-    emptyContainer: { paddingTop: 32 },
-    emptyContent: { gap: 2, paddingVertical: 2 },
+    emptyContainer: { paddingHorizontal: 16, paddingTop: 32 },
+    emptyContent: {
+      gap: 4,
+      padding: 16,
+      backgroundColor: theme.colors.card,
+      borderColor: theme.colors.border,
+      borderRadius: borderRadii.md,
+      borderWidth: 1,
+    },
     emptyTitle: { fontSize: 15, color: theme.colors.foreground },
     emptyMessage: { lineHeight: 20, color: theme.colors.mutedForeground },
     rowContainer: { paddingHorizontal: 16 },

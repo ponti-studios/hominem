@@ -1,4 +1,5 @@
 import type { Theme } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 
 export function createChatMessageStyles(theme: Theme) {
   return {
@@ -11,7 +12,7 @@ export function createChatMessageStyles(theme: Theme) {
       width: 128,
       height: 128,
       borderCurve: 'continuous' as const,
-      borderRadius: 12,
+      borderRadius: borderRadii.md,
       backgroundColor: theme.colors.card,
     },
     reasoningPanel: {
@@ -32,8 +33,8 @@ export function createChatMessageStyles(theme: Theme) {
       alignSelf: 'flex-end' as const,
     },
     interruptedRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4 },
-    // Sits on the violet user bubble, where destructive red is unreadable.
-    retryText: { color: theme.colors.primaryForeground, fontSize: 12, fontWeight: '700' as const },
+    // Sits on the green user bubble, where destructive red is unreadable.
+    retryText: { color: theme.colors.primaryForeground, fontSize: 12, fontWeight: '600' as const },
     interruptedText: { color: theme.colors.tertiary, fontSize: 12 },
     userBubble: {
       backgroundColor: theme.colors.primary,
@@ -45,6 +46,8 @@ export function createChatMessageStyles(theme: Theme) {
     },
     assistantBubble: {
       backgroundColor: theme.colors.card,
+      borderColor: theme.colors.border,
+      borderWidth: 1,
       borderRadius: theme.borderRadii.xl,
       borderBottomLeftRadius: 6,
       width: '100%' as const,

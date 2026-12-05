@@ -13,9 +13,10 @@ import {
 } from 'react-native';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
-import { Glass } from '~/components/ui/glass';
+import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 import { PressableScale } from '~/components/ui/pressable-scale';
+import { Surface } from '~/components/ui/surface';
 import type { ChatGenerationState } from '~/services/chat/chat-generation';
 import { countRender } from '~/services/perf/stream-perf';
 
@@ -147,11 +148,11 @@ export function ChatMessageList({
       bottom: 12,
       height: 36,
       width: 36,
-      borderRadius: 18,
+      borderRadius: borderRadii.md,
     },
     jumpGlass: { alignItems: 'center', flex: 1, justifyContent: 'center' },
   }));
-  const { barForeground } = useAppTheme().colors;
+  const { foreground } = useAppTheme().colors;
   const targetMessageId = generation?.targetMessageId;
   const renderedMessages = useMemo(
     () =>
@@ -561,9 +562,9 @@ export function ChatMessageList({
             style={styles.jumpPill}
             testID="chat-jump-to-latest"
           >
-            <Glass interactive style={styles.jumpGlass}>
-              <AppIcon name="arrow.down" size={16} tintColor={barForeground} />
-            </Glass>
+            <Surface style={styles.jumpGlass}>
+              <AppIcon name="arrow.down" size={16} tintColor={foreground} />
+            </Surface>
           </PressableScale>
         ) : null}
       </View>

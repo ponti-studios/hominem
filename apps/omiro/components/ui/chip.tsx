@@ -3,7 +3,6 @@ import { Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 
-import { Glass } from './glass';
 import AppIcon from './icon';
 import { PressableScale } from './pressable-scale';
 
@@ -11,19 +10,18 @@ interface ChipProps {
   icon?: SFSymbol;
   label: string;
   onPress?: () => void;
-  // 'ink' is the inverted, selected look; 'tonal' sits on a card or sheet;
-  // 'glass' floats over content.
-  tone?: 'ink' | 'tonal' | 'outline' | 'card' | 'glass';
+  // 'selected' is the picked option; 'tonal' sits on a card or sheet.
+  tone?: 'selected' | 'tonal' | 'outline' | 'card';
   testID?: string;
 }
 
 export function Chip({ icon, label, onPress, testID, tone = 'tonal' }: ChipProps) {
-  const { background, border, card, foreground, ink, inkForeground } = useAppTheme().colors;
+  const { secondary, border, card, foreground, primary, primaryForeground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     chip: {
       alignItems: 'center',
       borderCurve: 'continuous',
-      borderRadius: theme.borderRadii.pill,
+      borderRadius: theme.borderRadii.md,
       flexDirection: 'row',
       gap: 6,
       minHeight: 36,
@@ -33,16 +31,14 @@ export function Chip({ icon, label, onPress, testID, tone = 'tonal' }: ChipProps
     label: { ...theme.textVariants.chip },
   }));
   const surface =
-    tone === 'ink'
-      ? { backgroundColor: ink }
+    tone === 'selected'
+      ? { backgroundColor: primary }
       : tone === 'card'
-        ? { backgroundColor: card }
+        ? { backgroundColor: card, borderColor: border, borderWidth: 1 }
         : tone === 'outline'
-          ? { backgroundColor: 'transparent', borderColor: border, borderWidth: 1.5 }
-          : tone === 'glass'
-            ? null
-            : { backgroundColor: background };
-  const color = tone === 'ink' ? inkForeground : foreground;
+          ? { backgroundColor: 'transparent', borderColor: border, borderWidth: 1 }
+          : { backgroundColor: secondary };
+  const color = tone === 'selected' ? primaryForeground : foreground;
   const content = (
     <>
       {icon ? <AppIcon name={icon} size={15} tintColor={color} /> : null}
@@ -52,23 +48,8 @@ export function Chip({ icon, label, onPress, testID, tone = 'tonal' }: ChipProps
     </>
   );
 
-  const body =
-    tone === 'glass' ? (
-      <Glass
-        interactive={Boolean(onPress)}
-        style={styles.chip}
-        testID={onPress ? undefined : testID}
-      >
-        {content}
-      </Glass>
-    ) : (
-      content
-    );
-
   if (!onPress) {
-    return tone === 'glass' ? (
-      body
-    ) : (
+    return (
       <View style={[styles.chip, surface]} testID={testID}>
         {content}
       </View>
@@ -79,10 +60,10 @@ export function Chip({ icon, label, onPress, testID, tone = 'tonal' }: ChipProps
       accessibilityLabel={label}
       accessibilityRole="button"
       onPress={onPress}
-      style={tone === 'glass' ? undefined : [styles.chip, surface]}
+      style={[styles.chip, surface]}
       testID={testID}
     >
-      {body}
+      {content}
     </PressableScale>
   );
 }

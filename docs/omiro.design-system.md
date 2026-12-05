@@ -1,59 +1,55 @@
 # Omiro design system
 
-One set of tokens, shapes and primitives for the whole app. Screens compose
-these; they do not define their own colors, radii or type.
+Omiro looks like Hominem on the web: same palette, same shapes, same page
+headers, same floating dock. Screens compose the tokens and primitives below;
+they do not define their own colors, radii or type.
 
-The look is Apple's Liquid Glass: content sits on a calm ground, and the
-controls float above it on real system glass. Three layers, always in this
-order:
+Two layers:
 
-1. **Ground.** `background`, with a soft aurora wash (`AuroraBackground`) at
-   the top of root screens so the glass above has something to bend.
-2. **Content.** Opaque cards and rows (`card`). Flat: no border, no shadow.
-3. **Glass.** Chrome only: the tab bar, navigation bar buttons, the composer,
-   floating header buttons, toasts, popups and the sheet. Never content rows,
-   and never glass stacked on glass.
+1. **Page.** `background` (cream in light, deep green-black in dark), with
+   content in `card` fills edged by a hairline `border`. Rows and cards are flat.
+2. **Floating chrome.** The dock, composer, floating header buttons, toasts and
+   popups are a solid `Surface`: card fill, hairline border, one soft shadow.
+   No blur, translucency or gradients.
 
 ## Tokens (`apps/omiro/components/theme/tokens.ts`)
 
-Plain data, shared by the restyle theme (`theme.ts`), native code and tests.
+Colors come from `colorThemes` in `@ponti-studios/ui/tokens`, the same source
+web uses. `tokens.ts` only maps those roles onto the names screens use, so a
+palette change happens in the kit, not here.
 
-| Group    | Tokens                                                                                                                                                                                                          |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ground   | `background` (lavender `#F4F2FB` / near-black `#0B0A14`), `card`, `muted`, `border`                                                                                                                             |
-| Aurora   | `aurora1`, `aurora2`, `aurora3`: the three soft colour pools behind root screens                                                                                                                                |
-| Text     | `foreground`, `mutedForeground`                                                                                                                                                                                 |
-| Action   | `primary` (violet `#6C4DFF`) with `primaryForeground`; `destructive`                                                                                                                                            |
-| Inverted | `ink` / `inkForeground`: selected day pill, "ink" buttons. These flip with the color scheme.                                                                                                                    |
-| Glass    | `glassTint` (the tint handed to system glass), `glassFallback` (the solid fill used when glass is off), `glassStroke` (the fallback's hairline edge)                                                            |
-| Bar      | `bar` / `barForeground` / `barAccent` / `barAccentForeground`: what is drawn on a glass bar (composer, search bar, attachment menu, toasts, the dock's stopping and failed bars). They follow the color scheme. |
-| Scrim    | `overlayScrim` (dims what is behind a sheet or a swipe), `scrimForeground` (white text and icons on it)                                                                                                         |
-| Tiles    | `barControl` (controls on a bar surface), `neutralTile` (rejected tool-call icon tile)                                                                                                                          |
-| Accents  | `coral` (now marker, badges, errors), `lime` / `limeForeground` (completion)                                                                                                                                    |
-| Events   | `eventViolet`, `eventCoral`, `eventSky`, `eventSun` pastel fills with `eventForeground`                                                                                                                         |
-| Radii    | `sm 8`, `md 12`, `lg 16`, `xl 26` (cards), `2xl 34` (sheets), `pill 999` (buttons, chips, bars). Nested corners are concentric: inner radius = outer radius minus the padding between them.                     |
-| Rule     | No hex or `rgba()` literals outside `components/theme/`. Add a token instead. The one copy: `components/auth/palette.ts`, which mirrors the hosted login's CSS variables.                                       |
-| Shadows  | `float` only, and only under the glass fallback. Real glass carries its own depth; list rows and cards are flat.                                                                                                |
-| Type     | Geist. Titles are 700; use `display`, `largeTitle`, `title1`, `title2`, `cardTitle`, `headline`, `label`, `chip`, `body`, `subhead`, `footnote`.                                                                |
+| Group   | Tokens                                                                                                              |
+| ------- | ------------------------------------------------------------------------------------------------------------------- |
+| Page    | `background`, `card`, `popover`, `muted`, `secondary`, `border`, `input` (control outlines), `ring`                 |
+| Text    | `foreground`, `mutedForeground`, `tertiary`, `primaryText` (accent-colored text)                                    |
+| Action  | `primary` (forest green, mint in dark) with `primaryForeground`; `accent` / `accentForeground`                      |
+| Status  | `destructive`, `destructiveForeground`, `destructiveSubtle`, `destructiveText`, `success`, `warning`, `warningText` |
+| Scrim   | `overlayScrim` (dims what is behind a sheet or a swipe), `scrimForeground` (text and icons on a dark image scrim)   |
+| Charts  | `chart1` to `chart5`                                                                                                |
+| Radii   | `sm 8`, `md` and `lg` 12 (controls), `xl` and `2xl` 24 (cards, sheets), `pill` (badges, dots)                       |
+| Shadows | `float`, only under chrome that floats over content                                                                 |
+| Type    | Geist, titles at 600. `overline` is the uppercase Geist Mono label above page titles and sections                   |
 
 `tests/components/theme/tokens.test.ts` enforces WCAG AA contrast for the
-text/fill pairs above in both light and dark, including bar text on the glass
-fallback. Add a pair there when you add a token that carries text.
+text/fill pairs in light and dark. Add a pair there when you add a token that
+carries text. The same file is the design boundary: it fails on color literals
+outside `components/theme/`, on `expo-glass-effect`, on `backgroundImage` and
+on 800 or 900 font weights.
 
-## Glass (`apps/omiro/components/ui/glass.tsx`)
+## Layout
 
-`Glass` is the only way to draw a glass surface. It renders system Liquid Glass
-(`expo-glass-effect`) and swaps to the opaque `glassFallback` fill with a
-`glassStroke` edge when the person has Reduce Transparency on.
-
-- `interactive` makes the glass react to touch (buttons, the composer). Leave
-  it off for passive surfaces (toasts).
-- `GlassGroup` wraps neighbouring glass shapes so they blend and morph into
-  each other instead of overlapping.
-- Do not animate the opacity of a glass surface or any of its parents: system
-  glass stops rendering below full opacity. Move or scale it instead.
-- Navigation bars, bar buttons, the tab bar and form sheets get their glass
-  from the system. Do not paint a background behind them.
+- **Root screens** (Chat, Notes, Tasks) start with `RootHeader`: the drawer
+  button, a primary dot with a mono eyebrow, and a large title. It is web's
+  page header (`components/ui/page-header.tsx`). Search sits under it in a
+  `TextField`. Root tab stacks hide the native navigation bar.
+- **Dock.** `components/navigation/app-dock.tsx` renders the kit's
+  `NativeDock` as the tab bar: Chat, Notes, Tasks, then Settings in the account
+  slot. `getDockMetrics` is the one place that knows its height.
+- **Compose.** The compose button sits under the content, right-aligned above
+  the dock, and opens into the composer.
+- **Detail screens** use `FloatingHeader`: a back or close button on the left,
+  actions on the right. In `overlay` mode it is a solid bar the content scrolls
+  under.
 
 ## Motion (`apps/omiro/services/motion/native-motion.ts`)
 
@@ -74,42 +70,40 @@ Motion is spring-first, named after the SwiftUI presets it matches:
 
 ## Primitives (`apps/omiro/components/ui`)
 
-- `Glass`, `GlassGroup`: see above.
+- `Surface`: the floating chrome fill described above.
+- `PageHeader`: eyebrow, title, optional leading and trailing actions.
 - `PressableScale`: the press feedback every control is built on.
-- `Button`: pill; `size` `sm | md | lg`; variants `primary`, `ink`, `secondary`,
-  `destructive`, `outline`, `ghost`, `glass`.
-- `IconButton`: circle; `size` `sm | md | lg`; variants `bordered`, `plain`,
-  `solid`, `tonal`, `ink`, `glass`.
-- `Chip`: pill with optional icon; tones `tonal`, `ink`, `outline`, `card`,
-  `glass`.
-- `Checkbox`: chunky square, lime when done, with a UI-thread pop.
+- `Button`: `size` `sm | md | lg`; variants `primary`, `secondary`,
+  `destructive`, `outline`, `ghost`, `floating`.
+- `IconButton`: `size` `sm | md | lg`; variants `bordered`, `plain`, `solid`,
+  `tonal`, `floating`.
+- `Chip`: pill with optional icon; tones `selected`, `tonal`, `outline`, `card`.
+- `Checkbox`: round, filled `primary` when done, with a UI-thread pop.
 - `BottomSheet`: the modal surface (scrim, spring slide, drag to dismiss).
-- `Card`: 26 px radius, no border.
-- `AuroraBackground`: the ground wash for root screens.
 - `TextField`, `ListRow`, `EmptyState`: tokenized radii.
 
 ## Rules
 
-- Never use a hex literal or a numeric `borderRadius` for a surface; use a
-  token. Tiny elements (dots, skeleton lines, 2 to 6 px bars) may use a number.
-- Distinguish things by shape and fill, not hue alone (events are color blocks,
-  tasks are white cards with a checkbox).
-- Glass is for chrome. A screen has at most one glass layer above its content.
+- No color literals outside `components/theme/`. Add a token instead.
+- Use a radius token for any surface. Tiny elements (dots, skeleton lines, 2 to
+  6 px bars) may use a number.
+- Distinguish things by shape and fill, not hue alone.
+- Text on a `primary` fill is `primaryForeground`.
 - No blur shadows on repeated rows. Animate `transform` and `opacity` only, on
-  the UI thread (and never the opacity of glass).
+  the UI thread.
 
 ## Auth and launch surfaces
 
 Sign-in is the hosted login wearing the app's native clothes: it borrows the
-web page's palette, type and words instead of the inbox's lavender language.
+web page's palette, type and words.
 The launch moment still belongs to the mascot.
 
 **Sign-in screen.** `app/(auth)/index.tsx` renders `SignInScreen` from
 `@ponti-studios/ui/native`: the kit owns the layout, the palette, the copy
 defaults and the mark, while the app passes its own translations, Fraunces and
 Geist through `copy` and `fonts`, and keeps its analytics, haptics and redirect.
-Auth screens never read the restyle theme, so a change to the app's lavender
-ground never touches sign-in. Never paste a hex into a screen.
+Auth screens never read the restyle theme, so a theme change in the app never
+touches sign-in. Never paste a hex into a screen.
 
 **Sign-in mark.** `AuthMark` pairs the Monotone head — a die-cut sticker, kept
 as a transparent 512px WebP at `assets/images/hominem-mark.webp` — with the

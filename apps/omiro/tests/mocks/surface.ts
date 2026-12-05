@@ -11,12 +11,12 @@ interface PressableProps extends SurfaceProps {
   onPress?: () => void;
 }
 
-// Stand-ins for the glass and press-feedback primitives: both wrap native
-// views (system glass, Reanimated) that cannot load under vitest, and neither
+// Stand-ins for the surface and press-feedback primitives: both wrap native
+// views that cannot load under vitest, and neither
 // carries behaviour a component test cares about beyond "renders children"
 // and "calls onPress".
-export const glassModuleMock = {
-  Glass: ({ children, testID }: SurfaceProps) =>
+export const surfaceModuleMock = {
+  Surface: ({ children, testID }: SurfaceProps) =>
     createElement('div', { 'data-testid': testID }, children),
 };
 

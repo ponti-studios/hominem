@@ -7,6 +7,7 @@ import { Pressable, Text, View } from 'react-native';
 import { PRESET_INSTRUCTIONS } from '~/components/chat/build-note-draft';
 import { NoteDraftPreview } from '~/components/notes/NoteDraftPreview';
 import { useStyles } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 import { TextField } from '~/components/ui';
 import { Button } from '~/components/ui/button';
 import { updateChatTitleCaches } from '~/services/chat';
@@ -51,7 +52,7 @@ export default function ChatToNoteSheetScreen() {
       ...theme.textVariants.headline,
       fontSize: 20,
       color: theme.colors.foreground,
-      fontWeight: '800',
+      fontWeight: '600',
     },
     subtitle: {
       ...theme.textVariants.subhead,
@@ -61,7 +62,7 @@ export default function ChatToNoteSheetScreen() {
     label: {
       ...theme.textVariants.caption1,
       color: theme.colors.mutedForeground,
-      fontWeight: '800',
+      fontWeight: '600',
       letterSpacing: 0.6,
       marginTop: 12,
     },
@@ -70,18 +71,18 @@ export default function ChatToNoteSheetScreen() {
       alignItems: 'center',
       backgroundColor: theme.colors.background,
       borderCurve: 'continuous',
-      borderRadius: 24,
+      borderRadius: borderRadii.xl,
       flex: 1,
       height: 48,
       justifyContent: 'center',
     },
     typeChipSelected: { backgroundColor: theme.colors.primary },
-    typeChipLabel: { color: theme.colors.foreground, fontSize: 15, fontWeight: '800' },
+    typeChipLabel: { color: theme.colors.foreground, fontSize: 15, fontWeight: '600' },
     typeChipLabelSelected: { color: theme.colors.primaryForeground },
     customInput: {
       backgroundColor: theme.colors.background,
       borderCurve: 'continuous',
-      borderRadius: 28,
+      borderRadius: borderRadii.xl,
       color: theme.colors.foreground,
       fontSize: 16,
       lineHeight: 22,

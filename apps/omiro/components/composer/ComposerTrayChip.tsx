@@ -2,9 +2,9 @@ import type { SFSymbol } from 'expo-symbols';
 import { Text } from 'react-native';
 
 import { fontFamilies, useAppTheme } from '~/components/theme';
-import { Glass } from '~/components/ui/glass';
 import AppIcon from '~/components/ui/icon';
 import { PressableScale } from '~/components/ui/pressable-scale';
+import { Surface } from '~/components/ui/surface';
 
 interface ComposerTrayChipProps {
   accessibilityLabel: string;
@@ -12,12 +12,12 @@ interface ComposerTrayChipProps {
   icon: SFSymbol;
   label: string;
   onPress: () => void;
-  // Lime marks the AI action, the same accent the send button uses.
+  // The accent tone marks the AI action, matching the send button.
   tone?: 'default' | 'accent';
   testID?: string;
 }
 
-// One tray chip: a dark pill on the bar surface, 34pt tall like the design.
+// One tray chip: a quiet pill on the composer, 34pt tall like the design.
 export function ComposerTrayChip({
   accessibilityLabel,
   disabled = false,
@@ -27,8 +27,8 @@ export function ComposerTrayChip({
   tone = 'default',
   testID,
 }: ComposerTrayChipProps) {
-  const { barForeground, primary } = useAppTheme().colors;
-  const color = tone === 'accent' ? primary : barForeground;
+  const { foreground, primary } = useAppTheme().colors;
+  const color = tone === 'accent' ? primary : foreground;
 
   return (
     <PressableScale
@@ -40,8 +40,7 @@ export function ComposerTrayChip({
       onPress={onPress}
       testID={testID}
     >
-      <Glass
-        interactive
+      <Surface
         style={{
           alignItems: 'center',
           flexDirection: 'row',
@@ -57,7 +56,7 @@ export function ComposerTrayChip({
         >
           {label}
         </Text>
-      </Glass>
+      </Surface>
     </PressableScale>
   );
 }

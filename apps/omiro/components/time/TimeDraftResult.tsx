@@ -32,9 +32,8 @@ export function TimeDraftResult({
   const [activeField, setActiveField] = useState<ActiveDraftField>(null);
   const styles = useStyles((theme) => ({
     overline: {
-      ...theme.textVariants.label,
+      ...theme.textVariants.overline,
       color: theme.colors.mutedForeground,
-      textTransform: 'uppercase',
     },
     titleInput: {
       ...theme.textVariants.largeTitle,
@@ -85,7 +84,7 @@ export function TimeDraftResult({
             label={when}
             onPress={canEditWhen ? () => toggleField('when') : undefined}
             testID="time-draft-edit-when"
-            tone={activeField === 'when' ? 'ink' : 'tonal'}
+            tone={activeField === 'when' ? 'selected' : 'tonal'}
           />
         ) : null}
         <Chip
@@ -93,7 +92,7 @@ export function TimeDraftResult({
           label={block.location ?? 'Add place'}
           onPress={() => toggleField('where')}
           testID="time-draft-edit-where"
-          tone={activeField === 'where' ? 'ink' : 'tonal'}
+          tone={activeField === 'where' ? 'selected' : 'tonal'}
         />
         {participants ? <Chip icon="person.2" label={participants} /> : null}
       </View>

@@ -16,11 +16,8 @@ export function TaskSectionHeader({ title, detail }: TaskSectionHeaderProps) {
       paddingTop: 10,
     },
     title: {
-      ...theme.textVariants.footnote,
+      ...theme.textVariants.overline,
       color: theme.colors.mutedForeground,
-      fontWeight: '700',
-      letterSpacing: 0.6,
-      textTransform: 'uppercase',
     },
     detail: {
       ...theme.textVariants.footnote,

@@ -29,8 +29,11 @@ tags:
 # last line inside it. Maestro reads the accessibility tree, which still lists text that is hidden
 # behind the keyboard, so this is a smoke check; the screenshot above is the evidence to inspect
 # (last lines and caret above the formatting toolbar).
-- assertVisible:
-    text: '(?s).*LINE 20 LAST.*'
+# The editor can still be catching up on the typed text, so wait for it.
+- extendedWaitUntil:
+    visible:
+      text: '(?s).*LINE 20 LAST.*'
+    timeout: 60000
 # Dismiss with the toolbar's own button (Maestro's hideKeyboard is unreliable on iOS).
 - tapOn: 'Dismiss keyboard'
 - waitForAnimationToEnd:

@@ -46,7 +46,7 @@ export function PreferencesSection() {
                     setAppearance(option);
                   }}
                   testID={`settings-appearance-${option}`}
-                  tone={appearance === option ? 'ink' : 'tonal'}
+                  tone={appearance === option ? 'selected' : 'tonal'}
                 />
               ))}
             </View>

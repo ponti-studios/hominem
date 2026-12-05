@@ -13,14 +13,12 @@ export function StreamEmptyState({ kind }: { kind: InboxTabKind }) {
           description={t.stream.emptyState.notes.description}
           sfSymbol="note.text"
           title={t.stream.emptyState.notes.title}
-          tone="coral"
         />
       ) : (
         <EmptyState
           description={t.stream.emptyState.chats.description}
           sfSymbol="bubble.left"
           title={t.stream.emptyState.chats.title}
-          tone="violet"
         />
       )}
     </View>

@@ -7,9 +7,18 @@ tags:
 # act and dismiss.
 
 - runFlow: ../subflows/reset-to-home.yaml
+# Its own chat, so whatever state another flow left the newest one in does not matter.
+- openLink: 'hakumi-dev:///new-chat'
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
-    id: 'inbox-item-chat'
-    index: 0
+    id: 'new-chat-composer-input'
+- inputText: 'Menu check chat'
+- tapOn:
+    id: 'new-chat-submit'
+- extendedWaitUntil:
+    visible: 'Scripted response: Menu check chat.*'
+    timeout: 45000
 - extendedWaitUntil:
     visible:
       id: 'chat-actions-button'
@@ -47,7 +56,9 @@ tags:
     notVisible: 'Transform chat'
     timeout: 5000
 
-# Attach sheet
+# Attach sheet. The button sits in the tray, which shows once the input has focus.
+- tapOn:
+    id: 'chat-composer-input'
 - tapOn:
     id: 'composer-attach-button'
 - extendedWaitUntil:
@@ -93,10 +104,11 @@ tags:
 # its own actions menu.
 - tapOn:
     id: 'chat-composer-button'
-- tapOn:
-    id: 'composer-kind-note'
+# The chat/note toggle sits in the tray, which shows once the input has focus.
 - tapOn:
     id: 'inbox-composer-input'
+- tapOn:
+    id: 'composer-kind-note'
 - inputText: 'Header check note'
 - tapOn:
     id: 'composer-submit-note'
@@ -105,6 +117,9 @@ tags:
     visible:
       id: 'inbox-item-note'
     timeout: 10000
+# The keyboard is still leaving; a tap during that lands on nothing.
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     id: 'inbox-item-note'
     index: 0

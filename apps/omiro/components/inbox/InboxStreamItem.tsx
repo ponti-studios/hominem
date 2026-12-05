@@ -16,6 +16,7 @@ import Reanimated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { useTimerSlot } from '~/hooks/use-timer-slot';
@@ -90,9 +91,9 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
     background,
     destructive,
     destructiveForeground,
-    eventForeground,
-    eventSun,
-    eventViolet,
+    foreground,
+    muted,
+    accent,
     primary,
     primaryForeground,
   } = useAppTheme().colors;
@@ -103,6 +104,8 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
     // bleeds straight through the card the instant a swipe starts.
     row: {
       backgroundColor: theme.colors.card,
+      borderColor: theme.colors.border,
+      borderWidth: 1,
       borderCurve: 'continuous',
       borderRadius: theme.borderRadii.xl,
       flexDirection: 'row',
@@ -113,7 +116,7 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
     tile: {
       alignItems: 'center',
       borderCurve: 'continuous',
-      borderRadius: 15,
+      borderRadius: borderRadii.md,
       height: 44,
       justifyContent: 'center',
       width: 44,
@@ -176,7 +179,7 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
       color: theme.colors.foreground,
       fontFamily: fontFamilies.sans,
       fontSize: 17,
-      fontWeight: '700',
+      fontWeight: '600',
       lineHeight: TITLE_LINE_HEIGHT,
     },
   }));
@@ -417,11 +420,11 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
                   style={styles.row}
                   testID={`inbox-item-${isChat ? 'chat' : 'note'}-open`}
                 >
-                  <View style={[styles.tile, { backgroundColor: isChat ? eventViolet : eventSun }]}>
+                  <View style={[styles.tile, { backgroundColor: isChat ? accent : muted }]}>
                     <AppIcon
                       name={isChat ? 'bubble.left' : 'note.text'}
                       size={22}
-                      tintColor={eventForeground}
+                      tintColor={foreground}
                     />
                   </View>
                   <View style={styles.body}>

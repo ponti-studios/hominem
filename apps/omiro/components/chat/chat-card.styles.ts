@@ -1,4 +1,5 @@
 import { useStyles } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 
 // The card chrome shared by tool calls and the reasoning card above a reply.
 export function useToolCardStyles() {
@@ -8,7 +9,7 @@ export function useToolCardStyles() {
       alignItems: 'center',
       backgroundColor: theme.colors.card,
       borderCurve: 'continuous',
-      borderRadius: 18,
+      borderRadius: borderRadii.md,
       flexDirection: 'row',
       gap: 10,
       padding: 10,
@@ -21,11 +22,11 @@ export function useToolCardStyles() {
       borderWidth: 2,
       opacity: 0.8,
     },
-    failed: { borderColor: theme.colors.coral, borderWidth: 2 },
+    failed: { borderColor: theme.colors.destructive, borderWidth: 2 },
     tile: {
       alignItems: 'center',
       borderCurve: 'continuous',
-      borderRadius: 11,
+      borderRadius: borderRadii.md,
       height: 32,
       justifyContent: 'center',
       width: 32,
@@ -34,18 +35,18 @@ export function useToolCardStyles() {
     draftChip: {
       alignSelf: 'flex-start',
       backgroundColor: theme.colors.secondary,
-      borderRadius: 10,
+      borderRadius: borderRadii.md,
       paddingHorizontal: 8,
       paddingVertical: 3,
     },
     draftChipText: {
       color: theme.colors.primaryText,
       fontSize: 11,
-      fontWeight: '800',
+      fontWeight: '600',
       letterSpacing: 0.8,
     },
-    title: { color: theme.colors.foreground, fontSize: 14, fontWeight: '800' },
-    mutedTitle: { color: theme.colors.mutedForeground, fontSize: 14, fontWeight: '800' },
+    title: { color: theme.colors.foreground, fontSize: 14, fontWeight: '600' },
+    mutedTitle: { color: theme.colors.mutedForeground, fontSize: 14, fontWeight: '600' },
     detail: {
       color: theme.colors.mutedForeground,
       fontSize: 13,

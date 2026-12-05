@@ -28,7 +28,7 @@ export function ComposerAttachButton({
   const { pickAttachment, handleCameraCapture, isUploading } = useComposerContext();
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const { barForeground } = useAppTheme().colors;
+  const { foreground } = useAppTheme().colors;
 
   const isBlocked = disabled || isUploading;
   const a11yLabel = isUploading
@@ -74,9 +74,9 @@ export function ComposerAttachButton({
           onPress={showMenu}
         >
           {isUploading ? (
-            <ActivityIndicator color={barForeground} size="small" />
+            <ActivityIndicator color={foreground} size="small" />
           ) : (
-            <AppIcon name="plus" size={22} tintColor={barForeground} />
+            <AppIcon name="plus" size={22} tintColor={foreground} />
           )}
         </IconButton>
       )}

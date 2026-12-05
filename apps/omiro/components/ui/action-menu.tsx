@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 
 type IconName = SymbolViewProps['name'];
@@ -46,21 +47,18 @@ export function ActionMenu({ visible, onClose, sections, testID }: ActionMenuPro
       top: top + 60,
       width: 250,
       maxHeight: '70%',
-      borderRadius: 24,
+      borderRadius: borderRadii.xl,
       paddingBottom: 8,
       overflow: 'hidden',
       backgroundColor: theme.colors.popover,
       boxShadow: theme.shadows.float,
     },
     sectionTitle: {
+      ...theme.textVariants.overline,
       paddingHorizontal: 20,
       paddingTop: 12,
       paddingBottom: 4,
       color: theme.colors.mutedForeground,
-      fontSize: 12,
-      fontWeight: '800',
-      letterSpacing: 0.6,
-      textTransform: 'uppercase',
     },
     row: {
       minHeight: 52,
@@ -71,7 +69,7 @@ export function ActionMenu({ visible, onClose, sections, testID }: ActionMenuPro
     },
     rowPressed: { backgroundColor: theme.colors.secondary },
     rowDisabled: { opacity: 0.4 },
-    label: { flex: 1, color: theme.colors.foreground, fontSize: 17, fontWeight: '700' },
+    label: { flex: 1, color: theme.colors.foreground, fontSize: 17, fontWeight: '600' },
     destructiveLabel: { color: theme.colors.destructive },
   }));
 

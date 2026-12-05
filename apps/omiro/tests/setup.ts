@@ -21,12 +21,12 @@ vi.mock('expo-crypto', () => ({
 // expo-notifications is native; tests plan and reconcile with a fake scheduler.
 vi.mock('expo-notifications', () => ({}));
 
-// System glass and the Reanimated press feedback are native; tests render
+// The surface shadow and the Reanimated press feedback are native; tests render
 // plain elements in their place.
-vi.mock('~/components/ui/glass', async () => (await import('./mocks/glass')).glassModuleMock);
+vi.mock('~/components/ui/surface', async () => (await import('./mocks/surface')).surfaceModuleMock);
 vi.mock(
   '~/components/ui/pressable-scale',
-  async () => (await import('./mocks/glass')).pressableScaleModuleMock,
+  async () => (await import('./mocks/surface')).pressableScaleModuleMock,
 );
 
 // The system-integration module (Spotlight, quick actions, text recognition,

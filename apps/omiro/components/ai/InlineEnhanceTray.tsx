@@ -2,6 +2,7 @@ import type { SFSymbol } from 'expo-symbols';
 import { Pressable, Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 import { TextField } from '~/components/ui';
 import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
@@ -38,7 +39,7 @@ export function InlineEnhanceTray({
   isEnhancing = false,
   error = null,
 }: InlineEnhanceTrayProps) {
-  const { eventCoral, eventForeground, eventSky, eventSun, eventViolet } = useAppTheme().colors;
+  const { destructiveSubtle, foreground, secondary, muted, accent } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     container: { gap: 12, marginVertical: 12 },
     actions: { flexDirection: 'row', gap: 10 },
@@ -48,17 +49,17 @@ export function InlineEnhanceTray({
     suggestion: {
       alignItems: 'center',
       borderCurve: 'continuous',
-      borderRadius: 20,
+      borderRadius: borderRadii.md,
       flex: 1,
       gap: 6,
       height: 64,
       justifyContent: 'center',
     },
-    suggestionLabel: { color: theme.colors.eventForeground, fontSize: 14, fontWeight: '800' },
+    suggestionLabel: { color: theme.colors.foreground, fontSize: 14, fontWeight: '600' },
     input: {
       backgroundColor: theme.colors.background,
       borderCurve: 'continuous',
-      borderRadius: 24,
+      borderRadius: borderRadii.xl,
       color: theme.colors.foreground,
       fontSize: 16,
       minHeight: 48,
@@ -67,10 +68,10 @@ export function InlineEnhanceTray({
     },
   }));
   const tints: Record<EnhanceSuggestion, string> = {
-    Fix: eventViolet,
-    Shorten: eventCoral,
-    Expand: eventSky,
-    Bullets: eventSun,
+    Fix: accent,
+    Shorten: destructiveSubtle,
+    Expand: secondary,
+    Bullets: muted,
   };
 
   return (
@@ -85,7 +86,7 @@ export function InlineEnhanceTray({
             onPress={() => onPresetSelect(suggestion)}
             style={[styles.suggestion, { backgroundColor: tints[suggestion] }]}
           >
-            <AppIcon name={suggestionIcons[suggestion]} size={22} tintColor={eventForeground} />
+            <AppIcon name={suggestionIcons[suggestion]} size={22} tintColor={foreground} />
             <Text style={styles.suggestionLabel}>{suggestion}</Text>
           </Pressable>
         ))}

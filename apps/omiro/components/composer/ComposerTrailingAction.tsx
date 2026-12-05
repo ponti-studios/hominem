@@ -33,7 +33,7 @@ interface ComposerTrailingActionProps {
   onSubmit: (kind: ComposerSubmitKind, message: string, canSubmit: boolean) => void;
 }
 
-// The pill's one trailing control: mic while there is nothing to send, the lime
+// The pill's one trailing control: mic while there is nothing to send, the primary
 // send button once there is. Subscribes to the message store separately from
 // ComposerInput, so typing re-renders each independently instead of the whole
 // composer (see useComposerMessageStore.ts).
@@ -49,7 +49,7 @@ function ComposerTrailingActionComponent({
   onChangeMessage,
   onSubmit,
 }: ComposerTrailingActionProps) {
-  const { barForeground } = useAppTheme().colors;
+  const { foreground } = useAppTheme().colors;
   const { canSubmit, hasContent, presentation } = useComposerActions({
     composerProps,
     messageStore,
@@ -70,7 +70,6 @@ function ComposerTrailingActionComponent({
         icon="stop.fill"
         size={ACTION_SIZE}
         testID="chat-generation-stop"
-        tone="lime"
         onPress={generation.onCancel}
       />
     );
@@ -92,7 +91,7 @@ function ComposerTrailingActionComponent({
           void voice.handleVoicePress();
         }}
       >
-        <AppIcon name="mic.fill" size={20} tintColor={barForeground} />
+        <AppIcon name="mic.fill" size={20} tintColor={foreground} />
       </IconButton>
     );
   }
@@ -108,7 +107,6 @@ function ComposerTrailingActionComponent({
       isLoading={state.isSubmitting}
       size={ACTION_SIZE}
       testID={presentation.submitTestID}
-      tone="lime"
       onPress={() => onSubmit(presentation.primarySubmitKind, messageStore.getMessage(), canSubmit)}
     />
   );

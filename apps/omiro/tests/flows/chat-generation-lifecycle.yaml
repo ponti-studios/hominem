@@ -8,7 +8,7 @@ tags:
 
 - runFlow: ../subflows/reset-to-home.yaml
 
-# Reject: the lime approval bar appears, rejecting returns the composer.
+# Reject: the approval bar appears, rejecting returns the composer.
 - tapOn:
     id: 'chat-composer-button'
 - tapOn:
@@ -70,6 +70,7 @@ tags:
 - inputText: 'SCRIPT:CANCEL_BEFORE __MAESTRO_SLOW_STREAM__'
 - tapOn:
     id: 'composer-submit-message'
+    waitToSettleTimeoutMs: 100
 - extendedWaitUntil:
     visible:
       id: 'chat-generation-stop'
@@ -77,6 +78,7 @@ tags:
 - takeScreenshot: omiro-lifecycle-generating
 - tapOn:
     id: 'chat-generation-stop'
+    waitToSettleTimeoutMs: 100
 - extendedWaitUntil:
     visible:
       id: 'chat-composer-input'

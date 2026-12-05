@@ -1,0 +1,41 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Kill and relaunch the app, then make sure the chat titled ${output.chatTitle} is open. The app
+# resumes that chat shortly after the list appears, so wait for it before touching the list. If it
+# stays on the list, search for the chat: the list shows its saved order until it refetches, and
+# its rows expose no titles to Maestro.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: 'chat-composer-input'
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: 'chat-tab-screen'
+    commands:
+      - tapOn:
+          id: 'chat-search'
+      - inputText: ${output.chatTitle}
+      - extendedWaitUntil:
+          visible:
+            id: 'inbox-item-chat'
+          timeout: 30000
+      - tapOn:
+          id: 'inbox-item-chat'
+          index: 0
+      - waitForAnimationToEnd:
+          timeout: 3000
+      # With the keyboard up, the first tap can do nothing but dismiss it.
+      - runFlow:
+          when:
+            visible:
+              id: 'chat-search'
+          commands:
+            - tapOn:
+                id: 'inbox-item-chat'
+                index: 0
+            - waitForAnimationToEnd:
+                timeout: 3000

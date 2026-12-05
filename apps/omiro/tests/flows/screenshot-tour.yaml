@@ -3,107 +3,85 @@ appId: com.pontistudios.hakumi.dev
 # Screenshot tour — captures every major app state.
 # Assumes the app is installed and the user is signed in.
 
-# ── 1. Home / Inbox ──────────────────────────────────────────────────────────
+# ── 1. Chat tab ──────────────────────────────────────────────────────────────
 - runFlow: ../subflows/reset-to-home.yaml
-- assertVisible: 'Chat'
+- assertVisible:
+    id: 'chat-tab-screen'
 - takeScreenshot: omiro_screen_01_inbox
 
-# ── 2. Inbox – search focused ────────────────────────────────────────────────
-- tapOn: 'Search'
+# ── 2. Search focused ────────────────────────────────────────────────────────
+- tapOn:
+    id: 'chat-search'
 - waitForAnimationToEnd:
     timeout: 1000
 - takeScreenshot: omiro_screen_02_search_focused
-# Dismiss by tapping the list area
-- tapOn:
-    point: '50%, 50%'
-- waitForAnimationToEnd:
-    timeout: 500
 
-# ── 3. Composer – inbox mode (text entered) ───────────────────────────────────
+# ── 3. Composer with text ────────────────────────────────────────────────────
+- runFlow: ../subflows/reset-to-home.yaml
 - tapOn:
     id: 'chat-composer-button'
+# The chat/note toggle sits in the tray, which shows once the input has focus.
 - tapOn:
     id: 'inbox-composer-input'
+- tapOn:
+    id: 'composer-kind-note'
 - inputText: 'Some example note content for the screenshot tour'
 - waitForAnimationToEnd:
     timeout: 500
 - takeScreenshot: omiro_screen_03_composer_feed_text
-# Clear and dismiss keyboard
 - eraseText: 100
-- pressKey: Escape
 
-# ── 4. Settings ───────────────────────────────────────────────────────────────
-# Header search stays open after the tour above and hides the native header items, so close it first.
-- runFlow:
-    when:
-      visible: 'Close'
-    commands:
-      - tapOn: 'Close'
-- waitForAnimationToEnd:
-    timeout: 800
-- tapOn: 'Settings'
+# ── 4. Settings ──────────────────────────────────────────────────────────────
+- runFlow: ../subflows/reset-to-home.yaml
+- tapOn:
+    id: 'settings-button'
 - waitForAnimationToEnd:
     timeout: 2000
 - takeScreenshot: omiro_screen_04_settings
 
 # ── 5. Archived chats (from Settings) ────────────────────────────────────────
-- swipe:
-    direction: UP
-    duration: 600
-- waitForAnimationToEnd:
-    timeout: 800
+- scrollUntilVisible:
+    element:
+      id: 'settings-archived-chats'
 - tapOn:
     id: 'settings-archived-chats'
 - waitForAnimationToEnd:
     timeout: 2000
 - takeScreenshot: omiro_screen_05_archived_chats
-# Settings is a form sheet with no visible back button here; dismiss it with a downward drag.
-- swipe:
-    start: '50%,12%'
-    end: '50%,95%'
-    duration: 500
-- waitForAnimationToEnd:
-    timeout: 1000
-- swipe:
-    start: '50%,12%'
-    end: '50%,95%'
-    duration: 500
-- waitForAnimationToEnd:
-    timeout: 1000
 
-# ── 6. Note detail ────────────────────────────────────────────────────────────
-# Notes are listed on the Notes tab; the chat list (next section) is on the Chat tab.
-- tapOn:
-    point: '35%,11%'
-- waitForAnimationToEnd:
-    timeout: 800
-- tapOn:
-    point: '50%,94%'
-- waitForAnimationToEnd:
-    timeout: 2000
+# ── 6. Note detail ───────────────────────────────────────────────────────────
+- runFlow: ../subflows/reset-to-home.yaml
+- openLink: 'hakumi-dev:///notes'
+- extendedWaitUntil:
+    visible:
+      id: 'inbox-item-note'
+    timeout: 10000
 - tapOn:
     id: 'inbox-item-note'
-- waitForAnimationToEnd:
-    timeout: 2500
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'note-back-button'
+    timeout: 10000
 - takeScreenshot: omiro_screen_06_note_detail
-# Glass close button, top-left corner of the detail sheet.
 - tapOn:
-    point: '10%,10%'
-- waitForAnimationToEnd:
-    timeout: 1000
-- tapOn:
-    point: '28%,94%'
-- waitForAnimationToEnd:
-    timeout: 1500
+    id: 'note-back-button'
 
-# ── 7. Chat detail ────────────────────────────────────────────────────────────
+# ── 7. Chat detail ───────────────────────────────────────────────────────────
+- runFlow: ../subflows/reset-to-home.yaml
 - tapOn:
     id: 'inbox-item-chat'
-- waitForAnimationToEnd:
-    timeout: 2500
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'chat-back-button'
+    timeout: 10000
 - takeScreenshot: omiro_screen_07_chat_detail
-# Glass close button, top-left corner of the detail sheet.
 - tapOn:
-    point: '10%,10%'
+    id: 'chat-back-button'
+
+# ── 8. Tasks ─────────────────────────────────────────────────────────────────
+- openLink: 'hakumi-dev:///tasks'
 - waitForAnimationToEnd:
-    timeout: 1000
+    timeout: 2000
+- takeScreenshot: omiro_screen_08_tasks

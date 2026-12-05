@@ -3,9 +3,9 @@ import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
-import { Glass } from '~/components/ui/glass';
 import AppIcon from '~/components/ui/icon';
 import { PressableScale } from '~/components/ui/pressable-scale';
+import { Surface } from '~/components/ui/surface';
 
 type IconName = SymbolViewProps['name'];
 
@@ -26,8 +26,7 @@ interface ActionSheetProps {
 }
 
 // The designed replacement for ActionSheetIOS: a floating card of
-// options with a separate Cancel pill, over a dimmed page. Both are glass, so
-// the menu matches the bar it opens from.
+// options with a separate Cancel pill, over a dimmed page.
 export function ActionSheet({
   visible,
   onClose,
@@ -37,7 +36,7 @@ export function ActionSheet({
   testID,
 }: ActionSheetProps) {
   const { bottom } = useSafeAreaInsets();
-  const { barForeground } = useAppTheme().colors;
+  const { foreground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     backdrop: { flex: 1, backgroundColor: withAlpha(theme.colors.overlayScrim, 0.3) },
     wrap: { position: 'absolute', left: 12, right: 12, bottom: Math.max(bottom, 12) + 10 },
@@ -45,9 +44,9 @@ export function ActionSheet({
     title: {
       padding: 16,
       textAlign: 'center',
-      color: withAlpha(theme.colors.barForeground, 0.6),
+      color: withAlpha(theme.colors.foreground, 0.6),
       fontSize: 14,
-      fontWeight: '700',
+      fontWeight: '600',
     },
     row: {
       minHeight: 60,
@@ -56,24 +55,24 @@ export function ActionSheet({
       gap: 14,
       paddingHorizontal: 20,
       borderTopWidth: 1,
-      borderTopColor: withAlpha(theme.colors.barForeground, 0.12),
+      borderTopColor: withAlpha(theme.colors.foreground, 0.12),
     },
-    pressed: { backgroundColor: theme.colors.barControl },
-    label: { color: theme.colors.barForeground, fontSize: 18, fontWeight: '700' },
+    pressed: { backgroundColor: theme.colors.secondary },
+    label: { color: theme.colors.foreground, fontSize: 18, fontWeight: '600' },
     cancelWrap: { marginTop: 10 },
     cancel: {
       height: 60,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    cancelLabel: { color: theme.colors.barAccent, fontSize: 18, fontWeight: '800' },
+    cancelLabel: { color: theme.colors.primary, fontSize: 18, fontWeight: '600' },
   }));
 
   return (
     <Modal animationType="fade" onRequestClose={onClose} transparent visible={visible}>
       <Pressable accessibilityLabel={cancelLabel} onPress={onClose} style={styles.backdrop} />
       <View style={styles.wrap} testID={testID}>
-        <Glass radius="2xl" style={styles.card}>
+        <Surface radius="2xl" style={styles.card}>
           <Text style={styles.title}>{title}</Text>
           {options.map((option) => (
             <Pressable
@@ -87,20 +86,20 @@ export function ActionSheet({
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               testID={testID ? `${testID}-${option.key}` : undefined}
             >
-              <AppIcon name={option.icon} size={22} tintColor={barForeground} />
+              <AppIcon name={option.icon} size={22} tintColor={foreground} />
               <Text style={styles.label}>{option.label}</Text>
             </Pressable>
           ))}
-        </Glass>
+        </Surface>
         <PressableScale
           accessibilityRole="button"
           onPress={onClose}
           style={styles.cancelWrap}
           testID={testID ? `${testID}-cancel` : undefined}
         >
-          <Glass interactive radius="2xl" style={styles.cancel}>
+          <Surface radius="2xl" style={styles.cancel}>
             <Text style={styles.cancelLabel}>{cancelLabel}</Text>
-          </Glass>
+          </Surface>
         </PressableScale>
       </View>
     </Modal>

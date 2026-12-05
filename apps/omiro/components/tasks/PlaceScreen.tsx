@@ -2,7 +2,9 @@ import DateTimePicker from '@expo/ui/community/datetime-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { getDockMetrics } from '~/components/navigation/dock-metrics';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
@@ -19,7 +21,7 @@ import { ageLabel, getInboxTasks, isStale, placeOptions, taskAgeDays } from './t
 // it is still wanted.
 export function PlaceScreen() {
   const router = useRouter();
-  const { eventForeground, primary, coral } = useAppTheme().colors;
+  const { foreground, primary, destructive } = useAppTheme().colors;
   const { data: tasks = [] } = useTasksQuery();
   const update = useTaskUpdate();
   const remove = useTaskDelete();
@@ -27,6 +29,7 @@ export function PlaceScreen() {
   const [skipped, setSkipped] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const [today, setToday] = useState(() => new Date());
+  const dockHeight = getDockMetrics(useSafeAreaInsets().bottom).height;
 
   const inbox = getInboxTasks(tasks);
   const queue = inbox.filter((task) => !skipped.includes(task.id));
@@ -34,7 +37,7 @@ export function PlaceScreen() {
   const position = inbox.length - queue.length + 1;
 
   const styles = useStyles((theme) => ({
-    content: { gap: 14, padding: 16, paddingBottom: 48 },
+    content: { gap: 14, padding: 16, paddingBottom: dockHeight + 16 },
     counter: {
       alignItems: 'center',
       flexDirection: 'row',
@@ -43,11 +46,8 @@ export function PlaceScreen() {
       paddingTop: 10,
     },
     counterLabel: {
-      ...theme.textVariants.footnote,
+      ...theme.textVariants.overline,
       color: theme.colors.mutedForeground,
-      fontWeight: '700',
-      letterSpacing: 0.6,
-      textTransform: 'uppercase',
     },
     counterValue: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
     card: {
@@ -90,14 +90,14 @@ export function PlaceScreen() {
       justifyContent: 'center',
       width: 40,
     },
-    tileNote: { backgroundColor: theme.colors.eventSun },
-    tileDrop: { backgroundColor: theme.colors.eventCoral },
+    tileNote: { backgroundColor: theme.colors.muted },
+    tileDrop: { backgroundColor: theme.colors.destructiveSubtle },
     actionLabel: { ...theme.textVariants.headline, color: theme.colors.foreground },
-    dropLabel: { ...theme.textVariants.headline, color: theme.colors.coral },
+    dropLabel: { ...theme.textVariants.headline, color: theme.colors.destructive },
     later: {
       ...theme.textVariants.callout,
       color: theme.colors.mutedForeground,
-      fontWeight: '700',
+      fontWeight: '600',
       paddingVertical: 6,
       textAlign: 'center',
     },
@@ -214,7 +214,7 @@ export function PlaceScreen() {
           testID="place-note"
         >
           <View style={[styles.tile, styles.tileNote]}>
-            <AppIcon name="doc.text" size={20} tintColor={eventForeground} />
+            <AppIcon name="doc.text" size={20} tintColor={foreground} />
           </View>
           <Text style={styles.actionLabel}>Make it a note</Text>
         </Pressable>
@@ -225,7 +225,7 @@ export function PlaceScreen() {
           testID="place-drop"
         >
           <View style={[styles.tile, styles.tileDrop]}>
-            <AppIcon name="trash" size={20} tintColor={coral} />
+            <AppIcon name="trash" size={20} tintColor={destructive} />
           </View>
           <Text style={styles.dropLabel}>Drop</Text>
         </Pressable>

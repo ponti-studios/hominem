@@ -3,9 +3,10 @@ import { Text, View } from 'react-native';
 import Animated, { FadeOutDown, useReducedMotion } from 'react-native-reanimated';
 
 import { useAppTheme, useStyles } from '~/components/theme';
-import { Glass } from '~/components/ui/glass';
+import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 import { PressableScale } from '~/components/ui/pressable-scale';
+import { Surface } from '~/components/ui/surface';
 import { glassPopIn } from '~/services/motion/native-motion';
 
 const AUTO_DISMISS_MS = 4000;
@@ -23,7 +24,7 @@ interface SavedPopupProps {
 // that goes there.
 export function SavedPopup({ bottom, label, onDismiss, onOpen }: SavedPopupProps) {
   const reducedMotion = useReducedMotion();
-  const { barAccentForeground, limeForeground } = useAppTheme().colors;
+  const { primaryForeground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     popup: { left: 12, position: 'absolute', right: 12 },
     surface: {
@@ -35,17 +36,17 @@ export function SavedPopup({ bottom, label, onDismiss, onOpen }: SavedPopupProps
     },
     badge: {
       alignItems: 'center',
-      backgroundColor: theme.colors.lime,
-      borderRadius: 18,
+      backgroundColor: theme.colors.primary,
+      borderRadius: borderRadii.md,
       height: 36,
       justifyContent: 'center',
       width: 36,
     },
-    label: { ...theme.textVariants.subhead, color: theme.colors.barForeground, flex: 1 },
+    label: { ...theme.textVariants.subhead, color: theme.colors.foreground, flex: 1 },
     open: {
       alignItems: 'center',
-      backgroundColor: theme.colors.barAccent,
-      borderRadius: 18,
+      backgroundColor: theme.colors.primary,
+      borderRadius: borderRadii.md,
       height: 36,
       justifyContent: 'center',
       width: 36,
@@ -65,9 +66,9 @@ export function SavedPopup({ bottom, label, onDismiss, onOpen }: SavedPopupProps
       style={[styles.popup, { bottom }]}
       testID="saved-popup"
     >
-      <Glass style={styles.surface}>
+      <Surface style={styles.surface}>
         <View style={styles.badge}>
-          <AppIcon name="note.text" size={18} tintColor={limeForeground} />
+          <AppIcon name="note.text" size={18} tintColor={primaryForeground} />
         </View>
         <Text style={styles.label}>{label}</Text>
         <PressableScale
@@ -78,9 +79,9 @@ export function SavedPopup({ bottom, label, onDismiss, onOpen }: SavedPopupProps
           style={styles.open}
           testID="saved-popup-open"
         >
-          <AppIcon name="arrow.right" size={16} tintColor={barAccentForeground} />
+          <AppIcon name="arrow.right" size={16} tintColor={primaryForeground} />
         </PressableScale>
-      </Glass>
+      </Surface>
     </Animated.View>
   );
 }

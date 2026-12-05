@@ -22,7 +22,7 @@ tags:
     id: 'new-chat-composer-input'
 - tapOn:
     id: 'new-chat-composer-input'
-- inputText: 'TOOL-01-OMIRO-TOOL-READY list my collections'
+- inputText: 'SCRIPT:TOOL_READY list my collections'
 - assertVisible:
     id: 'new-chat-submit'
 - tapOn:
@@ -62,7 +62,7 @@ tags:
     timeout: 30000
 
 # TOOL-02: confirmation-required tool, then approve.
-- assertVisible: 'Approve create_collection'
+- assertVisible: 'Approve Create collection'
 - takeScreenshot: omiro-tool02-confirmation-pending
 - tapOn:
     id: 'tool-confirm-approve'
@@ -92,7 +92,7 @@ tags:
     timeout: 30000
 
 # TOOL-03: confirmation-required tool, then reject.
-- assertVisible: 'Reject create_collection'
+- assertVisible: 'Reject Create collection'
 - takeScreenshot: omiro-tool03-confirmation-pending
 - tapOn:
     id: 'tool-confirm-reject'

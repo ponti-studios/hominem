@@ -20,8 +20,16 @@ type ToolCall = NonNullable<ChatMessageItem['toolCalls']>[number];
 // the approval itself lives in the composer bar (ChatToolApprovalBar), so the
 // card stays quiet.
 export function MessageToolCalls({ toolCalls }: { toolCalls: ToolCall[] }) {
-  const { coral, eventForeground, eventSun, lime, mutedForeground, neutralTile } =
-    useAppTheme().colors;
+  const {
+    destructive,
+    destructiveForeground,
+    foreground,
+    muted,
+    mutedForeground,
+    primary,
+    primaryForeground,
+    secondary,
+  } = useAppTheme().colors;
   const styles = useToolCardStyles();
 
   if (toolCalls.length === 0) {
@@ -36,14 +44,14 @@ export function MessageToolCalls({ toolCalls }: { toolCalls: ToolCall[] }) {
         const details = describeToolArgs(toolCall.args)
           .slice(0, 1)
           .map((arg) => arg.value);
-        const tileColor =
+        const [tileColor, tileIcon] =
           phase === 'done'
-            ? lime
+            ? [primary, primaryForeground]
             : phase === 'failed'
-              ? coral
+              ? [destructive, destructiveForeground]
               : phase === 'rejected'
-                ? neutralTile
-                : eventSun;
+                ? [muted, mutedForeground]
+                : [secondary, foreground];
         return (
           <View
             key={toolCall.toolCallId || `${toolCall.toolName}:${JSON.stringify(toolCall.args)}`}
@@ -65,7 +73,7 @@ export function MessageToolCalls({ toolCalls }: { toolCalls: ToolCall[] }) {
                       : getToolIcon(toolCall.toolName)
                 }
                 size={16}
-                tintColor={phase === 'rejected' ? mutedForeground : eventForeground}
+                tintColor={tileIcon}
               />
             </View>
             <View style={styles.body}>

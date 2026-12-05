@@ -8,6 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 import { RecordingLevelMeter } from '~/components/voice/RecordingLevelMeter';
 import { useElapsedTimer } from '~/components/voice/useElapsedTimer';
@@ -22,39 +23,44 @@ interface VoiceRecordingPanelProps {
 }
 
 // Recording, as the composer flattened into one 44px row: cancel on the left,
-// a dot, the timer and the live waveform in the middle, a lime done button on the
-// right. It sits on the fixed dark bar, so it uses the bar tokens only.
+// a dot, the timer and the live waveform in the middle, a done button on the
+// right.
 export function VoiceRecordingPanel({
   startedAt,
   onCancel,
   onDone,
   doneAccessibilityLabel,
 }: VoiceRecordingPanelProps) {
-  const { barForeground, limeForeground } = useAppTheme().colors;
+  const { foreground, primaryForeground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     row: { alignItems: 'center', flexDirection: 'row', gap: 10, width: '100%' },
     cancel: {
       alignItems: 'center',
-      backgroundColor: theme.colors.barControl,
-      borderRadius: 22,
+      backgroundColor: theme.colors.secondary,
+      borderRadius: borderRadii.md,
       height: 44,
       justifyContent: 'center',
       width: 44,
     },
     status: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: 10 },
-    dot: { backgroundColor: theme.colors.lime, borderRadius: 999, height: 10, width: 10 },
+    dot: {
+      backgroundColor: theme.colors.primary,
+      borderRadius: borderRadii.md,
+      height: 10,
+      width: 10,
+    },
     timer: {
-      color: theme.colors.barForeground,
+      color: theme.colors.foreground,
       fontSize: 15,
       fontVariant: ['tabular-nums'],
-      fontWeight: '700',
+      fontWeight: '600',
       minWidth: 36,
     },
     meter: { flex: 1 },
     stop: {
       alignItems: 'center',
-      backgroundColor: theme.colors.lime,
-      borderRadius: 22,
+      backgroundColor: theme.colors.primary,
+      borderRadius: borderRadii.md,
       height: 44,
       justifyContent: 'center',
       width: 44,
@@ -78,7 +84,7 @@ export function VoiceRecordingPanel({
         style={styles.cancel}
         testID="composer-cancel-recording-button"
       >
-        <AppIcon name="xmark" size={18} tintColor={barForeground} />
+        <AppIcon name="xmark" size={18} tintColor={foreground} />
       </Pressable>
       <View style={styles.status}>
         <Animated.View style={[styles.dot, dotOpacity]} />
@@ -94,7 +100,7 @@ export function VoiceRecordingPanel({
         style={styles.stop}
         testID="composer-stop-recording-button"
       >
-        <AppIcon name="checkmark" size={18} tintColor={limeForeground} />
+        <AppIcon name="checkmark" size={18} tintColor={primaryForeground} />
       </Pressable>
     </View>
   );
