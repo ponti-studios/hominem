@@ -18,10 +18,13 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
 });
 
-export function CollectionsPage() {
+export function CollectionsPage({ view }: { view: 'all' | 'shared' }) {
   const [page, setPage] = useState(0);
   const { data, error, isPending, refetch } = useCollectionsList();
-  const collections = data?.collections ?? [];
+  const shared = view === 'shared';
+  const collections = (data?.collections ?? []).filter(
+    (collection) => !shared || collection.shared,
+  );
   const pageCollections = collections.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const pageCount = Math.max(1, Math.ceil(collections.length / PAGE_SIZE));
 
@@ -33,17 +36,19 @@ export function CollectionsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Library"
-        title="Collections"
+        eyebrow={shared ? 'Collections' : 'Library'}
+        title={shared ? 'Shared' : 'Collections'}
         actions={<CreateCollectionDialog trigger={<AddButton label="New collection" />} />}
       />
 
       <div className="flex flex-col gap-4">
-        <SectionCard index={0}>
-          <div className="p-5">
-            <CollaborationNotifications />
-          </div>
-        </SectionCard>
+        {shared ? null : (
+          <SectionCard index={0}>
+            <div className="p-5">
+              <CollaborationNotifications />
+            </div>
+          </SectionCard>
+        )}
 
         <SectionCard index={1}>
           {isPending ? <ListSkeleton rows={5} label="Loading collections" /> : null}
@@ -59,8 +64,12 @@ export function CollectionsPage() {
           ) : null}
           {!isPending && !error && collections.length === 0 ? (
             <PanelState
-              title="No collections yet"
-              description="Group notes and sets together to find them faster."
+              title={shared ? 'Nothing shared yet' : 'No collections yet'}
+              description={
+                shared
+                  ? 'Collections you share, or that others share with you, show up here.'
+                  : 'Group notes and sets together to find them faster.'
+              }
               action={<CreateCollectionDialog />}
             />
           ) : null}
@@ -73,7 +82,7 @@ export function CollectionsPage() {
                     title={collection.name}
                     subtitle={collection.description ?? undefined}
                     badges={
-                      collection.visibility === 'shared' ? (
+                      collection.shared ? (
                         <Badge className="gap-1" variant="secondary">
                           <Users className="size-3" /> Shared
                         </Badge>

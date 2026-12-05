@@ -29,7 +29,11 @@ export const DOMAINS: readonly Domain[] = [
     path: '/tasks',
     icon: ListTodo,
     keywords: ['todo', 'do', 'schedule', 'today', 'plan'],
-    subNav: [],
+    subNav: [
+      { label: 'Open', path: '/tasks', end: true, keywords: ['pending', 'todo'] },
+      { label: 'Completed', path: '/tasks/completed', keywords: ['done', 'finished'] },
+      { label: 'All', path: '/tasks/all', keywords: ['everything'] },
+    ],
     enabled: true,
   },
   {
@@ -39,7 +43,10 @@ export const DOMAINS: readonly Domain[] = [
     path: '/collections',
     icon: Library,
     keywords: ['notes', 'sets', 'library', 'saved'],
-    subNav: [],
+    subNav: [
+      { label: 'All', path: '/collections', end: true, keywords: ['everything'] },
+      { label: 'Shared', path: '/collections/shared', keywords: ['collaborate', 'team'] },
+    ],
     enabled: true,
   },
   {

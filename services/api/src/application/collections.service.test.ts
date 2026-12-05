@@ -10,6 +10,7 @@ import {
   deleteCollection,
   inviteMember,
   leaveCollection,
+  listCollections,
   updateCollection,
 } from './collections.service';
 
@@ -54,6 +55,23 @@ function makeCollection(ownerUserId: string, name: string) {
 function invite(ownerUserId: string, collectionId: string, email: string) {
   return inviteMember(ownerUserId, { collectionId, email, role: 'viewer' });
 }
+
+describe('listCollections', () => {
+  it('counts a private collection as shared once an invite is accepted', async () => {
+    const { collection } = await makeCollection(ownerId, 'Invite Only');
+    const shared = async (userId: string) =>
+      (await listCollections(userId, { limit: 100 })).collections.find(
+        (entry) => entry.id === collection.id,
+      )?.shared;
+
+    await invite(ownerId, collection.id, `${memberId}@test.hominem.dev`);
+    expect(await shared(ownerId)).toBe(false);
+
+    await acceptMemberInvite(memberId, { collectionId: collection.id });
+    expect(await shared(ownerId)).toBe(true);
+    expect(await shared(memberId)).toBe(true);
+  });
+});
 
 describe('updateCollection', () => {
   it('updates only the provided fields', async () => {

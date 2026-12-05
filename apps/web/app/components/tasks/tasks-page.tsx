@@ -1,9 +1,8 @@
 import { EmptyState } from '@ponti-studios/ui/feedback';
 import { SurfacePanel } from '@ponti-studios/ui/layout';
-import { Badge, Button, SegmentedControl } from '@ponti-studios/ui/primitives';
+import { Badge, Button } from '@ponti-studios/ui/primitives';
 import { Check, ChevronRight, Inbox, Plus, TriangleAlert } from 'lucide-react';
 import { m } from 'motion/react';
-import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { ListSkeleton } from '~/components/design';
@@ -14,17 +13,35 @@ import { cn } from '~/lib/utils';
 
 import { CreateTaskDialog } from './create-task-dialog';
 
-type StatusFilter = 'pending' | 'completed' | 'all';
+type View = 'open' | 'completed' | 'all';
 
-const FILTERS = [
-  { value: 'pending', label: 'Open' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'all', label: 'All' },
-] as const;
-
-function isStatusFilter(value: string): value is StatusFilter {
-  return FILTERS.some((filter) => filter.value === value);
-}
+// Each view is a page in the Tasks section nav, titled like every other section.
+const VIEWS = {
+  open: {
+    eyebrow: 'To do',
+    title: 'Tasks',
+    empty: {
+      title: 'Nothing on your plate',
+      description: 'When something needs doing, it lands here. Capturing one takes a few seconds.',
+    },
+  },
+  completed: {
+    eyebrow: 'Tasks',
+    title: 'Completed',
+    empty: {
+      title: 'Nothing finished yet',
+      description: 'Completed tasks stay here so you can see what you got through.',
+    },
+  },
+  all: {
+    eyebrow: 'Tasks',
+    title: 'All tasks',
+    empty: {
+      title: 'No tasks yet',
+      description: 'Capture the first thing on your mind. It takes two seconds.',
+    },
+  },
+} as const;
 
 const PRIORITY_TONE: Record<string, string> = {
   high: 'bg-destructive',
@@ -158,48 +175,27 @@ function TaskRow({ task, index }: { task: Task; index: number }) {
   );
 }
 
-export function TasksPage() {
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('pending');
+export function TasksPage({ view }: { view: View }) {
   const { data, error, isPending, refetch } = useTasksList();
   const tasks = data?.tasks ?? [];
+  const { eyebrow, title, empty } = VIEWS[view];
 
   const openCount = tasks.filter((task) => task.status !== 'completed').length;
   const completedCount = tasks.length - openCount;
 
   const filtered = tasks
-    .filter((task) => statusFilter === 'all' || task.status === statusFilter)
-    .sort(statusFilter === 'completed' ? (a, b) => byNextMoment(b, a) : byNextMoment);
-
-  const counts: Record<StatusFilter, number> = {
-    pending: openCount,
-    completed: completedCount,
-    all: tasks.length,
-  };
+    .filter((task) => view === 'all' || (task.status === 'completed') === (view === 'completed'))
+    .sort(view === 'completed' ? (a, b) => byNextMoment(b, a) : byNextMoment);
 
   function handleRetry() {
     // eslint-disable-next-line no-void -- fire-and-forget refetch, result intentionally unused
     void refetch();
   }
 
-  const emptyCopy = {
-    pending: {
-      title: 'Nothing on your plate',
-      description: 'When something needs doing, it lands here. Capturing one takes a few seconds.',
-    },
-    completed: {
-      title: 'Nothing finished yet',
-      description: 'Completed tasks stay here so you can see what you got through.',
-    },
-    all: {
-      title: 'No tasks yet',
-      description: 'Capture the first thing on your mind. It takes two seconds.',
-    },
-  }[statusFilter];
-
   return (
     <div>
       <PageHeader
-        eyebrow="To do"
+        eyebrow={eyebrow}
         actions={
           <CreateTaskDialog
             trigger={
@@ -214,31 +210,8 @@ export function TasksPage() {
             ? 'Things to do, scheduled or not.'
             : `${openCount} open · ${completedCount} completed`
         }
-        title="Tasks"
+        title={title}
       />
-
-      <div className="mb-4">
-        <SegmentedControl
-          label="Filter tasks by status"
-          onValueChange={(next) => {
-            const [selected] = next;
-            if (selected && isStatusFilter(selected)) setStatusFilter(selected);
-          }}
-          options={FILTERS.map((filter) => ({
-            ariaLabel: `${filter.label}, ${counts[filter.value]} ${
-              counts[filter.value] === 1 ? 'task' : 'tasks'
-            }`,
-            value: filter.value,
-            label: (
-              <span className="inline-flex items-center gap-1.5">
-                {filter.label}
-                <span className="text-[11px] tabular-nums opacity-60">{counts[filter.value]}</span>
-              </span>
-            ),
-          }))}
-          value={[statusFilter]}
-        />
-      </div>
 
       {isPending ? (
         <SurfacePanel className="p-2">
@@ -271,9 +244,9 @@ export function TasksPage() {
               }
             />
           }
-          description={emptyCopy.description}
+          description={empty.description}
           icon={<Inbox className="size-6" />}
-          title={emptyCopy.title}
+          title={empty.title}
           variant="dashed"
         />
       ) : null}

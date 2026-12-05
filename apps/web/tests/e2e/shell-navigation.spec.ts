@@ -11,6 +11,13 @@ test('platform shell navigation', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Main navigation' }).first()).toBeVisible();
   await page.screenshot({ path: 'test-results/shell-tasks.png' });
 
+  // Task views live in the section nav
+  const taskViews = page.getByRole('navigation', { name: 'Tasks' });
+  await taskViews.getByRole('link', { name: 'Completed' }).click();
+  await expect(page.getByRole('heading', { name: 'Completed', level: 1 })).toBeVisible();
+  await taskViews.getByRole('link', { name: 'Open' }).click();
+  await expect(page.getByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible();
+
   // Command palette
   await page.keyboard.press('Meta+K');
   await expect(page.getByRole('dialog', { name: 'Search and commands' })).toBeVisible();

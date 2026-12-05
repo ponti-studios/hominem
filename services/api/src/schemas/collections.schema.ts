@@ -7,6 +7,8 @@ const collectionSummarySchema = z.object({
   name: z.string(),
   description: z.string().nullable(),
   visibility: z.enum(['private', 'shared']),
+  // Marked shared, or someone besides the owner has accepted an invite.
+  shared: z.boolean(),
   itemCount: z.number().int(),
   createdAt: z.string(),
   updatedAt: z.string(),

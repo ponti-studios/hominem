@@ -143,6 +143,7 @@ dashboard widgets. Keep necessary information and controls intact.
   sentence. The label is the domain ("Finance") on its pages, and the parent
   page on a child route, which also puts its back control before the label.
   Domain home pages are titled with the domain name.
+- Every domain has a section nav, so titles start at the same height.
 - The title matches the page's name in the navigation where there is one. Do
   not hide it or hand-roll an `h1`.
 - Use the shared `AddButton` for compact add actions. It displays the plus icon

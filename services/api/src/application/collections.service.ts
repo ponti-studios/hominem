@@ -138,11 +138,21 @@ async function loadCollectionSummary(collectionId: string): Promise<CollectionSu
     .where('collectionId', '=', collectionId)
     .executeTakeFirstOrThrow();
 
+  const collaborator = await db
+    .selectFrom('app.collectionMembers')
+    .select('id')
+    .where('collectionId', '=', collectionId)
+    .where('userId', '!=', row.ownerUserid)
+    .where('acceptedAt', 'is not', null)
+    .limit(1)
+    .executeTakeFirst();
+
   return {
     id: row.id,
     name: row.name,
     description: row.description,
     visibility: toVisibility(row.visibility),
+    shared: row.visibility === 'shared' || collaborator !== undefined,
     itemCount: Number(count),
     createdAt: toIso(row.createdat)!,
     updatedAt: toIso(row.updatedat)!,
