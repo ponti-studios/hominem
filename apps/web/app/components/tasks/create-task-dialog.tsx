@@ -41,7 +41,6 @@ export function CreateTaskDialog({ trigger }: { trigger?: React.ReactNode }) {
         {/* Remount on open so a cancelled draft never leaks into the next create. */}
         {open ? (
           <TaskForm
-            mode="create"
             onSubmit={(input) =>
               createTask.mutate(input, {
                 onSuccess: (task) => {
@@ -54,7 +53,6 @@ export function CreateTaskDialog({ trigger }: { trigger?: React.ReactNode }) {
             serverError={createTask.isError ? 'Could not create task.' : null}
             showPreview={(draft) => <TaskPreviewCard draft={draft} />}
             submitLabel="Create"
-            variant="compact"
           />
         ) : null}
       </DialogContent>

@@ -1,4 +1,4 @@
-import type { Task, TasksCreateInput, TasksUpdateInput } from '@hominem/rpc/types';
+import type { TasksCreateInput } from '@hominem/rpc/types';
 import { Input, Label, Textarea, TextField } from '@ponti-studios/ui/forms';
 import { Button } from '@ponti-studios/ui/primitives';
 import { ChevronDown } from 'lucide-react';
@@ -6,7 +6,6 @@ import { useId, useState } from 'react';
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/components/ui/collapsible';
 import {
-  hasDetails,
   useTaskFormDraft,
   validateTaskDraft,
   type TaskFormDraft,
@@ -17,19 +16,13 @@ import { DurationPicker } from './duration-picker';
 import { PriorityPicker } from './priority-picker';
 import { WhenInput } from './when-input';
 
-interface TaskFormBase {
-  initialTask?: Task;
-  variant?: 'compact' | 'spacious';
+interface TaskFormProps {
   submitLabel: string;
   pending?: boolean;
   serverError?: string | null;
-  hideSubmitUntilDirty?: boolean;
   showPreview?: (draft: TaskFormDraft) => React.ReactNode;
+  onSubmit: (input: TasksCreateInput) => void;
 }
-
-type TaskFormProps =
-  | (TaskFormBase & { mode: 'create'; onSubmit: (input: TasksCreateInput) => void })
-  | (TaskFormBase & { mode: 'edit'; onSubmit: (input: TasksUpdateInput) => void });
 
 function FieldLabel({
   htmlFor,
@@ -49,50 +42,35 @@ function FieldLabel({
 }
 
 /**
- * The single owner of task form state. Accordion open/closed is local UI
- * state (`useState` + `onOpenChange`) — never form data — so toggling it
- * can't dirty the draft, clobber parse metadata, or get wiped by refetches.
+ * The new-task form. Accordion open/closed is local UI state, never form data,
+ * so toggling it can't clobber the draft or parse metadata.
  */
-export function TaskForm(props: TaskFormProps) {
-  const {
-    initialTask,
-    mode,
-    variant = 'compact',
-    submitLabel,
-    pending = false,
-    serverError = null,
-    hideSubmitUntilDirty = false,
-    showPreview,
-    onSubmit,
-  } = props;
-  const form = useTaskFormDraft(initialTask);
-  const { draft, setField, applyParsedWhen, isDirty } = form;
-  const [detailsOpen, setDetailsOpen] = useState(() =>
-    initialTask ? hasDetails(initialTask) : false,
-  );
+export function TaskForm({
+  submitLabel,
+  pending = false,
+  serverError = null,
+  showPreview,
+  onSubmit,
+}: TaskFormProps) {
+  const form = useTaskFormDraft();
+  const { draft, setField, applyParsedWhen } = form;
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const descriptionId = useId();
   const locationId = useId();
-  const spacing = variant === 'spacious' ? 'space-y-6' : 'space-y-4';
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     const error = validateTaskDraft(draft);
     setFormError(error);
     if (error) return;
-    if (mode === 'create') {
-      onSubmit(form.toCreateInput());
-    } else {
-      onSubmit(form.toUpdateInput());
-    }
+    onSubmit(form.toCreateInput());
   }
 
-  const showSubmit = hideSubmitUntilDirty ? isDirty : true;
-
   return (
-    <form className={spacing} noValidate onSubmit={handleSubmit}>
+    <form className="space-y-4" noValidate onSubmit={handleSubmit}>
       <TextField
-        autoFocus={mode === 'create'}
+        autoFocus
         label="Title"
         onChange={(event) => setField('title', event.target.value)}
         placeholder="Call the plumber"
@@ -107,7 +85,7 @@ export function TaskForm(props: TaskFormProps) {
         <Textarea
           id={descriptionId}
           onChange={(event) => setField('description', event.target.value)}
-          rows={variant === 'spacious' ? 4 : 3}
+          rows={3}
           value={draft.description}
         />
       </div>
@@ -181,18 +159,16 @@ export function TaskForm(props: TaskFormProps) {
         </p>
       ) : null}
 
-      {showSubmit ? (
-        <div className="flex justify-end">
-          <Button
-            disabled={pending || !draft.title.trim()}
-            isLoading={pending}
-            type="submit"
-            variant="default"
-          >
-            {submitLabel}
-          </Button>
-        </div>
-      ) : null}
+      <div className="flex justify-end">
+        <Button
+          disabled={pending || !draft.title.trim()}
+          isLoading={pending}
+          type="submit"
+          variant="default"
+        >
+          {submitLabel}
+        </Button>
+      </div>
     </form>
   );
 }

@@ -1,7 +1,7 @@
 import { EmptyState } from '@ponti-studios/ui/feedback';
 import { SurfacePanel } from '@ponti-studios/ui/layout';
 import { Badge, Button } from '@ponti-studios/ui/primitives';
-import { Check, ChevronRight, Inbox, Plus, TriangleAlert } from 'lucide-react';
+import { ChevronRight, Inbox, Plus, TriangleAlert } from 'lucide-react';
 import { m } from 'motion/react';
 import { Link } from 'react-router';
 
@@ -9,9 +9,11 @@ import { ListSkeleton } from '~/components/design';
 import { PageHeader } from '~/components/design/page-header';
 import { useCompleteTask, useTasksList } from '~/hooks/use-tasks';
 import { formatTaskDate } from '~/lib/task-badges';
+import { isOverdue } from '~/lib/task-when';
 import { cn } from '~/lib/utils';
 
 import { CreateTaskDialog } from './create-task-dialog';
+import { TaskCheck } from './task-check';
 
 type View = 'open' | 'completed' | 'all';
 
@@ -59,7 +61,7 @@ function scheduleFor(task: Task): { label: string; at: Date; overdue: boolean } 
   const label = task.scheduledStartAt
     ? `${formatTaskDate(value)}, ${at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
     : `Due ${formatTaskDate(value)}`;
-  return { label, at, overdue: at.getTime() < Date.now() };
+  return { label, at, overdue: isOverdue(value) };
 }
 
 function priorityRank(priority: string) {
@@ -92,23 +94,13 @@ function TaskRow({ task, index }: { task: Task; index: number }) {
         damping: 32,
       }}
     >
-      <button
-        aria-checked={completed}
-        aria-label={completed ? `Reopen ${task.title}` : `Complete ${task.title}`}
-        className={cn(
-          'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors',
-          'focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2',
-          completed
-            ? 'border-primary bg-primary text-primary-foreground'
-            : 'border-control-border text-transparent hover:border-primary hover:text-primary',
-        )}
+      <TaskCheck
+        className="mt-0.5"
+        completed={completed}
         disabled={completeTask.isPending}
-        onClick={() => completeTask.mutate(!completed)}
-        role="checkbox"
-        type="button"
-      >
-        <Check aria-hidden className="size-3" strokeWidth={3} />
-      </button>
+        onToggle={() => completeTask.mutate(!completed)}
+        title={task.title}
+      />
 
       <Link
         className="focus-visible:outline-ring min-w-0 flex-1 rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-4"

@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import type { Task } from '@hominem/rpc/types';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,35 +14,9 @@ vi.mock('~/hooks/use-task-when-parser', () => ({
 
 afterEach(cleanup);
 
-function MinimalTask(overrides: Partial<Task> = {}): Task {
-  return {
-    id: 'task-1',
-    ownerUserId: 'user-1',
-    title: 'Existing task',
-    description: '',
-    parentTaskId: null,
-    status: 'pending',
-    priority: 'medium',
-    dueAt: null,
-    durationMinutes: null,
-    schedulingWindowStartAt: null,
-    schedulingWindowEndAt: null,
-    scheduledStartAt: null,
-    scheduledEndAt: null,
-    timeZone: null,
-    location: null,
-    completedAt: null,
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-    deletedAt: null,
-    artifactType: 'task',
-    ...overrides,
-  };
-}
-
 describe('TaskForm accordion', () => {
   it('toggles details open and closed through its own handler', () => {
-    render(<TaskForm mode="create" onSubmit={() => {}} submitLabel="Create" />);
+    render(<TaskForm onSubmit={() => {}} submitLabel="Create" />);
     const trigger = screen.getByRole('button', { name: /details/i });
 
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
@@ -53,30 +26,12 @@ describe('TaskForm accordion', () => {
     fireEvent.click(trigger);
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
   });
-
-  it('toggling details on an edit form does not dirty the draft', () => {
-    render(
-      <TaskForm
-        hideSubmitUntilDirty
-        initialTask={MinimalTask()}
-        key="task-1"
-        mode="edit"
-        onSubmit={() => {}}
-        submitLabel="Save changes"
-        variant="spacious"
-      />,
-    );
-
-    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /details/i }));
-    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
-  });
 });
 
 describe('TaskForm validation', () => {
   it('blocks a start time without an end time and keeps the draft', () => {
     const onSubmit = vi.fn();
-    render(<TaskForm mode="create" onSubmit={onSubmit} submitLabel="Create" />);
+    render(<TaskForm onSubmit={onSubmit} submitLabel="Create" />);
 
     fireEvent.change(screen.getByPlaceholderText('Call the plumber'), {
       target: { value: 'Dentist' },
@@ -93,7 +48,7 @@ describe('TaskForm validation', () => {
 
   it('submits trimmed input once the draft is valid', () => {
     const onSubmit = vi.fn();
-    render(<TaskForm mode="create" onSubmit={onSubmit} submitLabel="Create" />);
+    render(<TaskForm onSubmit={onSubmit} submitLabel="Create" />);
 
     fireEvent.change(screen.getByPlaceholderText('Call the plumber'), {
       target: { value: '  Dentist  ' },
