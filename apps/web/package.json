@@ -80,7 +80,7 @@
     ]
   },
   "portless": {
-    "name": "web",
+    "name": "web.hominem",
     "script": "dev:app"
   }
 }

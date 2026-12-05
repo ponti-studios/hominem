@@ -16,7 +16,7 @@ const API_URL = (process.env.API_URL ?? 'http://localhost:4040').replace(/\/$/, 
 const COOKIE = process.env.E2E_SESSION_COOKIE;
 const TURN_TIMEOUT_MS = 90_000;
 
-if (!['localhost', '127.0.0.1', 'api.lvh.me'].includes(new URL(API_URL).hostname)) {
+if (!['localhost', '127.0.0.1', 'api.hominem.localhost'].includes(new URL(API_URL).hostname)) {
   console.error(`Refusing to run against ${API_URL}: these scripts delete test-account data.`);
   process.exit(1);
 }

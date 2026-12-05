@@ -516,7 +516,7 @@ sync (18 added, 0 held), integrity (feed==ledger on both accounts),
 brief (3 anomalies from yesterday's rows), look, close (October, 9
 calls) and balances. Runs 17–25 all ok, every call an events row,
 read back through the audit db. The dev environment is
-`finance-sync-doctrine.api.lvh.me`; the prod seed is the same
+`finance-sync-doctrine.api.hominem.localhost`; the prod seed is the same
 command with the prod token, gated on Charles's go. Per the ruling,
 no personal figures land in this repo — the counts above are
 routine outputs, not balances.

@@ -1,49 +1,30 @@
-# Development auth local TLD
+# Development auth local domain
 
 ## Status
 
-Accepted (2026-09-02)
+Accepted (2026-12-05). Replaces the earlier choice of a public wildcard-DNS domain.
 
 ## Context
 
-The repo adopted [portless](https://github.com/vercel-labs/portless) so `api`/`web`/`career`/`finance` each get a stable `https://<name>.<tld>:4200` URL under `pnpm dev` instead of a fixed port — the point being that multiple git worktrees can run `pnpm dev` concurrently without port collisions (portless prefixes each worktree's branch name onto the hostname). The default TLD portless uses is `.localhost`.
-
-Hominem's hosted-login architecture (see [docs/authentication.md](../authentication.md)) depends on a cross-subdomain session cookie: the browser signs in on the API's own origin, then the app it came from (Career, Finance, ...) has to see that same session on its own origin. Production does this with `AUTH_COOKIE_DOMAIN` set to the shared parent domain. Local dev under portless needs the same mechanism, since `api`/`career`/`finance`/`web` are now separate subdomains rather than one host on different ports — so we set `AUTH_COOKIE_DOMAIN=localhost` to match.
-
-That looked correct and wasn't: the `Set-Cookie` response header was exactly right, but no session ever actually persisted in the browser. We traced this to a real, sign-in flow, confirmed both empirically and end-to-end:
-
-- `document.cookie = "x=1; Domain=localhost"` silently produces an empty cookie jar in Chrome — no console error, no rejected-cookie warning, nothing. A host-only cookie (no `Domain` attribute) on the same origin works fine.
-- Following the real flow with server-side debug logging showed `/login/verify` computing the correct redirect target every time (`resume.url` = the calling app's URL) and Better Auth issuing a correct `Set-Cookie: ...; Domain=localhost; ...` — but the browser's own `/api/auth/get-session` check, run immediately after, came back `null`, and the destination app's SSR loader (which independently checks the session against `HOMINEM_INTERNAL_API_URL`) redirected back to `/login`, having found no session either. Sign-in looked like it worked and then silently bounced.
-- This is deliberate Chrome hardening, not a bug: since anyone on a shared machine can bind an arbitrary service to `foo.localhost`, Chrome refuses `Domain=` cookies for `localhost` (and `.localhost`) so one such service can't set a cookie that leaks to another.
-
-We considered four options:
-
-1. **Keep `.localhost`, find another way to share the session.** Rejected: there's no cookie-based cross-subdomain sharing without a `Domain=` attribute, and Chrome's restriction is unconditional — no config permutation of `AUTH_COOKIE_DOMAIN` under `.localhost` can work around it.
-2. **Drop subdomain-based local dev entirely** — go back to one shared hostname with per-app ports (host-only cookies are shared across ports on the same host automatically, no `Domain=` needed). Rejected for now: it stops mirroring production's actual cross-subdomain cookie topology in dev, which is exactly the class of bug this investigation surfaced — reverting would trade "catches this in dev" for "never catches this in dev." It also reintroduces the original port-collision-across-worktrees problem portless was adopted to fix.
-3. **A custom local-only TLD** via portless's own `--tld` support (e.g. `--tld test`, with its built-in local CA and `/etc/hosts` sync — no need for a separate tool like Caddy; portless already does what Caddy would add here). Tested empirically and rejected: Chrome's restriction isn't specific to the literal string `localhost` — it covers RFC 2606's whole reserved special-use-TLD group (`localhost`, `test`, `example`, `invalid`). `document.cookie = "x=1; Domain=test"` on a `*.test` origin is silently rejected exactly the same way, confirmed directly.
-4. **A real, registrable wildcard-DNS-to-`127.0.0.1` domain** — `lvh.me` (like `nip.io`/`sslip.io`, but with unrestricted-shape subdomains, which `lvh.me` supports and IP-address-shaped schemes like `sslip.io` don't for our `<worktree>.<app>.<tld>` naming). Chosen: confirmed via `document.cookie = "x=1; Domain=lvh.me"` that Chrome accepts it (a real registrable domain isn't on Chrome's reserved-TLD list), and confirmed end-to-end with a full curl-based sign-in — OTP verify → session cookie issued with `Domain=.lvh.me` → followed the redirect into `career.lvh.me/work` with that same cookie jar → `200`, authenticated user's email rendered in the page, zero mentions of "login" anywhere in the response. This also isn't a new pattern for the repo: the then-standalone Career and Finance apps' Playwright configs already used `AUTH_COOKIE_DOMAIN: 'lvh.me'` for e2e cross-subdomain auth, for the same underlying reason.
-
-`.local` (mDNS, RFC 6762) was never tested during this original investigation — it isn't in RFC 2606's reserved group with `localhost`/`test`/`example`/`invalid`, so it wasn't ruled out by the same evidence. Tested later (2026-09-03) when physical-device access came up: portless's own `--lan` mode exists for exactly this (binds `0.0.0.0`, mDNS-advertises `<name>.local`), but it forces `.local` and drops any other `--tld` outright ("`--lan` forces .local TLD (mDNS requirement). Ignoring --tld lvh.me") — no way to run both simultaneously. More decisively, `.local` fails before the cookie question is even reachable: navigating real Chrome (via the `claude-in-chrome` MCP, not the sandboxed Browser pane — mDNS needs actual LAN access) to `https://api.local:4200/` under `--lan` mode consistently landed on `chrome-error://chromewebdata/` (`origin: "null"`). This wasn't a certificate problem — `security verify-cert -c <the served leaf> -s api.local` (the same trust engine Chrome uses on macOS) returned "certificate verification successful" for the portless-CA-signed `CN=api.local` leaf. The remaining explanation is Chrome's own long-documented limitation: its built-in async DNS resolver doesn't reliably perform multicast-DNS lookups for `.local` names the way Safari/the OS resolver does. Since Career/Finance/Web are Chrome-first apps, `.local` can't satisfy "works across the whole dev stack" even before its cookie-domain behavior is known.
+`pnpm dev` runs behind [portless](https://github.com/vercel-labs/portless), which gives each app a stable HTTPS hostname so several worktrees can run at once. Hosted login (see [authentication](../authentication.md)) needs one session cookie shared by the API and every app, so local dev needs a parent domain that a browser will accept in `Domain=`.
 
 ## Decision
 
-Local dev's portless TLD is `lvh.me`, not `.localhost`:
+Apps run at `https://<name>.hominem.localhost`, and `AUTH_COOKIE_DOMAIN` is `hominem.localhost`.
 
-- `sudo pnpm exec portless proxy start --port 443 --tld lvh.me`
-- `services/api/.env(.example)`: `API_URL`/`WEB_URL`/`CAREER_URL`/`FINANCE_URL` point at `https://<name>.lvh.me` (no port — see the 2026-09-10 consequence below), and `AUTH_COOKIE_DOMAIN="lvh.me"`.
-- `apps/{career,finance,web}/.env(.example)`: `VITE_PUBLIC_API_URL`/`HOMINEM_INTERNAL_API_URL`/`PUBLIC_APP_URL` point at the matching `.lvh.me` origins.
-- Documented in the `hominem-development` and `hominem-auth-e2e` skills, and in [docs/authentication.md](../authentication.md), including the specific "don't reach for `--tld test`, it hits the identical wall" note, so this isn't rediscovered the hard way.
+- Each package's portless name carries the label: `api.hominem`, `web.hominem`.
+- Local test identities use the same domain: `test@hominem.localhost`.
+- The proxy runs on port 443 as a launchd service: `sudo pnpm exec portless service install`.
+
+## Why this shape
+
+- `.localhost` resolves to the loopback address without outside DNS.
+- A cookie for bare `Domain=localhost` is silently dropped. One label deeper, `Domain=hominem.localhost`, is accepted and shared across its subdomains. Verified by signing in through the portless proxy in Chrome and in the Claude desktop browser pane.
+- The Claude desktop browser pane loads scripts and styles from `.localhost`, and blocks them from public domains that resolve to loopback.
+- It must be HTTPS: the MCP auth plugin refuses plain HTTP for any host other than `localhost` or a loopback IP.
 
 ## Consequences
 
-**Fixed:** local cross-app login actually persists a session now — verified end-to-end (see above), not just "the response headers look right."
-
-**New dependency:** local dev now needs real DNS resolution for `*.lvh.me` (a third-party service, `lvh.me`, resolving wildcard subdomains to `127.0.0.1`), where `.localhost` needed none. If `lvh.me` ever became unavailable or untrustworthy, local dev would need a different real domain — the mechanism (any real, non-reserved registrable domain with wildcard DNS to `127.0.0.1`) is what matters, not this specific one.
-
-**Known limitation, not a project blocker:** the Claude Code Browser pane used for interactive verification in this repo blocks sub-resource loads (`ERR_BLOCKED_BY_CLIENT`) on both `lvh.me` and `localtest.me` — a real domain but not `.localhost` — while `.test` and `.localhost` load freely in that same pane. This looks like a `*.localhost`-specific allowlist in that tool's own safety layer, not a real end-user Chrome restriction (real Chrome, tested directly via `document.cookie` on `lvh.me`, has no such issue), so it doesn't change the decision — but it does mean that specific tool can't be used to visually click through the login flow on `lvh.me`; curl-based verification (as used above) or a real browser is required instead.
-
-**Browser pane preview:** the `api-localhost` and `web-localhost` entries in `.claude/launch.json` run an opt-in second stack on plain `localhost` ports with an empty `AUTH_COOKIE_DOMAIN`, which gives that tool a signed-in preview without changing this decision. `<app>.hominem.localhost` doesn't work for it: the API refuses to boot because the MCP auth plugin only allows plain HTTP on `localhost` or a loopback IP. The cookie half did work when tried in the pane (2026-12-05): `Domain=hominem.localhost` set on `api.hominem.localhost` was readable on `web.hominem.localhost`, while `Domain=localhost` was dropped. The tests above only used the bare TLD, so revisit this if `lvh.me` ever has to go.
-
-**Not done:** dropping subdomain-based local dev (option 2). Revisit if `lvh.me`'s external-DNS dependency ever becomes a real practical problem — the fallback is well understood (shared host, per-app ports, no `Domain=` cookie needed), just at the cost of no longer catching cross-subdomain-cookie bugs like this one in local dev.
-
-**2026-09-10: portless proxy moved from port 4200 to port 443.** Motivation was independent of this ADR's TLD decision. Before switching, we tested empirically whether the Browser pane's blocked-asset behavior noted above was port-specific: `fetch()` from inside the pane to `lvh.me`/`web.lvh.me`/`api.lvh.me` failed identically at both port 443 and port 4200, while `example.com`/`google.com` loaded fine — confirming the block is domain/TLD-based, not port-based, so the port change does **not** fix the Browser pane limitation described above; that limitation stands as documented. Binding port 443 needs root, so starting the proxy now always needs `sudo` (portless was originally put on 4200 specifically to avoid that, per the `hominem-development` skill's setup section) — this reintroduces the risk of the elevation prompt hanging in a non-interactive session, so the proxy should be started from an interactive terminal or kept running via a machine-startup service rather than started ad hoc by `pnpm dev` or an agent.
+- Never shorten the cookie domain to `localhost`. Sign-in would look successful and then bounce back to `/login`.
+- Other local apps that share this session need hostnames under `hominem.localhost`.
+- Not verified: Safari, iOS simulators and physical devices.

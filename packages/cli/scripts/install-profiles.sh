@@ -33,7 +33,7 @@ WRAPPER
 }
 
 # Local only: drop bank creds your shell exports (put sandbox ones in ~/.hominem-local/env),
-# and trust the portless certificate so https://*.lvh.me works.
+# and trust the portless certificate so https://*.hominem.localhost works.
 write_wrapper hominem-local .hominem-local "$local_url" \
   'unset STARLING_API_TOKEN PLAID_CLIENT_ID PLAID_SECRET PLAID_ACCESS_TOKEN PLAID_ENV
 [ -f "$HOME/.portless/ca.pem" ] && export NODE_EXTRA_CA_CERTS="$HOME/.portless/ca.pem"'

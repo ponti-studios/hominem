@@ -136,10 +136,10 @@ matching Test Mode catalog entries, and a webhook secret from Stripe CLI. Unset
 
 ```bash
 stripe listen --events customer.subscription.created,customer.subscription.updated,customer.subscription.deleted \
-  --forward-to https://api.lvh.me/webhooks/stripe/billing
+  --forward-to https://api.hominem.localhost/webhooks/stripe/billing
 ```
 
-Set the emitted `whsec_...` value as `BILLING_STRIPE_WEBHOOK_SECRET`, sign in as `test@lvh.me`, and
+Set the emitted `whsec_...` value as `BILLING_STRIPE_WEBHOOK_SECRET`, sign in as `test@hominem.localhost`, and
 complete Checkout with a Stripe test card. Verify the Checkout line item amount and the resulting
 subscription tier/status, then exercise a tier change and cancellation. Never use a live key or
 card for this test. The local fake supports Thames top-ups, not subscription billing.

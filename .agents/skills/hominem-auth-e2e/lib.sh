@@ -24,7 +24,7 @@ HOMINEM_TEST_EMAIL_SUFFIX="@test.hominem.dev"
 # one for every single-user test. Only spin up @test.hominem.dev accounts
 # when a test genuinely needs more than one distinct identity (e.g. an
 # owner + an invitee).
-HOMINEM_STABLE_TEST_USER="test@lvh.me"
+HOMINEM_STABLE_TEST_USER="test@hominem.localhost"
 
 mkdir -p "$HOMINEM_E2E_STATE_DIR"
 
@@ -35,13 +35,13 @@ hominem_require_local_api() {
     try {
       const url = new URL(process.argv[1]);
       const localHttp = url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname);
-      const localDomain = url.protocol === "https:" && url.hostname === "api.lvh.me";
+      const localDomain = url.protocol === "https:" && url.hostname === "api.hominem.localhost";
       if ((!localHttp && !localDomain) || url.username || url.password) process.exit(1);
     } catch {
       process.exit(1);
     }
   ' "$HOMINEM_API_URL"; then
-    echo "refusing: auth test helpers only target local Hominem URLs (localhost, 127.0.0.1, or api.lvh.me)." >&2
+    echo "refusing: auth test helpers only target local Hominem URLs (localhost, 127.0.0.1, or api.hominem.localhost)." >&2
     return 1
   fi
 }

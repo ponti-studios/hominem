@@ -27,7 +27,7 @@ Acceptance: memory survives sessions; every external call visible in
 
 Charles chose dev-first. The hominem dev API (worktree
 `feature/finance-sync-doctrine`, port 4538 behind portless
-`https://finance-sync-doctrine.api.lvh.me`) came up, an MCP token was
+`https://finance-sync-doctrine.api.hominem.localhost`) came up, an MCP token was
 minted for the dev test account into `~/.hominem/env` (with
 `NODE_EXTRA_CA_CERTS` pinning the portless CA), and the whole wealth
 spine ran live the same day — seed → sync → integrity → brief →

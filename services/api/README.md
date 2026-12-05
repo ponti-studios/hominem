@@ -33,7 +33,7 @@ For most API changes, the loop is simple:
 `pnpm --filter @hominem/api dev` starts the API in watch mode through Turbo.
 
 The API process listens on port `4040`; browser-facing development traffic uses
-the Portless URL `https://api.lvh.me`.
+the Portless URL `https://api.hominem.localhost`.
 
 For local Browser chat and auth verification, two switches control the mocks:
 

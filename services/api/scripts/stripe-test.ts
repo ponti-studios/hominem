@@ -319,7 +319,8 @@ async function main(): Promise<void> {
   if (!tier) die(`Usage: just billing stripe-test <tier> — one of ${TIERS.join(', ')}`);
 
   const origin = process.env.API_URL;
-  if (!origin) die('API_URL must be set (the local portless origin, e.g. https://api.lvh.me)');
+  if (!origin)
+    die('API_URL must be set (the local portless origin, e.g. https://api.hominem.localhost)');
 
   const setup = diagnoseStripeSetup(await gatherStripeSetupFacts());
   const setupFailures = setup.filter((finding) => !finding.ok);

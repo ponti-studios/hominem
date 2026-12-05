@@ -32,21 +32,14 @@ derives every cookie attribute from env config:
 - Cross-subdomain cookies (`Domain=<AUTH_COOKIE_DOMAIN>`) only turn on when
   `AUTH_COOKIE_DOMAIN` is non-empty. Production sets it to the shared parent
   domain, so one cookie is valid across Career, Finance, and the API's own
-  origin. Local development sets it to `lvh.me` for the same reason: under
-  the [portless](https://github.com/vercel-labs/portless) proxy (see the
-  `hominem-development` skill), api/web/career/finance each get their own
-  `https://<name>.lvh.me` subdomain rather than sharing one host on
-  different ports, so without a shared `AUTH_COOKIE_DOMAIN` the cookie set
-  during hosted login stays scoped to `api.lvh.me` and the other apps never
-  see it. This has to be `lvh.me` (a real, ICANN-registered domain with
-  wildcard DNS to `127.0.0.1`) — Chrome silently refuses to set any cookie
-  with `Domain=` pointed at `localhost` or any RFC 2606 reserved special-use
-  TLD (`.test`, `.example`, `.invalid` — confirmed empirically for both
-  `localhost` and `test`), with no console error, so sign-in looks like it
-  works but no session ever persists. A real registrable domain like
-  `lvh.me` isn't subject to that restriction. See
-  [local development domain ADR](decisions/auth.local-tld.md) for the full investigation
-  and the alternatives ruled out.
+  origin. Local development sets it to `hominem.localhost` for the same reason:
+  under the [portless](https://github.com/vercel-labs/portless) proxy (see the
+  `hominem-development` skill), each app gets its own
+  `https://<name>.hominem.localhost` subdomain, so without a shared
+  `AUTH_COOKIE_DOMAIN` the cookie set during hosted login stays on
+  `api.hominem.localhost` and the other apps never see it. The `hominem` label
+  is required: browsers silently drop a cookie set for bare `Domain=localhost`.
+  See the [local development domain ADR](decisions/auth.local-tld.md).
 - `sameSite: 'lax'` and `httpOnly: true` are constant in both environments.
 
 ## How the apps talk to the API
@@ -118,7 +111,7 @@ maintain app-owned auth state — apps must not add custom tokens, localStorage
 auth, or duplicate OTP state. The hosted login and the forwarded cookie are
 the only credential surface. The API's `NEWSBOY_URL` setting supplies the
 Newsboy return origin (`https://newsboy.ponti.io` in production and
-`https://newsboy.lvh.me` locally).
+`https://newsboy.hominem.localhost` locally).
 
 Redirect targets the browser follows (login URL, resume URLs, sign-out next)
 are built from the host the request actually reached, with the scheme taken

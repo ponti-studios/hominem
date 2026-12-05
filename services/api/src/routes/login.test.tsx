@@ -12,7 +12,7 @@ vi.mock('../auth/trusted-origins', () => ({
     'https://career.ponti.io',
     'https://finance.ponti.io',
     'https://labs.ponti.io',
-    'https://newsboy.lvh.me',
+    'https://newsboy.hominem.localhost',
   ],
 }));
 
@@ -80,7 +80,7 @@ describe('API login route', () => {
   });
 
   it('renders the OTP form for a Newsboy return URL', async () => {
-    const next = encodeURIComponent('https://newsboy.lvh.me/health');
+    const next = encodeURIComponent('https://newsboy.hominem.localhost/health');
     const response = await createApp().request(`http://localhost/login?next=${next}`);
 
     expect(response.status).toBe(200);

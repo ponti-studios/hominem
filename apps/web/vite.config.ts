@@ -125,7 +125,7 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
     },
 
     server: {
-      allowedHosts: ['localhost', '.lvh.me'],
+      allowedHosts: ['localhost', '.localhost'],
       port: 4445,
       strictPort: true,
     },
