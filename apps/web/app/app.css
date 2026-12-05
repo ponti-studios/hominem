@@ -168,24 +168,10 @@ body {
   background: var(--text-primary);
 }
 
+/* Row n waits n + 1 steps, so the first row gets a beat of its own. */
 .finance-transaction-enter {
-  animation: finance-transaction-enter 180ms var(--motion-ease-out) both;
-}
-
-.finance-transaction-enter[data-ledger-enter='1'] {
-  animation-delay: 24ms;
-}
-
-.finance-transaction-enter[data-ledger-enter='2'] {
-  animation-delay: 48ms;
-}
-
-.finance-transaction-enter[data-ledger-enter='3'] {
-  animation-delay: 72ms;
-}
-
-.finance-transaction-enter[data-ledger-enter='4'] {
-  animation-delay: 96ms;
+  animation: finance-transaction-enter 120ms var(--motion-ease-out) both;
+  animation-delay: calc((var(--ledger-enter) + 1) * 24ms);
 }
 
 @keyframes finance-transaction-enter {
