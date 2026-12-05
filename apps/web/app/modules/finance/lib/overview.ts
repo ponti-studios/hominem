@@ -2,7 +2,7 @@ import { eachDayOfInterval, endOfMonth, format, startOfMonth, subMonths } from '
 
 type DaySpend = { date: string; expenses: number };
 
-export type PacePoint = {
+type PacePoint = {
   day: number;
   /** Running total this month; null for days that haven't happened yet. */
   current: number | null;
