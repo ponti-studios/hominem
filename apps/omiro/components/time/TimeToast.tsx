@@ -27,7 +27,7 @@ interface TimeToastProps {
 // primary badge; errors a destructive ring, a destructive badge and a retry.
 export function TimeToast({ onDismiss, toast, top }: TimeToastProps) {
   const reducedMotion = useReducedMotion();
-  const { destructiveForeground, primaryForeground } = useAppTheme().colors;
+  const { destructiveForeground } = useAppTheme().colors;
   const isError = toast.tone === 'error';
   const styles = useStyles((theme) => ({
     toast: { left: 16, position: 'absolute', right: 16, top },

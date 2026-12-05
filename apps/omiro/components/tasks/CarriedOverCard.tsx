@@ -1,7 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
-import { borderRadii } from '~/components/theme/tokens';
 import type { TaskListItem } from '~/services/tasks/task-types';
 
 import { fromLabel } from './task-time';
