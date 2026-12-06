@@ -10,6 +10,7 @@ import {
   List,
   OptionSheet,
   PageHeader,
+  SectionCard,
   SelectField,
   SelectionBar,
   SheetSelectField,
@@ -491,75 +492,80 @@ export default function FinanceTransactionsPage() {
         </p>
       ) : null}
 
-      {transactions.length > 0 && (
-        <div className="mt-3">
-          <FinanceTransactionHeader
-            checked={allVisibleSelected}
-            onSelect={() =>
-              setSelected((current) =>
-                allVisibleSelected
-                  ? current.filter((id) => !visibleIdSet.has(id))
-                  : [...new Set([...current, ...visibleIds])],
-              )
-            }
-          />
-        </div>
-      )}
-      <List.Items ariaLabel="Transactions" className="mt-1 border-y border-border">
-        {transactionQuery.isLoading ? (
-          <li className="py-10 text-center text-sm text-muted-foreground">Loading transactions…</li>
-        ) : null}
-        {transactionQuery.error ? (
-          <li role="alert" className="py-8 text-center text-sm text-destructive">
-            {transactionQuery.error.message}
-          </li>
-        ) : null}
-        {!transactionQuery.isLoading && !transactionQuery.error && transactions.length === 0 ? (
-          <li className="py-12 text-center text-sm text-muted-foreground">
-            No transactions match these filters.
-          </li>
-        ) : null}
-        {transactions.map((transaction, index) => (
-          <Fragment key={transaction.id}>
-            {transaction.postedOn.slice(0, 10) !==
-            transactions[index - 1]?.postedOn.slice(0, 10) ? (
-              <DayHeading date={transaction.postedOn.slice(0, 10)} />
-            ) : null}
-            <FinanceTransaction
-              transaction={transaction}
-              entranceIndex={Math.min(index, ENTRANCE_STAGGER_ROWS)}
-              selected={selectedIdSet.has(transaction.id)}
-              suggestion={suggestionFor(transaction)}
-              queued={queuedById.get(transaction.id) === 'queued'}
+      {/* The same raised card Overview puts its transactions in. */}
+      <SectionCard className="mt-3">
+        {transactions.length > 0 && (
+          <div>
+            <FinanceTransactionHeader
+              checked={allVisibleSelected}
               onSelect={() =>
                 setSelected((current) =>
-                  selectedIdSet.has(transaction.id)
-                    ? current.filter((id) => id !== transaction.id)
-                    : [...current, transaction.id],
+                  allVisibleSelected
+                    ? current.filter((id) => !visibleIdSet.has(id))
+                    : [...new Set([...current, ...visibleIds])],
                 )
               }
-              onOpen={() => openTransaction(transaction)}
-              onPickCategory={() =>
-                setCategoryTarget({
-                  ids: [transaction.id],
-                  current: transaction.categoryId ?? undefined,
-                })
-              }
             />
-          </Fragment>
-        ))}
-      </List.Items>
-      <div className="flex items-center justify-between py-3 text-sm text-muted-foreground">
-        <span>{transactionQuery.data?.filteredCount ?? 0} transactions</span>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={!transactionQuery.data?.nextCursor || transactionQuery.isFetching}
-          onClick={() => setCursor(transactionQuery.data?.nextCursor ?? '')}
-        >
-          Load more
-        </Button>
-      </div>
+          </div>
+        )}
+        <List.Items ariaLabel="Transactions" className="border-t border-border">
+          {transactionQuery.isLoading ? (
+            <li className="py-10 text-center text-sm text-muted-foreground">
+              Loading transactions…
+            </li>
+          ) : null}
+          {transactionQuery.error ? (
+            <li role="alert" className="py-8 text-center text-sm text-destructive">
+              {transactionQuery.error.message}
+            </li>
+          ) : null}
+          {!transactionQuery.isLoading && !transactionQuery.error && transactions.length === 0 ? (
+            <li className="py-12 text-center text-sm text-muted-foreground">
+              No transactions match these filters.
+            </li>
+          ) : null}
+          {transactions.map((transaction, index) => (
+            <Fragment key={transaction.id}>
+              {transaction.postedOn.slice(0, 10) !==
+              transactions[index - 1]?.postedOn.slice(0, 10) ? (
+                <DayHeading date={transaction.postedOn.slice(0, 10)} />
+              ) : null}
+              <FinanceTransaction
+                transaction={transaction}
+                entranceIndex={Math.min(index, ENTRANCE_STAGGER_ROWS)}
+                selected={selectedIdSet.has(transaction.id)}
+                suggestion={suggestionFor(transaction)}
+                queued={queuedById.get(transaction.id) === 'queued'}
+                onSelect={() =>
+                  setSelected((current) =>
+                    selectedIdSet.has(transaction.id)
+                      ? current.filter((id) => id !== transaction.id)
+                      : [...current, transaction.id],
+                  )
+                }
+                onOpen={() => openTransaction(transaction)}
+                onPickCategory={() =>
+                  setCategoryTarget({
+                    ids: [transaction.id],
+                    current: transaction.categoryId ?? undefined,
+                  })
+                }
+              />
+            </Fragment>
+          ))}
+        </List.Items>
+        <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm text-muted-foreground sm:px-5">
+          <span>{transactionQuery.data?.filteredCount ?? 0} transactions</span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!transactionQuery.data?.nextCursor || transactionQuery.isFetching}
+            onClick={() => setCursor(transactionQuery.data?.nextCursor ?? '')}
+          >
+            Load more
+          </Button>
+        </div>
+      </SectionCard>
       {/* Room for the bottom bar so the last rows aren't stuck behind it. */}
       {selected.length > 0 ? <div aria-hidden className="h-28" /> : null}
       <OptionSheet
