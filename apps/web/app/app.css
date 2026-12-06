@@ -238,7 +238,7 @@ body {
   [data-slot='dropdown-menu-content'],
   [data-slot='finance-transactions-page'],
   [data-slot='finance-transactions-controls'],
-  [data-slot='finance-selection-toolbar'],
+  [data-slot='selection-bar'],
   [data-slot='finance-selection-count'] {
     --tw-enter-translate-x: 0px !important;
     --tw-enter-translate-y: 0px !important;
@@ -252,7 +252,7 @@ body {
 
   [data-slot='finance-transactions-page'],
   [data-slot='finance-transactions-controls'],
-  [data-slot='finance-selection-toolbar'],
+  [data-slot='selection-bar'],
   [data-slot='finance-selection-count'] {
     transform: none !important;
   }

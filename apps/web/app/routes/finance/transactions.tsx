@@ -8,8 +8,10 @@ import { useSearchParams } from 'react-router';
 import {
   CurrencyField,
   List,
+  OptionSheet,
   PageHeader,
   SelectField,
+  SelectionBar,
   SheetSelectField,
   TextAreaInput,
   TextInput,
@@ -85,7 +87,11 @@ export default function FinanceTransactionsPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const [activeTransaction, setActiveTransaction] = useState<FinanceTransactionData | null>(null);
   const [dismissedTransactionId, setDismissedTransactionId] = useState('');
-  const [categoryChoice, setCategoryChoice] = useState('');
+  // Who the open category sheet will change: one row, or the whole selection. Null = closed.
+  const [categoryTarget, setCategoryTarget] = useState<{
+    ids: string[];
+    current?: string;
+  } | null>(null);
   const [tagChoice, setTagChoice] = useState('');
   const [bulkDialog, setBulkDialog] = useState<'merchant' | 'notes' | 'tags' | 'move' | null>(null);
   const [bulkValue, setBulkValue] = useState('');
@@ -223,8 +229,10 @@ export default function FinanceTransactionsPage() {
       if (!response.ok) throw new Error('Could not update these transactions. Try again.');
       return response.json();
     },
-    onSuccess: () => {
-      setSelected([]);
+    onSuccess: (_result, { ids }) => {
+      // Only drop the rows that were just changed: fixing one row from its own
+      // category button shouldn't throw away a selection you're still building.
+      setSelected((current) => current.filter((id) => !ids.includes(id)));
       setBulkDialog(null);
       void queryClient.invalidateQueries({ queryKey: ['finance'] });
     },
@@ -376,143 +384,102 @@ export default function FinanceTransactionsPage() {
     >
       <PageHeader title="Transactions" />
 
-      <AnimatePresence initial={false}>
-        {selected.length > 0 && (
-          <m.section
-            aria-label="Selected transactions"
+      <SelectionBar open={selected.length > 0} label="Selected transactions">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <m.span
             animate={{ opacity: 1, transform: 'translateY(0px)' }}
-            className="sticky top-0 z-10 mt-4 flex min-h-14 flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-background/95 px-3 py-2 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/85"
-            data-slot="finance-selection-toolbar"
+            className="shrink-0 text-sm font-medium tabular-nums"
+            data-slot="finance-selection-count"
             exit={{
               opacity: 0,
-              transform: reduceMotion ? 'none' : 'translateY(-6px)',
+              transform: reduceMotion ? 'none' : 'translateY(-4px)',
             }}
             initial={{
               opacity: 0,
-              transform: reduceMotion ? 'none' : 'translateY(-6px)',
+              transform: reduceMotion ? 'none' : 'translateY(4px)',
             }}
-            key="selection-toolbar"
+            key={selected.length}
             transition={{
-              duration: reduceMotion ? 0.08 : 0.16,
+              duration: reduceMotion ? 0.08 : 0.14,
               ease: [0.23, 1, 0.32, 1],
             }}
           >
-            <AnimatePresence mode="popLayout" initial={false}>
-              <m.span
-                animate={{ opacity: 1, transform: 'translateY(0px)' }}
-                className="shrink-0 text-sm font-medium tabular-nums"
-                data-slot="finance-selection-count"
-                exit={{
-                  opacity: 0,
-                  transform: reduceMotion ? 'none' : 'translateY(-4px)',
-                }}
-                initial={{
-                  opacity: 0,
-                  transform: reduceMotion ? 'none' : 'translateY(4px)',
-                }}
-                key={selected.length}
-                transition={{
-                  duration: reduceMotion ? 0.08 : 0.14,
-                  ease: [0.23, 1, 0.32, 1],
-                }}
+            {selected.length} selected
+          </m.span>
+        </AnimatePresence>
+        {transactions.length > 0 &&
+          selected.length < (transactionQuery.data?.filteredCount ?? 0) && (
+            <Button variant="link" size="sm" className="px-1" onClick={selectAllResults}>
+              Select all {transactionQuery.data?.filteredCount ?? selected.length}
+            </Button>
+          )}
+        <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
+          <Button
+            size="sm"
+            disabled={batch.isPending}
+            onClick={() => setCategoryTarget({ ids: selected })}
+          >
+            Category
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon-sm" aria-label="More actions">
+                <Ellipsis aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>Selected transactions</DropdownMenuLabel>
+              <DropdownMenuItem onSelect={() => openBulkDialog('tags')}>
+                Edit tags…
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openBulkDialog('merchant')}>
+                Change merchant…
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openBulkDialog('notes')}>
+                Edit notes…
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openBulkDialog('move')}>
+                Move to account…
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={() => batch.mutate({ ids: selected, action: { action: 'exclude' } })}
               >
-                {selected.length} selected
-              </m.span>
-            </AnimatePresence>
-            {transactions.length > 0 &&
-              selected.length < (transactionQuery.data?.filteredCount ?? 0) && (
-                <Button variant="link" size="sm" className="px-1" onClick={selectAllResults}>
-                  Select all {transactionQuery.data?.filteredCount ?? selected.length}
-                </Button>
+                Exclude
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() => batch.mutate({ ids: selected, action: { action: 'restore' } })}
+              >
+                Restore
+              </DropdownMenuItem>
+              {selected.length === 2 && (
+                <DropdownMenuItem onSelect={() => linkTransfers.mutate(selected)}>
+                  <ArrowLeftRight aria-hidden /> Link transfer
+                </DropdownMenuItem>
               )}
-            <div className="ml-auto flex min-w-0 items-center gap-2 max-sm:ml-0 max-sm:w-full max-sm:justify-between">
-              <SheetSelectField
-                label="Category"
-                name="bulk-category"
-                labelHidden
-                value={categoryChoice}
-                onChange={setCategoryChoice}
-                placeholder="Set category"
-                className="w-36 sm:w-48"
-                options={categoryOptions.map(({ id, name }) => ({ value: id, label: name }))}
-              />
-              <Button
-                size="sm"
-                disabled={!categoryChoice || batch.isPending}
-                onClick={() =>
-                  batch.mutate({
-                    ids: selected,
-                    action: {
-                      action: 'category',
-                      categoryId: categoryChoice,
-                      ...(tagChoice ? { tagIds: [tagChoice] } : {}),
-                    },
-                  })
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() =>
+                  window.confirm(
+                    `Delete ${selected.length} transactions? This cannot be undone.`,
+                  ) && batch.mutate({ ids: selected, action: { action: 'delete' } })
                 }
               >
-                Apply
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="icon-sm" aria-label="More actions">
-                    <Ellipsis aria-hidden />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuLabel>Selected transactions</DropdownMenuLabel>
-                  <DropdownMenuItem onSelect={() => openBulkDialog('tags')}>
-                    Edit tags…
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => openBulkDialog('merchant')}>
-                    Change merchant…
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => openBulkDialog('notes')}>
-                    Edit notes…
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => openBulkDialog('move')}>
-                    Move to account…
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    onSelect={() => batch.mutate({ ids: selected, action: { action: 'exclude' } })}
-                  >
-                    Exclude
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => batch.mutate({ ids: selected, action: { action: 'restore' } })}
-                  >
-                    Restore
-                  </DropdownMenuItem>
-                  {selected.length === 2 && (
-                    <DropdownMenuItem onSelect={() => linkTransfers.mutate(selected)}>
-                      <ArrowLeftRight aria-hidden /> Link transfer
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onSelect={() =>
-                      window.confirm(
-                        `Delete ${selected.length} transactions? This cannot be undone.`,
-                      ) && batch.mutate({ ids: selected, action: { action: 'delete' } })
-                    }
-                  >
-                    Delete transactions…
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Clear selection"
-              onClick={() => setSelected([])}
-            >
-              <X aria-hidden />
-            </Button>
-          </m.section>
-        )}
-      </AnimatePresence>
+                Delete transactions…
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Clear selection"
+          onClick={() => setSelected([])}
+        >
+          <X aria-hidden />
+        </Button>
+      </SelectionBar>
 
       {options.error || queue.error || rulebook.error ? (
         <p role="status" className="mt-3 text-sm text-muted-foreground">
@@ -568,6 +535,12 @@ export default function FinanceTransactionsPage() {
                 )
               }
               onOpen={() => openTransaction(transaction)}
+              onPickCategory={() =>
+                setCategoryTarget({
+                  ids: [transaction.id],
+                  current: transaction.categoryId ?? undefined,
+                })
+              }
             />
           </Fragment>
         ))}
@@ -583,6 +556,24 @@ export default function FinanceTransactionsPage() {
           Load more
         </Button>
       </div>
+      {/* Room for the bottom bar so the last rows aren't stuck behind it. */}
+      {selected.length > 0 ? <div aria-hidden className="h-28" /> : null}
+      <OptionSheet
+        open={categoryTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setCategoryTarget(null);
+        }}
+        title="Category"
+        options={categoryOptions.map(({ id, name }) => ({ value: id, label: name }))}
+        value={categoryTarget?.current}
+        onChoose={(categoryId) => {
+          if (!categoryTarget) return;
+          batch.mutate({
+            ids: categoryTarget.ids,
+            action: { action: 'category', categoryId },
+          });
+        }}
+      />
       {selectAllError ? (
         <p role="alert" className="text-sm text-destructive">
           {selectAllError}

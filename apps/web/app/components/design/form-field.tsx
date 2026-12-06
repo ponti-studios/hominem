@@ -158,6 +158,69 @@ export function SelectField({
   );
 }
 
+export type SheetOption = { value: string; label: string };
+
+type OptionSheetProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  options: readonly SheetOption[];
+  /** The current choice gets a check. Omit when there isn't one (e.g. several rows at once). */
+  value?: string;
+  /** Adds a first row that clears the choice (value ''), e.g. "Uncategorized". */
+  clearLabel?: string;
+  /** Called with the picked value; the sheet closes itself afterwards. */
+  onChoose: (value: string) => void;
+};
+
+/**
+ * The bottom sheet behind every picker: a list of options in a dialog pinned
+ * to the bottom edge, centered on desktop. Controlled, so a row or a toolbar
+ * can open it without a trigger button of its own.
+ */
+export function OptionSheet({
+  open,
+  onOpenChange,
+  title,
+  options,
+  value,
+  clearLabel,
+  onChoose,
+}: OptionSheetProps) {
+  const rows = clearLabel ? [{ value: '', label: clearLabel }, ...options] : options;
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent data-bottom-sheet="">
+        <SheetHeader>
+          <SheetTitle>{title}</SheetTitle>
+        </SheetHeader>
+        <div role="listbox" aria-label={title} className="-mx-1 flex flex-col overflow-y-auto">
+          {rows.map((option) => {
+            const active = option.value === value;
+            return (
+              <button
+                key={option.value || '__clear'}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => {
+                  onChoose(option.value);
+                  onOpenChange(false);
+                }}
+                className="relative flex min-h-11 w-full items-center rounded-md py-2 pr-9 pl-3 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted"
+              >
+                {option.label}
+                {active ? <Check aria-hidden className="absolute right-3 size-4" /> : null}
+              </button>
+            );
+          })}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 type SheetSelectFieldProps = Omit<SelectFieldProps, 'defaultValue'> & {
   defaultValue?: string;
   /** Adds a first row that clears the choice (value ''), e.g. "Uncategorized". */
@@ -192,10 +255,7 @@ export function SheetSelectField({
   const choose = (next: string) => {
     if (value === undefined) setInner(next);
     onChange?.(next);
-    setOpen(false);
   };
-
-  const rows = clearLabel ? [{ value: '', label: clearLabel }, ...options] : options;
 
   return (
     <Field
@@ -209,51 +269,31 @@ export function SheetSelectField({
       {(id) => (
         <>
           <input type="hidden" name={name} value={current} />
-          <Sheet open={open} onOpenChange={setOpen}>
-            <button
-              id={id}
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={open}
-              aria-invalid={error ? true : undefined}
-              onClick={() => setOpen(true)}
-              data-placeholder={selected ? undefined : ''}
-              className={cn(
-                'field-value flex h-10 w-full items-center justify-between gap-3 rounded-lg rounded-tl-none border border-border bg-background px-3 text-left text-sm text-foreground outline-none transition-colors focus-visible:border-sky-400 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-sky-400 data-placeholder:text-muted-foreground',
-                controlClassName,
-              )}
-            >
-              <span className="truncate">{selected?.label ?? placeholder}</span>
-              <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-            </button>
-            <SheetContent data-bottom-sheet="">
-              <SheetHeader>
-                <SheetTitle>{label}</SheetTitle>
-              </SheetHeader>
-              <div
-                role="listbox"
-                aria-label={label}
-                className="-mx-1 flex flex-col overflow-y-auto"
-              >
-                {rows.map((option) => {
-                  const active = option.value === current;
-                  return (
-                    <button
-                      key={option.value || '__clear'}
-                      type="button"
-                      role="option"
-                      aria-selected={active}
-                      onClick={() => choose(option.value)}
-                      className="relative flex min-h-11 w-full items-center rounded-md py-2 pr-9 pl-3 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted"
-                    >
-                      {option.label}
-                      {active ? <Check aria-hidden className="absolute right-3 size-4" /> : null}
-                    </button>
-                  );
-                })}
-              </div>
-            </SheetContent>
-          </Sheet>
+          <button
+            id={id}
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-invalid={error ? true : undefined}
+            onClick={() => setOpen(true)}
+            data-placeholder={selected ? undefined : ''}
+            className={cn(
+              'field-value flex h-10 w-full items-center justify-between gap-3 rounded-lg rounded-tl-none border border-border bg-background px-3 text-left text-sm text-foreground outline-none transition-colors focus-visible:border-sky-400 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-sky-400 data-placeholder:text-muted-foreground',
+              controlClassName,
+            )}
+          >
+            <span className="truncate">{selected?.label ?? placeholder}</span>
+            <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          </button>
+          <OptionSheet
+            open={open}
+            onOpenChange={setOpen}
+            title={label}
+            options={options}
+            value={current}
+            clearLabel={clearLabel}
+            onChoose={choose}
+          />
         </>
       )}
     </Field>
