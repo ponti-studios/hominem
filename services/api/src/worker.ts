@@ -15,6 +15,7 @@ import { startChatGenerationEffectsWorker } from './workers/chat-generation-effe
 import { startEmbeddingGenerationWorker } from './workers/embedding-generation';
 import { startFileProcessingWorker } from './workers/file-processing';
 import { startMessagingInboundWorker } from './workers/messaging-inbound';
+import { startProviderKeyCheck } from './workers/provider-key-check';
 import { startResumeAnalysisWorker } from './workers/resume-analysis';
 import { startSpeechUsageReconciliationWorker } from './workers/speech-usage-reconciliation';
 
@@ -30,6 +31,7 @@ const chatGenerationEffectsWorker = await startChatGenerationEffectsWorker();
 const airportCatalogueSyncWorker = await startAirportCatalogueSyncWorker();
 const messagingInboundWorker = startMessagingInboundWorker();
 const stopHoldSweeper = startHoldSweeper();
+const stopProviderKeyCheck = startProviderKeyCheck();
 const workerVersion = 'worker-v3';
 
 const healthServer = createServer((req, res) => {
@@ -47,6 +49,7 @@ healthServer.listen(env.PORT ?? env.WORKER_PORT ?? 4041);
 runtime.installSignalHandlers(
   async () => {
     stopHoldSweeper();
+    stopProviderKeyCheck();
     await Promise.all([
       fileProcessingWorker.close(),
       embeddingGenerationWorker.close(),

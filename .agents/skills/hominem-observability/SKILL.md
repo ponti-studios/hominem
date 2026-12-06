@@ -52,8 +52,18 @@ feature diagnostics inherit the 10% parent sampling ratio.
 
 ## New Relic logs
 
+The account is in New Relic's **EU region**: NerdGraph is `https://api.eu.newrelic.com/graphql`
+and the OTLP endpoint is `https://otlp.eu01.nr-data.net`. The API and worker need
+`OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` (`.../v1/logs`) set as Fly
+secrets; without them `telemetry_initialized` logs `otlpEnabled:false` and nothing is exported.
+Check that line after every deploy.
+
+Alerts live in the `Hominem production` policy (API 5xx, provider failures, worker errors, API
+silent) and email through the `Hominem production → email` workflow. The worker also checks the
+OpenRouter key every 5 minutes and logs `provider_key_check_failed` when it is rejected.
+
 Open Logs in the `hominem` account and filter by `service.name` (`api` or
-`worker`), `deployment.environment.name`, `log.event`, `log.level`, or the
+`worker`), `deployment.environment.name`, `event`, `level`, or the
 bounded attributes emitted by the shared logger. Use `fly logs` for raw dependency
 stdout/stderr and platform/build logs, which are not forwarded to New Relic.
 
@@ -71,7 +81,7 @@ FROM Log
 SELECT count(*)
 WHERE service.name = 'api'
   AND deployment.environment.name = 'production'
-  AND log.event = 'api_request_failed'
+  AND event = 'api_request_failed'
 FACET failureType
 SINCE 24 hours ago
 ```
@@ -82,7 +92,7 @@ SELECT count(*)
 WHERE service.name = 'worker'
   AND deployment.environment.name = 'production'
   AND failureType IS NOT NULL
-FACET log.event, failureType
+FACET event, failureType
 SINCE 24 hours ago
 ```
 
