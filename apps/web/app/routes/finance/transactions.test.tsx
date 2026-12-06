@@ -92,10 +92,28 @@ describe('Finance Transactions ledger', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select Coffee Shop' }));
     expect(screen.getByText('1 selected')).toBeInTheDocument();
 
-    // The category picker opens a bottom sheet, not a popup: a button, then a listbox in a dialog.
-    await user.click(screen.getAllByRole('button', { name: 'Category' }).at(-1)!);
+    // The bar's Category button opens the same bottom sheet as a row's category.
+    // Picking saves straight away: there's no Apply step.
+    await user.click(screen.getByRole('button', { name: 'Category' }));
     await user.click(await screen.findByRole('option', { name: 'Food' }));
-    await user.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(mocks.mutate).toHaveBeenCalledWith({
+      ids: ['transaction-1'],
+      action: { action: 'category', categoryId: 'category-1' },
+    });
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+  });
+
+  it('changes one row from its own category without selecting anything', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    // Each row shows its category twice (a column on desktop, a subtitle on phone);
+    // CSS hides one, jsdom shows both.
+    await user.click(
+      screen.getAllByRole('button', { name: 'Change category for Coffee Shop' })[0]!,
+    );
+    expect(screen.queryByText('1 selected')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: 'Food' }));
     expect(mocks.mutate).toHaveBeenCalledWith({
       ids: ['transaction-1'],
       action: { action: 'category', categoryId: 'category-1' },
