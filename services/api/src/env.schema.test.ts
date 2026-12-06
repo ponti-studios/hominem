@@ -24,6 +24,14 @@ describe('apiSchema scripted AI toggle', () => {
   });
 });
 
+describe('apiSchema in-process worker toggle', () => {
+  it('reads RUN_WORKERS as a boolean string, defaulting to false', () => {
+    expect(apiSchema.shape.RUN_WORKERS.parse('true')).toBe(true);
+    expect(apiSchema.shape.RUN_WORKERS.parse('false')).toBe(false);
+    expect(apiSchema.shape.RUN_WORKERS.parse(undefined)).toBe(false);
+  });
+});
+
 describe('apiSchema PostHog flag settings', () => {
   it('uses the US host when the host is unset or empty, and takes a given one', () => {
     expect(apiSchema.shape.POSTHOG_HOST.parse(undefined)).toBe('https://us.i.posthog.com');

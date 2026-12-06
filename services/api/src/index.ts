@@ -48,8 +48,10 @@ if (aiProvider === 'scripted' || emailProvider === 'scripted') {
   });
 }
 
+let stopWorkers: (() => Promise<void>) | undefined;
+
 initRuntime('api').installSignalHandlers(async () => {
-  await Promise.all([ChatGenerationStore.stop(), stopCreditEvents()]);
+  await Promise.all([ChatGenerationStore.stop(), stopCreditEvents(), stopWorkers?.()]);
 });
 
 const app = createServer();
@@ -61,6 +63,10 @@ const websocketServer = new WebSocketServer({ noServer: true });
 async function startServer() {
   ChatGenerationStore.start();
   startCreditEvents();
+  if (env.RUN_WORKERS) {
+    const { startWorkers } = await import('./workers/start-workers');
+    stopWorkers = await startWorkers();
+  }
   logger.info(LOG_MESSAGES.SERVER_STARTED, { host, port });
 
   if (env.NODE_ENV !== 'development') {
