@@ -238,7 +238,7 @@ body {
   [data-slot='dropdown-menu-content'],
   [data-slot='finance-transactions-page'],
   [data-slot='finance-transactions-controls'],
-  [data-slot='finance-selection-toolbar'],
+  [data-slot='selection-bar'],
   [data-slot='finance-selection-count'] {
     --tw-enter-translate-x: 0px !important;
     --tw-enter-translate-y: 0px !important;
@@ -252,7 +252,7 @@ body {
 
   [data-slot='finance-transactions-page'],
   [data-slot='finance-transactions-controls'],
-  [data-slot='finance-selection-toolbar'],
+  [data-slot='selection-bar'],
   [data-slot='finance-selection-count'] {
     transform: none !important;
   }
@@ -366,5 +366,38 @@ body {
     em {
       font-style: italic;
     }
+  }
+}
+
+/* The kit's sheet is a right-side drawer from 768px up, set by an unlayered
+ * [data-slot="sheet-content"] rule that Tailwind utilities (layered) can't beat.
+ * Pickers want a bottom sheet instead, centered on desktop. Opt in with
+ * data-bottom-sheet; the extra attribute wins on specificity. */
+@media (min-width: 768px) {
+  [data-slot='sheet-content'][data-bottom-sheet] {
+    inset-inline: 0.5rem;
+    inset-block: auto 0.5rem;
+    margin-inline: auto;
+    width: min(100% - 1rem, 32rem);
+  }
+
+  /* The kit also swaps in its slide-from-right animation here; keep the one
+   * that matches where the sheet is anchored. Reduced motion is already
+   * handled by the kit's [data-open] / [data-closed] rule. */
+  [data-slot='sheet-content'][data-bottom-sheet][data-open],
+  [data-slot='sheet-content'][data-bottom-sheet][data-state='open'] {
+    animation: sheet-slide-in-bottom 300ms var(--ease-drawer);
+  }
+  [data-slot='sheet-content'][data-bottom-sheet][data-closed],
+  [data-slot='sheet-content'][data-bottom-sheet][data-state='closed'] {
+    animation: sheet-slide-out-bottom 200ms var(--ease-drawer);
+  }
+}
+
+/* On a phone the selection bar takes the dock's place while it's open, so the
+ * two don't stack into a cramped pile at the bottom edge. */
+@media (max-width: 639px) {
+  body:has([data-slot='selection-bar']) nav[aria-label='Main navigation'] {
+    display: none;
   }
 }

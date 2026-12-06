@@ -81,7 +81,7 @@ afterEach(() => {
 });
 
 describe('Finance Transactions ledger', () => {
-  it('shows a transaction and applies a category to selected rows', async () => {
+  it('shows a transaction and applies a category to the selection in one tap', async () => {
     const user = userEvent.setup();
     renderPage();
 
@@ -92,14 +92,50 @@ describe('Finance Transactions ledger', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select Coffee Shop' }));
     expect(screen.getByText('1 selected')).toBeInTheDocument();
 
-    const categorySelect = screen.getAllByRole('combobox', { name: 'Category' }).at(-1)!;
-    await user.click(categorySelect);
-    await user.click(await screen.findByRole('option', { name: 'Food' }));
-    await user.click(screen.getByRole('button', { name: 'Apply' }));
+    // The bar offers categories as one-tap chips: tick, tap, done. No Apply step.
+    await user.click(screen.getByRole('button', { name: 'Food' }));
     expect(mocks.mutate).toHaveBeenCalledWith({
       ids: ['transaction-1'],
       action: { action: 'category', categoryId: 'category-1' },
     });
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+  });
+
+  it('opens the full category sheet from the bar when a chip is not enough', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole('checkbox', { name: 'Select Coffee Shop' }));
+
+    await user.click(screen.getByRole('button', { name: 'All categories' }));
+    await user.click(await screen.findByRole('option', { name: 'Food' }));
+    expect(mocks.mutate).toHaveBeenCalledWith({
+      ids: ['transaction-1'],
+      action: { action: 'category', categoryId: 'category-1' },
+    });
+  });
+
+  it('changes one row from its own category without selecting anything', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    // Each row shows its category twice (a column on desktop, a subtitle on phone);
+    // CSS hides one, jsdom shows both.
+    await user.click(
+      screen.getAllByRole('button', { name: 'Change category for Coffee Shop' })[0]!,
+    );
+    expect(screen.queryByText('1 selected')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('option', { name: 'Food' }));
+    expect(mocks.mutate).toHaveBeenCalledWith({
+      ids: ['transaction-1'],
+      action: { action: 'category', categoryId: 'category-1' },
+    });
+  });
+
+  it('offers Select all from the bar menu, not the bar itself', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole('checkbox', { name: 'Select Coffee Shop' }));
+    expect(screen.queryByRole('button', { name: /select all/i })).not.toBeInTheDocument();
   });
 
   it('keeps secondary bulk actions in a compact menu', async () => {
