@@ -12,7 +12,7 @@ duplicate or contradict it.
 - A route lives in `src/routes/<name>.ts` as a `Hono<AppEnv>` instance and is registered from `src/server.ts` with `app.route('/path', myRoutes)`. Apply `authJwtMiddleware` only when its route-specific protection is needed.
 - `src/rpc/app.ts` is the type-safe RPC contract consumed by clients through `@hominem/api/types`. Update affected clients in the same change as an RPC contract change.
 - Use `isServiceError` from `src/errors.ts` for known domain failures. Throw typed errors and let the global handler map them to HTTP responses.
-- Job handlers live in `src/workers/` and register in `src/worker.ts`. The worker is a separate process and shares no HTTP-server memory.
+- Job handlers live in `src/workers/` and register in `src/workers/start-workers.ts`. In production the API server runs workers in-process (`RUN_WORKERS=true` in `FLY_API_CONFIG`); `src/worker.ts` remains as the standalone entry point for local `dev:worker`.
 - Use `pnpm --filter @hominem/api build` for the complete API build (browser assets, server/worker bundles, and declarations). `node build.mjs` builds only the server and worker bundles. Use `pnpm test --filter=@hominem/api...` and `pnpm --filter @hominem/api dev` for its normal lanes.
 - Hosted-login browser assets are built by Vite. In development Vite runs in middleware mode inside the API's Node server, so its HMR endpoints share the Portless API origin. In production `pnpm build:assets` emits content-hashed assets and a manifest to `dist/public`; `PageFrame` resolves its CSS and browser entry from that manifest. Never commit generated browser assets or CSS.
 
