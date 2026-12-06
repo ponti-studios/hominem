@@ -386,7 +386,7 @@ export function CategoryGlyph({
       data-slot="category-glyph"
       style={tint}
       className={cn(
-        'inline-flex size-6 shrink-0 items-center justify-center',
+        'flex size-6 shrink-0 items-center justify-center',
         glyph ? 'text-[var(--glyph)]' : 'text-muted-foreground',
         suggested && 'opacity-60',
         className,
@@ -394,7 +394,7 @@ export function CategoryGlyph({
     >
       <svg
         viewBox="0 0 24 24"
-        className="size-6"
+        className="block size-6"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.75"

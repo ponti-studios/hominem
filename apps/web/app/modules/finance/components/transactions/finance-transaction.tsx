@@ -21,7 +21,7 @@ type FinanceTransactionProps = {
 const amountColumnClass = 'w-28 shrink-0 text-right';
 // Sits above the row's stretched open-button, like the checkbox does.
 const glyphButtonClass =
-  'relative z-10 shrink-0 rounded-md outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring';
+  'relative z-10 flex shrink-0 items-center justify-center rounded-md outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring';
 const checkboxClass =
   'relative z-10 size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
@@ -114,7 +114,12 @@ export function FinanceTransaction({
                 {glyph}
               </button>
             ) : (
-              <span role="img" aria-label={categoryLine} title={categoryLine} className="shrink-0">
+              <span
+                role="img"
+                aria-label={categoryLine}
+                title={categoryLine}
+                className="flex shrink-0 items-center"
+              >
                 {glyph}
               </span>
             )}
