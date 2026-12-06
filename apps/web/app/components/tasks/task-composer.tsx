@@ -285,9 +285,7 @@ export function TaskComposer({
         ) : null}
       </div>
 
-      {/* Keyed so new suggestions remount it: ScrollArea only measures its overflow when it
-          mounts or changes size, so the edge fades would otherwise go stale. */}
-      <ScrollArea aria-label="Suggestions" key={suggestions.join('\n')} role="group">
+      <ScrollArea aria-label="Suggestions" role="group">
         {suggestions.map((suggestion) => (
           <button
             className="focus-visible:outline-ring mr-2 min-h-11 shrink-0 rounded-full border border-border bg-card px-4 text-[13px] whitespace-nowrap text-muted-foreground focus-visible:-outline-offset-2 focus-visible:outline-2"
