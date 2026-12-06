@@ -1,3 +1,4 @@
+import { taskSuggestions } from '@hominem/rpc/task-change';
 import type { Task, TasksUpdateInput } from '@hominem/rpc/types';
 import { EmptyState } from '@ponti-studios/ui/feedback';
 import { SurfacePanel } from '@ponti-studios/ui/layout';
@@ -7,7 +8,6 @@ import { useNavigate } from 'react-router';
 
 import { BackLink, BlockSkeleton, NarrowColumn, PageHeader } from '~/components/design';
 import { useCompleteTask, useDeleteTask, useTaskDetail, useUpdateTask } from '~/hooks/use-tasks';
-import { taskSuggestions } from '~/lib/task-change';
 import { cn } from '~/lib/utils';
 
 import { InlineText } from './inline-text';

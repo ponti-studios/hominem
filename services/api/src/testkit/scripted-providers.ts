@@ -3,6 +3,7 @@ import { Dispatcher, getGlobalDispatcher, MockAgent, setGlobalDispatcher } from 
 import { z } from 'zod';
 
 import { scriptedFlowStep } from './scripted-flows';
+import { scriptedTaskCommand } from './scripted-task-command';
 
 // Single owner of every scripted external-provider response (OpenRouter,
 // Resend) when scripted mode is on (USE_SCRIPTED_AI=true / ENV=scripted), at the undici dispatcher level.
@@ -321,29 +322,32 @@ function openRouterResponseBody(request: OpenRouterRequest) {
   const content =
     flowStep && 'text' in flowStep ? flowStep.text : firstMatchingRule(contentRules, context);
   const isStructured = request.response_format !== undefined;
+  const structuredName = structuredResponseName(request.response_format);
   const responseContent = isStructured
-    ? structuredResponseName(request.response_format) === 'time_block_extraction'
+    ? structuredName === 'time_block_extraction'
       ? JSON.stringify(scriptedTimeBlock(context.userText))
-      : structuredResponseName(request.response_format) === 'chat_exact_tool_plan'
-        ? // The planner step that follows the capability router: without a valid
-          // plan it falls back to read-only tools, so collection writes would
-          // never be offered to the (scripted) model.
-          JSON.stringify({
-            steps: COLLECTION_WRITE_PATTERN.test(context.userText)
-              ? [
-                  { tool: 'list_collections', purpose: 'Check for a duplicate', dependsOn: [] },
-                  {
-                    tool: 'create_collection',
-                    purpose: 'Create the collection',
-                    dependsOn: ['list_collections'],
-                  },
-                ]
-              : [],
-          })
-        : JSON.stringify({
-            capabilities: ['collections'],
-            requiresLookup: /collection/i.test(context.userText),
-          })
+      : structuredName === 'task_command'
+        ? JSON.stringify(scriptedTaskCommand(context.userText))
+        : structuredName === 'chat_exact_tool_plan'
+          ? // The planner step that follows the capability router: without a valid
+            // plan it falls back to read-only tools, so collection writes would
+            // never be offered to the (scripted) model.
+            JSON.stringify({
+              steps: COLLECTION_WRITE_PATTERN.test(context.userText)
+                ? [
+                    { tool: 'list_collections', purpose: 'Check for a duplicate', dependsOn: [] },
+                    {
+                      tool: 'create_collection',
+                      purpose: 'Create the collection',
+                      dependsOn: ['list_collections'],
+                    },
+                  ]
+                : [],
+            })
+          : JSON.stringify({
+              capabilities: ['collections'],
+              requiresLookup: /collection/i.test(context.userText),
+            })
     : content;
   const isInitialConfirmationRejection =
     /SCRIPT:CONFIRM_REJECT/i.test(context.userText) && !context.hasToolResult;

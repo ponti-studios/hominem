@@ -1,3 +1,5 @@
+import { listSuggestions } from '@hominem/rpc/task-change';
+import { isOverdue } from '@hominem/rpc/task-when';
 import { EmptyState } from '@ponti-studios/ui/feedback';
 import { SurfacePanel } from '@ponti-studios/ui/layout';
 import { Badge, Button } from '@ponti-studios/ui/primitives';
@@ -10,8 +12,6 @@ import { ListSkeleton } from '~/components/design';
 import { PageHeader } from '~/components/design/page-header';
 import { useCompleteTask, useTasksList } from '~/hooks/use-tasks';
 import { formatTaskDate } from '~/lib/task-badges';
-import { listSuggestions } from '~/lib/task-change';
-import { isOverdue } from '~/lib/task-when';
 import { cn } from '~/lib/utils';
 
 import { TaskCheck } from './task-check';

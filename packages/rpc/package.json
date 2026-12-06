@@ -15,6 +15,14 @@
       "types": "./build/finance.d.ts",
       "default": "./src/finance.ts"
     },
+    "./task-change": {
+      "types": "./build/tasks/task-change.d.ts",
+      "default": "./src/tasks/task-change.ts"
+    },
+    "./task-when": {
+      "types": "./build/tasks/task-when.d.ts",
+      "default": "./src/tasks/task-when.ts"
+    },
     "./react": {
       "types": "./build/react/index.d.ts",
       "default": "./src/react/index.ts"

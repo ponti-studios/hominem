@@ -51,7 +51,15 @@ boards on the canvas, in the "Tasks — the screen" row.
 | First run   | `TSFirstRun` | Import your reminders or start fresh                                                                |
 | Move        | `TSMove`     | A sheet: Tomorrow, Saturday, Next Monday, Pick a date                                               |
 
-Tasks has its own composer, only for adding tasks. It makes an undated task, which lands in the inbox. Open decisions are listed on the canvas note beside these frames: what Drop does, and how many days Upcoming
+Tasks has its own box, opened by the New task button, and it looks and behaves like the one on
+web: an example row, an input, and a dark answer card. One sentence adds, edits, completes, finds or
+deletes tasks (`POST /api/tasks/command`). Edits apply at once with Undo, deletes ask first, and a
+sentence that fits two tasks asks which one. A task added without a day still lands in the inbox. A
+question replaces the sections with its matches until "Show all". The task sheet has the same box,
+about that one task. The box needs the server: queued edits are pushed first, and when it cannot be
+reached it offers to save the text as a plain task on the device. No example sets a priority.
+
+Open decisions are listed on the canvas note beside these frames: what Drop does, and how many days Upcoming
 covers. Upcoming looks seven days ahead; a task further out stays hidden until its week. All of these frames are built.
 
 ## Keeping docs and designs in sync

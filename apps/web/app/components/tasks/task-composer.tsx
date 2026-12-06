@@ -1,3 +1,4 @@
+import { describeChange, failureMessage, type ChangeLine } from '@hominem/rpc/task-change';
 import type { TasksCommandOutput, TaskStep } from '@hominem/rpc/types';
 import { ScrollArea } from '@ponti-studios/ui/layout';
 import { ArrowUp } from 'lucide-react';
@@ -6,7 +7,6 @@ import { useLocation, useNavigate } from 'react-router';
 
 import { useTaskCommand, useTaskSteps } from '~/hooks/use-task-command';
 import { useCreateTask } from '~/hooks/use-tasks';
-import { describeChange, failureMessage, type ChangeLine } from '~/lib/task-change';
 
 type Result = TasksCommandOutput;
 

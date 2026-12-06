@@ -8,13 +8,21 @@ import { taskDurationMinutes, type TaskListItem } from '~/services/tasks/task-ty
 import { taskTimeLabel } from './task-time';
 
 interface TaskRowProps {
+  // Just changed by the box, so it stands out.
+  fresh?: boolean;
   item: TaskListItem;
   onGround: boolean;
   onOpen: (task: TaskListItem) => void;
   onToggle: (task: TaskListItem) => void;
 }
 
-export const TaskRow = memo(function TaskRow({ item, onGround, onOpen, onToggle }: TaskRowProps) {
+export const TaskRow = memo(function TaskRow({
+  fresh = false,
+  item,
+  onGround,
+  onOpen,
+  onToggle,
+}: TaskRowProps) {
   const styles = useStyles((theme) => ({
     row: {
       alignItems: 'center',
@@ -27,6 +35,7 @@ export const TaskRow = memo(function TaskRow({ item, onGround, onOpen, onToggle 
       paddingHorizontal: 16,
       paddingVertical: 12,
     },
+    fresh: { backgroundColor: theme.colors.accent },
     body: { flex: 1, gap: 1, minWidth: 0 },
     title: { ...theme.textVariants.headline, color: theme.colors.foreground },
     meta: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
@@ -40,7 +49,7 @@ export const TaskRow = memo(function TaskRow({ item, onGround, onOpen, onToggle 
       accessibilityLabel={item.title}
       accessibilityRole="button"
       onPress={() => onOpen(item)}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
+      style={({ pressed }) => [styles.row, fresh && styles.fresh, pressed && { opacity: 0.85 }]}
       testID={`unscheduled-task-${item.id}`}
     >
       <Checkbox
