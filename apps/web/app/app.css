@@ -380,4 +380,16 @@ body {
     margin-inline: auto;
     width: min(100% - 1rem, 32rem);
   }
+
+  /* The kit also swaps in its slide-from-right animation here; keep the one
+   * that matches where the sheet is anchored. Reduced motion is already
+   * handled by the kit's [data-open] / [data-closed] rule. */
+  [data-slot='sheet-content'][data-bottom-sheet][data-open],
+  [data-slot='sheet-content'][data-bottom-sheet][data-state='open'] {
+    animation: sheet-slide-in-bottom 300ms var(--ease-drawer);
+  }
+  [data-slot='sheet-content'][data-bottom-sheet][data-closed],
+  [data-slot='sheet-content'][data-bottom-sheet][data-state='closed'] {
+    animation: sheet-slide-out-bottom 200ms var(--ease-drawer);
+  }
 }
