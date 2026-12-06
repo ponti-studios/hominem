@@ -92,8 +92,8 @@ describe('Finance Transactions ledger', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select Coffee Shop' }));
     expect(screen.getByText('1 selected')).toBeInTheDocument();
 
-    const categorySelect = screen.getAllByRole('combobox', { name: 'Category' }).at(-1)!;
-    await user.click(categorySelect);
+    // The category picker opens a bottom sheet, not a popup: a button, then a listbox in a dialog.
+    await user.click(screen.getAllByRole('button', { name: 'Category' }).at(-1)!);
     await user.click(await screen.findByRole('option', { name: 'Food' }));
     await user.click(screen.getByRole('button', { name: 'Apply' }));
     expect(mocks.mutate).toHaveBeenCalledWith({
