@@ -549,6 +549,7 @@ export default function FinanceTransactionsPage() {
               <FinanceTransaction
                 transaction={transaction}
                 entranceIndex={Math.min(index, ENTRANCE_STAGGER_ROWS)}
+                showDirection={false}
                 selected={selectedIdSet.has(transaction.id)}
                 suggestion={suggestionFor(transaction)}
                 queued={queuedById.get(transaction.id) === 'queued'}
