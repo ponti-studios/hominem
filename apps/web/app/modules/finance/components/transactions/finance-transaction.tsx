@@ -14,6 +14,8 @@ type FinanceTransactionProps = {
   queued?: boolean;
   onSelect?: () => void;
   onOpen?: () => void;
+  /** The in/out/transfer arrow before the name. On by default; the amount already carries the sign. */
+  showDirection?: boolean;
   /** Makes the category itself a button that opens the category picker for this row. */
   onPickCategory?: () => void;
 };
@@ -62,6 +64,7 @@ export function FinanceTransaction({
   queued = false,
   onSelect,
   onOpen,
+  showDirection = true,
   onPickCategory,
 }: FinanceTransactionProps) {
   const amount = Number(transaction.amount);
@@ -104,7 +107,9 @@ export function FinanceTransaction({
                 className={checkboxClass}
               />
             ) : null}
-            <Direction className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            {showDirection ? (
+              <Direction className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            ) : null}
           </>
         }
         title={
@@ -137,7 +142,11 @@ export function FinanceTransaction({
           )
         }
         // Indented past the leading controls so it sits under the name.
-        subtitleClassName={cn('sm:hidden', onSelect ? 'pl-12' : 'pl-6')}
+        subtitleClassName={cn(
+          'sm:hidden',
+          // 24px for each leading control (a 16px box plus its gap), so it sits under the name.
+          onSelect && showDirection ? 'pl-12' : onSelect || showDirection ? 'pl-6' : undefined,
+        )}
         meta={
           onPickCategory ? (
             <button
