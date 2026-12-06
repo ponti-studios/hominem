@@ -226,7 +226,7 @@ export function SheetSelectField({
               <span className="truncate">{selected?.label ?? placeholder}</span>
               <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
             </button>
-            <SheetContent className="md:inset-y-auto md:right-0 md:bottom-2 md:left-0 md:mx-auto md:w-full md:max-w-lg">
+            <SheetContent data-bottom-sheet="">
               <SheetHeader>
                 <SheetTitle>{label}</SheetTitle>
               </SheetHeader>

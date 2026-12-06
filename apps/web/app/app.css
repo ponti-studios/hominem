@@ -368,3 +368,16 @@ body {
     }
   }
 }
+
+/* The kit's sheet is a right-side drawer from 768px up, set by an unlayered
+ * [data-slot="sheet-content"] rule that Tailwind utilities (layered) can't beat.
+ * Pickers want a bottom sheet instead, centered on desktop. Opt in with
+ * data-bottom-sheet; the extra attribute wins on specificity. */
+@media (min-width: 768px) {
+  [data-slot='sheet-content'][data-bottom-sheet] {
+    inset-inline: 0.5rem;
+    inset-block: auto 0.5rem;
+    margin-inline: auto;
+    width: min(100% - 1rem, 32rem);
+  }
+}
