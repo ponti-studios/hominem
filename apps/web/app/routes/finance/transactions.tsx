@@ -40,6 +40,10 @@ import {
 } from '~/modules/finance/components/transactions/finance-transaction';
 import { useFinanceAccounts } from '~/modules/finance/hooks/use-finance-data';
 
+// Every row animates in, but the stagger stops here (24ms a step): row 50 shouldn't
+// wait over a second, so later rows arrive together with this one.
+const ENTRANCE_STAGGER_ROWS = 12;
+
 type StatusFilter = 'all' | 'uncategorized' | 'excluded' | 'queued';
 type TransactionTypeFilter = '' | 'income' | 'expense' | 'transfer';
 type BatchAction =
@@ -533,7 +537,7 @@ export default function FinanceTransactionsPage() {
             ) : null}
             <FinanceTransaction
               transaction={transaction}
-              entranceIndex={index < 5 ? index : undefined}
+              entranceIndex={Math.min(index, ENTRANCE_STAGGER_ROWS)}
               selected={selectedIdSet.has(transaction.id)}
               suggestion={suggestionFor(transaction)}
               queued={queuedById.get(transaction.id) === 'queued'}
