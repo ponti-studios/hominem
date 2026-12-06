@@ -1,7 +1,7 @@
 import { useApiClient } from '@hominem/rpc/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeftRight, Ellipsis, X } from 'lucide-react';
-import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { ArrowLeftRight, Ellipsis } from 'lucide-react';
+import { m, useReducedMotion } from 'motion/react';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
@@ -39,6 +39,11 @@ import {
   FinanceTransactionHeader,
   type FinanceTransactionData,
 } from '~/modules/finance/components/transactions/finance-transaction';
+import {
+  SelectionActions,
+  selectionIconButtonClass,
+  type CategoryChip,
+} from '~/modules/finance/components/transactions/selection-actions';
 import { useFinanceAccounts } from '~/modules/finance/hooks/use-finance-data';
 
 // Every row animates in, but the stagger stops here (24ms a step): row 50 shouldn't
@@ -214,6 +219,51 @@ export default function FinanceTransactionsPage() {
     const merchant = normalizeMerchant(transaction.merchantName || transaction.description || '');
     return merchantRuleMap.get(merchant) ?? null;
   };
+  const selectedTransactions = transactions.filter((transaction) =>
+    selectedIdSet.has(transaction.id),
+  );
+  // What the ticked rows add up to, but only when that's honest: every one is on
+  // screen and they share a currency. Excluded rows don't count, same as elsewhere.
+  const selectionTotal = (() => {
+    if (selected.length === 0 || selectedTransactions.length !== selected.length) return null;
+    const counted = selectedTransactions.filter((transaction) => !transaction.excluded);
+    const currencies = new Set(counted.map((transaction) => transaction.currencyCode));
+    const [currency] = [...currencies];
+    if (counted.length === 0 || currencies.size !== 1 || !currency) return null;
+    try {
+      return new Intl.NumberFormat(undefined, {
+        style: 'currency',
+        currency,
+        signDisplay: 'exceptZero',
+      }).format(counted.reduce((sum, transaction) => sum + Number(transaction.amount), 0));
+    } catch {
+      return null;
+    }
+  })();
+  // One-tap categories for the bar: the rule-suggested one first (when every ticked
+  // row agrees), then whatever is used most on this page.
+  const categoryChips: CategoryChip[] = (() => {
+    if (selected.length === 0) return [];
+    const used = new Map<string, number>();
+    for (const transaction of transactions) {
+      if (transaction.categoryId) {
+        used.set(transaction.categoryId, (used.get(transaction.categoryId) ?? 0) + 1);
+      }
+    }
+    const suggestions = new Set(selectedTransactions.map(suggestionFor));
+    const [suggestion] = [...suggestions];
+    const suggested =
+      suggestions.size === 1 && suggestion
+        ? categoryOptions.find((option) => option.name.toLowerCase() === suggestion.toLowerCase())
+        : undefined;
+    const popular = [...categoryOptions]
+      .sort((a, b) => (used.get(b.id) ?? 0) - (used.get(a.id) ?? 0))
+      .filter((option) => option.id !== suggested?.id);
+    return [
+      ...(suggested ? [{ id: suggested.id, name: suggested.name, suggested: true }] : []),
+      ...popular.map(({ id, name }) => ({ id, name })),
+    ].slice(0, 6);
+  })();
   const closeTransaction = useCallback(() => {
     setActiveTransaction(null);
     if (!focusedTransactionId) return;
@@ -390,114 +440,78 @@ export default function FinanceTransactionsPage() {
       <PageHeader title="Transactions" />
 
       <SelectionBar open={selected.length > 0} label="Selected transactions">
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          className="size-11 shrink-0 sm:size-9"
-          aria-label="Clear selection"
-          onClick={() => setSelected([])}
-        >
-          <X aria-hidden />
-        </Button>
-        <div className="flex min-w-0 flex-col items-start">
-          <AnimatePresence mode="popLayout" initial={false}>
-            <m.span
-              animate={{ opacity: 1, transform: 'translateY(0px)' }}
-              className="block text-sm leading-tight font-medium tabular-nums"
-              data-slot="finance-selection-count"
-              exit={{
-                opacity: 0,
-                transform: reduceMotion ? 'none' : 'translateY(-4px)',
-              }}
-              initial={{
-                opacity: 0,
-                transform: reduceMotion ? 'none' : 'translateY(4px)',
-              }}
-              key={selected.length}
-              transition={{
-                duration: reduceMotion ? 0.08 : 0.14,
-                ease: [0.23, 1, 0.32, 1],
-              }}
-            >
-              {selected.length} selected
-            </m.span>
-          </AnimatePresence>
-          {transactions.length > 0 &&
-            selected.length < (transactionQuery.data?.filteredCount ?? 0) && (
-              <Button
-                variant="link"
-                size="xs"
-                className="h-auto justify-start p-0 text-xs pointer-coarse:-mt-3"
-                onClick={selectAllResults}
-              >
-                Select all {transactionQuery.data?.filteredCount ?? selected.length}
-              </Button>
-            )}
-        </div>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          <Button
-            size="lg"
-            className="h-11 px-5 text-sm sm:h-9 sm:px-3"
-            disabled={batch.isPending}
-            onClick={() => setCategoryTarget({ ids: selected })}
-          >
-            Category
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon-lg"
-                className="size-11 sm:size-9"
-                aria-label="More actions"
-              >
-                <Ellipsis aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>Selected transactions</DropdownMenuLabel>
-              <DropdownMenuItem onSelect={() => openBulkDialog('tags')}>
-                Edit tags…
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => openBulkDialog('merchant')}>
-                Change merchant…
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => openBulkDialog('notes')}>
-                Edit notes…
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => openBulkDialog('move')}>
-                Move to account…
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onSelect={() => batch.mutate({ ids: selected, action: { action: 'exclude' } })}
-              >
-                Exclude
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={() => batch.mutate({ ids: selected, action: { action: 'restore' } })}
-              >
-                Restore
-              </DropdownMenuItem>
-              {selected.length === 2 && (
-                <DropdownMenuItem onSelect={() => linkTransfers.mutate(selected)}>
-                  <ArrowLeftRight aria-hidden /> Link transfer
+        <SelectionActions
+          count={selected.length}
+          total={selectionTotal}
+          selectAllCount={
+            transactions.length > 0 && selected.length < (transactionQuery.data?.filteredCount ?? 0)
+              ? (transactionQuery.data?.filteredCount ?? selected.length)
+              : null
+          }
+          onSelectAll={selectAllResults}
+          onClear={() => setSelected([])}
+          chips={categoryChips}
+          onPickCategory={(categoryId) =>
+            batch.mutate({ ids: selected, action: { action: 'category', categoryId } })
+          }
+          onMoreCategories={() => setCategoryTarget({ ids: selected })}
+          busy={batch.isPending}
+          menu={
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="More actions"
+                  className={selectionIconButtonClass}
+                >
+                  <Ellipsis aria-hidden className="size-5" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>Selected transactions</DropdownMenuLabel>
+                <DropdownMenuItem onSelect={() => openBulkDialog('tags')}>
+                  Edit tags…
                 </DropdownMenuItem>
-              )}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                onSelect={() =>
-                  window.confirm(
-                    `Delete ${selected.length} transactions? This cannot be undone.`,
-                  ) && batch.mutate({ ids: selected, action: { action: 'delete' } })
-                }
-              >
-                Delete transactions…
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+                <DropdownMenuItem onSelect={() => openBulkDialog('merchant')}>
+                  Change merchant…
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => openBulkDialog('notes')}>
+                  Edit notes…
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => openBulkDialog('move')}>
+                  Move to account…
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onSelect={() => batch.mutate({ ids: selected, action: { action: 'exclude' } })}
+                >
+                  Exclude
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={() => batch.mutate({ ids: selected, action: { action: 'restore' } })}
+                >
+                  Restore
+                </DropdownMenuItem>
+                {selected.length === 2 && (
+                  <DropdownMenuItem onSelect={() => linkTransfers.mutate(selected)}>
+                    <ArrowLeftRight aria-hidden /> Link transfer
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() =>
+                    window.confirm(
+                      `Delete ${selected.length} transactions? This cannot be undone.`,
+                    ) && batch.mutate({ ids: selected, action: { action: 'delete' } })
+                  }
+                >
+                  Delete transactions…
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          }
+        />
       </SelectionBar>
 
       {options.error || queue.error || rulebook.error ? (

@@ -12,6 +12,7 @@ export { Field, OptionSheet, SelectField, SheetSelectField } from './form-field'
 export { List, RowLink } from './lists';
 export { SelectionBar } from './selection-bar';
 export { ListHeader } from '@ponti-studios/ui/data-display';
+export { ScrollArea } from '@ponti-studios/ui/layout';
 export { Meter } from './meter';
 export { BlockSkeleton, ListSkeleton } from './skeleton';
 export { NarrowColumn } from './page-frame';

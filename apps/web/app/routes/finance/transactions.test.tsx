@@ -81,7 +81,7 @@ afterEach(() => {
 });
 
 describe('Finance Transactions ledger', () => {
-  it('shows a transaction and applies a category to selected rows', async () => {
+  it('shows a transaction, adds up the selection and applies a category in one tap', async () => {
     const user = userEvent.setup();
     renderPage();
 
@@ -92,15 +92,27 @@ describe('Finance Transactions ledger', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select Coffee Shop' }));
     expect(screen.getByText('1 selected')).toBeInTheDocument();
 
-    // The bar's Category button opens the same bottom sheet as a row's category.
-    // Picking saves straight away: there's no Apply step.
-    await user.click(screen.getByRole('button', { name: 'Category' }));
-    await user.click(await screen.findByRole('option', { name: 'Food' }));
+    // The bar offers categories as one-tap chips: tick, tap, done. No Apply step.
+    expect(screen.getByText('-£8.50', { selector: 'p' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Food' }));
     expect(mocks.mutate).toHaveBeenCalledWith({
       ids: ['transaction-1'],
       action: { action: 'category', categoryId: 'category-1' },
     });
     expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+  });
+
+  it('opens the full category sheet from the bar when a chip is not enough', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole('checkbox', { name: 'Select Coffee Shop' }));
+
+    await user.click(screen.getByRole('button', { name: 'All categories' }));
+    await user.click(await screen.findByRole('option', { name: 'Food' }));
+    expect(mocks.mutate).toHaveBeenCalledWith({
+      ids: ['transaction-1'],
+      action: { action: 'category', categoryId: 'category-1' },
+    });
   });
 
   it('changes one row from its own category without selecting anything', async () => {
