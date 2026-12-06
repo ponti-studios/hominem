@@ -21,7 +21,7 @@ type FinanceTransactionProps = {
 const amountColumnClass = 'w-28 shrink-0 text-right';
 // Sits above the row's stretched open-button, like the checkbox does.
 const glyphButtonClass =
-  'relative z-10 shrink-0 rounded-xl outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring';
+  'relative z-10 shrink-0 rounded-md outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring';
 const checkboxClass =
   'relative z-10 size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
@@ -43,7 +43,7 @@ export function FinanceTransactionHeader({
           className={checkboxClass}
         />
         {/* Same width as the category icon in each row, so the labels line up. */}
-        <span aria-hidden className="w-9 shrink-0" />
+        <span aria-hidden className="w-6 shrink-0" />
         <span>Merchant</span>
       </div>
       <div className="flex shrink-0 items-center gap-3">
@@ -137,7 +137,7 @@ export function FinanceTransaction({
         }
         subtitle={note || undefined}
         // Indented past the icon (and checkbox) so it sits under the name.
-        subtitleClassName={onSelect ? 'pl-[4.25rem]' : 'pl-11'}
+        subtitleClassName={onSelect ? 'pl-14' : 'pl-8'}
         trailing={
           <Currency
             amount={amount}

@@ -386,17 +386,15 @@ export function CategoryGlyph({
       data-slot="category-glyph"
       style={tint}
       className={cn(
-        'inline-flex size-9 shrink-0 items-center justify-center rounded-xl',
-        glyph
-          ? 'bg-[color-mix(in_oklab,var(--glyph)_16%,transparent)] text-[var(--glyph)]'
-          : 'border border-dashed border-border text-muted-foreground',
-        suggested && 'outline-1 outline-offset-2 outline-dashed outline-[var(--glyph)]',
+        'inline-flex size-6 shrink-0 items-center justify-center',
+        glyph ? 'text-[var(--glyph)]' : 'text-muted-foreground',
+        suggested && 'opacity-60',
         className,
       )}
     >
       <svg
         viewBox="0 0 24 24"
-        className="size-5"
+        className="size-6"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.75"
