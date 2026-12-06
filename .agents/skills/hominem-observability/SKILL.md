@@ -58,8 +58,10 @@ and the OTLP endpoint is `https://otlp.eu01.nr-data.net`. The API and worker nee
 secrets; without them `telemetry_initialized` logs `otlpEnabled:false` and nothing is exported.
 Check that line after every deploy.
 
-Alerts live in the `Hominem production` policy (API 5xx, provider failures, worker errors, API
-silent) and email through the `Hominem production → email` workflow. The worker also checks the
+Alerts live in the `Hominem production` policy (API 5xx, provider failures, worker errors)
+and email through the `Hominem production → email` workflow. There is no uptime alert yet:
+Cloudflare blocks New Relic's checker and the API rejects requests that skip Cloudflare
+(`request.origin_guard_rejected`), so a synthetic monitor needs a Cloudflare rule first. The worker also checks the
 OpenRouter key every 5 minutes and logs `provider_key_check_failed` when it is rejected.
 
 Open Logs in the `hominem` account and filter by `service.name` (`api` or
