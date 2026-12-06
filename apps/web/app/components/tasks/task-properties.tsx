@@ -1,3 +1,10 @@
+import {
+  formatDue,
+  formatLength,
+  formatSchedule,
+  isDateOnly,
+  isOverdue,
+} from '@hominem/rpc/task-when';
 import type { Task, TasksUpdateInput } from '@hominem/rpc/types';
 import { Input, Label } from '@ponti-studios/ui/forms';
 import { Button } from '@ponti-studios/ui/primitives';
@@ -6,7 +13,6 @@ import { useId, useState } from 'react';
 
 import { toLocalInputValue } from '~/hooks/use-task-form-draft';
 import { mapParsedBlockToDraftPatch, useTaskWhenParser } from '~/hooks/use-task-when-parser';
-import { formatDue, formatLength, formatSchedule, isDateOnly, isOverdue } from '~/lib/task-when';
 import { cn } from '~/lib/utils';
 
 import { InlineText } from './inline-text';

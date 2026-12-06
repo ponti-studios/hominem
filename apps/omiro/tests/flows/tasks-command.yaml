@@ -1,0 +1,138 @@
+appId: com.pontistudios.hakumi.dev
+---
+# The task box: one sentence creates, finds, asks which, deletes behind a yes, and edits from
+# the task sheet. Needs an API with a real OPENROUTER_API_KEY: the sentences go to the model.
+- runFlow: ../subflows/reset-to-home.yaml
+- openLink: hakumi-dev:///tasks
+- extendedWaitUntil:
+    visible:
+      id: 'unscheduled-tasks-screen'
+    timeout: 15000
+- tapOn:
+    id: 'tasks-composer-button'
+- extendedWaitUntil:
+    visible:
+      id: 'task-composer-input'
+    timeout: 5000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: task-box-open
+
+# Create, with a day
+- tapOn:
+    id: 'task-composer-input'
+- inputText: 'add water the ferns tomorrow'
+- tapOn:
+    id: 'task-composer-submit'
+- extendedWaitUntil:
+    visible:
+      id: 'task-reply'
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: task-box-created
+- tapOn:
+    id: 'task-reply-Okay'
+
+# Find filters the screen, and Show all brings it back
+- tapOn:
+    id: 'task-composer-input'
+- inputText: 'what is due this week?'
+- tapOn:
+    id: 'task-composer-submit'
+- extendedWaitUntil:
+    visible:
+      id: 'tasks-found'
+    timeout: 60000
+- takeScreenshot: task-box-found
+- tapOn:
+    id: 'tasks-found'
+
+# Two that fit: it asks which
+- tapOn:
+    id: 'task-composer-input'
+- inputText: 'add call the vet tomorrow and add call the bank tomorrow'
+- tapOn:
+    id: 'task-composer-submit'
+- extendedWaitUntil:
+    visible: 'Undo'
+    timeout: 60000
+- tapOn:
+    id: 'task-reply-Okay'
+- tapOn:
+    id: 'task-composer-input'
+- inputText: 'mark the call done'
+- tapOn:
+    id: 'task-composer-submit'
+- extendedWaitUntil:
+    visible: 'Never mind'
+    timeout: 60000
+- takeScreenshot: task-box-which
+- tapOn:
+    id: 'task-reply-Call the bank'
+- extendedWaitUntil:
+    visible: 'Undo'
+    timeout: 60000
+- tapOn:
+    id: 'task-reply-Okay'
+
+# Delete asks first, then can be undone
+- tapOn:
+    id: 'task-composer-input'
+- inputText: 'delete call the vet'
+- tapOn:
+    id: 'task-composer-submit'
+- extendedWaitUntil:
+    visible: 'Keep it'
+    timeout: 60000
+- takeScreenshot: task-box-confirm-delete
+- tapOn:
+    id: 'task-reply-Delete'
+- extendedWaitUntil:
+    visible: 'Deleted.'
+    timeout: 30000
+- takeScreenshot: task-box-deleted
+- tapOn:
+    id: 'task-reply-Undo'
+- extendedWaitUntil:
+    notVisible:
+      id: 'task-reply'
+    timeout: 30000
+
+# The sheet has the same box, about that one task
+- tapOn:
+    id: 'tasks-composer-button'
+- hideKeyboard
+- scrollUntilVisible:
+    element: 'Water the ferns'
+- tapOn: 'Water the ferns'
+- extendedWaitUntil:
+    visible:
+      id: 'task-detail'
+    timeout: 8000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: task-sheet-box
+- tapOn:
+    text: 'Tell Hominem what to do'
+    index: 0
+- inputText: 'delete this'
+- tapOn:
+    id: 'task-composer-submit'
+- extendedWaitUntil:
+    visible: 'Keep it'
+    timeout: 60000
+- takeScreenshot: task-sheet-confirm-delete
+- tapOn:
+    id: 'task-reply-Delete'
+- extendedWaitUntil:
+    visible: 'Deleted.'
+    timeout: 30000
+- takeScreenshot: task-sheet-deleted-receipt
+- tapOn:
+    id: 'task-reply-Undo'
+- extendedWaitUntil:
+    notVisible:
+      id: 'task-reply'
+    timeout: 30000
+- takeScreenshot: task-box-after-undo

@@ -1,5 +1,6 @@
+import { taskSuggestions } from '@hominem/rpc/task-change';
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, ScrollView, Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { BottomSheet, Checkbox, Chip } from '~/components/ui';
@@ -8,16 +9,20 @@ import { taskDurationMinutes, type TaskListItem } from '~/services/tasks/task-ty
 import { useTaskComplete } from '~/services/tasks/use-task-complete';
 import { useTaskDelete } from '~/services/tasks/use-task-delete';
 
+import type { CommandReply } from './task-command-reply';
 import { taskTimeLabel } from './task-time';
+import { TaskCommandBox } from './TaskCommandBox';
 
 interface TaskDetailSheetProps {
   onClose: () => void;
   onError: (message: string) => void;
+  /** The box deleted this task; the receipt moves to the screen behind. */
+  onTaskDeleted: (reply: CommandReply) => void;
   task: TaskListItem | null;
 }
 
-// In-app task detail: complete or delete it. Reads the live task from the list so a toggle reflects at once.
-export function TaskDetailSheet({ onClose, onError, task }: TaskDetailSheetProps) {
+// In-app task detail: complete or delete it, or say what to change. Reads the live task from the list so a toggle reflects at once.
+export function TaskDetailSheet({ onClose, onError, onTaskDeleted, task }: TaskDetailSheetProps) {
   const [lastTask, setLastTask] = useState<TaskListItem | null>(null);
   const complete = useTaskComplete();
   const remove = useTaskDelete();
@@ -35,6 +40,7 @@ export function TaskDetailSheet({ onClose, onError, task }: TaskDetailSheetProps
     },
     actions: { flexDirection: 'row', gap: 10 },
     action: { flex: 1 },
+    scroll: { flexGrow: 0, flexShrink: 1 },
     stack: { gap: 14 },
   }));
   // Hold the last task so the sheet keeps its content while animating out.
@@ -73,7 +79,12 @@ export function TaskDetailSheet({ onClose, onError, task }: TaskDetailSheetProps
   return (
     <BottomSheet onClose={onClose} testID="task-detail" visible={task !== null}>
       {shown ? (
-        <View style={styles.stack}>
+        <ScrollView
+          contentContainerStyle={styles.stack}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          style={styles.scroll}
+        >
           <View style={styles.titleRow}>
             <Checkbox
               accessibilityLabel={completed ? 'Mark task incomplete' : 'Mark task complete'}
@@ -106,7 +117,15 @@ export function TaskDetailSheet({ onClose, onError, task }: TaskDetailSheetProps
             variant="ghost"
             testID="task-delete"
           />
-        </View>
+          <TaskCommandBox
+            key={shown.id}
+            onCurrentDeleted={onTaskDeleted}
+            placeholder="Change this task…"
+            // Priority is not a feature in the app, so no example sets one.
+            suggestions={taskSuggestions(completed).filter((text) => !text.includes('priority'))}
+            taskId={shown.id}
+          />
+        </ScrollView>
       ) : null}
     </BottomSheet>
   );

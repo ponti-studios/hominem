@@ -1,5 +1,4 @@
-import type { TasksCommandOutput } from '@hominem/rpc/types';
-
+import type { TasksCommandOutput } from '../types/tasks.types';
 import { formatDue, formatLength, formatSchedule } from './task-when';
 
 type Change = TasksCommandOutput['changes'][number];

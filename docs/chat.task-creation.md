@@ -8,10 +8,12 @@ was removed.
 
 ## Remaining creation paths
 
-- `POST /api/tasks/command` — one typed sentence on web becomes creates,
+- `POST /api/tasks/command` — one typed sentence on web or in Omiro
+  becomes creates,
   edits, completions, reopens, finds or deletes (`runTaskCommand` in
   `services/api/src/application/task-command.service.ts`, rate-limit bucket
-  `ai-task-command`). It replaced the web "New task" dialog. It is a single
+  `ai-task-command`). It replaced the web "New task" dialog and Omiro's
+  add-only task composer. It is a single
   structured model call, not a tool loop; AI usage is recorded under
   `task_extract` with `metadata.kind: 'task_command'`. Creates and edits apply
   at once and come back with undo steps; deletes are only proposed, and the

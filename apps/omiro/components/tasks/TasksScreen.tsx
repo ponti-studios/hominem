@@ -1,3 +1,4 @@
+import { listSuggestions } from '@hominem/rpc/task-change';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
@@ -7,6 +8,7 @@ import { ComposerDock, useComposerDockMetrics } from '~/components/composer/Comp
 import { ComposerReveal } from '~/components/composer/ComposerReveal';
 import { RootHeader } from '~/components/navigation/root-header';
 import { useStyles } from '~/components/theme';
+import { Chip } from '~/components/ui';
 import { useRemindersImport } from '~/services/tasks/import/use-reminders-import';
 import type { TaskListItem } from '~/services/tasks/task-types';
 import { useTaskComplete } from '~/services/tasks/use-task-complete';
@@ -19,8 +21,9 @@ import { CarriedOverCard } from './CarriedOverCard';
 import { ImportPrompt } from './ImportPrompt';
 import { InboxRow } from './InboxRow';
 import { MoveSheet } from './MoveSheet';
+import type { CommandReply } from './task-command-reply';
 import { getInboxTasks, groupTasks, moveToDayPatch } from './task-time';
-import { TaskComposer } from './TaskComposer';
+import { TaskCommandBox } from './TaskCommandBox';
 import { TaskDetailSheet } from './TaskDetailSheet';
 import { TaskRow } from './TaskList';
 import { TaskSectionHeader } from './TaskSectionHeader';
@@ -53,11 +56,23 @@ export function TasksScreen() {
   }
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [movingTaskId, setMovingTaskId] = useState<string | null>(null);
+  // The answer to a question typed in the box, shown in place of the sections.
+  const [found, setFound] = useState<{ reply: string; ids: string[] } | null>(null);
+  const [fresh, setFresh] = useState<string[]>([]);
+  // A receipt handed over by the task sheet after it deleted its own task.
+  const [carried, setCarried] = useState<{ key: number; reply: CommandReply } | null>(null);
 
   const sections = groupTasks(tasks);
   const inboxCount = getInboxTasks(tasks).length;
   const detailTask = tasks.find((task) => task.id === detailTaskId) ?? null;
   const movingTask = tasks.find((task) => task.id === movingTaskId) ?? null;
+  // Read from the live list, so ticking or deleting a found task shows right away.
+  const foundTasks = found
+    ? found.ids.flatMap((id) => tasks.find((task) => task.id === id) ?? [])
+    : [];
+  const openTitles = [...sections.carriedOver, ...sections.today, ...sections.upcoming]
+    .concat(getInboxTasks(tasks))
+    .map((task) => task.title);
   const showToday = sections.today.length > 0 || sections.doneToday > 0;
   const isEmpty =
     !showToday &&
@@ -117,63 +132,101 @@ export function TasksScreen() {
         testID="unscheduled-task-list"
       >
         <RootHeader {...t.pages.tasks} />
-        {reminders.state.kind === 'ask' ? (
-          <ImportPrompt
-            busy={reminders.busy}
-            count={reminders.state.count}
-            onImport={reminders.importAll}
-            onStartFresh={reminders.startFresh}
-          />
-        ) : null}
-
-        {sections.carriedOver.length > 0 ? (
+        {found ? (
           <>
-            <TaskSectionHeader detail={`${sections.carriedOver.length}`} title="Carried over" />
-            {sections.carriedOver.map((task) => (
-              <CarriedOverCard
+            <Chip
+              icon="xmark"
+              label={`${found.reply} · Show all`}
+              onPress={() => setFound(null)}
+              testID="tasks-found"
+              tone="card"
+            />
+            {foundTasks.map((task) => (
+              <TaskRow
+                fresh={fresh.includes(task.id)}
+                item={task}
                 key={task.id}
-                onDone={toggle}
-                onDrop={(dropped) => remove.mutate(dropped.id)}
-                onMove={(moved) => setMovingTaskId(moved.id)}
+                onGround
                 onOpen={open}
-                task={task}
+                onToggle={toggle}
               />
             ))}
           </>
-        ) : null}
-
-        {showToday ? (
+        ) : (
           <>
-            <TaskSectionHeader
-              detail={sections.today.length > 0 ? `${sections.today.length} left` : undefined}
-              title="Today"
-            />
-            {sections.today.length === 0 ? <TodayClearCard /> : null}
-            {sections.today.map((task) => (
-              <TaskRow item={task} key={task.id} onGround onOpen={open} onToggle={toggle} />
-            ))}
-          </>
-        ) : null}
+            {reminders.state.kind === 'ask' ? (
+              <ImportPrompt
+                busy={reminders.busy}
+                count={reminders.state.count}
+                onImport={reminders.importAll}
+                onStartFresh={reminders.startFresh}
+              />
+            ) : null}
 
-        {sections.upcoming.length > 0 ? (
-          <>
-            <TaskSectionHeader title="Upcoming" />
-            {sections.upcoming.map((task) => (
-              <TaskRow item={task} key={task.id} onGround onOpen={open} onToggle={toggle} />
-            ))}
-            {sections.moreThisWeek > 0 ? (
-              <Text style={styles.more}>{`+${sections.moreThisWeek} this week`}</Text>
+            {sections.carriedOver.length > 0 ? (
+              <>
+                <TaskSectionHeader detail={`${sections.carriedOver.length}`} title="Carried over" />
+                {sections.carriedOver.map((task) => (
+                  <CarriedOverCard
+                    key={task.id}
+                    onDone={toggle}
+                    onDrop={(dropped) => remove.mutate(dropped.id)}
+                    onMove={(moved) => setMovingTaskId(moved.id)}
+                    onOpen={open}
+                    task={task}
+                  />
+                ))}
+              </>
+            ) : null}
+
+            {showToday ? (
+              <>
+                <TaskSectionHeader
+                  detail={sections.today.length > 0 ? `${sections.today.length} left` : undefined}
+                  title="Today"
+                />
+                {sections.today.length === 0 ? <TodayClearCard /> : null}
+                {sections.today.map((task) => (
+                  <TaskRow
+                    fresh={fresh.includes(task.id)}
+                    item={task}
+                    key={task.id}
+                    onGround
+                    onOpen={open}
+                    onToggle={toggle}
+                  />
+                ))}
+              </>
+            ) : null}
+
+            {sections.upcoming.length > 0 ? (
+              <>
+                <TaskSectionHeader title="Upcoming" />
+                {sections.upcoming.map((task) => (
+                  <TaskRow
+                    fresh={fresh.includes(task.id)}
+                    item={task}
+                    key={task.id}
+                    onGround
+                    onOpen={open}
+                    onToggle={toggle}
+                  />
+                ))}
+                {sections.moreThisWeek > 0 ? (
+                  <Text style={styles.more}>{`+${sections.moreThisWeek} this week`}</Text>
+                ) : null}
+              </>
+            ) : null}
+
+            {isEmpty ? <Text style={styles.empty}>You have no open tasks.</Text> : null}
+
+            {inboxCount > 0 ? (
+              <View style={styles.inbox}>
+                <InboxRow count={inboxCount} onPress={() => router.push('/tasks/place')} />
+              </View>
             ) : null}
           </>
-        ) : null}
-
-        {isEmpty ? <Text style={styles.empty}>You have no open tasks.</Text> : null}
-
-        {inboxCount > 0 ? (
-          <View style={styles.inbox}>
-            <InboxRow count={inboxCount} onPress={() => router.push('/tasks/place')} />
-          </View>
-        ) : null}
+        )}
       </ScrollView>
       <View pointerEvents="box-none" style={styles.dockFloat}>
         <ComposerDock restingInset={restingInset} testID="tasks-composer-dock">
@@ -188,11 +241,22 @@ export function TasksScreen() {
               openLabel="New task"
               testID="tasks-composer"
             >
-              <TaskComposer
+              <TaskCommandBox
                 autoFocus={add !== undefined}
-                initialTitle={add}
-                key={add ?? ''}
-                onSent={() => setComposerOpen(false)}
+                initialDraft={add}
+                initialReply={carried?.reply}
+                key={`${add ?? ''}:${carried?.key ?? 0}`}
+                onChanged={(ids) => {
+                  setFresh(ids);
+                  if (ids.length > 0) {
+                    setFound(null);
+                  }
+                }}
+                onFound={(reply, matches) =>
+                  setFound({ reply, ids: matches.map((task) => task.id) })
+                }
+                placeholder="Add, find, change or delete tasks…"
+                suggestions={listSuggestions(openTitles)}
               />
             </ComposerReveal>
           </View>
@@ -201,6 +265,11 @@ export function TasksScreen() {
       <TaskDetailSheet
         onClose={() => setDetailTaskId(null)}
         onError={() => undefined}
+        onTaskDeleted={(reply) => {
+          setDetailTaskId(null);
+          setCarried((previous) => ({ key: (previous?.key ?? 0) + 1, reply }));
+          setComposerOpen(true);
+        }}
         task={detailTask}
       />
       <MoveSheet
