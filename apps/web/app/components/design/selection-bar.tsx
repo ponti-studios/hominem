@@ -10,9 +10,11 @@ type SelectionBarProps = {
 };
 
 /**
- * The bar that appears when rows are ticked: pinned to the bottom of the
- * screen, above the dock, centered on desktop. Bottom rather than top because
- * that's where your eyes already are after ticking a row.
+ * The bar that appears when rows are ticked, pinned to the bottom of the
+ * screen. Bottom rather than top because that's where your eyes already are
+ * after ticking a row. On desktop it floats above the dock; on a phone it takes
+ * the dock's place while it's open (see app.css), like a toolbar replacing a
+ * tab bar, instead of stacking two floating pills.
  *
  * Rendered into document.body on purpose. The route wrapper carries a
  * transform, which turns `position: fixed` into "pinned to the page" instead
@@ -31,7 +33,7 @@ export function SelectionBar({ open, label, children }: SelectionBarProps) {
         <m.section
           aria-label={label}
           animate={{ opacity: 1, transform: 'translateY(0px)' }}
-          className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom,0px)+5rem)] z-40 mx-auto flex min-h-14 max-w-2xl items-center gap-1 rounded-xl border border-border bg-background px-2 py-2 shadow-lg sm:gap-2 sm:px-3"
+          className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto flex min-h-16 max-w-2xl items-center gap-2 rounded-2xl border border-border bg-card px-2 py-2 shadow-xl sm:inset-x-3 sm:bottom-[calc(env(safe-area-inset-bottom,0px)+5rem)] sm:gap-3 sm:px-3"
           data-slot="selection-bar"
           exit={{ opacity: 0, transform: reduceMotion ? 'none' : 'translateY(8px)' }}
           initial={{ opacity: 0, transform: reduceMotion ? 'none' : 'translateY(12px)' }}

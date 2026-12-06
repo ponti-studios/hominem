@@ -400,37 +400,54 @@ export default function FinanceTransactionsPage() {
       />
 
       <SelectionBar open={selected.length > 0} label="Selected transactions">
-        <AnimatePresence mode="popLayout" initial={false}>
-          <m.span
-            animate={{ opacity: 1, transform: 'translateY(0px)' }}
-            className="shrink-0 text-sm font-medium tabular-nums"
-            data-slot="finance-selection-count"
-            exit={{
-              opacity: 0,
-              transform: reduceMotion ? 'none' : 'translateY(-4px)',
-            }}
-            initial={{
-              opacity: 0,
-              transform: reduceMotion ? 'none' : 'translateY(4px)',
-            }}
-            key={selected.length}
-            transition={{
-              duration: reduceMotion ? 0.08 : 0.14,
-              ease: [0.23, 1, 0.32, 1],
-            }}
-          >
-            {selected.length} selected
-          </m.span>
-        </AnimatePresence>
-        {transactions.length > 0 &&
-          selected.length < (transactionQuery.data?.filteredCount ?? 0) && (
-            <Button variant="link" size="sm" className="px-1" onClick={selectAllResults}>
-              Select all {transactionQuery.data?.filteredCount ?? selected.length}
-            </Button>
-          )}
-        <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-2">
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          className="size-11 shrink-0 sm:size-9"
+          aria-label="Clear selection"
+          onClick={() => setSelected([])}
+        >
+          <X aria-hidden />
+        </Button>
+        <div className="flex min-w-0 flex-col items-start">
+          <AnimatePresence mode="popLayout" initial={false}>
+            <m.span
+              animate={{ opacity: 1, transform: 'translateY(0px)' }}
+              className="block text-sm leading-tight font-medium tabular-nums"
+              data-slot="finance-selection-count"
+              exit={{
+                opacity: 0,
+                transform: reduceMotion ? 'none' : 'translateY(-4px)',
+              }}
+              initial={{
+                opacity: 0,
+                transform: reduceMotion ? 'none' : 'translateY(4px)',
+              }}
+              key={selected.length}
+              transition={{
+                duration: reduceMotion ? 0.08 : 0.14,
+                ease: [0.23, 1, 0.32, 1],
+              }}
+            >
+              {selected.length} selected
+            </m.span>
+          </AnimatePresence>
+          {transactions.length > 0 &&
+            selected.length < (transactionQuery.data?.filteredCount ?? 0) && (
+              <Button
+                variant="link"
+                size="xs"
+                className="h-auto justify-start p-0 text-xs pointer-coarse:-mt-3"
+                onClick={selectAllResults}
+              >
+                Select all {transactionQuery.data?.filteredCount ?? selected.length}
+              </Button>
+            )}
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <Button
-            size="sm"
+            size="lg"
+            className="h-11 px-5 text-sm sm:h-9 sm:px-3"
             disabled={batch.isPending}
             onClick={() => setCategoryTarget({ ids: selected })}
           >
@@ -438,7 +455,12 @@ export default function FinanceTransactionsPage() {
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon-sm" aria-label="More actions">
+              <Button
+                variant="outline"
+                size="icon-lg"
+                className="size-11 sm:size-9"
+                aria-label="More actions"
+              >
                 <Ellipsis aria-hidden />
               </Button>
             </DropdownMenuTrigger>
@@ -486,14 +508,6 @@ export default function FinanceTransactionsPage() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Clear selection"
-          onClick={() => setSelected([])}
-        >
-          <X aria-hidden />
-        </Button>
       </SelectionBar>
 
       {options.error || queue.error || rulebook.error ? (
