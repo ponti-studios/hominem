@@ -222,24 +222,11 @@ export default function FinanceTransactionsPage() {
   const selectedTransactions = transactions.filter((transaction) =>
     selectedIdSet.has(transaction.id),
   );
-  // What the ticked rows add up to, but only when that's honest: every one is on
-  // screen and they share a currency. Excluded rows don't count, same as elsewhere.
-  const selectionTotal = (() => {
-    if (selected.length === 0 || selectedTransactions.length !== selected.length) return null;
-    const counted = selectedTransactions.filter((transaction) => !transaction.excluded);
-    const currencies = new Set(counted.map((transaction) => transaction.currencyCode));
-    const [currency] = [...currencies];
-    if (counted.length === 0 || currencies.size !== 1 || !currency) return null;
-    try {
-      return new Intl.NumberFormat(undefined, {
-        style: 'currency',
-        currency,
-        signDisplay: 'exceptZero',
-      }).format(counted.reduce((sum, transaction) => sum + Number(transaction.amount), 0));
-    } catch {
-      return null;
-    }
-  })();
+  // How many results exist in all, for "Select all"; null once they're all selected.
+  const selectAllCount =
+    transactions.length > 0 && selected.length < (transactionQuery.data?.filteredCount ?? 0)
+      ? (transactionQuery.data?.filteredCount ?? selected.length)
+      : null;
   // One-tap categories for the bar: the rule-suggested one first (when every ticked
   // row agrees), then whatever is used most on this page.
   const categoryChips: CategoryChip[] = (() => {
@@ -442,13 +429,6 @@ export default function FinanceTransactionsPage() {
       <SelectionBar open={selected.length > 0} label="Selected transactions">
         <SelectionActions
           count={selected.length}
-          total={selectionTotal}
-          selectAllCount={
-            transactions.length > 0 && selected.length < (transactionQuery.data?.filteredCount ?? 0)
-              ? (transactionQuery.data?.filteredCount ?? selected.length)
-              : null
-          }
-          onSelectAll={selectAllResults}
           onClear={() => setSelected([])}
           chips={categoryChips}
           onPickCategory={(categoryId) =>
@@ -469,6 +449,14 @@ export default function FinanceTransactionsPage() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>Selected transactions</DropdownMenuLabel>
+                {selectAllCount !== null && (
+                  <>
+                    <DropdownMenuItem onSelect={selectAllResults}>
+                      Select all {selectAllCount}
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
                 <DropdownMenuItem onSelect={() => openBulkDialog('tags')}>
                   Edit tags…
                 </DropdownMenuItem>
