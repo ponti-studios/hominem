@@ -65,11 +65,7 @@ export default function AccountDetailsPage({ loaderData }: Route.ComponentProps)
   };
 
   const placeholderHeader = (
-    <PageHeader
-      back={<BackLink to="/finance/accounts" label="Accounts" />}
-      eyebrow="Accounts"
-      title="Account"
-    />
+    <PageHeader back={<BackLink to="/finance/accounts" label="Accounts" />} title="Account" />
   );
 
   if (isLoading) {

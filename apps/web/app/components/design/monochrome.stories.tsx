@@ -24,11 +24,7 @@ export const Foundation: StoryObj = {
   render: () => (
     <main className="min-h-screen bg-background p-6 text-foreground sm:p-10">
       <div className="mx-auto max-w-4xl">
-        <PageHeader
-          eyebrow="Design system"
-          title="One monochrome language"
-          actions={<Button>Save changes</Button>}
-        />
+        <PageHeader title="One monochrome language" actions={<Button>Save changes</Button>} />
         <div className="grid gap-4 border-t border-border py-6 sm:grid-cols-3">
           {COLORS.map(([label, token]) => (
             <div key={token} className="border-b border-border py-3">

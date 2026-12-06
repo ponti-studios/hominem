@@ -27,11 +27,7 @@ export const PageHeaderDefault: StoryObj = {
   name: 'PageHeader',
   render: () => (
     <Shell>
-      <PageHeader
-        eyebrow="Finance"
-        title="Runway"
-        actions={<Button size="sm">Save settings</Button>}
-      />
+      <PageHeader title="Runway" actions={<Button size="sm">Save settings</Button>} />
     </Shell>
   ),
 };
@@ -41,12 +37,8 @@ export const CompactRouteHeaders: StoryObj = {
   render: () => (
     <Shell>
       <div className="grid gap-10">
-        <PageHeader eyebrow="To do" title="Tasks" actions={<AddButton label="New task" />} />
-        <PageHeader
-          eyebrow="Library"
-          title="Collections"
-          actions={<AddButton label="New collection" />}
-        />
+        <PageHeader title="Tasks" actions={<AddButton label="New task" />} />
+        <PageHeader title="Collections" actions={<AddButton label="New collection" />} />
       </div>
     </Shell>
   ),

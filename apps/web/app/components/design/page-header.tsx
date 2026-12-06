@@ -1,6 +1,6 @@
+import { cn } from '~/lib/utils';
+
 type PageHeaderProps = {
-  /** Where you are: the domain, or the parent page on a child route. */
-  eyebrow: string;
   title: React.ReactNode;
   description?: React.ReactNode;
   badges?: React.ReactNode;
@@ -8,32 +8,21 @@ type PageHeaderProps = {
   actions?: React.ReactNode;
 };
 
-/**
- * The only page title. The label row keeps its height with or without actions,
- * so the title doesn't jump between pages.
- */
-export function PageHeader({
-  eyebrow,
-  title,
-  description,
-  badges,
-  back,
-  actions,
-}: PageHeaderProps) {
+/** The only page title. A back link and actions get a row above it. */
+export function PageHeader({ title, description, badges, back, actions }: PageHeaderProps) {
   return (
     <header className="mb-6">
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex min-w-0 items-center gap-3">
-          {back}
-          <p className="flex items-center gap-2 font-mono text-[11px] tracking-[0.18em] uppercase">
-            <span aria-hidden className="inline-block size-1.5 rounded-full bg-primary" />
-            <span className="text-muted-foreground">{eyebrow}</span>
-          </p>
+      {back || actions ? (
+        <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex min-w-0 items-center gap-3">{back}</div>
+          {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
         </div>
-        {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-      </div>
+      ) : null}
       <h1
-        className="mt-1 text-balance text-3xl font-semibold text-foreground sm:text-4xl"
+        className={cn(
+          'text-balance text-3xl font-semibold text-foreground sm:text-4xl',
+          (back || actions) && 'mt-1',
+        )}
         style={{ letterSpacing: '-0.03em', lineHeight: 1.05 }}
       >
         {title}

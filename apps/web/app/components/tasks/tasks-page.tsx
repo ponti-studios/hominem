@@ -22,7 +22,6 @@ type View = 'open' | 'completed' | 'all';
 // Each view is a page in the Tasks section nav, titled like every other section.
 const VIEWS = {
   open: {
-    eyebrow: 'To do',
     title: 'Tasks',
     empty: {
       title: 'Nothing on your plate',
@@ -30,7 +29,6 @@ const VIEWS = {
     },
   },
   completed: {
-    eyebrow: 'Tasks',
     title: 'Completed',
     empty: {
       title: 'Nothing finished yet',
@@ -38,7 +36,6 @@ const VIEWS = {
     },
   },
   all: {
-    eyebrow: 'Tasks',
     title: 'All tasks',
     empty: {
       title: 'No tasks yet',
@@ -175,7 +172,7 @@ function TaskRow({ task, index, fresh }: { task: Task; index: number; fresh: boo
 export function TasksPage({ view }: { view: View }) {
   const { data, error, isPending, refetch } = useTasksList();
   const tasks = data?.tasks ?? [];
-  const { eyebrow, title, empty } = VIEWS[view];
+  const { title, empty } = VIEWS[view];
   // The answer to a question typed in the box, shown in place of the view.
   const [found, setFound] = useState<{ reply: string; tasks: Task[] } | null>(null);
   const [fresh, setFresh] = useState<string[]>([]);
@@ -202,9 +199,8 @@ export function TasksPage({ view }: { view: View }) {
   }
 
   return (
-    <div>
+    <div className="flex flex-1 flex-col">
       <PageHeader
-        eyebrow={eyebrow}
         description={
           tasks.length === 0
             ? 'Things to do, scheduled or not.'

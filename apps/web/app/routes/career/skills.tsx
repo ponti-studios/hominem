@@ -69,7 +69,6 @@ export default function SkillsRoute({ loaderData }: Route.ComponentProps) {
 
   return (
     <CollectionIndex
-      eyebrow="Career"
       title="Skills"
       actions={
         <Dialog open={open} onOpenChange={setOpen}>

@@ -119,7 +119,6 @@ export default function AccountsPage({ loaderData }: Route.ComponentProps) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Finance"
         title="Accounts"
         actions={
           <div className="flex flex-wrap gap-2">

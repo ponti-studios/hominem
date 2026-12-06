@@ -98,7 +98,6 @@ export default function WorkDetailPage({ loaderData }: Route.ComponentProps) {
     return (
       <div>
         <PageHeader
-          eyebrow="Work history"
           back={<BackLink to="/career/work" label="Work history" />}
           title="Edit engagement"
           actions={
@@ -117,7 +116,6 @@ export default function WorkDetailPage({ loaderData }: Route.ComponentProps) {
   return (
     <div>
       <PageHeader
-        eyebrow="Work history"
         back={<BackLink to="/career/work" label="Work history" />}
         title={position.title}
         description={position.company}

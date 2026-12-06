@@ -275,8 +275,10 @@ export function TaskComposer({
   }
 
   return (
-    // Sits above the floating dock.
-    <div className="sticky bottom-24 z-10 mt-6 flex flex-col gap-3">
+    // Glued to the top of the floating dock (58px pill + its bottom inset + a 12px gap).
+    // The negative margin cancels the page's bottom padding, so it sits at
+    // the same spot whether the list is short or long.
+    <div className="sticky bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+4.375rem)] z-10 mt-auto -mb-[calc(7rem-max(0.5rem,env(safe-area-inset-bottom))-4.375rem)] flex flex-col gap-3 pt-6 sm:-mb-[calc(8rem-max(0.5rem,env(safe-area-inset-bottom))-4.375rem)]">
       <div aria-live="polite">
         {reply ? (
           <div className="flex flex-col gap-3 rounded-3xl bg-foreground p-5 text-background shadow-lg">

@@ -14,7 +14,6 @@ type CollectionSearch = {
 };
 
 type CollectionIndexProps = {
-  eyebrow: string;
   title: string;
   addTo?: string;
   addLabel?: string;
@@ -30,7 +29,6 @@ type CollectionIndexProps = {
  * ExpandableSearch glue repeated on every list route.
  */
 export function CollectionIndex({
-  eyebrow,
   title,
   addTo,
   addLabel,
@@ -42,7 +40,6 @@ export function CollectionIndex({
   return (
     <div>
       <PageHeader
-        eyebrow={eyebrow}
         title={title}
         actions={
           actions ??

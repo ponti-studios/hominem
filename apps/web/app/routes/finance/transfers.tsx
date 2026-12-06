@@ -41,7 +41,7 @@ export default function TransfersPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Finance" title="Transfers" />
+      <PageHeader title="Transfers" />
 
       <Card>
         <CardHeader>

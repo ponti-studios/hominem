@@ -55,11 +55,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function NewProjectRoute({ loaderData, actionData }: Route.ComponentProps) {
   return (
     <NarrowColumn>
-      <PageHeader
-        back={<BackLink to="/career/projects" label="Projects" />}
-        eyebrow="Projects"
-        title="Add project"
-      />
+      <PageHeader back={<BackLink to="/career/projects" label="Projects" />} title="Add project" />
       <DetailSection title="Project">
         <ProjectEditor engagements={loaderData.engagements} submitLabel="Add project" />
         {actionData?.error && (

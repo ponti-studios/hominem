@@ -373,17 +373,7 @@ export default function FinanceTransactionsPage() {
         ease: [0.23, 1, 0.32, 1],
       }}
     >
-      <PageHeader
-        eyebrow="Finance"
-        title="Transactions"
-        description={
-          <>
-            Press{' '}
-            <kbd className="rounded border border-border px-1.5 py-0.5 font-mono text-xs">⌘K</kbd>{' '}
-            to search or filter.
-          </>
-        }
-      />
+      <PageHeader title="Transactions" />
 
       <AnimatePresence initial={false}>
         {selected.length > 0 && (

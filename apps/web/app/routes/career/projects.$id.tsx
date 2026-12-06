@@ -95,7 +95,6 @@ export default function ProjectDetailRoute({ loaderData }: Route.ComponentProps)
     return (
       <div>
         <PageHeader
-          eyebrow="Projects"
           back={<BackLink to="/career/projects" label="Projects" />}
           title="Edit project"
           actions={
@@ -118,7 +117,6 @@ export default function ProjectDetailRoute({ loaderData }: Route.ComponentProps)
   return (
     <div>
       <PageHeader
-        eyebrow="Projects"
         back={<BackLink to="/career/projects" label="Projects" />}
         title={project.title}
         description={project.organization ?? undefined}

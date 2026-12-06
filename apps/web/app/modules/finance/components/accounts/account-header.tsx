@@ -26,7 +26,6 @@ export function AccountHeader({
     <>
       <PageHeader
         back={<BackLink to="/finance/accounts" label="Accounts" />}
-        eyebrow="Accounts"
         title={account.name}
         description={account.accountType.charAt(0).toUpperCase() + account.accountType.slice(1)}
         actions={

@@ -125,7 +125,7 @@ export default function TransactionsPage({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Overview" title="Finance" />
+      <PageHeader title="Finance" />
       <FinanceOverview accounts={[...accountsMap.values()]} />
 
       <SectionCard index={3}>

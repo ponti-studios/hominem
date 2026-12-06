@@ -59,7 +59,6 @@ export default function TestimonialDetailRoute({ loaderData, actionData }: Route
   return (
     <NarrowColumn>
       <PageHeader
-        eyebrow="Testimonials"
         back={<BackLink to="/career/testimonials" label="Testimonials" />}
         title={testimonial.name}
         description={
