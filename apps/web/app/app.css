@@ -393,3 +393,11 @@ body {
     animation: sheet-slide-out-bottom 200ms var(--ease-drawer);
   }
 }
+
+/* On a phone the selection bar takes the dock's place while it's open, so the
+ * two don't stack into a cramped pile at the bottom edge. */
+@media (max-width: 639px) {
+  body:has([data-slot='selection-bar']) nav[aria-label='Main navigation'] {
+    display: none;
+  }
+}
