@@ -8,6 +8,21 @@ was removed.
 
 ## Remaining creation paths
 
+- `POST /api/tasks/command` — one typed sentence on web becomes creates,
+  edits, completions, reopens, finds or deletes (`runTaskCommand` in
+  `services/api/src/application/task-command.service.ts`, rate-limit bucket
+  `ai-task-command`). It replaced the web "New task" dialog. It is a single
+  structured model call, not a tool loop; AI usage is recorded under
+  `task_extract` with `metadata.kind: 'task_command'`. Creates and edits apply
+  at once and come back with undo steps; deletes are only proposed, and the
+  client runs them after the person confirms. If more than one task fits, it
+  asks which. If the model is unavailable, web offers to add the sentence as a
+  plain task. The model sees at most 150 open and 50 completed tasks (on a task
+  screen: that task and its sub-tasks). The model is pinned in
+  the service to the one the `task-command` eval suite measures.
+- `POST /api/tasks/steps` — runs delete, restore, complete and update steps in
+  one transaction and returns the steps that reverse them (Undo, and confirmed
+  deletes).
 - `POST /api/tasks/voice` — structured tasks from a spoken quick-capture
   (`extractVoiceTasks` in
   `services/api/src/application/task-extraction.service.ts`), with its own

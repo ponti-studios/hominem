@@ -36,3 +36,11 @@ export type TasksVoiceOutput = InferResponseType<_TasksVoiceEndpoint, 201>;
 type _TasksParseEndpoint = HonoClient['api']['tasks']['parse']['$post'];
 export type TasksParseInput = InferRequestType<_TasksParseEndpoint>['json'];
 export type TasksParseOutput = InferResponseType<_TasksParseEndpoint, 200>;
+
+type _TasksCommandEndpoint = HonoClient['api']['tasks']['command']['$post'];
+export type TasksCommandInput = InferRequestType<_TasksCommandEndpoint>['json'];
+export type TasksCommandOutput = InferResponseType<_TasksCommandEndpoint, 200>;
+
+type _TasksStepsEndpoint = HonoClient['api']['tasks']['steps']['$post'];
+export type TasksStepsInput = InferRequestType<_TasksStepsEndpoint>['json'];
+export type TaskStep = TasksStepsInput['steps'][number];

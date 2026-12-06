@@ -1,19 +1,21 @@
 import { EmptyState } from '@ponti-studios/ui/feedback';
 import { SurfacePanel } from '@ponti-studios/ui/layout';
 import { Badge, Button } from '@ponti-studios/ui/primitives';
-import { ChevronRight, Inbox, Plus, TriangleAlert } from 'lucide-react';
+import { ChevronRight, Inbox, TriangleAlert, X } from 'lucide-react';
 import { m } from 'motion/react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { ListSkeleton } from '~/components/design';
 import { PageHeader } from '~/components/design/page-header';
 import { useCompleteTask, useTasksList } from '~/hooks/use-tasks';
 import { formatTaskDate } from '~/lib/task-badges';
+import { listSuggestions } from '~/lib/task-change';
 import { isOverdue } from '~/lib/task-when';
 import { cn } from '~/lib/utils';
 
-import { CreateTaskDialog } from './create-task-dialog';
 import { TaskCheck } from './task-check';
+import { TaskComposer, useCarriedReply } from './task-composer';
 
 type View = 'open' | 'completed' | 'all';
 
@@ -24,7 +26,7 @@ const VIEWS = {
     title: 'Tasks',
     empty: {
       title: 'Nothing on your plate',
-      description: 'When something needs doing, it lands here. Capturing one takes a few seconds.',
+      description: 'When something needs doing, say it below and it lands here.',
     },
   },
   completed: {
@@ -40,7 +42,7 @@ const VIEWS = {
     title: 'All tasks',
     empty: {
       title: 'No tasks yet',
-      description: 'Capture the first thing on your mind. It takes two seconds.',
+      description: 'Say the first thing on your mind in the box below.',
     },
   },
 } as const;
@@ -77,7 +79,7 @@ function byNextMoment(left: Task, right: Task) {
   return priorityRank(left.priority) - priorityRank(right.priority);
 }
 
-function TaskRow({ task, index }: { task: Task; index: number }) {
+function TaskRow({ task, index, fresh }: { task: Task; index: number; fresh: boolean }) {
   const completeTask = useCompleteTask(task.id);
   const schedule = scheduleFor(task);
   const completed = task.status === 'completed';
@@ -85,7 +87,10 @@ function TaskRow({ task, index }: { task: Task; index: number }) {
   return (
     <m.li
       animate={{ opacity: 1, y: 0 }}
-      className="group flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40 sm:px-5"
+      className={cn(
+        'group flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40 sm:px-5',
+        fresh && 'bg-accent',
+      )}
       initial={{ opacity: 0, y: 6 }}
       transition={{
         delay: Math.min(index * 0.03, 0.24),
@@ -171,13 +176,25 @@ export function TasksPage({ view }: { view: View }) {
   const { data, error, isPending, refetch } = useTasksList();
   const tasks = data?.tasks ?? [];
   const { eyebrow, title, empty } = VIEWS[view];
+  // The answer to a question typed in the box, shown in place of the view.
+  const [found, setFound] = useState<{ reply: string; tasks: Task[] } | null>(null);
+  const [fresh, setFresh] = useState<string[]>([]);
+  const carried = useCarriedReply();
 
   const openCount = tasks.filter((task) => task.status !== 'completed').length;
   const completedCount = tasks.length - openCount;
 
-  const filtered = tasks
+  const inView = tasks
     .filter((task) => view === 'all' || (task.status === 'completed') === (view === 'completed'))
     .sort(view === 'completed' ? (a, b) => byNextMoment(b, a) : byNextMoment);
+  // Prefer the live row, so ticking a found task off shows right away.
+  const filtered = found
+    ? found.tasks.map((match) => tasks.find((task) => task.id === match.id) ?? match)
+    : inView;
+  const openTitles = tasks
+    .filter((task) => task.status !== 'completed')
+    .sort(byNextMoment)
+    .map((task) => task.title);
 
   function handleRetry() {
     // eslint-disable-next-line no-void -- fire-and-forget refetch, result intentionally unused
@@ -188,15 +205,6 @@ export function TasksPage({ view }: { view: View }) {
     <div>
       <PageHeader
         eyebrow={eyebrow}
-        actions={
-          <CreateTaskDialog
-            trigger={
-              <Button>
-                <Plus aria-hidden /> New task
-              </Button>
-            }
-          />
-        }
         description={
           tasks.length === 0
             ? 'Things to do, scheduled or not.'
@@ -225,17 +233,14 @@ export function TasksPage({ view }: { view: View }) {
         />
       ) : null}
 
-      {!isPending && !error && filtered.length === 0 ? (
+      {found ? (
+        <Button className="mb-3" onClick={() => setFound(null)} variant="secondary">
+          {found.reply} · Show all <X aria-hidden />
+        </Button>
+      ) : null}
+
+      {!isPending && !error && !found && filtered.length === 0 ? (
         <EmptyState
-          action={
-            <CreateTaskDialog
-              trigger={
-                <Button>
-                  <Plus aria-hidden /> New task
-                </Button>
-              }
-            />
-          }
           description={empty.description}
           icon={<Inbox className="size-6" />}
           title={empty.title}
@@ -247,11 +252,22 @@ export function TasksPage({ view }: { view: View }) {
         <SurfacePanel className="overflow-hidden p-0">
           <ul aria-label="Tasks" className="divide-y divide-border">
             {filtered.map((task, index) => (
-              <TaskRow index={index} key={task.id} task={task} />
+              <TaskRow fresh={fresh.includes(task.id)} index={index} key={task.id} task={task} />
             ))}
           </ul>
         </SurfacePanel>
       ) : null}
+
+      <TaskComposer
+        initialReply={carried}
+        onChanged={(ids) => {
+          setFresh(ids);
+          if (ids.length > 0) setFound(null);
+        }}
+        onFound={(reply, matches) => setFound({ reply, tasks: matches })}
+        placeholder="Add, find, change or delete tasks…"
+        suggestions={listSuggestions(openTitles)}
+      />
     </div>
   );
 }

@@ -67,7 +67,9 @@ export function AppDock({ state, navigateToTab }: DockTabBarProps) {
           }))}
           onSelect={(name) => {
             const route = state.routes.find((candidate) => candidate.name === name);
-            if (route) navigateToTab(route.key);
+            if (route) {
+              navigateToTab(route.key);
+            }
           }}
         />
       </NativeThemeProvider>
