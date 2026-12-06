@@ -1,5 +1,4 @@
 import type { TransactionListOutput } from '@hominem/rpc/finance';
-import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight } from 'lucide-react';
 
 import { Currency, List } from '~/components/design';
 import { cn } from '~/lib/utils';
@@ -14,8 +13,6 @@ type FinanceTransactionProps = {
   queued?: boolean;
   onSelect?: () => void;
   onOpen?: () => void;
-  /** The in/out/transfer arrow before the name. On by default; the amount already carries the sign. */
-  showDirection?: boolean;
   /** Makes the category itself a button that opens the category picker for this row. */
   onPickCategory?: () => void;
 };
@@ -64,7 +61,6 @@ export function FinanceTransaction({
   queued = false,
   onSelect,
   onOpen,
-  showDirection = true,
   onPickCategory,
 }: FinanceTransactionProps) {
   const amount = Number(transaction.amount);
@@ -72,13 +68,6 @@ export function FinanceTransaction({
   const category = transaction.categoryName || suggestion || 'Uncategorized';
   const isSuggestion = !transaction.categoryName && Boolean(suggestion);
   const categoryLine = `${category}${isSuggestion ? ' · Suggested' : ''}${queued ? ' · Queued' : ''}`;
-  const Direction =
-    transaction.transactionType === 'transfer'
-      ? ArrowLeftRight
-      : amount < 0
-        ? ArrowUpRight
-        : ArrowDownLeft;
-
   const categoryLabel = `Change category for ${name}`;
 
   // Typed up front so the custom property needs no cast.
@@ -106,9 +95,6 @@ export function FinanceTransaction({
                 aria-label={`Select ${name}`}
                 className={checkboxClass}
               />
-            ) : null}
-            {showDirection ? (
-              <Direction className="size-4 shrink-0 text-muted-foreground" aria-hidden />
             ) : null}
           </>
         }
@@ -142,11 +128,7 @@ export function FinanceTransaction({
           )
         }
         // Indented past the leading controls so it sits under the name.
-        subtitleClassName={cn(
-          'sm:hidden',
-          // 24px for each leading control (a 16px box plus its gap), so it sits under the name.
-          onSelect && showDirection ? 'pl-12' : onSelect || showDirection ? 'pl-6' : undefined,
-        )}
+        subtitleClassName={cn('sm:hidden', onSelect && 'pl-6')}
         meta={
           onPickCategory ? (
             <button
