@@ -1,4 +1,5 @@
 import { Select as BaseSelect } from '@base-ui/react/select';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@ponti-studios/ui/overlays';
 import { Check, ChevronDown } from 'lucide-react';
 import { useCallback, useId, useState } from 'react';
 
@@ -152,6 +153,108 @@ export function SelectField({
             </BaseSelect.Positioner>
           </BaseSelect.Portal>
         </BaseSelect.Root>
+      )}
+    </Field>
+  );
+}
+
+type SheetSelectFieldProps = Omit<SelectFieldProps, 'defaultValue'> & {
+  defaultValue?: string;
+  /** Adds a first row that clears the choice (value ''), e.g. "Uncategorized". */
+  clearLabel?: string;
+};
+
+/**
+ * Labeled picker that opens a bottom sheet instead of a popup. No anchor
+ * positioning: the sheet is pinned to the bottom edge, centered on desktop.
+ * A value that matches no option shows the placeholder, never the raw value.
+ */
+export function SheetSelectField({
+  label,
+  name,
+  defaultValue = '',
+  value,
+  onChange,
+  placeholder = 'Choose…',
+  options,
+  hint,
+  error,
+  className,
+  controlClassName,
+  labelHidden,
+  clearLabel,
+}: SheetSelectFieldProps) {
+  const [open, setOpen] = useState(false);
+  const [inner, setInner] = useState(defaultValue);
+  const current = value ?? inner;
+  const selected = options.find((option) => option.value === current);
+
+  const choose = (next: string) => {
+    if (value === undefined) setInner(next);
+    onChange?.(next);
+    setOpen(false);
+  };
+
+  const rows = clearLabel ? [{ value: '', label: clearLabel }, ...options] : options;
+
+  return (
+    <Field
+      label={label}
+      hint={hint}
+      error={error}
+      labelHidden={labelHidden}
+      labelClassName={formLabelClassName}
+      className={cn('flex flex-col gap-0', className)}
+    >
+      {(id) => (
+        <>
+          <input type="hidden" name={name} value={current} />
+          <Sheet open={open} onOpenChange={setOpen}>
+            <button
+              id={id}
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              aria-invalid={error ? true : undefined}
+              onClick={() => setOpen(true)}
+              data-placeholder={selected ? undefined : ''}
+              className={cn(
+                'field-value flex h-10 w-full items-center justify-between gap-3 rounded-lg rounded-tl-none border border-border bg-background px-3 text-left text-sm text-foreground outline-none transition-colors focus-visible:border-sky-400 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-sky-400 data-placeholder:text-muted-foreground',
+                controlClassName,
+              )}
+            >
+              <span className="truncate">{selected?.label ?? placeholder}</span>
+              <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            </button>
+            <SheetContent className="md:inset-y-auto md:right-0 md:bottom-2 md:left-0 md:mx-auto md:w-full md:max-w-lg">
+              <SheetHeader>
+                <SheetTitle>{label}</SheetTitle>
+              </SheetHeader>
+              <div
+                role="listbox"
+                aria-label={label}
+                className="-mx-1 flex flex-col overflow-y-auto"
+              >
+                {rows.map((option) => {
+                  const active = option.value === current;
+                  return (
+                    <button
+                      key={option.value || '__clear'}
+                      type="button"
+                      role="option"
+                      aria-selected={active}
+                      onClick={() => choose(option.value)}
+                      className="relative flex min-h-11 w-full items-center rounded-md py-2 pr-9 pl-3 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted"
+                    >
+                      {option.label}
+                      {active ? <Check aria-hidden className="absolute right-3 size-4" /> : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </SheetContent>
+          </Sheet>
+        </>
       )}
     </Field>
   );

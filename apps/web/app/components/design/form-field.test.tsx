@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { SelectField } from './form-field';
+import { SelectField, SheetSelectField } from './form-field';
 import { TextAreaInput, TextInput } from './forms';
 
 describe('form field styling', () => {
@@ -39,5 +40,52 @@ describe('form field styling', () => {
     expect(screen.getByRole('combobox', { name: 'Account' })).toHaveClass('field-value');
     expect(screen.getByText('Notes').className).toBe(textLabel.className);
     expect(screen.getByLabelText('Notes')).toHaveClass('focus-visible:ring-inset');
+  });
+});
+
+describe('SheetSelectField', () => {
+  afterEach(cleanup);
+
+  const options = [
+    { value: 'a', label: 'Groceries' },
+    { value: 'b', label: 'Rent' },
+  ];
+
+  it('opens a bottom sheet, picks an option, and submits it via a hidden input', async () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <SheetSelectField
+        label="Category"
+        name="category"
+        value=""
+        onChange={onChange}
+        placeholder="Uncategorized"
+        clearLabel="Uncategorized"
+        options={options}
+      />,
+    );
+    const trigger = screen.getByRole('button', { name: 'Category' });
+    expect(trigger).toHaveTextContent('Uncategorized');
+    expect(container.querySelector('input[name="category"]')).toHaveValue('');
+
+    await userEvent.click(trigger);
+    expect(await screen.findByRole('listbox', { name: 'Category' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('option', { name: 'Rent' }));
+    expect(onChange).toHaveBeenCalledWith('b');
+  });
+
+  it('shows the placeholder, not the raw id, when the value matches no option', () => {
+    render(
+      <SheetSelectField
+        label="Category"
+        name="category"
+        value="f1000002-0000-4000-8000-000000000089"
+        placeholder="Uncategorized"
+        options={options}
+      />,
+    );
+    const trigger = screen.getByRole('button', { name: 'Category' });
+    expect(trigger).toHaveTextContent('Uncategorized');
+    expect(trigger).not.toHaveTextContent('f1000002');
   });
 });

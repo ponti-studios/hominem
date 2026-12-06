@@ -10,6 +10,7 @@ import {
   List,
   PageHeader,
   SelectField,
+  SheetSelectField,
   TextAreaInput,
   TextInput,
 } from '~/components/design';
@@ -435,7 +436,7 @@ export default function FinanceTransactionsPage() {
                 </Button>
               )}
             <div className="ml-auto flex min-w-0 items-center gap-2 max-sm:ml-0 max-sm:w-full max-sm:justify-between">
-              <SelectField
+              <SheetSelectField
                 label="Category"
                 name="bulk-category"
                 labelHidden
@@ -652,12 +653,13 @@ export default function FinanceTransactionsPage() {
                 onChange={setDrawerAccountId}
                 options={accounts.map((account) => ({ value: account.id, label: account.name }))}
               />
-              <SelectField
+              <SheetSelectField
                 label="Category"
                 name="drawer-category"
                 value={drawerCategoryId}
                 onChange={setDrawerCategoryId}
                 placeholder="Uncategorized"
+                clearLabel="Uncategorized"
                 options={categoryOptions.map(({ id, name }) => ({ value: id, label: name }))}
               />
               <TextAreaInput

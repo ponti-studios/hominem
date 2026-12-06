@@ -8,7 +8,7 @@ export { CardHeader } from './card-header';
 export { DataTable } from './data-table';
 export { Currency } from './currency';
 export { ChartCard } from './chart-card';
-export { Field, SelectField } from './form-field';
+export { Field, SelectField, SheetSelectField } from './form-field';
 export { List, RowLink } from './lists';
 export { ListHeader } from '@ponti-studios/ui/data-display';
 export { Meter } from './meter';
