@@ -19,10 +19,10 @@ vi.mock('~/hooks/use-tasks', () => ({
 
 const empty = { status: 'done', reply: 'Ok.', changes: [], deletes: [], choices: [], matches: [] };
 
-function setup() {
+function setup(onChanged?: (taskIds: string[]) => void) {
   render(
     <MemoryRouter>
-      <TaskComposer placeholder="Say it" suggestions={['delete “Gym”']} />
+      <TaskComposer onChanged={onChanged} placeholder="Say it" suggestions={['delete “Gym”']} />
     </MemoryRouter>,
   );
   const input = screen.getByRole<HTMLInputElement>('textbox');
@@ -60,13 +60,16 @@ describe('TaskComposer', () => {
 
   it('deletes only after a yes', async () => {
     command.mockResolvedValue({ ...empty, deletes: [{ id: 'g', title: 'Gym', subtaskCount: 0 }] });
-    const { send } = setup();
+    const changed = vi.fn();
+    const { send } = setup(changed);
     send('delete gym');
 
     const yes = await screen.findByRole('button', { name: 'Delete' });
     expect(steps).not.toHaveBeenCalled();
     fireEvent.click(yes);
     await waitFor(() => expect(steps).toHaveBeenCalledWith([{ type: 'delete', id: 'g' }]));
+    // The list drops anything it was still showing for the deleted task.
+    await waitFor(() => expect(changed).toHaveBeenLastCalledWith(['g']));
   });
 
   it('sends the same sentence again with the task they picked', async () => {

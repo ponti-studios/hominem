@@ -154,6 +154,27 @@ describe('runTaskCommand', () => {
     expect((await getTaskDetail(userId, parent.id)).children).toHaveLength(1);
   });
 
+  it('deletes a sub-task along with its parent when both are named', async () => {
+    const parent = await add('Plan the trip');
+    await add('Check passport', { parentTaskId: parent.id });
+    const { result } = await run(
+      answering((ref) => ({
+        operations: [
+          operation({ action: 'delete', ref: ref('Plan the trip') }),
+          operation({ action: 'delete', ref: ref('Check passport') }),
+        ],
+      })),
+    );
+
+    expect(result.deletes.map((task) => task.id)).toEqual([parent.id]);
+    const undo = await applyTaskSteps(
+      userId,
+      result.deletes.map((task) => ({ type: 'delete', id: task.id })),
+    );
+    await applyTaskSteps(userId, undo);
+    expect((await getTaskDetail(userId, parent.id)).children).toHaveLength(1);
+  });
+
   it('asks which task, then only shows the chosen one as chosen', async () => {
     const mum = await add('Call Mum');
     await add('Call the landlord');

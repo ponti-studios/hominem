@@ -176,6 +176,20 @@ function subtaskCount(task: TaskRecord, refs: PlanContext['refs']) {
   return [...refs.values()].filter((other) => other.parentTaskId === task.id).length;
 }
 
+/**
+ * Deleting a task already takes its sub-tasks with it, so listing both would delete the
+ * sub-task twice and fail the whole confirmation.
+ */
+function withoutCovered(deletes: TaskPlan['deletes'], refs: PlanContext['refs']) {
+  const ids = new Set(deletes.map((task) => task.id));
+  const parents = new Map([...refs.values()].map((task) => [task.id, task.parentTaskId]));
+  const covered = (id: string): boolean => {
+    const parent = parents.get(id);
+    return parent ? ids.has(parent) && !covered(parent) : false;
+  };
+  return deletes.filter((task) => !covered(task.id));
+}
+
 export function planTaskCommand(output: TaskCommandOutput, context: PlanContext): TaskPlan {
   const matched = [...new Set(output.matches)].flatMap((ref) => context.refs.get(ref) ?? []);
 
@@ -245,5 +259,6 @@ export function planTaskCommand(output: TaskCommandOutput, context: PlanContext)
   if (plan.writes.length === 0 && plan.deletes.length === 0) {
     return emptyPlan('unsupported', output.reply || NOT_UNDERSTOOD);
   }
+  plan.deletes = withoutCovered(plan.deletes, context.refs);
   return plan;
 }

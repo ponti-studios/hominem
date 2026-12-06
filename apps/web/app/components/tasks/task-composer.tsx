@@ -151,6 +151,8 @@ export function TaskComposer({
           // Newest first, so the deletes come back before earlier edits are reversed.
           [...undo, ...result.changes.map((change) => change.undo).reverse()],
         );
+        // So a list of found tasks doesn't keep showing the ones that just went.
+        onChanged?.(result.deletes.map((task) => task.id));
         if (taskId && result.deletes.some((task) => task.id === taskId)) {
           onCurrentDeleted?.(done);
         }
