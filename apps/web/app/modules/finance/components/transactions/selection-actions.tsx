@@ -8,11 +8,6 @@ export type CategoryChip = { id: string; name: string; suggested?: boolean };
 
 type SelectionActionsProps = {
   count: number;
-  /** The selection's net amount, already formatted. Null when it can't be summed honestly. */
-  total: string | null;
-  /** How many results exist in all; null once everything is already selected. */
-  selectAllCount: number | null;
-  onSelectAll: () => void;
   onClear: () => void;
   chips: CategoryChip[];
   onPickCategory: (categoryId: string) => void;
@@ -35,9 +30,6 @@ const chipClass =
  */
 export function SelectionActions({
   count,
-  total,
-  selectAllCount,
-  onSelectAll,
   onClear,
   chips,
   onPickCategory,
@@ -46,7 +38,6 @@ export function SelectionActions({
   menu,
 }: SelectionActionsProps) {
   const reduceMotion = useReducedMotion();
-  const figure = total ?? `${count} selected`;
 
   return (
     <>
@@ -60,31 +51,17 @@ export function SelectionActions({
           <X aria-hidden className="size-5" />
         </button>
         <div className="min-w-0 flex-1 px-1">
-          <p
-            className="flex items-center gap-2 font-mono text-[10px] tracking-[0.16em] text-background/60 uppercase"
-            data-slot="finance-selection-count"
-          >
-            <span>{count} selected</span>
-            {selectAllCount !== null ? (
-              <button
-                type="button"
-                onClick={onSelectAll}
-                className="-my-2 py-2 tracking-[0.16em] text-background/90 uppercase underline underline-offset-4 outline-none hover:text-background focus-visible:ring-2 focus-visible:ring-background/60"
-              >
-                Select all {selectAllCount}
-              </button>
-            ) : null}
-          </p>
           <AnimatePresence mode="popLayout" initial={false}>
             <m.p
               animate={{ opacity: 1, transform: 'translateY(0px)' }}
               className="truncate text-xl leading-tight font-semibold tabular-nums"
+              data-slot="finance-selection-count"
               exit={{ opacity: 0, transform: reduceMotion ? 'none' : 'translateY(-4px)' }}
               initial={{ opacity: 0, transform: reduceMotion ? 'none' : 'translateY(4px)' }}
-              key={figure}
+              key={count}
               transition={{ duration: reduceMotion ? 0.08 : 0.14, ease: [0.23, 1, 0.32, 1] }}
             >
-              {figure}
+              {count} selected
             </m.p>
           </AnimatePresence>
         </div>

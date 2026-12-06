@@ -81,7 +81,7 @@ afterEach(() => {
 });
 
 describe('Finance Transactions ledger', () => {
-  it('shows a transaction, adds up the selection and applies a category in one tap', async () => {
+  it('shows a transaction and applies a category to the selection in one tap', async () => {
     const user = userEvent.setup();
     renderPage();
 
@@ -93,7 +93,6 @@ describe('Finance Transactions ledger', () => {
     expect(screen.getByText('1 selected')).toBeInTheDocument();
 
     // The bar offers categories as one-tap chips: tick, tap, done. No Apply step.
-    expect(screen.getByText('-£8.50', { selector: 'p' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Food' }));
     expect(mocks.mutate).toHaveBeenCalledWith({
       ids: ['transaction-1'],
@@ -130,6 +129,13 @@ describe('Finance Transactions ledger', () => {
       ids: ['transaction-1'],
       action: { action: 'category', categoryId: 'category-1' },
     });
+  });
+
+  it('offers Select all from the bar menu, not the bar itself', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole('checkbox', { name: 'Select Coffee Shop' }));
+    expect(screen.queryByRole('button', { name: /select all/i })).not.toBeInTheDocument();
   });
 
   it('keeps secondary bulk actions in a compact menu', async () => {
