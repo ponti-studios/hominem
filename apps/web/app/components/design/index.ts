@@ -10,6 +10,7 @@ export { Currency } from './currency';
 export { ChartCard } from './chart-card';
 export { Field, OptionSheet, SelectField, SheetSelectField } from './form-field';
 export { List, RowLink } from './lists';
+export { CategoryGlyph } from './category-glyph';
 export { SelectionBar } from './selection-bar';
 export { ListHeader } from '@ponti-studios/ui/data-display';
 export { ScrollArea } from '@ponti-studios/ui/layout';

@@ -87,7 +87,7 @@ describe('Finance Transactions ledger', () => {
 
     expect(screen.getByText('Coffee Shop')).toBeInTheDocument();
     expect(screen.queryByLabelText('Search transactions')).not.toBeInTheDocument();
-    expect(screen.getByTitle('Uncategorized')).toHaveTextContent('Uncategorized');
+    expect(screen.getAllByTitle('Uncategorized')[0]).toBeInTheDocument();
     expect(screen.getByText('-£8.50')).toBeInTheDocument();
     await user.click(screen.getByRole('checkbox', { name: 'Select Coffee Shop' }));
     expect(screen.getByText('1 selected')).toBeInTheDocument();

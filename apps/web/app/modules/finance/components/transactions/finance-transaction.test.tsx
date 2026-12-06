@@ -41,8 +41,9 @@ describe('FinanceTransaction', () => {
     );
 
     expect(screen.getByText('Corner Shop')).toBeInTheDocument();
-    // Rendered twice: under the name on phones, as a column from `sm` up.
-    expect(screen.getAllByText('Groceries · Suggested')).toHaveLength(2);
+    // An icon carries the category; only the guess is spelled out.
+    expect(screen.getByText('Suggested: Groceries')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Groceries · Suggested' })).toBeInTheDocument();
     expect(screen.getByText('-£12.50')).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Select Corner Shop' })).toBeChecked();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Corner Shop' }));
