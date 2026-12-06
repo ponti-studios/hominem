@@ -30,6 +30,11 @@
   background: var(--card);
   font-family: var(--font-display);
   font-size: 28px;
+  /* Pin the line box so the caret is the same height and sits centered in
+     the tile no matter what the font's ascent/descent metrics are (a
+     "normal" line-height lets Fraunces/fallback serifs push it low). */
+  line-height: 1.2;
+  font-variant-numeric: lining-nums;
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
