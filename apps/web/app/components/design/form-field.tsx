@@ -158,7 +158,7 @@ export function SelectField({
   );
 }
 
-export type SheetOption = { value: string; label: string };
+type SheetOption = { value: string; label: string };
 
 type OptionSheetProps = {
   open: boolean;
