@@ -269,3 +269,10 @@ runId,gitSha,promptHash,suite,tier,cases,trials,limited,passRate,passAllRate,err
 2026-12-04T23-14-33-163Z,e510bc86f,9d06ec81dd5b,mcp-categorization,capability,6,3,false,1,1,0,0.012099,325013,5524,5761,11608,openai/gpt-6-luna,openai/gpt-5-mini
 2026-12-04T23-23-47-332Z,8e3a1704f,9d06ec81dd5b,mcp-categorization,capability,6,3,false,0.9444,0.8333,0,0.011426,318251,4706,5039,10115,openai/gpt-6-luna,openai/gpt-5-mini
 2026-12-04T23-24-37-261Z,8e3a1704f,9d06ec81dd5b,mcp-categorization,capability,6,5,false,1,1,0,0.019721,535426,8344,5424,8908,openai/gpt-6-luna,openai/gpt-5-mini
+2026-12-06T02-00-12-153Z,232ffea3c,a06522447c83,task-command,regression,31,1,false,0.7333,0.7097,1,0.002805,29486,7663,2184,9465,z-ai/glm-5.3-flash,openai/gpt-5-mini
+2026-12-06T02-01-11-746Z,232ffea3c,8fecc56fc917,task-command,regression,31,3,false,0.9674,0.9032,1,0.010841,100953,37231,2394,13852,z-ai/glm-5.3-flash,openai/gpt-5-mini
+2026-12-06T02-04-09-999Z,232ffea3c,415c042c5db1,task-command,regression,31,3,false,0.9677,0.9355,0,0.009665,103620,29537,2007,5915,z-ai/glm-5.3-flash,openai/gpt-5-mini
+2026-12-06T02-05-49-184Z,232ffea3c,808491196a98,task-command,regression,2,12,true,0.8333,0.5,0,0.005906,27768,27857,2758,39710,z-ai/glm-5.3-flash,openai/gpt-5-mini
+2026-12-06T02-10-34-579Z,232ffea3c,808491196a98,task-command,regression,31,3,false,0.957,0.871,0,0.008257,106317,25004,2968,9787,z-ai/glm-5.3-flash,openai/gpt-5-mini
+2026-12-06T02-18-25-488Z,232ffea3c,4316d2acb9b9,task-command,regression,31,3,false,0.8065,0.8065,0,0.010537,117231,12891,600,859,google/gemini-2.5-flash-lite,openai/gpt-5-mini
+2026-12-06T02-18-43-172Z,232ffea3c,4316d2acb9b9,task-command,regression,31,3,false,0.9785,0.9677,0,0.009287,106627,27071,2992,10918,z-ai/glm-5.3-flash,openai/gpt-5-mini

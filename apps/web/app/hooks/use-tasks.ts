@@ -2,14 +2,14 @@ import { useApiClient } from '@hominem/rpc/react';
 import type { TasksCreateInput, TasksUpdateInput } from '@hominem/rpc/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-const tasksKey = ['tasks'] as const;
+export const tasksKey = ['tasks'] as const;
 const taskDetailKey = (id: string) => [...tasksKey, id] as const;
 
 // The API returns `{ error, code, message }` JSON on failure — but without
 // an ok-check that error body would be parsed as success data and cached
 // as if it were tasks. Throw instead so react-query surfaces it via the
 // `error` state, preferring the server's message when it has one.
-async function throwIfFailed(response: Response, fallback: string): Promise<void> {
+export async function throwIfFailed(response: Response, fallback: string): Promise<void> {
   if (response.ok) return;
   let message: string;
   try {

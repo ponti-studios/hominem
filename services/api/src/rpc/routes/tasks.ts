@@ -21,6 +21,7 @@ import {
 } from '../../schemas/tasks.schema';
 import { authMiddleware, type AppContext } from '../middleware/auth';
 import { zValidator } from '../validator';
+import { taskCommandRoutes } from './tasks.command';
 import { taskExtractRoutes } from './tasks.extract';
 import { timeBlockRoutes } from './tasks.parse';
 
@@ -98,4 +99,5 @@ const taskCoreRoutes = new Hono<AppContext>()
 export const tasksRoutes = new Hono<AppContext>()
   .route('/', taskCoreRoutes)
   .route('/', taskExtractRoutes)
-  .route('/', timeBlockRoutes);
+  .route('/', timeBlockRoutes)
+  .route('/', taskCommandRoutes);

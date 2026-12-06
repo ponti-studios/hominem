@@ -7,11 +7,13 @@ import { useNavigate } from 'react-router';
 
 import { BackLink, BlockSkeleton, NarrowColumn, PageHeader } from '~/components/design';
 import { useCompleteTask, useDeleteTask, useTaskDetail, useUpdateTask } from '~/hooks/use-tasks';
+import { taskSuggestions } from '~/lib/task-change';
 import { cn } from '~/lib/utils';
 
 import { InlineText } from './inline-text';
 import { Subtasks } from './subtasks';
 import { TaskCheck } from './task-check';
+import { TaskComposer, useCarriedReply } from './task-composer';
 import { TaskProperties } from './task-properties';
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -24,6 +26,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 
 function TaskView({ task, subtasks }: { task: Task; subtasks: Task[] }) {
   const navigate = useNavigate();
+  const carried = useCarriedReply();
   const updateTask = useUpdateTask(task.id);
   const completeTask = useCompleteTask(task.id);
   const deleteTask = useDeleteTask(task.id);
@@ -41,13 +44,13 @@ function TaskView({ task, subtasks }: { task: Task; subtasks: Task[] }) {
     }
   }
 
+  const back = task.parentTaskId ? `/tasks/${task.parentTaskId}` : '/tasks';
+
   function handleDelete() {
     if (!window.confirm(`Delete "${task.title}"? This can't be undone.`)) return;
     deleteTask.mutate(undefined, {
       onSuccess: () => {
-        void navigate(task.parentTaskId ? `/tasks/${task.parentTaskId}` : '/tasks', {
-          viewTransition: true,
-        });
+        navigate(back, { viewTransition: true });
       },
     });
   }
@@ -144,6 +147,14 @@ function TaskView({ task, subtasks }: { task: Task; subtasks: Task[] }) {
           </SurfacePanel>
         </>
       ) : null}
+
+      <TaskComposer
+        initialReply={carried}
+        onCurrentDeleted={(reply) => navigate(back, { state: { reply }, viewTransition: true })}
+        placeholder="Change this task…"
+        suggestions={taskSuggestions(completed)}
+        taskId={task.id}
+      />
     </NarrowColumn>
   );
 }

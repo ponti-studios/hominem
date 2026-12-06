@@ -277,6 +277,7 @@ export const TaskRepository = {
       dueBefore?: string;
       dueAfter?: string;
       query?: string;
+      includeSubtasks?: boolean;
     },
   ): Promise<TaskListRecord[]> {
     let q = handle
@@ -291,8 +292,9 @@ export const TaskRepository = {
           .as('childCount'),
       )
       .where('t.ownerUserid', '=', input.userId)
-      .where('t.deletedAt', 'is', null)
-      .where('t.parentTaskId', 'is', null);
+      .where('t.deletedAt', 'is', null);
+
+    if (!input.includeSubtasks) q = q.where('t.parentTaskId', 'is', null);
 
     if (input.status) q = q.where('t.status', '=', input.status);
     if (input.priority) q = q.where('t.priority', '=', input.priority);
@@ -463,6 +465,31 @@ export const TaskRepository = {
       { ...row, deletedAt: deletedAt.toISOString() },
       children.length > 0 ? 'task_list' : 'task',
     );
+  },
+
+  // Undoes `remove`: brings the tombstone back, along with the children that were
+  // deleted with it (same `deletedAt`), but not ones deleted earlier on their own.
+  async restore(handle: DbHandle, id: string, userId: string): Promise<TaskRecord> {
+    const row = await handle
+      .selectFrom('app.tasks')
+      .select('deletedAt')
+      .where('id', '=', id)
+      .where('ownerUserid', '=', userId)
+      .where('deletedAt', 'is not', null)
+      .executeTakeFirst();
+    if (!row) {
+      throw new NotFoundError('Task', { taskId: id });
+    }
+
+    await handle
+      .updateTable('app.tasks')
+      .set({ deletedAt: null })
+      .where('ownerUserid', '=', userId)
+      .where((eb) => eb.or([eb('id', '=', id), eb('parentTaskId', '=', id)]))
+      .where('deletedAt', '=', row.deletedAt)
+      .execute();
+
+    return TaskRepository.load(handle, id, userId);
   },
 
   // Everything the user changed after the `since` position, tombstones
