@@ -28,10 +28,6 @@
       "types": "./build/shared/redirect-policy.d.ts",
       "default": "./build/shared/redirect-policy.js"
     },
-    "./shared/protocol": {
-      "types": "./build/shared/protocol.d.ts",
-      "default": "./build/shared/protocol.js"
-    },
     "./server": {
       "types": "./build/server.d.ts",
       "default": "./build/server.js"

@@ -30,10 +30,6 @@
     "./reply-models": {
       "types": "./build/reply-models.d.ts",
       "default": "./src/reply-models.ts"
-    },
-    "./speech-catalog": {
-      "types": "./build/speech-catalog.d.ts",
-      "default": "./src/speech-catalog.ts"
     }
   },
   "scripts": {

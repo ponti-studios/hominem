@@ -18,17 +18,9 @@
       "types": "./build/files.d.ts",
       "default": "./src/files.ts"
     },
-    "./env": {
-      "types": "./build/env.d.ts",
-      "default": "./src/env.ts"
-    },
     "./redis": {
       "types": "./build/redis.d.ts",
       "default": "./src/redis.ts"
-    },
-    "./test-utils/google-api-mocks": {
-      "types": "./build/test-utils/google-api-mocks.d.ts",
-      "default": "./src/test-utils/google-api-mocks.ts"
     },
     "./package.json": "./package.json"
   },

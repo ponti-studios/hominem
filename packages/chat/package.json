@@ -18,14 +18,6 @@
       "types": "./build/session-artifacts.d.ts",
       "default": "./src/session-artifacts.ts"
     },
-    "./constants": {
-      "types": "./build/constants.d.ts",
-      "default": "./src/constants.ts"
-    },
-    "./sse": {
-      "types": "./build/sse.d.ts",
-      "default": "./src/sse.ts"
-    },
     "./schemas": {
       "types": "./build/generation-schemas.d.ts",
       "default": "./src/generation-schemas.ts"
@@ -45,10 +37,6 @@
     "./transport/xhr": {
       "types": "./build/client-transport-xhr.d.ts",
       "default": "./src/client-transport-xhr.ts"
-    },
-    "./adapters/redis": {
-      "types": "./build/redis-adapters.d.ts",
-      "default": "./src/redis-adapters.ts"
     }
   },
   "scripts": {
