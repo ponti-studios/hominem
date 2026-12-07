@@ -5,7 +5,7 @@ import { readLatestScriptedOtp, resolveScriptedMailboxPath } from './scripted-ma
 
 // Playwright helpers for the API-hosted email-OTP login
 // (services/api/src/routes/login), shared by every consuming app (career,
-// finance, web, and any future one — see docs/authentication.md). The
+// finance, web, and any future one — see services/api/src/auth/better-auth.ts). The
 // hosted login's own behavior — form fields, hydration timing, the OTP
 // digit inputs, the invalid-code error state — only needs covering once,
 // here, rather than reimplemented per app. Only the post-login landing URL

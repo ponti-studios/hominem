@@ -342,7 +342,7 @@ export async function planChatTools(input: {
       // Which of "the request failed", "the JSON was invalid" and "the plan broke a rule" it was;
       // the fallback hides all three. Only our own validation text is logged: a provider error
       // carries the provider's response body, so for those only the class and status go out
-      // (docs/observability.md).
+      // (see packages/telemetry/src/node.ts).
       reason:
         error instanceof PlanRejectedError
           ? error.message.slice(0, 300)

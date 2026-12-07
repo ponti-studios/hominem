@@ -1,6 +1,6 @@
 // Finance multi-currency plan checks.
 //
-// Each check encodes one claim from docs/finance-multi-currency-redesign-plan.md
+// Each check encodes one claim from Linear PON-465
 // that was verified against code by hand. Two kinds:
 //
 //   current  The doc describes today's code. `holds` = code still matches the

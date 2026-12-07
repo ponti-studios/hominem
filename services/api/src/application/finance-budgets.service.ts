@@ -1,3 +1,57 @@
+/**
+ * Finance budgets. A budget is a spending limit with its own cadence (weekly, monthly, quarterly or
+ * annual; custom periods are rejected by the tool schema and a check constraint). A category has at
+ * most one budget, and tags used inside it may each have one nested beneath it. app.finance_budgets
+ * stores only the limit and the cadence; period bounds, spent, remaining, rollover and pace are
+ * computed at read time from transactions and nothing about spend is stored. Creating a budget for
+ * a scope that already has one updates it (`created: false`). Deleting a category budget deletes its
+ * tag budgets. A budget never moves money.
+ *
+ * Periods are UTC calendar periods: weekly Monday-Sunday, monthly 1st to last day, quarterly
+ * Jan-Mar/Apr-Jun/Jul-Sep/Oct-Dec, annual 1 January-31 December. The period containing created_at
+ * is the tracking start.
+ *
+ * Nesting is a hard rule at save time: within a category the tag budgets, each converted to the
+ * category budget's cadence (52 weekly, 12 monthly, 4 quarterly, 1 annual period a year, rounded to
+ * the cent), must not sum above the category budget. A violating save is rejected in full with an
+ * error naming the category, the sum, the budget and the overage: no clamping, no partial save.
+ * Below the category budget is valid (the rest is unallocated). A tag budget cannot exist without
+ * its category budget.
+ *
+ * The category budget is the breach line. Tag budgets are composition tracking, never independent
+ * alarms: a tag over its tag budget while the category is within budget is a composition flag
+ * (`overTagBudget`), not a breach, and a category over budget is a breach however spend splits
+ * across tags. That lives in finance-budget-pacing.ts, not in any report template. A tag budget row
+ * never sets `breach`, and the `breaches` list holds category budgets only.
+ *
+ * Rollover is asymmetric. Overspend always carries into the next period as a deficit, on every
+ * cadence. Underspend on weekly, monthly and quarterly is swept to savings, reported as
+ * `sweptToSavingsCents` for the closed period, and does not raise the next period. Underspend on
+ * annual carries forward in full. Tag budgets never carry a balance in either direction.
+ *
+ * Pace is projected at read time against the available amount (amount plus opening balance):
+ * `paceStatus` is `insufficient_data` until 20% of the period has elapsed on every cadence (one
+ * early purchase would make a nonsense projection), then `on_track` or `ahead`. Hominem computes;
+ * agents notify, and alerts are a separate concern.
+ *
+ * Currency. Budgets store none. Every read uses the profile's primary_currency, and
+ * finance_budget_create takes no currency; setting it is the explicit finance_primary_currency_set.
+ * Spent counts every transaction in the category: primary-currency rows at their own amount,
+ * foreign rows at their settled primary-currency amount (settled_amount in settled_currency_code,
+ * the issuer's rate already applied). No exchange rate is ever looked up or invented. A foreign
+ * row with no settled amount is surfaced as uncounted, never converted or dropped. Excluded rows,
+ * pending rows and transfers are not spending, and future-dated rows are not counted until their
+ * day. Changing the primary currency re-denominates budgets.
+ *
+ * Category merges move budgets to the surviving target. An existing target budget keeps its cadence
+ * and tracking start and each source amount is converted from its own cadence and added; with no
+ * target budget the first budgeted source supplies the cadence and start. Tag budgets merge by tag
+ * the same way, and the merged tag budgets must still fit the merged category budget or the merge
+ * is rejected. Legacy runway-planner amounts (app.finance_monthly_budgets, a different entity) add
+ * separately by currency. Budgets are in the merge preview and update in the merge's transaction.
+ * `just db seed-budgets` seeds Groceries (25000 cents) and Dining Out (30000) monthly for the test
+ * user.
+ */
 import { db, runInTransaction, type DbHandle } from '@hominem/db/core';
 import { ValidationError } from '@hominem/db/errors';
 import {

@@ -1,3 +1,24 @@
+/**
+ * Task creation. Chat does not extract tasks from a conversation; that flow (a "Create tasks"
+ * transform, POST /api/tasks/extract and a review overlay) was removed because mining a transcript
+ * for commitments is not how the models should work. The paths that remain:
+ * - POST /api/tasks/command (this file, rate-limit bucket `ai-task-command`): one typed sentence
+ *   becomes creates, edits, completions, reopens, finds or deletes. It is one structured model
+ *   call, not a tool loop, and AI usage is recorded under `task_extract` with metadata.kind
+ *   `task_command`. Creates and edits apply at once and return undo steps; deletes are only
+ *   proposed and the client runs them after confirmation. If several tasks fit it asks which; if the
+ *   model is down, web offers to add the sentence as a plain task. The model sees at most 150 open
+ *   and 50 completed tasks (on a task screen, that task and its sub-tasks) and is pinned here to the
+ *   one the `task-command` eval suite measures.
+ * - POST /api/tasks/steps: delete, restore, complete and update steps in one transaction, returning
+ *   the reversing steps (Undo, confirmed deletes).
+ * - POST /api/tasks/voice (extractVoiceTasks, bucket `ai-task-voice`): the speaker already intends
+ *   each item as a task, so the model only structures, prioritizes and dates them.
+ * - POST /api/tasks/batch (persistExtractedTasks) and POST /api/tasks (direct creation with the
+ *   full scheduling field set).
+ * A task list is a task row (`artifactType: 'task_list'`) with children pointing at it by
+ * parentTaskId. There is no task_lists table, explicit ordering or list-editing workflow.
+ */
 import {
   createStructuredChatCompletion,
   getReasoningConfig,

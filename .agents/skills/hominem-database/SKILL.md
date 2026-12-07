@@ -35,9 +35,18 @@ outputs:
 
 `packages/db` is PostgreSQL access code and server-only. Client code uses `@hominem/rpc`, never the database package directly.
 
-For connection strings and the production read-only Fly proxy, follow
-[`docs/database.md`](../../../docs/database.md). Do not copy production
-credentials into chat, logs, shell history, or repository files.
+Do not copy production credentials into chat, logs, shell history, or repository files.
+
+## Connections
+
+- Dev database: `127.0.0.1:5434/hominem`. Test database: `127.0.0.1:4433`, one per checkout, so two checkouts can test at once (`just db test-url` prints it; `packages/db/src/test/database-url.ts` derives it; GitHub Actions uses `hominem-test`). A deleted checkout leaves its database behind.
+- Set `DATABASE_URL` explicitly for `just db status|migrate|codegen` and for code that reads it. `just db migrate test` picks the test database. Never rely on a fallback URL, and never point a test at dev or production.
+- Production Postgres is a private Fly service, so you cannot reach it from a laptop. Read it through a temporary proxy only:
+  1. `fly auth whoami` and `fly status -a "$FLY_DB_APP_NAME"` (the app name is in the private production reference).
+  2. `fly proxy 15432:5432 -a "$FLY_DB_APP_NAME"` in one terminal. The password lives in Fly secrets or your password manager, never in the repo, chat or shell history.
+  3. In another terminal, read the URL without echoing it, and start `psql` with `PGOPTIONS="-c default_transaction_read_only=on"`. Wrap each inspection in `BEGIN READ ONLY; … ROLLBACK;`, keep results to the minimum needed, and scope queries to one user or tenant.
+  4. Stop `psql`, then the proxy.
+- Run the dev stack on a scrubbed copy of production with `scripts/restore-production-copy.sh` (see its header). It never writes to production.
 
 ## Local development: migrations, codegen, and repositories
 

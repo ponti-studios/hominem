@@ -18,7 +18,7 @@ export default [
       route('tasks/all', 'routes/tasks/tasks.all.tsx'),
       route('tasks/:taskId', 'routes/tasks/tasks.$taskId.tsx'),
 
-      // Finance sub-app (docs/web.sub-apps.md)
+      // Finance sub-app (contract in app/domains.tsx)
       route('finance', 'routes/finance/layout.tsx', [
         index('routes/finance/finance.tsx'),
         route('analytics', 'routes/finance/analytics.tsx'),
@@ -35,7 +35,7 @@ export default [
         route('transfers', 'routes/finance/transfers.tsx'),
       ]),
 
-      // Career sub-app (docs/web.sub-apps.md)
+      // Career sub-app (contract in app/domains.tsx)
       route('career', 'routes/career/layout.tsx', [
         index('routes/career/home.tsx'),
         route('onboarding', 'routes/career/onboarding.tsx'),
@@ -66,7 +66,7 @@ export default [
     route('usage', 'routes/usage.tsx'),
   ]),
 
-  // Public portfolio (docs/web.sub-apps.md, decision D2)
+  // Public portfolio (stays at /p/:slug, see app/domains.tsx)
   route('p/:slug', 'routes/p.$slug.tsx'),
 
   // Catch-all 404 route

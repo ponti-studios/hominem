@@ -1,5 +1,5 @@
 /**
- * Pre-flight for the local Stripe verification loop (docs/billing.md). Pure diagnostics: the
+ * Pre-flight for the local Stripe verification loop (application/billing.ts). Pure diagnostics: the
  * calling script gathers facts from the machine and the ignored env, this module only judges
  * them, so every failure mode is testable without a Stripe account or any secret material.
  */
@@ -45,7 +45,7 @@ export function diagnoseStripeSetup(facts: StripeSetupFacts): StripeSetupFinding
     {
       ok: !facts.apiBaseUrlSet,
       label: 'Real Stripe endpoint',
-      fix: 'Unset STRIPE_API_BASE_URL: the local fake only supports Thames top-ups, not subscription billing (docs/billing.md).',
+      fix: 'Unset STRIPE_API_BASE_URL: the local fake only supports Thames top-ups, not subscription billing.',
     },
     {
       ok: facts.webhookSecret.startsWith('whsec_'),

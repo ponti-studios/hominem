@@ -1,3 +1,30 @@
+/**
+ * Finance bills. A bill is reference data about a recurring obligation (who, how it is paid, what it
+ * should cost) plus the rules for reading it. It is never a payment mechanism: a bill never
+ * creates, moves or edits a transaction, and nothing derived is stored. Period bounds, last paid,
+ * burn and run-out are computed at read time (finance-bills.service.ts).
+ *
+ * Schedule. A recurrence needs a cadence, and a cadence needs something to be due on: `one_off`
+ * needs `due_date`, other cadences need `due_day` (1-31, a short month clamps to its last day), and
+ * weekly, quarterly and annual also step from `anchor_date`. A top-up bill has no cadence. A check
+ * constraint enforces this, and this repository validates the merged row with readable errors
+ * first. `currency_code` is the bill's own, unlike budgets, which use the profile currency.
+ * Closed status is bookkeeping, not deletion.
+ *
+ * Detection lifecycle lives on the one row, so there is no dismissals table: `suggested` becomes
+ * `confirmed` or `cancelled`; `cancelled` is terminal; a confirmed bill never returns to
+ * suggested. Dismissal is `is_dismissed` and `last_dismissed_at` on a suggested row only, and
+ * confirming clears it.
+ *
+ * Last paid. A transaction matches when any `merchant_match` string is a case-insensitive
+ * substring (`strpos`, not `like`, so `%` and `_` in supplier codes cannot escape) of its merchant
+ * name or description. Empty strings never match. Each transaction is awarded to the earliest
+ * created matching bill. Excluded and pending rows are never claimed.
+ *
+ * Pay-as-you-go. Only a top-up bill has a balance log (app.finance_bill_balance_entries): append
+ * only, one row per check, corrections are new rows, no currency column. Entries on other bills are
+ * rejected. Deleting a bill deletes its log and leaves its transactions alone.
+ */
 import { sql, type Selectable } from 'kysely';
 
 import { NotFoundError, ValidationError } from '../../errors';

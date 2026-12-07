@@ -1,3 +1,31 @@
+/**
+ * Omiro Tasks answers one question: what should I do now? It is not a task manager. Tasks are
+ * Omiro's own, kept in a local database that syncs with the server, so every action works offline.
+ * Task apps die the same way: everything goes in, the list grows until it overwhelms, and nobody
+ * opens the app again. Three rules follow and hold for every Tasks change:
+ * - A task needs no date to exist, but an undated task never sits in the list you act on. It waits
+ *   in the inbox until it gets a date, becomes a note, or is dropped. The tab shows the inbox only
+ *   as one "N to place" row, never as a list, and never shows undated tasks in Today or Upcoming.
+ * - No tagging, custom lists, flags, priority, subtasks or recurrence controls. A task has a
+ *   title, a day (optionally a time) and notes. The detail sheet offers only what moves it
+ *   forward. Do not add organizing features, since adding one means adding the next.
+ * - The list never grows into something overwhelming. The tab has Carried over, Today and Upcoming
+ *   (seven days ahead, capped at three rows with "+N this week"), and no total count, no "All
+ *   tasks", no completed archive, no sort or filter. An empty Today says you are done: that is a win.
+ *
+ * An overdue task is a decision not yet made: there is no Overdue section, count or red styling. A
+ * missed task rolls into Today under Carried over with Done, Move (tomorrow or a picked day) and
+ * Drop, which deletes it. There is no bulk reschedule. A task undated for STALE_AFTER_DAYS comes up
+ * in triage as "Still want this?" with Keep, Date and Drop; nothing is deleted without a choice.
+ * Alerts fire only for dated tasks.
+ *
+ * Origin: a task is a promise made somewhere, so one made from a chat or note can link back to it,
+ * and one made by hand shows nothing instead of a placeholder. Nothing stores the origin yet.
+ *
+ * The New task box takes one sentence (POST /api/tasks/command): edits apply at once with Undo,
+ * deletes ask first, and a sentence that fits two tasks asks which. It needs the server; offline it
+ * offers to save the text as a plain task on the device.
+ */
 import { formatClockTime } from '~/services/date/format-date';
 import type { TaskListItem } from '~/services/tasks/task-types';
 

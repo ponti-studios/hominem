@@ -16,7 +16,7 @@ import { zValidator } from '../validator';
 
 // Ledger-backed finance operations. These live behind the API so a browser app
 // never imports @hominem/finance-services to read the books — see
-// docs/web.sub-apps.md. The generic /finance/runway calculators are separate:
+// apps/web/app/domains.tsx. The generic /finance/runway calculators are separate:
 // /finance/ledger/runway derives from the user's actual transactions.
 
 const accountParamsSchema = z.object({ id: z.string().uuid() });

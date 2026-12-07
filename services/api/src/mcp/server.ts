@@ -303,6 +303,24 @@ async function invokeTool(
   }
 }
 
+/**
+ * The one gate every tool goes through, including destructive confirmation. Every tool that
+ * declares `requiresConfirmation` is confirmed here, never by code of its own.
+ *
+ * Two transports, one safety bar. A client that declares `elicitation` is asked interactively. Any
+ * other client (a 2025-era connector, or a modern one without the capability) gets the tool's
+ * preview and a confirmation token as an `isError` result, and repeats the call with
+ * `confirmToken` to execute. The token comes from `confirmationCodec` (HMAC keyed from
+ * BETTER_AUTH_SECRET), is bound to tool, method and user, expires after the codec's TTL, and freezes
+ * the arguments, so what runs is exactly what the preview showed. A token that fails to verify
+ * (tampered, expired, another user or tool) counts as no confirmation and yields a fresh preview.
+ * An unconfirmed call never changes data. `confirmToken` is added to each confirming tool's input
+ * schema at registration, because strict clients drop undeclared arguments.
+ *
+ * The `iUnderstand: true` flag on finance import/replace and travel maintenance tools is a separate
+ * contract: their previews return null so this gate does not confirm on top. Do not copy that for
+ * new delete tools; declare `requiresConfirmation` instead.
+ */
 function createToolHandler(definition: CapabilityDefinition, fallbackAuthInfo?: AuthInfo) {
   return async (args: unknown, ctx: ServerContext, invocationName = definition.name) => {
     const context = resolveRequestContext(ctx.http?.authInfo ?? fallbackAuthInfo);

@@ -1,5 +1,5 @@
 // Career record shapes used by the web sub-app. Mirrors the DB select types so the
-// platform never imports @hominem/db for a type (docs/web.sub-apps.md).
+// platform never imports @hominem/db for a type (apps/web/app/domains.tsx).
 type Generated<T> = T;
 type ColumnType<Select, _Insert = Select, _Update = Select> = Select;
 type Json = unknown;

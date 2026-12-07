@@ -6,7 +6,7 @@ description: Pull production logs, traces, and dashboards for Hominem (Fly logs 
 # Hominem observability
 
 Ownership split and the instrumentation privacy contract live in
-[docs/observability.md](../../../docs/observability.md) — read it if you need
+the header of `packages/telemetry/src/node.ts` — read it if you need
 the "why" behind what's allowed in telemetry. This skill is the runbook.
 
 New Relic is the primary home for API/worker traces, metrics, and
@@ -152,5 +152,5 @@ Never record prompts, model outputs, message contents, email addresses, user
 IDs, message IDs, generation IDs, provider URLs, authorization data, or
 provider error bodies in OTEL attributes or exported log bodies. OTEL log
 export is allowlisted to operational messages and scalar fields only — see
-[docs/observability.md](../../../docs/observability.md) for the current
+the header of `packages/telemetry/src/node.ts` for the current
 allowlist before adding a new exported log line.

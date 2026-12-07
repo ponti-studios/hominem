@@ -9,6 +9,17 @@ import type {
   Json,
 } from '../../types/database';
 
+/**
+ * Possession containers form a forest per owner: a container may never sit inside itself or its own
+ * descendants. The database enforces this, not callers. A CHECK rejects a self-parent, and a
+ * BEFORE INSERT OR UPDATE OF parent_container_id trigger on app.possession_containers walks the
+ * proposed parent's ancestors. The trigger takes a per-owner advisory lock
+ * (`possession-containers:<owner_userId>`) so concurrent moves queue instead of each passing
+ * against the other's uncommitted state. Any migration or repository change that touches the
+ * hierarchy must keep both. This file only translates the rejection into a ValidationError.
+ * Deleting a container never deletes contents: possessions become unplaced and child containers
+ * become top-level.
+ */
 type PossessionRow = Selectable<AppPossessions>;
 type ContainerRow = Selectable<AppPossessionContainers>;
 

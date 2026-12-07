@@ -1,3 +1,35 @@
+/**
+ * Telegram gateway. Private text chat only; voice, attachments, groups, proactive messages and
+ * WhatsApp are not built. Telegram does not speak MCP, so the bot calls the chat generation
+ * service directly, which plans and invokes the registered tools and keeps tool confirmation.
+ * Telegram has its own Hominem chat history.
+ *
+ *   POST /api/telegram/webhook (secret header, private-chat and owner checks)
+ *     -> BullMQ messaging-inbound (deduped by update_id)
+ *     -> worker (link validation, chat generation, confirmations) -> Telegram Bot API
+ *
+ * The webhook checks X-Telegram-Bot-Api-Secret-Token, ignores groups and channels, verifies the
+ * linked identity for messages and confirmation taps, enqueues and returns. The worker calls
+ * chatGenerationService in-process, never over HTTP, with a generation id derived from update_id so
+ * a webhook retry cannot generate twice. Updates are queued with bounded retry and retention and
+ * rate-limited per sender. Replies over 4096 characters split at paragraphs, then characters.
+ *
+ * Owner access. TELEGRAM_OWNER_USER_ID is required and only that Hominem account can link: the
+ * signed-in connection route mints a 256-bit, ten-minute, single-use deep-link code, stored only as
+ * a hash. Consuming it creates a separate Telegram chat and binds the Telegram user id and private
+ * chat id to the owner. A partial unique index allows one active identity per Hominem user and one
+ * active owner per Telegram user. Webhook and worker both reject a message unless owner id, sender
+ * id and chat id all match. `/start <code>` links, `/unlink` revokes (chat history stays), and
+ * unknown users or bad codes get no account data. The linked owner gets the full capability
+ * catalog, including writes, so the link screen must say so. A confirming tool call pauses the
+ * generation and Telegram sends Approve/Reject buttons whose random callback tokens are single-use
+ * and expire after 24 hours; a valid tap resumes it through respondToConfirmation.
+ *
+ * Setup: set TELEGRAM_BOT_TOKEN (secret, never in source, logs or chat), TELEGRAM_BOT_USERNAME,
+ * TELEGRAM_OWNER_USER_ID and TELEGRAM_WEBHOOK_SECRET on the API and worker apps, deploy the API,
+ * worker and migration, then run `pnpm --filter @hominem/api telegram:set-webhook` with
+ * production API_URL. Bot chats are not Secret Chats: Telegram processes the messages.
+ */
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 import { db } from '@hominem/db/core';

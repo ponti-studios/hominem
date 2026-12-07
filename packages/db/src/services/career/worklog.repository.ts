@@ -8,6 +8,25 @@ import type {
   Json,
 } from '../../types/database';
 
+/**
+ * Career worklog entries (app.career_worklog_entries) record work as it happens: what was broken,
+ * what was done, what it changed.
+ * - An entry belongs to one engagement (required) and may reference a project (optional). The
+ *   engagement is pinned to the owner by a composite foreign key on (owner_userid, engagement_id).
+ *   Deleting a project only drops the link, never the record of the work.
+ * - `raw_note` is the user's words, captured once at create and immutable. `logged_at`, `id` and
+ *   `updated_at` are server-owned. Every other field is amendable; amend an entry, never fork it.
+ *   Creating one needs only the engagement and the raw note.
+ * - `impact_status` (open/closed) is advisory and either direction is a legal update; `open` is the
+ *   follow-up queue. `sensitivity` (public_safe/internal/mixed) is guidance for downstream
+ *   consumers, not access control: a public surface may expose only public_bullet, area, tags and
+ *   dates, and nothing at all for an `internal` entry.
+ * - List filters `occurredAfter`/`occurredBefore` are inclusive bounds on occurred_start, not
+ *   window overlap.
+ * - Skills point at proving entries through career_skills.worklog_entry_ids (a jsonb array). Every
+ *   id must be the owner's own entry, and deleting an entry scrubs its id from every skill in the
+ *   same transaction. Reverse lookup: the entries listed for a skill. Forward: `linkedSkillIds`.
+ */
 export type CareerWorklogEvidenceKind = 'ticket' | 'pr' | 'doc' | 'link' | 'other';
 
 export type CareerWorklogEvidence = {

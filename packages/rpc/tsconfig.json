@@ -18,7 +18,7 @@
     // frozen copy of @hominem/chat under .pnpm whose `build/` doesn't exist
     // yet at that snapshot, and pnpm's `types` condition 404s there and falls
     // through to real `src/*.ts` — same trap `services/api` hit, see
-    // docs/type-performance.md. AGENTS.md's zero-references invariant also
+    // tsconfig.base.json. AGENTS.md's zero-references invariant also
     // rules a `references` entry out regardless: this is the previously
     // undocumented exception, now reconciled.
     //

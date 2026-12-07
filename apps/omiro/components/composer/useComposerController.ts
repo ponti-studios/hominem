@@ -1,3 +1,8 @@
+// Audio responses (`responseModality: 'audio'`) and walkie-talkie turns are approved product
+// behaviour, ratified by the product owner on 2026-09-09. The composer is Omiro's own (this file
+// and useVoiceComposerInput.ts), not a shared @hominem/chat controller, so its acceptance coverage
+// lives here. Voice has no dedicated Retry action: a new listen attempt is the retry. Any new
+// modality or auto-play trigger beyond what ships needs its own decision.
 import { useCallback, useMemo, useState } from 'react';
 
 import { deriveComposerBusyCapabilities } from '~/components/composer/composerCapabilities.helpers';

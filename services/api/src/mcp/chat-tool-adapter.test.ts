@@ -154,7 +154,7 @@ describe('planChatTools core tools', () => {
     expect(mocks.createStructuredChatCompletion).not.toHaveBeenCalled();
   });
 
-  // docs/observability.md: no provider response bodies in exported telemetry. A provider error
+  // packages/telemetry/src/node.ts: no provider response bodies in exported telemetry. A provider error
   // carries one in its message, so only its class and status may be logged.
   it('logs only the class and status of a provider error when the plan request fails', async () => {
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);

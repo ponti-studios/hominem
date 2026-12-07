@@ -6,8 +6,7 @@ description: Run the local development, validation, and production user-data mer
 # Hominem development
 
 This skill is the repository's development runbook and also holds the
-development and deployment rules and environment-variable facts that used to
-live in `docs/development.md`. Per the root [AGENTS.md](../../../AGENTS.md), you
+development and deployment rules and environment-variable facts. Per the root [AGENTS.md](../../../AGENTS.md), you
 may start local dev services yourself (Expo/Metro, `pnpm dev`, the API,
 workers, databases, Docker) when a task needs one running. Prefer the Browser
 pane's `preview_start` for anything you'll drive or screenshot in a browser.
@@ -62,7 +61,7 @@ the hostname automatically).
 Hostnames sit one label under `.localhost` (`web.hominem.localhost`), so the
 session cookie can be shared with `AUTH_COOKIE_DOMAIN=hominem.localhost`.
 Browsers silently drop a cookie set for bare `Domain=localhost`. See
-[the local dev domain ADR](../../../docs/decisions/auth.local-tld.md).
+the header of `services/api/src/auth/better-auth.ts`.
 
 The proxy runs on port 443 (the default HTTPS port, so origins need no
 `:port` suffix — just `https://<name>.hominem.localhost`), bound as a **root-owned
@@ -127,7 +126,7 @@ different port on the same host, the hosted-login session cookie needs
 `services/api`'s `AUTH_COOKIE_DOMAIN=hominem.localhost` (see `.env.example`) to be
 shared across them via Better Auth's cross-subdomain cookies — without it,
 login appears to succeed but the other apps never see the session and bounce
-back to `/login`. See [docs/authentication.md](../../../docs/authentication.md)
+back to `/login`. See the header of `services/api/src/auth/better-auth.ts`
 for the full cookie-domain mechanism.
 
 `services/api`'s hosted login page uses Vite for its browser assets. In local
@@ -222,7 +221,7 @@ fly proxy 15432:5432 -a "$FLY_DB_APP_NAME"
 
 - Use `just` and the root `pnpm` scripts as the repository command interface. Package scripts are Turbo implementation details, not contributor instructions.
 - Iterate with scoped commands (`pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, scoped with `--filter=@hominem/<package>...`), then run the full completion gate before calling the work done.
-- The monorepo resolves types through compiled declaration contracts, not source. Package `exports` `types` conditions point at `build/`, and declaration emit is a types-only artifact. Run `pnpm dev:types` alongside `pnpm dev` when editing shared types: composite packages are watched via `tsc -b`, while the API/RPC boundaries use declaration-only emit watchers. Runtime (tsx, metro, vite) runs from source and is unaffected. If a type change ripples further than one hop, restart the TypeScript server. See [docs/type-system.md](../../../docs/type-system.md) for the model, why the watcher is shaped the way it is, and what else was tried to speed up type-checking.
+- The monorepo resolves types through compiled declaration contracts, not source. Package `exports` `types` conditions point at `build/`, and declaration emit is a types-only artifact. Run `pnpm dev:types` alongside `pnpm dev` when editing shared types: composite packages are watched via `tsc -b`, while the API/RPC boundaries use declaration-only emit watchers. Runtime (tsx, metro, vite) runs from source and is unaffected. If a type change ripples further than one hop, restart the TypeScript server. See the top comment in `tsconfig.base.json` for the model, why the watcher is shaped the way it is, and what else was tried to speed up type-checking.
 - Published shared packages expose compiled artifacts. Local development may use source aliases for hot reload, but CI, deployables, EAS, and external consumers must use the same compiled public exports.
 - Keep the shared UI package registry-resolved in manifests and lockfiles. Use `just ui link [path]`, `just ui status`, and `just ui unlink` for a reversible local source link. Never commit the local path.
 - Use the same Node and pnpm versions in local development, CI, Docker, Fly, and EAS. A version mismatch is a defect.
@@ -251,4 +250,4 @@ repository and deployment rules remain here.
 ## Environment variables
 
 - **Dev Database**: `DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5434/hominem"`. Set `DATABASE_URL` explicitly for every command rather than relying on a default.
-- **Test Database**: one per checkout. `just db test-url` prints it (see [docs/database.md](../../../docs/database.md)).
+- **Test Database**: one per checkout. `just db test-url` prints it (see the `hominem-database` skill).

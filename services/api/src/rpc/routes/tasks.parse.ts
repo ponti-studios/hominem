@@ -1,3 +1,8 @@
+// POST /api/tasks/parse is a supported server capability: web task management, older Omiro builds
+// and Omiro's natural-language Time input all use it. Omiro's device-only Calendar rollout changed
+// only where calendar data comes from, so current Omiro builds must not send calendar payloads
+// here. Keep the route, extractTimeBlock, its prompt, model configuration and the RPC parse types.
+// Removing or deprecating it needs an explicit product decision covering web and older Omiro.
 import { randomUUID } from 'node:crypto';
 
 import { getStructuredOutputUsage } from '@hominem/ai';

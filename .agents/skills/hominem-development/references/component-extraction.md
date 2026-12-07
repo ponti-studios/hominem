@@ -29,9 +29,9 @@ short path from "we need a reusable X" to "every app uses the kit's X".
    it there.
 2. **Only genuinely app-bound things stay in the app**: data hooks, router wiring, a
    domain's specific layout. Anything with reusable shape, tokens or behaviour is kit.
-3. **Design it before coding** when it is visible. Put three genuinely different options in
-   `docs/design/<name>.html`, share them, keep all three, and label the picked one
-   "(chosen)". The built component matches that study.
+3. **Design it before coding** when it is visible. Make three genuinely different options
+   as an artifact or a Paper page, share them, and label the picked one "(chosen)". The built
+   component matches that study. Do not commit the study to the repo.
 
 ## Build it in the kit
 

@@ -22,7 +22,7 @@
     // references literally instead of inlining them, so every consumer of
     // that .d.ts has to resolve those specifiers itself and hits the same
     // injectWorkspacePackages trap services/api's own tsconfig.emit.json
-    // already routes around for its own compile (docs/type-performance.md).
+    // already routes around for its own compile (see tsconfig.base.json).
     "paths": {
       "~/*": ["./app/*"],
       "@hominem/api/types": ["../../services/api/build/rpc/app.d.ts"],

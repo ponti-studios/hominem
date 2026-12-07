@@ -1,3 +1,36 @@
+/**
+ * R2 storage for files and images. The bucket is private. Uploads go straight from the client with
+ * a presigned PUT and every read is a short-lived signed GET. The API never trusts what the client
+ * says a file is, and keys are server-chosen UUIDs: user-supplied names never reach a key.
+ *
+ * Upload. POST /api/files/uploads checks the type allowlist and the 10 MB cap, inserts a `pending`
+ * row in app.files and returns a presigned PUT into quarantine/users/{uid}/{uuid} (5 minutes, signs
+ * content-type and content-length, so the client must send exactly what it declared; 60 per hour
+ * per user). The client PUTs with no auth header. POST /api/files/uploads/:id/complete HEADs the
+ * object (the real size must match), reads the first 4100 bytes and sniffs the magic number against
+ * the declared type (text types must have none and be valid UTF-8). On success it copies to
+ * users/{uid}/{category}/{uuid} with locked headers, deletes the quarantine copy, marks the row
+ * `ready` and queues processing. On failure it deletes the object and the pending row. Legacy
+ * multipart POST /api/files runs the same checks for old mobile builds; drop it with them.
+ *
+ * Reads. Rows and chat messages keep the old permanent URL; signFileUrl and signStoredUrl turn it
+ * back into a key and sign it for 5 minutes with `Cache-Control: private, no-store` and a pinned
+ * content type. Content-Disposition is `inline` only for image, audio and video (never SVG),
+ * `attachment` otherwise. URLs that are not ours pass through. GET /api/files/:id/url re-signs an
+ * expired one. Every user-facing query filters status = 'ready'.
+ *
+ * Bucket setup (by hand, touches prod): no public domain or r2.dev; CORS for the app origins,
+ * methods PUT and GET, headers Content-Type and Content-Length, no wildcard; lifecycle expiry of
+ * quarantine/ after 1 day and rejected/ after 30; an API token scoped to this bucket with Object
+ * Read & Write only. Stale pending rows (app_files_pending_createdat_idx) should be deleted after a
+ * day. `pnpm --filter @hominem/api backfill:file-security` re-checks old objects, in place.
+ *
+ * Possession photos use this same pipeline: upload, then POST /api/possessions/:id/images with a
+ * ready image file id (attaching twice is a no-op, so a retrying outbox is safe). The link lives in
+ * app.possession_images.file_id (cascade delete, partial unique index). Deleting a photo removes
+ * the link, not the file. HEIC is not allowed, so clients convert to JPEG or PNG first. MCP has no
+ * file or photo tools.
+ */
 import {
   CopyObjectCommand,
   DeleteObjectCommand,
