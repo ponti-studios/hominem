@@ -20,10 +20,6 @@
       "types": "./build/types.d.ts",
       "default": "./build/types.js"
     },
-    "./shared/mask-email": {
-      "types": "./build/shared/mask-email.d.ts",
-      "default": "./build/shared/mask-email.js"
-    },
     "./shared/validation": {
       "types": "./build/shared/validation.d.ts",
       "default": "./build/shared/validation.js"
