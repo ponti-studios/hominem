@@ -22,8 +22,8 @@
  * Bucket setup (by hand, touches prod): no public domain or r2.dev; CORS for the app origins,
  * methods PUT and GET, headers Content-Type and Content-Length, no wildcard; lifecycle expiry of
  * quarantine/ after 1 day; an API token scoped to this bucket with Object
- * Read & Write only. Stale pending rows (app_files_pending_createdat_idx) should be deleted after a
- * day.
+ * Read & Write only. The worker deletes pending rows older than a day
+ * (workers/stale-upload-cleanup.ts in services/api).
  *
  * Possession photos use this same pipeline: upload, then POST /api/possessions/:id/images with a
  * ready image file id (attaching twice is a no-op, so a retrying outbox is safe). The link lives in

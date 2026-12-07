@@ -325,6 +325,19 @@ export const FileRepository = {
       .execute();
   },
 
+  // Uploads that were started and never finished, across all users. Returns their storage keys so
+  // the caller can delete whatever landed in quarantine.
+  async deleteStalePending(handle: DbHandle, createdBefore: Date): Promise<string[]> {
+    const rows = await handle
+      .deleteFrom('app.files')
+      .where('status', '=', 'pending')
+      .where('createdat', '<', createdBefore.toISOString())
+      .returning('storageKey')
+      .execute();
+
+    return rows.map((row) => row.storageKey);
+  },
+
   // Saves what processing learned about a file. Update only: a file removed while its job was
   // running must stay removed.
   async saveProcessed(handle: DbHandle, input: SaveProcessedFileInput): Promise<void> {
