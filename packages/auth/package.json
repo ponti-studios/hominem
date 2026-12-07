@@ -39,10 +39,6 @@
     "./server": {
       "types": "./build/server.d.ts",
       "default": "./build/server.js"
-    },
-    "./testkit": {
-      "types": "./build/testkit/index.d.ts",
-      "default": "./build/testkit/index.js"
     }
   },
   "publishConfig": {
@@ -59,15 +55,6 @@
     "lint:fix": "oxlint src --fix"
   },
   "devDependencies": {
-    "@playwright/test": "catalog:",
     "vitest": "catalog:"
-  },
-  "peerDependencies": {
-    "@playwright/test": "catalog:"
-  },
-  "peerDependenciesMeta": {
-    "@playwright/test": {
-      "optional": true
-    }
   }
 }

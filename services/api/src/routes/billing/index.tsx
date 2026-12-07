@@ -1,8 +1,7 @@
 /**
  * The pay surface and Stripe's subscription webhook. A person reaches /billing from the app; the
  * page offers Taster, Core, Rhodium, and Iridium, starts a Checkout, and lets subscribers change or
- * cancel. Stripe's
- * webhook is the only writer of account state (see application/billing.ts).
+ * cancel. Stripe's webhook is the only writer of account state (see application/billing.ts).
  */
 import { logger } from '@hominem/telemetry';
 import { Hono, type Context } from 'hono';
