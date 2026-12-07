@@ -21,6 +21,62 @@ import { MCP_SCOPES } from '../scopes';
 import { reviewSignInCode } from './review-account';
 import { getTrustedOrigins } from './trusted-origins';
 
+/**
+ * Authentication, in one place. Better Auth, running inside the API, is the only authority for
+ * sessions. Keep its session database, signed cookies and native client-storage contract: no app
+ * creates, translates or stores its own end-user credential, and none adds custom tokens,
+ * localStorage auth or duplicate OTP screens.
+ *
+ * Development and production run the same mechanism. Only env values differ, so there is no
+ * separate dev auth path. Cookie attributes come from env, below: `Secure` when NODE_ENV is
+ * production or the API URL is https; a cross-subdomain `Domain` only when AUTH_COOKIE_DOMAIN is
+ * non-empty; `sameSite: lax` and `httpOnly` always. Locally that domain is `hominem.localhost`:
+ * the apps run behind portless at https://<name>.hominem.localhost, and a cookie for bare
+ * `Domain=localhost` is silently dropped by browsers, so never shorten it. If it is set wrong,
+ * sign-in looks successful and bounces back to /login. It has to be https, because the MCP auth
+ * plugin refuses plain http for anything but localhost or a loopback IP. The scripted env file
+ * leaves it empty on purpose.
+ *
+ * Login. Apps' /auth and /login are shims that redirect to the API's hosted /login?next=<trusted
+ * return URL built from PUBLIC_APP_URL>. The API checks the return origin against
+ * getTrustedOrigins() (trusted-origins.ts) before redirecting back after OTP verification; the
+ * request's own origin is also trusted as a resume target. Redirects the browser follows are built
+ * from the host the request reached with the scheme from API_URL, because the proxy serves 443
+ * while env URLs carry internal ports. When the API calls Better Auth's native endpoints for a
+ * user (OTP, consent, sign-out, profile) it stamps Origin with the configured API origin, because
+ * Better Auth's CSRF check only trusts configured origins. Hosted pages (/login, /consent, /error,
+ * /logout, /account*) are client-rendered React from the API's own Vite build; the server keeps
+ * every form POST and redirect decision.
+ *
+ * How apps reach the API. Browsers use VITE_PUBLIC_API_URL. App servers use
+ * HOMINEM_INTERNAL_API_URL for session and Hono/RPC data calls (the Fly *.internal address in
+ * production), plus PUBLIC_APP_URL for return URLs. Never expose the internal URL as VITE_*, and
+ * never fall back from it to the public one: production's public API is Cloudflare-protected, so
+ * a server-side session check through it can get an edge response, `getServerAuth` fails closed to
+ * no user, and the symptom is an OTP sign-in that bounces straight back to sign-in. Apps forward the
+ * inbound Cookie header unchanged and forward every returned Set-Cookie header unmodified (never
+ * collapse several with headers.get). They must not read, log or persist cookie values. Browser
+ * sessions also use Better Auth's five-minute signed cookie cache.
+ *
+ * OTP. Rate-limit state lives in the database `rateLimit` table, so it survives restarts and
+ * applies across instances. No endpoint returns an OTP. With ENV=scripted (refused in production)
+ * or any non-production NODE_ENV the code is captured to the scripted mailbox
+ * (@hominem/utils/scripted-mailbox) instead of emailed; production sends through Resend. `just otp
+ * <email>` prints the latest captured code. Do not rotate BETTER_AUTH_SECRET casually: it signs live
+ * cookies.
+ *
+ * MCP. /api/mcp takes OAuth bearer tokens (OAuth 2.1 flow on the API origin, CIMD preferred,
+ * unauthenticated DCR kept for Raycast) or a personal `hmt_` token, never session cookies. Scopes
+ * are per tool. Personal tokens are shown once, stored as SHA-256, resolved before the OAuth path
+ * in mcp/routes.ts, and an empty scopes array means all scopes, resolved at request time. The
+ * per-user limit is 30 requests a second (429 `rate_limited` with Retry-After; 503 with a
+ * five-second retry when the limiter is down). `/api/mcp` lists four discovery operations
+ * (search_tools, get_tool_details, call_read_tool, call_write_tool) and never returns operations
+ * outside the token's scopes. Reuse one MCP session across calls. After scope changes, reconnect
+ * the client to get a new grant.
+ *
+ * Verify auth or topology changes with the `hominem-auth-production-verify` skill.
+ */
 function getAdvancedOptions(inputEnv: ApiEnv) {
   const cookieDomain = inputEnv.AUTH_COOKIE_DOMAIN.trim();
   const crossSubDomainEnabled = cookieDomain.length > 0;

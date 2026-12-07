@@ -1,3 +1,13 @@
+/**
+ * Keyset paging convention for every list route. A route accepts `limit` (1-50, default 20) and an
+ * opaque `cursor`, and answers its payload plus `nextCursor` (null on the last page). Each keeps
+ * its established order and adds `id` as the unique tiebreaker, so a row inserted mid-walk cannot
+ * change what was already seen. The cursor names the endpoint and a fingerprint of the active
+ * filters, so a malformed cursor, one from another route, or one replayed against a different
+ * filter is a validation error, never a walk over a different list. Search keeps its similarity
+ * rank ahead of the order. Career applications predate this and keep `before`/`next`.
+ * `finance_transaction_search` keeps offset paging on its own contract.
+ */
 import { ValidationError } from '../errors';
 
 // Keyset paging for list routes. Every page is ordered by the route's established sort columns

@@ -5,7 +5,7 @@
     // comment): emitDeclarationOnly sidesteps TS2883 so Hono's inferred
     // AppType survives as a self-contained .d.ts. outDir is HARDCODED here on
     // purpose — never configure this emit via CLI flags or rootDir dances, or
-    // declarations can land beside source (docs/type-system.md, Guards).
+    // declarations can land beside source (see the rules in tsconfig.base.json).
     // incremental is force-disabled: the base profile turns it on, but a
     // restored/stale tsBuildInfoFile (e.g. from turbo's cached ".cache/**"
     // output without the matching "build/**" declarations) makes tsc believe

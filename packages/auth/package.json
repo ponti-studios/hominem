@@ -20,10 +20,6 @@
       "types": "./build/types.d.ts",
       "default": "./build/types.js"
     },
-    "./shared/mask-email": {
-      "types": "./build/shared/mask-email.d.ts",
-      "default": "./build/shared/mask-email.js"
-    },
     "./shared/validation": {
       "types": "./build/shared/validation.d.ts",
       "default": "./build/shared/validation.js"
@@ -32,17 +28,9 @@
       "types": "./build/shared/redirect-policy.d.ts",
       "default": "./build/shared/redirect-policy.js"
     },
-    "./shared/protocol": {
-      "types": "./build/shared/protocol.d.ts",
-      "default": "./build/shared/protocol.js"
-    },
     "./server": {
       "types": "./build/server.d.ts",
       "default": "./build/server.js"
-    },
-    "./testkit": {
-      "types": "./build/testkit/index.d.ts",
-      "default": "./build/testkit/index.js"
     }
   },
   "publishConfig": {
@@ -59,15 +47,6 @@
     "lint:fix": "oxlint src --fix"
   },
   "devDependencies": {
-    "@playwright/test": "catalog:",
     "vitest": "catalog:"
-  },
-  "peerDependencies": {
-    "@playwright/test": "catalog:"
-  },
-  "peerDependenciesMeta": {
-    "@playwright/test": {
-      "optional": true
-    }
   }
 }

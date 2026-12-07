@@ -1,3 +1,18 @@
+/**
+ * Derived bill state, all computed at read time and never stored.
+ *
+ * Next due date: `monthly` recurs on `due_day` with month-end clamping (the 31st lands on 28
+ * February) and the next date on or after today wins. `weekly` steps from `anchor_date` in 7-day
+ * increments and ignores `due_day`. `quarterly` and `annual` step from `anchor_date` by 3 and 12
+ * months, landing on `due_day` with clamping. `one_off` returns `due_date`, and no cadence returns
+ * null.
+ *
+ * Pay-as-you-go, from the two latest balance entries: daily burn is the balance drop per day
+ * between them; one observation has no burn; a rising balance (a top-up landed) has no run-out
+ * projection; run-out projects the latest balance forward at the burn rate. The balance reads stale
+ * once the latest entry is older than `stale_after_hours`, and low once remaining days reach
+ * `payg_warn_days` (days of credit left, not money).
+ */
 import { db } from '@hominem/db/core';
 import { NotFoundError } from '@hominem/db/errors';
 import {

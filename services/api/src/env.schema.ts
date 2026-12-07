@@ -63,7 +63,7 @@ export const apiSchema = runtimeSchema.extend({
   ),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
-  // Subscription billing (docs/billing.md). The dedicated endpoint's secret; falls back to
+  // Subscription billing (application/billing.ts). The dedicated endpoint's secret; falls back to
   // STRIPE_WEBHOOK_SECRET when both endpoints share one signing secret.
   BILLING_STRIPE_WEBHOOK_SECRET: z.string().optional(),
   // Monthly conversation caps from the "Hominem — Paid Tier Plan" sheet. Every chat cap is finite:

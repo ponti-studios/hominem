@@ -1,7 +1,39 @@
 /**
- * Billing rules (docs/billing.md): the current offers and legacy subscription tiers, what each
- * grants, and when a paid subscription stops granting access. Pure functions only — Stripe calls and the database live in
- * billing.service.ts and billing.store.ts, so every rule here is testable on its own.
+ * Billing rules: the current offers and legacy subscription tiers, what each grants, and when a
+ * paid subscription stops granting access. Pure functions only. Stripe calls and the database live
+ * in billing.service.ts and billing.store.ts, so every rule here is testable on its own.
+ *
+ * Plans: free Taster, paid Core, Rhodium and Iridium, assigned Osmium, plus retired AI and Founding
+ * Core that stay valid for existing records only. Prices and allowances come from the "Hominem -
+ * Paid Tier Plan" sheet: change them against that sheet, here (TIER_PRICES_PENCE and
+ * DEFAULT_BILLING_CONFIG) in one commit, and never infer a price from a Stripe dashboard value.
+ *
+ * Access is derived from records, never from the request:
+ * - An active row in app.billing_memberships is Osmium and beats any Stripe state. Granting Osmium
+ *   cancels an active Stripe subscription first, and webhooks cannot replace the membership.
+ * - Otherwise app.billing_subscriptions: `active` or `trialing` inside current_period_end grants the
+ *   paid plan; `cancel_at_period_end` keeps access to the period end; anything else (past_due,
+ *   unpaid, canceled, incomplete, paused) is Taster at once. `planFor` is the single answer to what
+ *   a subscription grants now. Never let a cancel, lapse or failed payment keep plan and access.
+ * - Stripe state is one row per person, so a new subscription overwrites the old one.
+ *
+ * A plan is limited by volume, never by domain: every plan reaches every skill. Counters are UTC
+ * calendar months in app.billing_usage_events. `chat` is one row per message, counted at generation
+ * start (chat-generation-commands.ts). `skill` is one row per MCP tool call (mcp/server.ts). Taster
+ * has message and MCP caps; paid tiers are token-metered with a user-visible allowance and a hidden
+ * provider-spend guard that is never shown; Osmium is unlimited but still recorded. Enforce a tier
+ * where the work starts, not in the UI: the billing page shows usage and does not decide access.
+ *
+ * Stripe: Checkout resolves active catalog Prices by lookup key (hominem_core_monthly,
+ * hominem_rhodium_monthly, hominem_iridium_monthly, legacy hominem_founding_core_monthly). A Price
+ * must match the tier amount, GBP, monthly interval, tax_behavior=inclusive and its tier/plan
+ * metadata, or billing fails closed. It never creates an inline Price. Moving to a new price means
+ * a replacement Price on the same lookup key, not editing the old one (Stripe cannot change tax
+ * behaviour), and subscribers are never bulk-migrated. New subscription Checkouts use Managed
+ * Payments (`managed_payments[enabled]`, API version in stripe.ts) and must not pass parameters it
+ * controls (automatic_tax, tax_id_collection, payment method settings). Credit top-ups stay outside
+ * it. Webhook /webhooks/stripe/billing verifies Stripe-Signature on the raw body and is the only
+ * writer of account state; subscription metadata carries user_id, tier and founding.
  */
 import type { BillingSubscriptionRecord, BillingTier, BillingUsageKind } from '@hominem/db/billing';
 

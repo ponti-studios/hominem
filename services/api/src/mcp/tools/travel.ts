@@ -1,3 +1,58 @@
+/**
+ * Place and Travel model. A person discovers and saves places and records independent
+ * relationships and events involving them. A physical location has one canonical Place per owner
+ * (app.places, owner-scoped UUID). Do not encode the rest as one status field on Place.
+ * - Travel place (app.travel_places): travel intent and archive state only, unique
+ *   (owner_userid, place_id). A Place may exist with none, for example one used only by a Visit.
+ * - Journey: a planned or completed home-to-home trip. Journey stop: one ordered occurrence at a
+ *   Place within it, unique (journey_id, seq); repeated stops at one Place are allowed, and a stop
+ *   needs no Travel place. Transport: a leg between endpoints, optionally linked to the stops it
+ *   leaves and reaches; a leg is not a Place visit. Stay: lodging evidence, planned or historical.
+ * - Visit: a dated, provenanced occurrence that references a Place directly. An explicit Visit is
+ *   not counted twice when summaries are derived from stops.
+ * - Residence is not Travel data (tools are place_residence_*): one parent per (owner, Place) and
+ *   one app.place_residence_periods row per lived-in interval (start, nullable end, ongoing flag,
+ *   precision, note), sorted deterministically and grouped into `periods[]`. An unknown end is not
+ *   ongoing; never invent an end date or ongoing state. At most one ongoing period per person
+ *   across all Places. `Lived in` is import vocabulary only, never a persisted status.
+ *
+ * Identity. UUIDs are the persisted identities and no table or tool returns sheet legacy ids.
+ * Names, country and nearby coordinates are never proof that two Places are the same, so never
+ * merge on them. With provider identity, store a provider-qualified source reference unique by
+ * (owner_userid, provider, provider_place_id); otherwise keep Places separate until a person or
+ * operator reconciles them. Id-less writes converge by: Travel place (owner, place); Journey exact
+ * (owner, name, startDate, endDate) or UUID; stop UUID or (journey, seq); Transport UUID or the exact
+ * journey, date, origin, destination, carrier and number; Stay UUID or (segment, property,
+ * checkIn); Residence UUID or (owner, place), with periods matched by UUID, never dates alone.
+ * Ambiguous Place references are rejected, not guessed. Source ids in an import are payload-local
+ * aliases and are never stored. `travel_export` is native-only and round-trips UUIDs.
+ *
+ * Integrity: personal tables have row-level security and owner-safe foreign keys; one Travel place
+ * and one Residence per Place; place search data stays separate from personal Place rows and never
+ * exposes another owner's notes. Do not use public Nominatim for product autocomplete.
+ *
+ * Authorization. Reads need `travel:read`, mutations `travel:write` (dry runs too). Every mutation
+ * is owner-scoped, validated and audited; multi-row operations are atomic; dry-run returns the same
+ * projected counters and validation as a real run without writing rows or audit events. Import,
+ * reconciliation and maintenance never silently repair source discrepancies.
+ *
+ * `travel_countries` groups places by canonical country code (unresolvable countries are omitted)
+ * with independent presence evidence: Journey stops, layovers, Visits and Residence periods. It
+ * picks no single definition of "visited" and returns no count, since that depends on the question.
+ * A layover is two consecutive air legs in a Journey, ordered by date then creation time then id,
+ * whose arrival and onward-departure airport codes match, with neither endpoint linked to a stop;
+ * undated legs establish none. The response carries both transport ids.
+ *
+ * Airports have two layers. OurAirports reference rows are operator-refreshed (atomic, removed
+ * rows kept inactive, drift logged for pinned or leg-referenced fields) and never written by tools.
+ * Travel curation is keyed by code with `servesPlace`, notes and optional coordinate pins, and
+ * supports endpoints absent from OurAirports (NYP). An endpoint is valid if either layer resolves
+ * it or a leg already uses it, and everything must work with an empty reference layer. Closed
+ * airports (SXF, MJV) stay valid through curation or a historical leg. `servesPlace` names the real
+ * destination (BNK serves Byron Bay). Distances use pinned coordinates and must not drift on
+ * refresh. `travel_airport_update` is the only airport write; there is no airport create, merge,
+ * delete or request tool.
+ */
 import { importTravelRows } from '../../application/travel-import.service';
 import {
   getTravelAirport,

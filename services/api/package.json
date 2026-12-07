@@ -12,10 +12,6 @@
     "./finance": {
       "types": "./src/rpc/routes/finance.ts",
       "default": "./src/rpc/routes/finance.ts"
-    },
-    "./career": {
-      "types": "./src/rpc/routes/career.ts",
-      "default": "./src/rpc/routes/career.ts"
     }
   },
   "scripts": {
@@ -45,12 +41,10 @@
     "membership": "tsx scripts/membership-admin.ts",
     "test-user": "tsx scripts/test-user-admin.ts",
     "merge-user-data": "tsx scripts/merge-user-data.ts",
-    "backfill:file-security": "tsx scripts/backfill-file-security.ts",
     "mcp:smoke": "tsx scripts/mcp-smoke-test.ts",
     "mcp:perf": "tsx --tsconfig tsconfig.dev.json scripts/mcp-perf-baseline.ts",
     "rulings:worker": "tsx scripts/rulings-worker.ts",
     "telegram:set-webhook": "tsx scripts/set-telegram-webhook.ts",
-    "migrate:career-ledger": "tsx scripts/migrate-career-ledger.ts",
     "stripe-setup": "tsx scripts/stripe-setup.ts",
     "stripe-test": "tsx scripts/stripe-test.ts",
     "stripe-lapse": "tsx scripts/stripe-lapse.ts",

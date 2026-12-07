@@ -1,3 +1,7 @@
+// Omiro does not manage time. The user's calendar is the iOS Calendar app and their reminders are in
+// Reminders, so Omiro never draws a calendar, day list or agenda of its own. What it adds is
+// natural-language planning from the composer (the Plan action), and it hands every real calendar
+// job to the system through the on-device EventKit module. Calendar events are device-only data.
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 

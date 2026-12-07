@@ -1,5 +1,5 @@
 /**
- * Assertions for a completed hosted Test Mode checkout (docs/billing-test-plan.md). Pure: the
+ * Assertions for a completed hosted Test Mode checkout. Pure: the
  * calling script observes the stored subscription and the app-reported allowance, this module
  * judges them against the billing rules, so the end-to-end assertions are themselves tested.
  */

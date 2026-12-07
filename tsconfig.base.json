@@ -1,4 +1,44 @@
 {
+  // TYPE RESOLUTION RULES. The monorepo resolves types through compiled declarations (build/*.d.ts),
+  // never dependency source. A stale .tsbuildinfo once hid a fixed error, and a scratch emit once
+  // scattered .d.ts files into services/api/src; both came from resolving source.
+  //
+  // - A package's `exports` `types` condition points at its build/*.d.ts, never src/. `default`
+  //   (runtime) stays on src or the bundle. Declaration emit must never move a runtime path.
+  // - A new `paths` alias targets another package's emitted .d.ts, never its source. Generated
+  //   .d.ts files live only in build/, .cache or other ignored output. Hand-written ones are tracked.
+  // - Inference-boundary packages (anything doing Hono's `typeof app` RPC pattern: services/api,
+  //   packages/rpc) have ZERO `references`, not even to a small stable one: TS2883 ("portable
+  //   type") blocks inferring AppType across a composite boundary without an annotation that
+  //   would defeat RPC inference. They emit via a dedicated tsconfig.emit.json (emitDeclarationOnly,
+  //   composite false, hardcoded outDir; no CLI-flag outDir or rootDir tricks) and resolve every
+  //   dependency through `paths` to build/*.d.ts. If an emitted .d.ts re-exports another
+  //   package's types by literal import("pkg").Type, every consumer needs that same `paths` override.
+  // - injectWorkspacePackages: a package with a `react` peer dependency loses its build/ in pnpm's
+  //   injected copy and TypeScript silently falls back to raw source. Put the `paths` fix in a
+  //   type-check-only config (tsconfig.emit.json), never a tsconfig.json a bundler also reads
+  //   (it once broke the build with MISSING_EXPORT).
+  // - Never add a `workspace:*` dependency for an `import type`-only import; use a `paths` alias.
+  // - Prefer a narrow domain export (@hominem/api/finance) over the root AppType, which makes
+  //   tsserver resolve all 15 domains.
+  // - Annotate the return type of your own callback passed into a generic higher-order function
+  //   once a trace shows it is expensive.
+  // - Clear .cache and tsbuildinfo before `typecheck` on composite-profile packages: tsc's own
+  //   cache once reported green over a real error.
+  // - Verify any claimed speedup with --generateTrace or a real tsserver session
+  //   (scripts/bench-tsserver.mjs) before writing it down.
+  //
+  // ALREADY TRIED, DID NOT HELP: splitting a Hono chain into .route() sub-routers (do it for file
+  // size only); annotating a call into a third-party factory (the cost is in a declaration you do
+  // not own); restructuring a file to dodge a one-time union comparison (the cost moves to
+  // whichever file hits it first, e.g. DbHandle = Kysely<Database> | TransactionHandle);
+  // hand-annotating Kysely query chains; trusting assumeChangesOnlyAffectDirectDependencies
+  // for a measured incremental speedup.
+  //
+  // Trade accepted: an editor sees a dependency's type change only after it rebuilds. Run
+  // `pnpm dev:types` (scripts/watch-types.sh) next to `pnpm dev`, and restart tsserver if a
+  // change ripples past one hop. `disableReferencedProjectLoad` and `disableSolutionSearching` in
+  // tsconfig.json are tsserver-only and gave a real speedup on Find All References.
   "compileOnSave": false,
   "compilerOptions": {
     "strict": true,

@@ -6,9 +6,9 @@ description: Verify and prepare the Hominem ChatGPT (OpenAI Apps) plugin for pub
 # Hominem ChatGPT plugin submission
 
 Listing copy, product decisions, and open questions live in
-[docs/chatgpt-plugin/README.md](../../../docs/chatgpt-plugin/README.md).
+[references/submission.md](references/submission.md).
 Reviewer test cases live in
-[docs/chatgpt-plugin/test-cases.md](../../../docs/chatgpt-plugin/test-cases.md)
+[references/test-cases.md](references/test-cases.md)
 — run through them before submission. This skill is the verification runbook.
 
 The plugin is MCP-only, using the universal production endpoint
@@ -45,7 +45,7 @@ tools and complete the Hominem email-OTP login/consent flow.
   silent submission blocker).
 
 OAuth request scope: confirm the exact string against the submission copy in
-[docs/chatgpt-plugin/README.md](../../../docs/chatgpt-plugin/README.md) before
+[references/submission.md](references/submission.md) before
 submitting. The server advertises `openid profile email offline_access` plus every
 scope in `MCP_SCOPES` (`services/api/src/scopes.ts`), and the plugin's tools are
 career-only, so the requested scopes should be the career pair
@@ -60,7 +60,7 @@ passes — availability can vary by app and surface.
 ## Running the reviewer test cases
 
 Walk every case in
-[docs/chatgpt-plugin/test-cases.md](../../../docs/chatgpt-plugin/test-cases.md)
+[references/test-cases.md](references/test-cases.md)
 against a review-safe authenticated account: positive cases (career
 engagements/applications/education/social-link tools, each scoped to the
 authenticated user) and negative cases (cross-user access refused, unsupported

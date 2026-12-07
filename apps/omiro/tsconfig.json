@@ -38,7 +38,7 @@
       // consumer of that .d.ts has to resolve those specifiers itself and
       // hits the same injectWorkspacePackages trap services/api's own
       // tsconfig.emit.json already routes around for its own compile
-      // (docs/type-performance.md).
+      // (see tsconfig.base.json).
       "@hominem/api/types": ["../../services/api/build/rpc/app.d.ts"],
       "@hominem/db": ["../../packages/db/build/index.d.ts"],
       "@hominem/career-services": ["../../packages/career/build/index.d.ts"],

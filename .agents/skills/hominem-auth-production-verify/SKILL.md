@@ -6,7 +6,7 @@ description: Verify production Web/Omiro authentication after changing auth conf
 # Hominem production auth verification
 
 Ownership, cookie contract, and network-boundary rules live in
-[docs/authentication.md](../../../docs/authentication.md) — read it first if
+the header of `services/api/src/auth/better-auth.ts` — read it first if
 you're unsure which URL a caller should use. This skill is the runbook to run
 after a change.
 
@@ -42,7 +42,7 @@ Notion production reference for current hostnames and route expectations.
 - If step 3 fails right after a successful step 2, suspect the server is
   calling `VITE_PUBLIC_API_URL` (or falling back to it) instead of the
   required `HOMINEM_INTERNAL_API_URL` for its SSR session check — see the
-  network boundary table in [docs/authentication.md](../../../docs/authentication.md).
+  network boundary table in the header of `services/api/src/auth/better-auth.ts`.
 - `HOMINEM_INTERNAL_API_URL` must never fall back to the public URL. A missing
   production value should stop the app, not silently route SSR checks through
   Cloudflare.

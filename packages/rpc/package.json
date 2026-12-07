@@ -7,10 +7,6 @@
       "types": "./build/index.d.ts",
       "default": "./src/index.ts"
     },
-    "./fetch": {
-      "types": "./build/fetch.d.ts",
-      "default": "./src/fetch.ts"
-    },
     "./finance": {
       "types": "./build/finance.d.ts",
       "default": "./src/finance.ts"
@@ -26,10 +22,6 @@
     "./react": {
       "types": "./build/react/index.d.ts",
       "default": "./src/react/index.ts"
-    },
-    "./server": {
-      "types": "./build/server.d.ts",
-      "default": "./src/server.ts"
     },
     "./types": {
       "types": "./build/types/index.d.ts",
@@ -57,7 +49,6 @@
     "@hominem/chat": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "hono": "catalog:",
-    "undici": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

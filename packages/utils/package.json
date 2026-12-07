@@ -14,14 +14,6 @@
       "types": "./build/dates.d.ts",
       "default": "./src/dates.ts"
     },
-    "./http": {
-      "types": "./build/http.d.ts",
-      "default": "./src/http.ts"
-    },
-    "./use-api-client": {
-      "types": "./build/use-api-client.d.ts",
-      "default": "./src/use-api-client.ts"
-    },
     "./time": {
       "types": "./build/time.d.ts",
       "default": "./src/time.ts"
@@ -42,10 +34,6 @@
       "types": "./build/email/index.d.ts",
       "default": "./src/email/index.ts"
     },
-    "./coerce": {
-      "types": "./build/coerce.d.ts",
-      "default": "./src/coerce.ts"
-    },
     "./testing": {
       "types": "./build/testing.d.ts",
       "default": "./src/testing.ts"
@@ -60,16 +48,5 @@
     "lint:fix": "oxlint src --fix",
     "test": "vitest run --config vitest.config.ts"
   },
-  "dependencies": {},
-  "devDependencies": {
-    "@testing-library/dom": "^10.4.1",
-    "@testing-library/react": "catalog:",
-    "@vitest/coverage-v8": "catalog:",
-    "jsdom": "catalog:",
-    "react": "catalog:",
-    "react-dom": "catalog:"
-  },
-  "peerDependencies": {
-    "react": "catalog:"
-  }
+  "dependencies": {}
 }

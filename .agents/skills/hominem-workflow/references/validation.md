@@ -7,7 +7,7 @@ pnpm run check
 pnpm format:check
 ```
 
-`pnpm run check` runs `check:dts`, `tasks:check`, lint, build, typecheck, and test across all workspaces, with `DATABASE_URL` set (see the root `check` script in `package.json`). It does not run `format:check`, so run that separately. Failures you did not cause are still yours to fix.
+`pnpm run check` runs `check:dts`, lint, build, typecheck, and test across all workspaces, with `DATABASE_URL` set (see the root `check` script in `package.json`). It does not run `format:check`, so run that separately. Failures you did not cause are still yours to fix.
 
 If it fails, triage in this order:
 

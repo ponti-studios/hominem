@@ -3,12 +3,8 @@
 Goal-centered evaluation and delivery planning for Hominem. The engine owns the
 trigger, context, decision, evaluation-run, and delivery-intent contracts; the
 API, scheduler, and production clients are deliberately not wired yet. See
-[the proactivity PRD](../../docs/proactivity-engine-prd.md) for scope and open
+the proactivity PRD (Linear PON-466) for scope and open
 product decisions.
-
-New to the engine? [The one-week explainer](../../docs/proactivity-engine-explainer.html)
-walks a single goal through the machine across four days, showing the real
-records each part sends and receives.
 
 ## Tests
 

@@ -7,7 +7,7 @@ import type { AppBillingMemberships, AppBillingSubscriptions } from '../../types
 type BillingSubscriptionRow = Selectable<AppBillingSubscriptions>;
 type BillingMembershipRow = Selectable<AppBillingMemberships>;
 
-/** The founding offer is for the first 100 Core subscriptions (docs/billing.md). */
+/** The founding offer is for the first 100 Core subscriptions (see application/billing.ts). */
 export const FOUNDING_SEATS = 100;
 
 export type BillingTier = 'core' | 'ai' | 'rhodium' | 'iridium';

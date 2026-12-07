@@ -260,7 +260,7 @@ export async function executeGenerationTurn(
         } catch (error) {
           // The model's own bad arguments: it gets the paths and messages (never values) so it
           // can correct the call. Telemetry gets a bounded category and the tool name, never
-          // the error text (docs/observability.md).
+          // the error text (see packages/telemetry/src/node.ts).
           const issues = error instanceof ZodError ? error.issues : null;
           logger.warn('chat_generation_tool_call_failed', {
             toolName: call.name,

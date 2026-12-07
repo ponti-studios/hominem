@@ -52,7 +52,6 @@ Thumbs.db
 /README.md
 /**/README.md
 /docs
-/docs/**
 
 # Sensitive/private directories
 .auth

@@ -1,5 +1,5 @@
 /**
- * One-command Test Clock lapse verification (docs/billing-test-plan.md): seeds a disposable
+ * One-command Test Clock lapse verification: seeds a disposable
  * account, starts a Core subscription under a Stripe Test Clock through the same metadata
  * contract a checkout produces, cancels through the real app, then advances the clock past
  * the period end and asserts the account falls back to Taster with access retained until

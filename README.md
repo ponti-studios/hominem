@@ -17,41 +17,20 @@ Product opinions and design philosophy live below in [Philosophy](#philosophy).
 
 ## Documentation
 
-The repository's operating law lives in `docs/`.
+Docs live next to the code. Read the header comment on the file that owns a boundary (for example
+`services/api/src/application/billing.ts`, `services/api/src/auth/better-auth.ts`, `tsconfig.base.json`)
+before you change it. Package READMEs are setup entrypoints only. Rules every change follows are in
+[AGENTS.md](./AGENTS.md); unbuilt design decisions live in the owning Linear issue.
 
-Read the relevant doc before changing a system boundary. Package READMEs are setup entrypoints only — the
-`docs/` are where durable decisions live.
-
-For PostgreSQL connection details, see [Database access](./docs/database.md). For plans, prices,
-and the tier limits the API enforces, see [Billing and paid tiers](./docs/billing.md).
-For stored category budgets, their cadences, rollover and currency rules, see
-[Finance budgets](./docs/finance-budgets.md).
 Production infrastructure and migration procedures are maintained in the private Hominem operations reference in Notion.
-For the visual direction used when restyling Hominem browser pages, see
-[Web design direction](./docs/web-design-direction.md).
-
-`docs/` has four jobs:
-
-- **`docs/` itself** — one file per subject, describing how the system works
-  right now (architecture, auth, testing, evidence, chat, and so on). This is
-  where you go to understand a boundary before you touch it.
-- **`docs/decisions/`** — accepted decisions (ADRs). Small, topic-named,
-  flat — no queue, no numbering. Read one when you need to know _why_
-  something is shaped the way it is, not just _what_ it is.
-- **`docs/tasks/`** — work that's currently open, ordered entirely by each
-  file's `status` and `depends_on` frontmatter, never by filename.
-- **`docs/incidents/`** — postmortems. They record what broke and why; any
-  rule worth keeping gets folded back into the relevant subject doc, so you
-  never have to go spelunking through an incident writeup to find a rule
-  that's supposed to be durable.
 
 ### App-specific facts
 
-Each app documents its own architecture, navigation, and behavior in its own README, not in `docs/`. Omiro's navigation, Time, Voice, native build (New Relic), and release verification facts live in [apps/omiro/README.md](./apps/omiro/README.md).
+Each app documents its own setup in its own README. Omiro's navigation, Time, Voice, native build (New Relic), and release verification facts live in [apps/omiro/README.md](./apps/omiro/README.md).
 
 ## Philosophy
 
-This section holds Hominem's product and design opinions. The documents under `docs/` describe facts, current behavior, and explicit technical decisions.
+This section holds Hominem's product and design opinions. Technical facts and decisions live in code comments, as described above.
 
 ### Product
 

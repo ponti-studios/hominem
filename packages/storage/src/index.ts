@@ -30,7 +30,6 @@ export type {
   FileObject,
   FinalizeResult,
   PreparedUpload,
-  ReverifyResult,
   StorageOptions,
   StoredFile,
   UploadIntent,

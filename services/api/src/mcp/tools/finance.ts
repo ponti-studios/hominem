@@ -1,3 +1,44 @@
+/**
+ * Finance MCP conventions, which every finance tool follows:
+ * 1. Named errors, never opaque 500s. Every rejection carries a stable machine-readable `reason`
+ *    (`unknown_account`, `name_conflict`, `invalid_counterpart`, ...). A service exception that
+ *    reaches the MCP layer as a generic failure hides root causes.
+ * 2. Case-insensitive identity with return-existing semantics. Names unique per owner (accounts,
+ *    tags, categories) resolve case-insensitively, and a create that matches returns the existing
+ *    entity with `created: false` instead of erroring or duplicating.
+ * 3. Closed-entity parity. A list or summary tool includes closed entities or takes `includeClosed`;
+ *    read paths that other tools feed into must not disagree about what exists.
+ * 4. `dryRun` on every mutating tool, projecting the same counters the real call returns.
+ * 5. Idempotent retries. Identical arguments have the same effect as one call, and counters
+ *    separate created, updated and no-change so convergence is checkable.
+ * 6. structuredContent parity: the structured result and the text body carry the same payload.
+ * Transaction upsert identity is the natural key (postedOn, accountId, description, amountCents,
+ * currencyCode), unless the caller supplies an `externalId`. Currency is validated per account: a
+ * row must match the account's `currencyCode` or its stored `allowedCurrencies`, and callers cannot
+ * grant themselves an exemption. Upsert accepts every persisted transaction type, including
+ * `adjustment`.
+ *
+ * Transfers. `counterpartId` links two rows of a transfer between the owner's own accounts, so
+ * cross-account sums do not double count. Setting it on A mirrors it on B, and re-pointing or
+ * nulling updates both sides. Deleting a row clears its counterpart's link. The target must exist
+ * on a different account, else `invalid_counterpart`. Only provider sync auto-links, and only
+ * mutually unique, opposite-amount, same-currency pairs within three days, after locking and
+ * verifying both owner-scoped rows and without rewriting annotations.
+ *
+ * Provider account identity. app.finance_accounts has `provider_account_id`, unique with
+ * (user_id, provider). `provider` is a sync slug (starling, plaid), lowercased on write. Starling
+ * routes by (provider, providerAccountId); Plaid-fed accounts carry no provider identity and route
+ * by their mask (`accountNumber`). `finance_account_create` routes identity first, and a name match
+ * with no identity given resolves by name and never stamps identity, so a get has no side effects.
+ * Only `finance_account_update` changes identity: `identity_conflict` on a clash,
+ * `identity_requires_provider` for an id with no provider, every change audited in `changes`.
+ *
+ * Accounts have no merge. Delete (`finance_account_delete`) removes only an empty account and
+ * otherwise refuses with `account_not_empty`. Account currency is immutable through update
+ * (`currency_immutable`), because changing it reinterprets every stored amount; that would be a
+ * guarded migration. Closing never deletes or hides history, and `includeInNetWorth` is
+ * independent of status.
+ */
 import { NotFoundError, ValidationError } from '@hominem/db/errors';
 import type { MergeFinanceCategoriesResult } from '@hominem/finance-services';
 import {

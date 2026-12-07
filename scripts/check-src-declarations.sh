@@ -2,7 +2,7 @@
 # Fails if any *.d.ts appears under a source tree that git does not track.
 # Hand-written declaration files (env.d.ts, hono.d.ts, ...) are tracked and
 # pass; an UNTRACKED declaration under src/ means a declaration emit wrote
-# into source — the failure class documented in docs/type-system.md (Guards).
+# into source — the failure class tsconfig.base.json explains (resolve declarations, never source).
 set -euo pipefail
 
 failures=0
