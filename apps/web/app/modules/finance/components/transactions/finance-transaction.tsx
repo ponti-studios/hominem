@@ -1,7 +1,6 @@
 import type { TransactionListOutput } from '@hominem/rpc/finance';
-import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight } from 'lucide-react';
 
-import { Currency, List } from '~/components/design';
+import { CategoryGlyph, Currency, List } from '~/components/design';
 import { cn } from '~/lib/utils';
 
 export type FinanceTransactionData = TransactionListOutput['data'][number];
@@ -14,11 +13,15 @@ type FinanceTransactionProps = {
   queued?: boolean;
   onSelect?: () => void;
   onOpen?: () => void;
+  /** Makes the category itself a button that opens the category picker for this row. */
+  onPickCategory?: () => void;
 };
 
 // Shared by the header and the rows so the columns line up.
-const categoryColumnClass = 'hidden w-44 truncate text-left sm:block';
 const amountColumnClass = 'w-28 shrink-0 text-right';
+// Sits above the row's stretched open-button, like the checkbox does.
+const glyphButtonClass =
+  'relative z-10 flex shrink-0 items-center justify-center rounded-md outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring';
 const checkboxClass =
   'relative z-10 size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
@@ -39,10 +42,11 @@ export function FinanceTransactionHeader({
           aria-label="Select visible transactions"
           className={checkboxClass}
         />
+        {/* Same width as the category icon in each row, so the labels line up. */}
+        <span aria-hidden className="w-6 shrink-0" />
         <span>Merchant</span>
       </div>
       <div className="flex shrink-0 items-center gap-3">
-        <span className={categoryColumnClass}>Category</span>
         <span className={amountColumnClass}>Amount</span>
       </div>
     </div>
@@ -57,18 +61,21 @@ export function FinanceTransaction({
   queued = false,
   onSelect,
   onOpen,
+  onPickCategory,
 }: FinanceTransactionProps) {
   const amount = Number(transaction.amount);
   const name = transaction.merchantName || transaction.description || 'Transaction';
   const category = transaction.categoryName || suggestion || 'Uncategorized';
   const isSuggestion = !transaction.categoryName && Boolean(suggestion);
   const categoryLine = `${category}${isSuggestion ? ' · Suggested' : ''}${queued ? ' · Queued' : ''}`;
-  const Direction =
-    transaction.transactionType === 'transfer'
-      ? ArrowLeftRight
-      : amount < 0
-        ? ArrowUpRight
-        : ArrowDownLeft;
+  const categoryLabel = `Change category for ${name}`;
+  // The icon says the category; words only appear for states it can't show.
+  const note = [isSuggestion && `Suggested: ${category}`, queued && 'Queued']
+    .filter(Boolean)
+    .join(' · ');
+  const glyph = (
+    <CategoryGlyph name={transaction.categoryName || suggestion} suggested={isSuggestion} />
+  );
 
   // Typed up front so the custom property needs no cast.
   const entranceStyle: (React.CSSProperties & { '--ledger-enter': number }) | undefined =
@@ -96,7 +103,26 @@ export function FinanceTransaction({
                 className={checkboxClass}
               />
             ) : null}
-            <Direction className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            {onPickCategory ? (
+              <button
+                type="button"
+                onClick={onPickCategory}
+                aria-label={categoryLabel}
+                title={categoryLine}
+                className={glyphButtonClass}
+              >
+                {glyph}
+              </button>
+            ) : (
+              <span
+                role="img"
+                aria-label={categoryLine}
+                title={categoryLine}
+                className="flex shrink-0 items-center"
+              >
+                {glyph}
+              </span>
+            )}
           </>
         }
         title={
@@ -114,14 +140,9 @@ export function FinanceTransaction({
             <span title={name}>{name}</span>
           )
         }
-        subtitle={categoryLine}
-        // Indented past the leading controls so it sits under the name.
-        subtitleClassName={cn('sm:hidden', onSelect ? 'pl-12' : 'pl-6')}
-        meta={
-          <span className={cn(categoryColumnClass, isSuggestion && 'italic')} title={categoryLine}>
-            {categoryLine}
-          </span>
-        }
+        subtitle={note || undefined}
+        // Indented past the icon (and checkbox) so it sits under the name.
+        subtitleClassName={onSelect ? 'pl-14' : 'pl-8'}
         trailing={
           <Currency
             amount={amount}
