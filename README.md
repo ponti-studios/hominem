@@ -38,8 +38,6 @@ For the visual direction used when restyling Hominem browser pages, see
 - **`docs/decisions/`** — accepted decisions (ADRs). Small, topic-named,
   flat — no queue, no numbering. Read one when you need to know _why_
   something is shaped the way it is, not just _what_ it is.
-- **`docs/tasks/`** — work that's currently open, ordered entirely by each
-  file's `status` and `depends_on` frontmatter, never by filename.
 - **`docs/incidents/`** — postmortems. They record what broke and why; any
   rule worth keeping gets folded back into the relevant subject doc, so you
   never have to go spelunking through an incident writeup to find a rule

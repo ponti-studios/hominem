@@ -59,10 +59,9 @@ destination requires explicit product approval and a reviewed replacement
 flow.
 
 Deferred by design, not forgotten: a settings UI for per-user description-
-split rules (`docs/tasks/finance-copilot-description-splits.md`). Runway
+split rules (PON-464). Runway
 budget caps are now an approved need: persist per-user monthly caps by
-category and currency, expose their controls on Runway, and use them in
-Analytics (`docs/tasks/finance-runway-budgets.md`). Forecasts remain
+category and currency, expose their controls on Runway, and use them in Analytics. Forecasts remain
 single-currency and disclose excluded currencies; conversion is out of scope.
 
 ## Consequences

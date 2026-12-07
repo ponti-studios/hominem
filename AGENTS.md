@@ -38,7 +38,7 @@ pnpm monorepo orchestrated with Turbo. Key directories:
 
 Use `just` for its domain modules (`otp`, `db`, `deploy`, `diagnostics`, `evals`, `mcp`, `mobile`, `ui` — run `just --list` for the current set); use `pnpm` for dev/lint/format/typecheck/build/test and the full pre-push gate. Scope any pnpm task with `--filter=@hominem/<package>...`. Package scripts are internal Turbo primitives. Use the `justfile` recipes as the public command interface.
 
-- `pnpm run check`: Runs full pre-push validation (check:dts → tasks:check → lint → build → typecheck → test via turbo, with `DATABASE_URL` set)
+- `pnpm run check`: Runs full pre-push validation (check:dts → lint → build → typecheck → test via turbo, with `DATABASE_URL` set)
 
 ## Authenticated Testing
 
@@ -184,10 +184,6 @@ Documentation on type-checking in this monorepo can be found in `docs/type-syste
 
 - The root `AGENTS.md` file is the primary authority for the repository. Nested `AGENTS.md` files add directory-scoped detail for agents working in those trees. These nested files must not duplicate or contradict these root rules.
 - To work with the hominem database use the `.agents/skills/hominem-database` skill instead, since that skill is already the required entry point for any schema/migration/repository work there (see the `packages/db` rule above).
-- The task files under `docs/tasks/` are the work tracker: they own temporary execution.
-- **Execute task plans by dependency order, not by filename.** Use the Markdown files in `docs/tasks/` as the task source of truth; do not require a separate task index. A task's own `status` and `depends_on` frontmatter is the only ordering signal — pick any task that isn't `Implemented` and whose `depends_on` are all `Implemented`. Validate the edges with `pnpm run tasks:check`, which runs as part of `pnpm check`.
-- Treat a task blocked by an unfinished dependency as locked even when its code looks easy or useful as groundwork. If several tasks qualify at once, they're genuinely independent; work one all the way through before starting another rather than interleaving. If a task is `Blocked`, report the blocker and stop rather than working around it; only proceed past it after the user explicitly changes the plan.
-- Do not mark a task `Implemented` until its own observable evidence and all required validation are complete. When earlier implementation already exists, reconcile its task record and evidence first, then resume with the next eligible task. A task's `docs/tasks/artifacts/` evidence is scratch, not durable record — it's gitignored, and once its parent task is `Implemented` there's no reason to keep it around.
 
 ## Directory-scoped agent instructions
 

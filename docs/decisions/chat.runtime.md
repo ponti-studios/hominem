@@ -31,6 +31,4 @@ were removed as part of this consolidation — do not reintroduce a
 callback-shaped compatibility layer alongside the package runtime. The API
 generation route delegates SSE framing to the package runtime and writes
 final context accounting once per committed provider response; Hono retains
-only authentication, validation, and adapter composition. Evidence and the
-scenario matrix for this boundary live in
-[chat.browser-playbook.md](../chat.browser-playbook.md).
+only authentication, validation, and adapter composition.

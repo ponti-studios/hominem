@@ -66,6 +66,5 @@ would race the first on the shared Uppy instance rather than queue behind it.
 - Any future voice error category (e.g. a new `SpeechRecognitionErrorEvent`
   code) should extend `mapRecognitionErrorCode` in `use-speech-to-text.ts`
   rather than introducing a parallel error-handling path.
-- `docs/tasks/composer-parity.md` is closed and removed; this document and
-  [chat.composer-audio-modality.md](chat.composer-audio-modality.md) are the
-  durable record of what it decided and built.
+- [chat.composer-audio-modality.md](chat.composer-audio-modality.md) is the
+  durable record of what the composer-parity work decided and built.
