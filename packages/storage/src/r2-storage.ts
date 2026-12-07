@@ -21,9 +21,9 @@
  *
  * Bucket setup (by hand, touches prod): no public domain or r2.dev; CORS for the app origins,
  * methods PUT and GET, headers Content-Type and Content-Length, no wildcard; lifecycle expiry of
- * quarantine/ after 1 day and rejected/ after 30; an API token scoped to this bucket with Object
+ * quarantine/ after 1 day; an API token scoped to this bucket with Object
  * Read & Write only. Stale pending rows (app_files_pending_createdat_idx) should be deleted after a
- * day. `pnpm --filter @hominem/api backfill:file-security` re-checks old objects, in place.
+ * day.
  *
  * Possession photos use this same pipeline: upload, then POST /api/possessions/:id/images with a
  * ready image file id (attaching twice is a no-op, so a retrying outbox is safe). The link lives in
@@ -56,7 +56,6 @@ import { StorageServiceError } from './errors';
 import type {
   FileObject,
   FinalizeResult,
-  ReverifyResult,
   PreparedUpload,
   StorageOptions,
   StoredFile,
@@ -278,29 +277,6 @@ class InMemoryStorageBackend {
     this.files.set(key, buffer);
     this.files.delete(quarantineKey);
     return { ok: true, key, size: buffer.byteLength };
-  }
-
-  // Backfill: re-check an object stored before direct uploads existed. On success its headers are
-  // rewritten in place (same key, so persisted URLs keep working).
-  async reverifyObject(
-    key: string,
-    mimetype: string,
-    _options: { dryRun?: boolean } = {},
-  ): Promise<ReverifyResult> {
-    const buffer = this.files.get(key);
-    if (!buffer) return { ok: false, reason: 'missing' };
-    if (buffer.byteLength > this.maxFileSize) return { ok: false, reason: 'too_large' };
-    const sniffed = await sniffContent(new Uint8Array(buffer.subarray(0, SNIFF_BYTES)), mimetype);
-    if (!sniffed.ok) return { ok: false, reason: 'content_rejected', detail: sniffed.reason };
-    return { ok: true, size: buffer.byteLength };
-  }
-
-  // Parks a failed object under rejected/ instead of deleting it, so nothing is lost for review.
-  async moveToRejected(key: string): Promise<void> {
-    const buffer = this.files.get(key);
-    if (!buffer) return;
-    this.files.set(`rejected/${key}`, buffer);
-    this.files.delete(key);
   }
 
   async deleteByKey(key: string): Promise<void> {
@@ -992,65 +968,6 @@ export class R2StorageService {
     }
     await this.deleteByKey(quarantineKey);
     return { ok: true, key, size: actualSize };
-  }
-
-  // Backfill: re-check an object stored before direct uploads existed (size, magic bytes). On
-  // success its headers are rewritten in place with the locked set, same key, so URLs persisted in
-  // rows and chat messages keep resolving.
-  async reverifyObject(
-    key: string,
-    mimetype: string,
-    options: { dryRun?: boolean } = {},
-  ): Promise<ReverifyResult> {
-    let head;
-    try {
-      head = await this.client.send(new HeadObjectCommand({ Bucket: this.bucketName, Key: key }));
-    } catch {
-      return { ok: false, reason: 'missing' };
-    }
-    const size = head.ContentLength ?? 0;
-    if (size > this.maxFileSize) return { ok: false, reason: 'too_large' };
-
-    const ranged = await this.client.send(
-      new GetObjectCommand({
-        Bucket: this.bucketName,
-        Key: key,
-        Range: `bytes=0-${SNIFF_BYTES - 1}`,
-      }),
-    );
-    const bytes = ranged.Body ? await ranged.Body.transformToByteArray() : new Uint8Array();
-    const sniffed = await sniffContent(bytes, mimetype);
-    if (!sniffed.ok) return { ok: false, reason: 'content_rejected', detail: sniffed.reason };
-    if (options.dryRun) return { ok: true, size };
-
-    await this.client.send(
-      new CopyObjectCommand({
-        Bucket: this.bucketName,
-        Key: key,
-        CopySource: `${this.bucketName}/${key}`,
-        MetadataDirective: 'REPLACE',
-        ContentType: mimetype,
-        ContentDisposition: isInlineSafe(mimetype) ? 'inline' : 'attachment',
-        CacheControl: 'private, max-age=0, no-store',
-      }),
-    );
-    return { ok: true, size };
-  }
-
-  // Parks a failed object under rejected/ instead of deleting it, so nothing is lost for review.
-  async moveToRejected(key: string): Promise<void> {
-    await this.client.send(
-      new CopyObjectCommand({
-        Bucket: this.bucketName,
-        Key: `rejected/${key}`,
-        CopySource: `${this.bucketName}/${key}`,
-        MetadataDirective: 'REPLACE',
-        ContentType: 'application/octet-stream',
-        ContentDisposition: 'attachment',
-        CacheControl: 'private, max-age=0, no-store',
-      }),
-    );
-    await this.deleteByKey(key);
   }
 
   async deleteByKey(key: string): Promise<void> {

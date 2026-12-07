@@ -50,8 +50,3 @@ export type FinalizeResult =
       reason: 'missing' | 'size_mismatch' | 'too_large' | 'content_rejected' | 'changed';
       detail?: string;
     };
-
-// Result of re-checking an object that was stored before direct uploads existed.
-export type ReverifyResult =
-  | { ok: true; size: number }
-  | { ok: false; reason: 'missing' | 'too_large' | 'content_rejected'; detail?: string };

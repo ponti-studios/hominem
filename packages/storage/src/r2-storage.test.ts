@@ -155,32 +155,3 @@ describe('signing stored urls', () => {
     expect(fileStorageService.keyFromStoredUrl('/files/')).toBeNull();
   });
 });
-
-describe('backfill reverify', () => {
-  const png = Buffer.from([
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52,
-  ]);
-  if (!('files' in fileStorageService) || !(fileStorageService.files instanceof Map)) {
-    throw new Error('expected in-memory storage in tests');
-  }
-  const files = fileStorageService.files;
-
-  it('passes good objects, flags liars, and parks rejects instead of deleting', async () => {
-    files.set('users/u/chats/good.png', png);
-    files.set('users/u/chats/liar.png', Buffer.from([0x4d, 0x5a, 0x90, 0x00]));
-
-    await expect(
-      fileStorageService.reverifyObject('users/u/chats/good.png', 'image/png'),
-    ).resolves.toEqual({ ok: true, size: png.byteLength });
-    await expect(
-      fileStorageService.reverifyObject('users/u/chats/liar.png', 'image/png'),
-    ).resolves.toMatchObject({ ok: false, reason: 'content_rejected' });
-    await expect(
-      fileStorageService.reverifyObject('users/u/chats/gone.png', 'image/png'),
-    ).resolves.toEqual({ ok: false, reason: 'missing' });
-
-    await fileStorageService.moveToRejected('users/u/chats/liar.png');
-    expect(files.has('users/u/chats/liar.png')).toBe(false);
-    expect(files.has('rejected/users/u/chats/liar.png')).toBe(true);
-  });
-});
