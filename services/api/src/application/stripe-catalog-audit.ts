@@ -1,5 +1,5 @@
 /**
- * Assertions for the Stripe launch catalog (PON-254 W-005, docs/billing-test-plan.md). Pure:
+ * Assertions for the Stripe launch catalog (PON-254 W-005). Pure:
  * the calling script fetches the account tax settings and every catalog price with its
  * product and passes them as facts; this module judges them against the same catalog the
  * running app resolves subscriptions with, so the end-to-end assertions are themselves

@@ -163,7 +163,7 @@ For Omiro work, use the app bootstrap loop in
 ## Canonical commands
 
 - `pnpm install` — install dependencies and prepare the repo toolchain
-- `pnpm run check` — the validation gate (`check:dts`, `tasks:check`, lint, build, typecheck, test via turbo); also run `pnpm format:check`
+- `pnpm run check` — the validation gate (`check:dts`, lint, build, typecheck, test via turbo); also run `pnpm format:check`
 - `pnpm dev` / `pnpm typecheck` / `pnpm build` / `pnpm test` — run for every package, or scope with `--filter=@hominem/<pkg>...`
 - `pnpm format` — apply formatting across the repo
 - `pnpm lint` / `pnpm lint:fix` — lint the repo, or lint and apply fixes

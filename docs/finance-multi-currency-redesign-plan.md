@@ -533,7 +533,6 @@ reconciled before Phase 1. Owners and due dates are TBD.
 | `docs/hominem-finance-tools-spec.md` | Tool contracts that may omit currency | TBD | TBD |
 | `docs/finance-budgets.md` | Profile-primary-currency budgets | TBD | TBD |
 | `docs/decisions/finance.pfin-merge.md` | Merge decisions that touch currency | TBD | TBD |
-| `docs/tasks/finance-runway-budgets.md` | Runway currency input | TBD | TBD |
 | `packages/db/migrations/20261014120000_finance_account_allowed_currencies.sql` | Changes an account's currency. Add to the Phase 0 inventory as a documented repair. | TBD | TBD |
 
 `allowedCurrencies` is removed (decision B5). Phase 0 defines its API removal and

@@ -1,5 +1,5 @@
 /**
- * Assertions for a Test Clock-driven lapse (docs/billing-test-plan.md). Pure: the calling
+ * Assertions for a Test Clock-driven lapse. Pure: the calling
  * script observes the stored subscription, the app-reported allowance, and the rendered
  * billing page across the three moments of the scenario; this module judges them against
  * the billing rules, so the end-to-end assertions are themselves tested.

@@ -147,13 +147,10 @@ card for this test. The local fake supports Thames top-ups, not subscription bil
 The `just billing` recipes automate this loop: `stripe-setup` is the doctor that refuses a
 half-configured or live-key environment, `stripe-listen` forwards the events, and
 `stripe-test <tier>` completes the hosted checkout with the test card and asserts the delivered
-entitlement — see Tooling in [`billing-test-plan.md`](billing-test-plan.md).
+entitlement.
 
 Register the production webhook endpoint in Stripe and put its signing secret in
 `BILLING_STRIPE_WEBHOOK_SECRET` (or reuse `STRIPE_WEBHOOK_SECRET`).
-
-The full repeatable verification matrix, including checkout, tax, webhook, tier-change, and
-cancellation scenarios, is in [`billing-test-plan.md`](billing-test-plan.md).
 
 ### Managed Payments tax
 

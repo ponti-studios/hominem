@@ -1,5 +1,5 @@
 /**
- * Read-only Stripe catalog audit (PON-254 W-005, docs/billing-test-plan.md): fetches the
+ * Read-only Stripe catalog audit (PON-254 W-005): fetches the
  * account tax settings and every launch-catalog price with its expanded product, then judges
  * them with the tested pure module. It only ever GETs, and it never prints key material.
  *

@@ -1,5 +1,5 @@
 /**
- * One-command hosted Test Mode checkout verification (docs/billing-test-plan.md): seeds a
+ * One-command hosted Test Mode checkout verification: seeds a
  * disposable account, starts a subscription checkout through the real app, completes Stripe's
  * hosted page with a test card, and asserts the webhook-delivered entitlement and allowance.
  * Judgement lives in the tested pure modules; this script is the I/O relay between them.
