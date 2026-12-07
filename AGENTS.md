@@ -72,7 +72,7 @@ just db migrate
 - PR merge: squash commit
 - Every commit must follow the Conventional Commits standard. Load the globally installed `engineering-workflows/references/kernel-git-commit/WORKFLOW.md` guidance before staging, committing, or pushing, and follow its workflow exactly.
 - One Linear issue per branch off `main`, and one pull request per issue.
-- Pull request titles are `[PON-123] <title>`: the Linear issue ID, then a plain sentence. No Conventional Commits prefix such as `fix(finance):` in the title.
+- Pull request titles are `[PON-123] <title>`: the Linear issue ID, then a plain sentence of at most 5 words. No Conventional Commits prefix such as `fix(finance):` in the title.
 - Pull request descriptions start with a Markdown link to the Linear issue, `[PON-123](https://linear.app/ponti-studios/issue/PON-123/<slug>)`. Use [.github/pull_request_template.md](.github/pull_request_template.md).
 - Because titles carry no prefix, give the squash commit its own Conventional Commits subject when merging: `gh pr merge <number> --squash --subject "fix(finance): <summary> (#<number>)"`.
 
