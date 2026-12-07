@@ -18,6 +18,7 @@ import { startMessagingInboundWorker } from './workers/messaging-inbound';
 import { startProviderKeyCheck } from './workers/provider-key-check';
 import { startResumeAnalysisWorker } from './workers/resume-analysis';
 import { startSpeechUsageReconciliationWorker } from './workers/speech-usage-reconciliation';
+import { startStaleUploadCleanup } from './workers/stale-upload-cleanup';
 
 const runtime = initRuntime('worker');
 
@@ -32,6 +33,7 @@ const airportCatalogueSyncWorker = await startAirportCatalogueSyncWorker();
 const messagingInboundWorker = startMessagingInboundWorker();
 const stopHoldSweeper = startHoldSweeper();
 const stopProviderKeyCheck = startProviderKeyCheck();
+const stopStaleUploadCleanup = startStaleUploadCleanup();
 const workerVersion = 'worker-v3';
 
 const healthServer = createServer((req, res) => {
@@ -50,6 +52,7 @@ runtime.installSignalHandlers(
   async () => {
     stopHoldSweeper();
     stopProviderKeyCheck();
+    stopStaleUploadCleanup();
     await Promise.all([
       fileProcessingWorker.close(),
       embeddingGenerationWorker.close(),
