@@ -31,7 +31,7 @@ export default function Onboarding() {
 
   return (
     <NarrowColumn>
-      <PageHeader eyebrow="Career" title="Fill your profile from a resume" />
+      <PageHeader title="Fill your profile from a resume" />
 
       <DetailSection title="Resume PDF">
         <UploadResumeForm

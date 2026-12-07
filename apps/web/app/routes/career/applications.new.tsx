@@ -67,7 +67,6 @@ export default function CreateJobApplication() {
     <NarrowColumn>
       <PageHeader
         back={<BackLink to="/career/applications" label="Applications" />}
-        eyebrow="Applications"
         title="New application"
       />
       <DetailSection title="Application">

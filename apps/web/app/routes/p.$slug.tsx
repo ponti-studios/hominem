@@ -21,7 +21,6 @@ export default function PublicProfilePage({ loaderData }: Route.ComponentProps) 
   return (
     <PageFrame className="max-w-2xl py-12">
       <PageHeader
-        eyebrow="Portfolio"
         title={`${profile.firstName} ${profile.lastName}`}
         description={[profile.headline, profile.location].filter(Boolean).join(' · ') || undefined}
       />

@@ -31,7 +31,6 @@ export default function TagAnalyticsPage() {
     <div className="space-y-5">
       <PageHeader
         back={<BackLink to="/finance/analytics" label="Analytics" />}
-        eyebrow="Analytics"
         title={`Tag analysis: ${tag}`}
         actions={
           <>

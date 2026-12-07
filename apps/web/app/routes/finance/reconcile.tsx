@@ -81,7 +81,7 @@ export default function ReconcilePage({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Finance" title="Reconcile" />
+      <PageHeader title="Reconcile" />
 
       {actionData && !actionData.ok ? (
         <Alert variant="destructive">

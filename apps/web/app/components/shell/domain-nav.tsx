@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router';
+import { useLayoutEffect, useRef } from 'react';
+import { NavLink, useLocation } from 'react-router';
 
 import { DOMAINS, type Domain } from '~/domains';
 import { cn } from '~/lib/utils';
@@ -10,6 +11,23 @@ import { cn } from '~/lib/utils';
  */
 export function DomainNav({ domainId }: { domainId: Domain['id'] }) {
   const domain = DOMAINS.find((candidate) => candidate.id === domainId);
+  const list = useRef<HTMLUListElement>(null);
+  const { pathname } = useLocation();
+  const first = useRef(true);
+
+  // The page you're on sits in the middle of the row, so its neighbours on
+  // both sides are in reach. Jumps on first paint, glides after that.
+  useLayoutEffect(() => {
+    const row = list.current;
+    const current = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!row || !current) return;
+    const a = current.getBoundingClientRect();
+    const b = row.getBoundingClientRect();
+    const left = row.scrollLeft + (a.left + a.width / 2) - (b.left + b.width / 2);
+    row.scrollTo({ left, behavior: first.current ? 'auto' : 'smooth' });
+    first.current = false;
+  }, [pathname]);
+
   if (!domain || domain.subNav.length === 0) return null;
 
   return (
@@ -17,7 +35,7 @@ export function DomainNav({ domainId }: { domainId: Domain['id'] }) {
       aria-label={domain.label}
       className="sticky top-0 z-10 -mx-4 border-b border-border bg-background/85 px-4 backdrop-blur sm:-mx-6 sm:px-6"
     >
-      <ul className="flex items-center gap-1 overflow-x-auto">
+      <ul className="flex items-center gap-1 overflow-x-auto" ref={list}>
         {domain.subNav.map((item) => (
           <li key={item.path}>
             <NavLink

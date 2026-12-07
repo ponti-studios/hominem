@@ -272,7 +272,6 @@ export function ProfilePage({ loaderData }: { loaderData: ProfileLoaderData }) {
   return (
     <NarrowColumn>
       <PageHeader
-        eyebrow="Career"
         title="Profile"
         description={isPublic ? undefined : 'Make your profile public to generate a PDF.'}
         actions={

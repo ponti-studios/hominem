@@ -46,7 +46,6 @@ export default function MonthlyAnalyticsPage({ loaderData }: Route.ComponentProp
     <div>
       <PageHeader
         back={<BackLink to="/finance/analytics" label="Analytics" />}
-        eyebrow="Analytics"
         title="Monthly analytics"
       />
 

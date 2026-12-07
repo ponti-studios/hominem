@@ -85,10 +85,10 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
     <div className="flex h-[100svh] min-h-[100svh] w-full flex-col overflow-hidden bg-transparent text-foreground">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <RouteTransition>
-          <main className="min-h-0 flex-1 overflow-auto" ref={scroller}>
-            <PageFrame>
+          <main className="flex min-h-0 flex-1 flex-col overflow-auto" ref={scroller}>
+            <PageFrame className="flex flex-1 flex-col">
               {activeDomain ? <DomainNav domainId={activeDomain.id} /> : null}
-              <div className="pt-6 pb-28 sm:pt-8 sm:pb-32">
+              <div className="flex flex-1 flex-col pt-6 pb-28 sm:pt-8 sm:pb-32">
                 <Outlet />
               </div>
             </PageFrame>

@@ -36,7 +36,6 @@ export default function NewTestimonialRoute({ actionData }: Route.ComponentProps
     <NarrowColumn>
       <PageHeader
         back={<BackLink to="/career/testimonials" label="Testimonials" />}
-        eyebrow="Testimonials"
         title="Add testimonial"
       />
       <DetailSection title="Testimonial">

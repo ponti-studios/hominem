@@ -103,7 +103,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const message = error instanceof Error ? error.message : 'Something went wrong';
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Finance" title="Runway" />
+      <PageHeader title="Runway" />
       <div className="rounded-sm border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive-text">
         {message}
       </div>
@@ -187,7 +187,7 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
   if (!live || !settings) {
     return (
       <div className="space-y-6">
-        <PageHeader eyebrow="Finance" title="Runway" />
+        <PageHeader title="Runway" />
       </div>
     );
   }
@@ -262,7 +262,6 @@ export default function RunwayPage({ loaderData }: Route.ComponentProps) {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Finance"
         title="Runway"
         actions={
           runwayMetrics.isRunwayDangerous ? (

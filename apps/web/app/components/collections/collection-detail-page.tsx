@@ -251,7 +251,6 @@ export function CollectionDetailPage({ collectionId }: { collectionId: string })
   return (
     <div>
       <PageHeader
-        eyebrow="Collections"
         back={<BackLink to="/collections" label="Back to collections" />}
         title={collection?.name ?? (isPending ? 'Loading…' : 'Collection')}
         description={collection?.description ?? undefined}

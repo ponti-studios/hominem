@@ -44,7 +44,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function Home({ loaderData }: Pick<Route.ComponentProps, 'loaderData'>) {
   return (
     <div className="space-y-10">
-      <PageHeader eyebrow="Overview" title="Career" />
+      <PageHeader title="Career" />
       <WorkSummary engagements={loaderData.engagements} />
       <ProjectsSummary projects={loaderData.projects} />
     </div>

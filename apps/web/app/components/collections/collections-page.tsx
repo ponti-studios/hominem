@@ -36,7 +36,6 @@ export function CollectionsPage({ view }: { view: 'all' | 'shared' }) {
   return (
     <div>
       <PageHeader
-        eyebrow={shared ? 'Collections' : 'Library'}
         title={shared ? 'Shared' : 'Collections'}
         actions={<CreateCollectionDialog trigger={<AddButton label="New collection" />} />}
       />

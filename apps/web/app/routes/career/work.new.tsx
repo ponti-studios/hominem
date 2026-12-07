@@ -59,7 +59,6 @@ export default function NewPositionPage() {
     <NarrowColumn>
       <PageHeader
         back={<BackLink to="/career/work" label="Work history" />}
-        eyebrow="Work history"
         title="New engagement"
       />
       <DetailSection title="Engagement">

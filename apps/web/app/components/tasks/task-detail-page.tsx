@@ -84,7 +84,6 @@ function TaskView({ task, subtasks }: { task: Task; subtasks: Task[] }) {
             <BackLink label="Back to tasks" to="/tasks" />
           )
         }
-        eyebrow={task.parentTaskId ? 'Sub-task' : 'Tasks'}
         title={
           <span className="mt-2 flex items-start gap-3">
             <TaskCheck
@@ -166,11 +165,7 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
   if (!task) {
     return (
       <NarrowColumn>
-        <PageHeader
-          back={<BackLink to="/tasks" label="Back to tasks" />}
-          eyebrow="Tasks"
-          title="Task"
-        />
+        <PageHeader back={<BackLink to="/tasks" label="Back to tasks" />} title="Task" />
         {isPending ? (
           <div className="flex flex-col gap-2">
             <BlockSkeleton className="h-16" label="Loading task" />

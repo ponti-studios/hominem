@@ -35,7 +35,6 @@ export default function TestimonialsRoute({ loaderData }: Route.ComponentProps) 
 
   return (
     <CollectionIndex
-      eyebrow="Career"
       title="Testimonials"
       addTo="/career/testimonials/new"
       addLabel="Add testimonial"

@@ -27,7 +27,6 @@ export const Hero: StoryObj = {
     <Shell>
       <div>
         <PageHeader
-          eyebrow="Work history"
           back={<BackLink to="/career/work" label="Work history" />}
           title="Senior Engineer"
           description="Acme Inc"

@@ -39,7 +39,6 @@ export default function FinanceAnalyticsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        eyebrow="Finance"
         title="Analytics"
         actions={
           <CurrencyTabs

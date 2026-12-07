@@ -106,7 +106,6 @@ export default function ApplicationDetailLayout({ loaderData }: Route.ComponentP
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Applications"
         back={<BackLink to="/career/applications" label="Applications" />}
         title={application.title}
         description={
