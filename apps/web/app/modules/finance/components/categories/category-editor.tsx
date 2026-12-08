@@ -84,7 +84,11 @@ export function CategoryEditor({
         ) : category && into ? (
           <ConfirmStep
             title={`Merge "${category.name}" into "${into.name}"?`}
-            description={`${transactionsLabel(category.transactionCount)} will move to "${into.name}" and "${category.name}" goes away. This can't be undone.`}
+            description={
+              category.transactionCount > 0
+                ? `${transactionsLabel(category.transactionCount)} will move to "${into.name}" and "${category.name}" goes away. This can't be undone.`
+                : `"${category.name}" has no transactions, so it's simply removed. This can't be undone.`
+            }
             confirmLabel="Merge"
             cancelLabel="Back"
             busy={busy}

@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 import {
   AddButton,
@@ -21,6 +21,7 @@ import {
   type CategoryChange,
 } from '~/modules/finance/hooks/use-categories';
 import {
+  doneMessage,
   duplicateCategories,
   isUncategorized,
   transactionsLabel,
@@ -35,6 +36,13 @@ export default function CategoriesPage() {
   const [editing, setEditing] = useState<string | null>(null);
   // The duplicate set waiting for a yes, by the id that stays.
   const [combining, setCombining] = useState<string | null>(null);
+  const [done, setDone] = useState('');
+
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setDone(''), 4000);
+    return () => clearTimeout(timer);
+  }, [done]);
 
   const categories = query.data ?? [];
   const byId = new Map(categories.map((category) => [category.id, category]));
@@ -52,12 +60,23 @@ export default function CategoriesPage() {
     setEditing(null);
     setCombining(null);
   };
-  const apply = (next: CategoryChange) => change.mutate(next, { onSuccess: close });
+  const apply = (next: CategoryChange) => {
+    // Read the names now: after a merge or delete they're gone.
+    const message = doneMessage(next, new Map(categories.map(({ id, name }) => [id, name])));
+    setDone('');
+    change.mutate(next, {
+      onSuccess: () => {
+        close();
+        setDone(message);
+      },
+    });
+  };
 
   return (
     <>
       <PageHeader
         title="Categories"
+        inline
         back={<BackLink to="/finance/transactions" label="Back to transactions" />}
         actions={<AddButton label="New category" onClick={() => open('new')} />}
       />
@@ -141,7 +160,11 @@ export default function CategoriesPage() {
       {combine ? (
         <ConfirmDialog
           title={`Combine the ${combine.extras.length + 1} "${combine.keep.name}" categories?`}
-          description={`They become one, and ${transactionsLabel(moving)} will move into it. This can't be undone.`}
+          description={
+            moving > 0
+              ? `They become one, and ${transactionsLabel(moving)} will move into it. This can't be undone.`
+              : "The extras have no transactions, so they're simply removed. This can't be undone."
+          }
           confirmLabel="Merge"
           busy={change.isPending}
           error={change.error?.message}
@@ -167,6 +190,18 @@ export default function CategoriesPage() {
           onClose={() => open(null)}
         />
       ) : null}
+
+      {/* Always on the page so screen readers hear it fill in. Sits above the app's dock. */}
+      <div
+        role="status"
+        className="pointer-events-none fixed inset-x-4 bottom-24 z-40 flex justify-center"
+      >
+        {done ? (
+          <p className="rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background shadow-lg">
+            {done}
+          </p>
+        ) : null}
+      </div>
     </>
   );
 }

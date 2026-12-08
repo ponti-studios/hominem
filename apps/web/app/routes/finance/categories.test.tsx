@@ -42,7 +42,8 @@ describe('CategoriesPage', () => {
     );
   });
 
-  it('asks before merging one category into another', async () => {
+  it('asks before merging one category into another, then says it did', async () => {
+    mutate.mockImplementation((_change, { onSuccess }) => onSuccess());
     const user = userEvent.setup();
     render(
       <MemoryRouter>
@@ -62,5 +63,6 @@ describe('CategoriesPage', () => {
       { type: 'merge', fromIds: ['dining'], intoId: 'busy' },
       expect.anything(),
     );
+    expect(screen.getByRole('status')).toHaveTextContent('Merged Dining into Income.');
   });
 });
