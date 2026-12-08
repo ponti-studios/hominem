@@ -369,6 +369,16 @@ body {
   }
 }
 
+/* Pickers run edge to edge like a list card: header row and rows touch the sides.
+ * Same specificity trick as below, since the kit pads the sheet unlayered. */
+[data-slot='sheet-content'][data-bottom-sheet] {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: var(--card);
+}
+
 /* The kit's sheet is a right-side drawer from 768px up, set by an unlayered
  * [data-slot="sheet-content"] rule that Tailwind utilities (layered) can't beat.
  * Pickers want a bottom sheet instead, centered on desktop. Opt in with

@@ -66,7 +66,6 @@ const cases: Case[] = [
     outcome: { updated: 0 },
   },
   { tool: 'finance_rules', input: () => ({}), outcome: {}, ownerSees: true },
-  { tool: 'finance_rulings_queue', input: () => ({}), outcome: {}, ownerSees: true },
   { tool: 'finance_bill_list', input: () => ({}), outcome: {}, ownerSees: true },
   { tool: 'finance_recent_transactions', input: () => ({}), outcome: {}, ownerSees: true },
   {

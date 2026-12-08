@@ -17,6 +17,7 @@ import {
   TextAreaInput,
   TextInput,
 } from '~/components/design';
+import { CategoryGlyph } from '~/components/design/category-glyph';
 import { Button } from '~/components/ui/button';
 import {
   Dialog,
@@ -33,6 +34,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
+import { categorySheetOptions } from '~/modules/finance/components/transactions/category-options';
 import { DayHeading } from '~/modules/finance/components/transactions/day-heading';
 import {
   FinanceTransaction,
@@ -50,7 +52,7 @@ import { useFinanceAccounts } from '~/modules/finance/hooks/use-finance-data';
 // wait over a second, so later rows arrive together with this one.
 const ENTRANCE_STAGGER_ROWS = 12;
 
-type StatusFilter = 'all' | 'uncategorized' | 'excluded' | 'queued';
+type StatusFilter = 'all' | 'uncategorized' | 'excluded';
 type TransactionTypeFilter = '' | 'income' | 'expense' | 'transfer';
 type BatchAction =
   | { action: 'category'; categoryId: string; tagIds?: string[] }
@@ -60,7 +62,7 @@ type BatchAction =
   | { action: 'move'; accountId: string };
 
 function toStatusFilter(value: string): StatusFilter {
-  return value === 'uncategorized' || value === 'excluded' || value === 'queued' ? value : 'all';
+  return value === 'uncategorized' || value === 'excluded' ? value : 'all';
 }
 
 function toTransactionTypeFilter(value: string): TransactionTypeFilter {
@@ -127,14 +129,6 @@ export default function FinanceTransactionsPage() {
     status,
   };
   const filterKey = searchParams.toString();
-  const queue = useQuery({
-    queryKey: ['finance', 'rulings', 'queue'],
-    queryFn: async () => {
-      const response = await client.api.finance.rulings.queue.$get();
-      if (!response.ok) throw new Error('Unable to load queued decisions.');
-      return response.json();
-    },
-  });
   const options = useQuery({
     queryKey: ['finance', 'transactions', 'options'],
     queryFn: async () => {
@@ -153,27 +147,8 @@ export default function FinanceTransactionsPage() {
   });
   const { accountsMap } = useFinanceAccounts();
   const accounts = useMemo(() => [...(accountsMap?.values() ?? [])], [accountsMap]);
-  const queuedById = useMemo(() => {
-    const result = new Map<string, string>();
-    for (const verdict of queue.data?.verdicts ?? []) {
-      for (const row of verdict.rows) result.set(row.id, verdict.status);
-    }
-    return result;
-  }, [queue.data]);
-  const queuedIds = useMemo(
-    () => [...queuedById.entries()].filter(([, value]) => value === 'queued').map(([id]) => id),
-    [queuedById],
-  );
   const transactionQuery = useQuery({
-    queryKey: [
-      'finance',
-      'transactions',
-      'ledger',
-      filters,
-      cursor,
-      focusedTransactionId,
-      status === 'queued' ? queuedIds : [],
-    ],
+    queryKey: ['finance', 'transactions', 'ledger', filters, cursor, focusedTransactionId],
     queryFn: async () => {
       const response = await client.api.finance.transactions.list.$get({
         query: {
@@ -190,13 +165,11 @@ export default function FinanceTransactionsPage() {
           ...(amountMax ? { max: amountMax } : {}),
           ...(status === 'uncategorized' ? { uncategorizedOnly: 'true' as const } : {}),
           ...(status === 'excluded' ? { excluded: 'true' as const } : {}),
-          ...(status === 'queued' && queuedIds.length ? { transactionIds: queuedIds } : {}),
         },
       });
       if (!response.ok) throw new Error('Unable to load transactions.');
       return response.json();
     },
-    enabled: focusedTransactionId.length > 0 || status !== 'queued' || queuedIds.length > 0,
   });
   // Memoized: a fresh [] here would re-run the focus effect every render.
   const transactions = useMemo(() => transactionQuery.data?.data ?? [], [transactionQuery.data]);
@@ -206,6 +179,7 @@ export default function FinanceTransactionsPage() {
   const allVisibleSelected =
     visibleIds.length > 0 && visibleIds.every((id) => selectedIdSet.has(id));
   const categoryOptions = options.data?.categories ?? [];
+  const categoryRows = categorySheetOptions(categoryOptions);
   const tagOptions = options.data?.tags ?? [];
   const merchantRuleMap = useMemo(() => {
     const result = new Map<string, string>();
@@ -355,7 +329,6 @@ export default function FinanceTransactionsPage() {
             ...(amountMax ? { max: amountMax } : {}),
             ...(status === 'uncategorized' ? { uncategorizedOnly: 'true' as const } : {}),
             ...(status === 'excluded' ? { excluded: 'true' as const } : {}),
-            ...(status === 'queued' && queuedIds.length ? { transactionIds: queuedIds } : {}),
           },
         });
         if (!response.ok) throw new Error('Could not select all matching transactions.');
@@ -502,9 +475,9 @@ export default function FinanceTransactionsPage() {
         />
       </SelectionBar>
 
-      {options.error || queue.error || rulebook.error ? (
+      {options.error || rulebook.error ? (
         <p role="status" className="mt-3 text-sm text-muted-foreground">
-          Some category or queue details are temporarily unavailable.
+          Some category details are temporarily unavailable.
         </p>
       ) : null}
 
@@ -551,7 +524,6 @@ export default function FinanceTransactionsPage() {
                 entranceIndex={Math.min(index, ENTRANCE_STAGGER_ROWS)}
                 selected={selectedIdSet.has(transaction.id)}
                 suggestion={suggestionFor(transaction)}
-                queued={queuedById.get(transaction.id) === 'queued'}
                 onSelect={() =>
                   setSelected((current) =>
                     selectedIdSet.has(transaction.id)
@@ -590,7 +562,7 @@ export default function FinanceTransactionsPage() {
           if (!open) setCategoryTarget(null);
         }}
         title="Category"
-        options={categoryOptions.map(({ id, name }) => ({ value: id, label: name }))}
+        options={categoryRows}
         value={categoryTarget?.current}
         onChoose={(categoryId) => {
           if (!categoryTarget) return;
@@ -667,7 +639,8 @@ export default function FinanceTransactionsPage() {
                 onChange={setDrawerCategoryId}
                 placeholder="Uncategorized"
                 clearLabel="Uncategorized"
-                options={categoryOptions.map(({ id, name }) => ({ value: id, label: name }))}
+                clearLeading={<CategoryGlyph />}
+                options={categoryRows}
               />
               <TextAreaInput
                 label="Notes"

@@ -41,7 +41,6 @@ export * from './analytics';
 export * from './reports';
 export * from './rules';
 export * from './taxonomy';
-export * from './data-ops';
 export * from './diagnostics';
 export * from './reconcile';
 export * from './runway';

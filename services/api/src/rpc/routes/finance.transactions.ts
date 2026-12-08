@@ -1,4 +1,3 @@
-import { db } from '@hominem/db/core';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -24,7 +23,6 @@ const transactionListSchema = z
       .union([z.string().uuid(), z.array(z.string().uuid())])
       .transform((v) => (Array.isArray(v) ? v : [v]))
       .optional(),
-    transactionIds: z.array(z.string().uuid()).max(5000).optional(),
     dateFrom: z.string().optional(),
     dateTo: z.string().optional(),
     categoryName: z.string().min(1).optional(),
@@ -70,10 +68,6 @@ const transactionListSchema = z
     min: z.string().optional(),
     max: z.string().optional(),
   });
-
-const transactionDeleteSchema = z.object({
-  id: z.string().uuid(),
-});
 
 const transactionUpdateSchema = z.object({
   id: z.string().uuid(),
@@ -121,7 +115,6 @@ export const transactionsRoutes = new Hono<AppContext>()
     const accountId = input.accountId ?? input.account;
     const result = await searchTransactions(userId, {
       accountIds: input.accountIds?.length ? input.accountIds : accountId ? [accountId] : [],
-      transactionIds: input.transactionIds,
       dateFrom: input.dateFrom,
       dateTo: input.dateTo,
       categoryName: input.categoryName,
@@ -188,21 +181,4 @@ export const transactionsRoutes = new Hono<AppContext>()
   .post('/transfer/unlink', authMiddleware, zValidator('json', transferUnlinkSchema), async (c) => {
     const userId = c.get('auth')!.userId;
     return c.json(await unlinkFinanceTransfer(userId, c.req.valid('json').id));
-  })
-  .post('/delete', authMiddleware, zValidator('json', transactionDeleteSchema), async (c) => {
-    const userId = c.get('auth')!.userId;
-    const input = c.req.valid('json');
-
-    const result = await db
-      .deleteFrom('app.financeTransactions')
-      .where('id', '=', input.id)
-      .where('userId', '=', userId)
-      .returningAll()
-      .executeTakeFirst();
-
-    const deleted = Boolean(result);
-    return c.json({
-      success: deleted,
-      ...(deleted ? {} : { message: 'Transaction not found' }),
-    });
   });
