@@ -575,6 +575,7 @@ export interface AppFiles {
 export interface AppFinanceAccounts {
   accountType: string;
   allowedCurrencies: Generated<string[]>;
+  archivedAt: ColumnType<string, Date | string, Date | string> | null;
   createdAt: Generated<ColumnType<string, Date | string, Date | string>>;
   csvImportKey: string | null;
   currencyCode: Generated<string>;

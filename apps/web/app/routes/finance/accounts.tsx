@@ -60,6 +60,7 @@ function AccountRow({
           <p className="truncate font-medium text-foreground">{account.name}</p>
           <p className="body-3 truncate text-muted-foreground">
             {`${account.accountType.charAt(0).toUpperCase()}${account.accountType.slice(1)}`}
+            {account.archived ? ' · Archived' : ''}
           </p>
         </div>
       </div>
@@ -112,9 +113,12 @@ export default function AccountsPage({ loaderData }: Route.ComponentProps) {
   const hasError = allAccountsQuery.error;
   const hasAccounts = (allAccountsQuery.accounts || []).length > 0;
 
+  const [showArchived, setShowArchived] = useState(false);
   const sortedAccounts = [...(allAccountsQuery.accounts || [])].sort((a, b) =>
     a.name.localeCompare(b.name),
   );
+  const activeAccounts = sortedAccounts.filter((account) => !account.archived);
+  const archivedAccounts = sortedAccounts.filter((account) => account.archived);
 
   return (
     <div className="space-y-6">
@@ -169,11 +173,32 @@ export default function AccountsPage({ loaderData }: Route.ComponentProps) {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              {sortedAccounts.map((account) => (
+              {activeAccounts.map((account) => (
                 <AccountRow key={account.id} account={account} />
               ))}
+              {activeAccounts.length === 0 ? (
+                <p className="body-3 px-4 py-4 text-muted-foreground sm:px-5">
+                  Every account is archived.
+                </p>
+              ) : null}
+              {showArchived
+                ? archivedAccounts.map((account) => (
+                    <AccountRow key={account.id} account={account} />
+                  ))
+                : null}
             </CardContent>
           </Card>
+          {archivedAccounts.length > 0 ? (
+            <Button
+              className="mt-3"
+              variant="ghost"
+              size="sm"
+              aria-expanded={showArchived}
+              onClick={() => setShowArchived(!showArchived)}
+            >
+              {showArchived ? 'Hide archived' : `Show archived (${archivedAccounts.length})`}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </div>
