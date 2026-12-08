@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 
 import { FilterTabs, SelectField, TextInput } from '~/components/design';
+import { cn } from '~/lib/utils';
 import { useFinanceTags } from '~/modules/finance/hooks/use-analytics';
 import { useFinanceAccounts } from '~/modules/finance/hooks/use-finance-data';
 import { type GroupBy, RANGE_OPTIONS } from '~/modules/finance/lib/ranges';
@@ -15,7 +16,11 @@ const controlClassName = 'rounded-xl rounded-tl-xl';
 
 export type RangeValue = (typeof RANGE_OPTIONS)[number]['value'];
 
+export const ANALYTICS_FILTERS_ID = 'analytics-filters';
+
 type AnalyticsControlsProps = {
+  /** Phones hide the account, tag and grouping selects until asked. Wider screens always show them. */
+  filtersOpen: boolean;
   range: RangeValue;
   onRangeChange: (range: RangeValue) => void;
   dateFrom: Date;
@@ -50,7 +55,13 @@ export function AnalyticsControls(props: AnalyticsControlsProps) {
           value={props.range}
           onChange={props.onRangeChange}
         />
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+        <div
+          id={ANALYTICS_FILTERS_ID}
+          className={cn(
+            'w-full grid-cols-2 gap-2 sm:flex sm:w-auto',
+            props.filtersOpen ? 'grid' : 'hidden',
+          )}
+        >
           <SelectField
             label="Account"
             labelHidden

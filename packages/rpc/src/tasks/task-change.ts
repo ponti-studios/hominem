@@ -71,16 +71,13 @@ export function taskSuggestions(completed: boolean) {
 const GENERIC_FAILURE = 'That didn’t go through.';
 
 /**
- * What to tell someone when a request fails. The API client throws with the raw response body as
- * the message, so only a refusal (4xx) has a sentence worth showing.
+ * What to tell someone when a request fails. Only a refusal (4xx) the API explained, which the
+ * client puts in `reason`, has a sentence worth showing.
  */
 export function failureMessage(error: unknown): string {
-  if (!(error instanceof Error) || !('status' in error)) return GENERIC_FAILURE;
-  if (typeof error.status !== 'number' || error.status >= 500) return GENERIC_FAILURE;
-  try {
-    const body: { message?: unknown } = JSON.parse(error.message);
-    return typeof body.message === 'string' && body.message ? body.message : GENERIC_FAILURE;
-  } catch {
+  if (!(error instanceof Error) || !('status' in error) || !('reason' in error)) {
     return GENERIC_FAILURE;
   }
+  if (typeof error.status !== 'number' || error.status >= 500) return GENERIC_FAILURE;
+  return typeof error.reason === 'string' ? error.reason : GENERIC_FAILURE;
 }

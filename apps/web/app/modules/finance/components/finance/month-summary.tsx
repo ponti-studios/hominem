@@ -2,9 +2,12 @@ import { format } from 'date-fns';
 import { useState } from 'react';
 
 import { Meter, PanelState, SectionCard } from '~/components/design';
-import { KeyValue, KeyValueList } from '~/components/design/key-value';
+import { DataTable } from '~/components/design/data-table';
 import { useBudgets } from '~/modules/finance/hooks/use-budgets';
-import { useMonthlyStats } from '~/modules/finance/hooks/use-monthly-stats';
+import {
+  type MonthlyStatsContract,
+  useMonthlyStats,
+} from '~/modules/finance/hooks/use-monthly-stats';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
 
 const cadenceLabels = new Map<string, string>([
@@ -60,10 +63,15 @@ function BudgetMeters() {
   );
 }
 
+type Row = MonthlyStatsContract['currencyBreakdown'][number];
+
 export function MonthSummary() {
   const [today] = useState(() => new Date());
   const { stats, isLoading, error } = useMonthlyStats(format(today, 'yyyy-MM'));
-  const rows = stats?.currencyBreakdown ?? [];
+  // Busiest currency first, the same one the spending chart opens on.
+  const rows = [...(stats?.currencyBreakdown ?? [])].sort(
+    (left, right) => right.transactionCount - left.transactionCount,
+  );
 
   return (
     <SectionCard index={1} className="p-5 sm:p-7">
@@ -77,17 +85,49 @@ export function MonthSummary() {
       ) : rows.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">No activity this month.</p>
       ) : (
-        rows.map((row) => (
-          <KeyValueList key={row.currencyCode} className="mt-3">
-            <KeyValue label="Income" value={formatCurrency(row.income, row.currencyCode)} />
-            <KeyValue label="Spent" value={formatCurrency(row.expenses, row.currencyCode)} />
-            <KeyValue
-              label="Net cash flow"
-              tone={row.net < 0 ? 'danger' : 'success'}
-              value={formatCurrency(row.net, row.currencyCode)}
-            />
-          </KeyValueList>
-        ))
+        <div className="mt-3">
+          <DataTable
+            ariaLabel="Income, spending and net this month"
+            keyOf={(row) => row.currencyCode}
+            rows={rows}
+            columns={[
+              // The code column only earns its room when there's more than one currency.
+              ...(rows.length > 1
+                ? [
+                    {
+                      key: 'currency',
+                      header: 'Currency',
+                      render: (row: Row) => (
+                        <span className="text-xs text-muted-foreground">{row.currencyCode}</span>
+                      ),
+                    },
+                  ]
+                : []),
+              {
+                key: 'income',
+                header: 'Income',
+                align: 'right' as const,
+                render: (row: Row) => formatCurrency(row.income, row.currencyCode),
+              },
+              {
+                key: 'spent',
+                header: 'Spent',
+                align: 'right' as const,
+                render: (row: Row) => formatCurrency(row.expenses, row.currencyCode),
+              },
+              {
+                key: 'net',
+                header: 'Net',
+                align: 'right' as const,
+                render: (row: Row) => (
+                  <span className={row.net < 0 ? 'text-destructive-text' : 'text-success-text'}>
+                    {formatCurrency(row.net, row.currencyCode)}
+                  </span>
+                ),
+              },
+            ]}
+          />
+        </div>
       )}
       <BudgetMeters />
     </SectionCard>

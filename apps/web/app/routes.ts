@@ -28,6 +28,7 @@ export default [
         route('runway', 'routes/finance/runway.tsx'),
         route('affordability', 'routes/finance/affordability.tsx'),
         route('transactions', 'routes/finance/transactions.tsx'),
+        route('categories', 'routes/finance/categories.tsx'),
         route('reconcile', 'routes/finance/reconcile.tsx'),
         route('transfers', 'routes/finance/transfers.tsx'),
       ]),

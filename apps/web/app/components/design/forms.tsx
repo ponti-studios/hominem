@@ -171,7 +171,7 @@ export function TextInput({
         className={cn('h-10 rounded-tl-none', inputClassName)}
         {...rest}
       />
-      {hint ? <p className="mt-1.5 truncate text-[13px] text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="mt-1.5 text-[13px] text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }
@@ -246,7 +246,7 @@ export function CurrencyField({
           {...rest}
         />
       </div>
-      {hint ? <p className="mt-1.5 truncate text-[13px] text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="mt-1.5 text-[13px] text-muted-foreground">{hint}</p> : null}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftRight, Ellipsis } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import {
   CurrencyField,
@@ -397,7 +397,14 @@ export default function FinanceTransactionsPage() {
         ease: [0.23, 1, 0.32, 1],
       }}
     >
-      <PageHeader title="Transactions" />
+      <PageHeader
+        title="Transactions"
+        actions={
+          <Button asChild variant="outline" size="sm">
+            <Link to="/finance/categories">Categories</Link>
+          </Button>
+        }
+      />
 
       <SelectionBar open={selected.length > 0} label="Selected transactions">
         <SelectionActions
@@ -564,6 +571,11 @@ export default function FinanceTransactionsPage() {
         title="Category"
         options={categoryRows}
         value={categoryTarget?.current}
+        footer={
+          <Link to="/finance/categories" className="text-sm font-medium text-primary">
+            Edit categories
+          </Link>
+        }
         onChoose={(categoryId) => {
           if (!categoryTarget) return;
           batch.mutate({

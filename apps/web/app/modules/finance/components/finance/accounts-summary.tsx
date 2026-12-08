@@ -13,9 +13,20 @@ function formatTotals(totals: ReturnType<typeof totalsByCurrency>) {
   return totals.map((total) => formatCurrency(total.cents / 100, total.currencyCode)).join(' · ');
 }
 
-export function AccountsSummary({ accounts }: { accounts: Account[] }) {
+/**
+ * Archived accounts get no row, but their money still counts in the totals, so a footnote says
+ * so whenever rows don't add up to the figure above them.
+ */
+export function AccountsSummary({
+  accounts,
+  archivedIds,
+}: {
+  accounts: Account[];
+  archivedIds: string[];
+}) {
   if (accounts.length === 0) return null;
-  const netWorth = totalsByCurrency(accounts.filter((account) => account.includeInNetWorth));
+  const archived = new Set(archivedIds);
+  const archivedCount = accounts.filter((account) => archived.has(account.id)).length;
 
   return (
     <SectionCard index={2}>
@@ -27,17 +38,9 @@ export function AccountsSummary({ accounts }: { accounts: Account[] }) {
             </Link>
           </Button>
         }
-        count={accounts.length}
+        count={accounts.length - archivedCount}
         title="Accounts"
       />
-      {netWorth.length > 0 ? (
-        <div className="border-b border-border px-4 py-4 sm:px-5">
-          <p className="text-[13px] text-muted-foreground">Net worth</p>
-          <p className="mt-0.5 text-3xl font-semibold tracking-tight text-foreground tabular-nums">
-            {formatTotals(netWorth)}
-          </p>
-        </div>
-      ) : null}
       {groupAccounts(accounts).map((group) => (
         <div key={group.label} className="border-b border-border last:border-b-0">
           <div className="flex items-center justify-between gap-4 bg-muted/40 px-4 py-2 text-[13px] sm:px-5">
@@ -48,22 +51,29 @@ export function AccountsSummary({ accounts }: { accounts: Account[] }) {
             </span>
           </div>
           <List.Items ariaLabel={`${group.label} accounts`}>
-            {group.accounts.map((account) => (
-              <li key={account.id}>
-                <RowLink
-                  to={`/finance/accounts/${account.id}`}
-                  title={<AccountName name={account.name} type={account.accountType} />}
-                  trailing={
-                    <span className="shrink-0 text-right text-foreground">
-                      {formatCurrency(account.balanceCents / 100, account.currencyCode)}
-                    </span>
-                  }
-                />
-              </li>
-            ))}
+            {group.accounts
+              .filter((account) => !archived.has(account.id))
+              .map((account) => (
+                <li key={account.id}>
+                  <RowLink
+                    to={`/finance/accounts/${account.id}`}
+                    title={<AccountName name={account.name} type={account.accountType} />}
+                    trailing={
+                      <span className="shrink-0 text-right text-foreground">
+                        {formatCurrency(account.balanceCents / 100, account.currencyCode)}
+                      </span>
+                    }
+                  />
+                </li>
+              ))}
           </List.Items>
         </div>
       ))}
+      {archivedCount > 0 ? (
+        <p className="px-4 py-3 text-[13px] text-muted-foreground sm:px-5">
+          Totals include {archivedCount} archived {archivedCount === 1 ? 'account' : 'accounts'}.
+        </p>
+      ) : null}
     </SectionCard>
   );
 }

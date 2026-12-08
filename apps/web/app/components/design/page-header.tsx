@@ -10,13 +10,16 @@ type PageHeaderProps = {
   inline?: boolean;
 };
 
-/** The only page title. A back link and actions get a row above it, unless `inline`. */
+/**
+ * The only page title. Actions share the title's row. With a back link they sit on its row
+ * above instead, unless `inline` puts all three on one row.
+ */
 export function PageHeader({ title, description, badges, back, actions, inline }: PageHeaderProps) {
   const heading = (
     <h1
       className={cn(
         'text-balance text-3xl font-semibold text-foreground sm:text-4xl',
-        !inline && (back || actions) && 'mt-1',
+        !inline && back && 'mt-1',
       )}
       style={{ letterSpacing: '-0.03em', lineHeight: 1.05 }}
     >
@@ -46,13 +49,20 @@ export function PageHeader({ title, description, badges, back, actions, inline }
 
   return (
     <header className="mb-6">
-      {back || actions ? (
-        <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex min-w-0 items-center gap-3">{back}</div>
+      {back ? (
+        <>
+          <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <div className="flex min-w-0 items-center gap-3">{back}</div>
+            {actionRow}
+          </div>
+          {heading}
+        </>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="min-w-0">{heading}</div>
           {actionRow}
         </div>
-      ) : null}
-      {heading}
+      )}
       {subtitle}
       {badges ? <div className="mt-3 flex flex-wrap gap-2">{badges}</div> : null}
     </header>

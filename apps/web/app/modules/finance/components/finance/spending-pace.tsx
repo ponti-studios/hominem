@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 
 import { PanelState, SectionCard } from '~/components/design';
+import { CurrencyTabs } from '~/modules/finance/components/analytics/currency-tabs';
 import { useMonthlyStats } from '~/modules/finance/hooks/use-monthly-stats';
 import { useTimeSeriesData } from '~/modules/finance/hooks/use-time-series';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
@@ -19,23 +20,40 @@ import { buildSpendingPace } from '~/modules/finance/lib/overview';
 
 const axisTick = { fill: 'var(--text-secondary)', fontSize: 11 };
 
-/** The headline: what's gone out this month, and whether that's more than usual. */
+/** What's gone out this month in one currency, and whether that's more than usual. */
 export function SpendingPace() {
   const [today] = useState(() => new Date());
   const [lastMonth] = useState(() => subMonths(today, 1));
+  const [chosenCurrency, setChosenCurrency] = useState<string>();
   const month = useMonthlyStats(format(today, 'yyyy-MM'));
   const previousMonth = useMonthlyStats(format(lastMonth, 'yyyy-MM'));
+  // Currencies don't add up, so the chart shows one: the one picked, or the busiest.
+  const activity = new Map<string, number>();
+  for (const row of [
+    ...(month.stats?.currencyBreakdown ?? []),
+    ...(previousMonth.stats?.currencyBreakdown ?? []),
+  ]) {
+    activity.set(row.currencyCode, (activity.get(row.currencyCode) ?? 0) + row.transactionCount);
+  }
+  const currencies = [...activity.keys()].sort(
+    (left, right) => (activity.get(right) ?? 0) - (activity.get(left) ?? 0),
+  );
+  const currency = chosenCurrency && activity.has(chosenCurrency) ? chosenCurrency : currencies[0];
   const series = useTimeSeriesData({
     dateFrom: startOfMonth(today),
     dateTo: today,
     groupBy: 'day',
     compareToPrevious: false,
+    currency,
+    enabled: Boolean(currency),
   });
   const previousSeries = useTimeSeriesData({
     dateFrom: startOfMonth(lastMonth),
     dateTo: subDays(startOfMonth(today), 1),
     groupBy: 'day',
     compareToPrevious: false,
+    currency,
+    enabled: Boolean(currency),
   });
 
   const loading =
@@ -43,19 +61,16 @@ export function SpendingPace() {
   const failed = Boolean(
     month.error || previousMonth.error || series.error || previousSeries.error,
   );
-  const rows = month.stats?.currencyBreakdown ?? [];
-  // The daily series sums every currency, so it only means something when both months share one.
-  const codes = new Set(
-    [...rows, ...(previousMonth.stats?.currencyBreakdown ?? [])].map((row) => row.currencyCode),
-  );
-  const currency = codes.size === 1 ? [...codes][0] : undefined;
   const pace = buildSpendingPace(today, series.data?.data ?? [], previousSeries.data?.data ?? []);
   const difference = pace.spent - pace.previousSpent;
   const lastMonthName = format(lastMonth, 'MMMM');
 
   return (
     <SectionCard className="flex flex-col p-5 sm:p-7">
-      <h2 className="text-[13px] font-medium text-muted-foreground">Spending pace</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[13px] font-medium text-muted-foreground">Spending pace</h2>
+        <CurrencyTabs currencies={currencies} value={currency} onChange={setChosenCurrency} />
+      </div>
       {loading ? (
         <div
           className="mt-4 h-72 rounded-2xl bg-muted"
@@ -65,17 +80,7 @@ export function SpendingPace() {
       ) : failed ? (
         <PanelState title="Spending unavailable" />
       ) : !currency ? (
-        codes.size === 0 ? (
-          <PanelState title="No spending recorded yet" />
-        ) : (
-          <ul aria-label="Spent this month by currency" className="mt-2 space-y-1">
-            {rows.map((row) => (
-              <li key={row.currencyCode} className="text-3xl font-semibold tabular-nums">
-                {formatCurrency(row.expenses, row.currencyCode)}
-              </li>
-            ))}
-          </ul>
-        )
+        <PanelState title="No spending recorded yet" />
       ) : (
         <>
           <p className="mt-1 text-4xl font-semibold tracking-tight text-foreground tabular-nums sm:text-5xl">
