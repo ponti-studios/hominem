@@ -1,9 +1,11 @@
+import { Alert, AlertDescription } from '@ponti-studios/ui/feedback';
 import { Button } from '@ponti-studios/ui/primitives';
 import { Card, CardContent } from '@ponti-studios/ui/primitives';
-import { Eye, EyeOff, RefreshCcw } from 'lucide-react';
+import { Archive, ArchiveRestore, Eye, EyeOff, RefreshCcw } from 'lucide-react';
 
 import { BackLink } from '~/components/design/detail';
 import { PageHeader } from '~/components/design/page-header';
+import { useSetAccountArchived } from '~/modules/finance/hooks/use-finance-data';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import type { Account } from '~/modules/finance/lib/types/account.types';
 
@@ -22,19 +24,53 @@ export function AccountHeader({
   onRefresh,
   isLoading,
 }: AccountHeaderProps) {
+  const setArchived = useSetAccountArchived();
+
   return (
     <>
       <PageHeader
+        inline
         back={<BackLink to="/finance/accounts" label="Accounts" />}
         title={account.name}
-        description={account.accountType.charAt(0).toUpperCase() + account.accountType.slice(1)}
+        description={[
+          account.accountType.charAt(0).toUpperCase() + account.accountType.slice(1),
+          ...(account.archived ? ['Archived'] : []),
+        ].join(' · ')}
         actions={
-          <Button variant="outline" size="sm" onClick={onRefresh} disabled={isLoading}>
-            <RefreshCcw className="size-4" />
-            Refresh
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label={account.archived ? 'Unarchive' : 'Archive'}
+              title={account.archived ? 'Unarchive' : 'Archive'}
+              onClick={() => setArchived.mutate({ id: account.id, archived: !account.archived })}
+              disabled={setArchived.isPending}
+            >
+              {account.archived ? (
+                <ArchiveRestore className="size-4" aria-hidden />
+              ) : (
+                <Archive className="size-4" aria-hidden />
+              )}
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Refresh"
+              title="Refresh"
+              onClick={onRefresh}
+              disabled={isLoading}
+            >
+              <RefreshCcw className="size-4" aria-hidden />
+            </Button>
+          </div>
         }
       />
+
+      {setArchived.error ? (
+        <Alert variant="destructive">
+          <AlertDescription>{setArchived.error.message}</AlertDescription>
+        </Alert>
+      ) : null}
 
       <Card>
         <CardContent className="pt-6">

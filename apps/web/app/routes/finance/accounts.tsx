@@ -5,16 +5,8 @@ import {
   EmptyState,
   Spinner,
 } from '@ponti-studios/ui/feedback';
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ponti-studios/ui/primitives';
-import {
-  AlertTriangle,
-  Building2,
-  CreditCard,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  RefreshCcw,
-} from 'lucide-react';
+import { Button, Card, CardContent } from '@ponti-studios/ui/primitives';
+import { AlertTriangle, Building2, CreditCard, Eye, EyeOff, RefreshCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
@@ -51,15 +43,22 @@ function AccountRow({
     );
 
   return (
-    <div className="grid gap-3 border-b border-border-subtle px-4 py-4 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-6 sm:px-5">
+    <div className="relative grid gap-3 border-b border-border-subtle px-4 py-4 transition-colors last:border-b-0 hover:bg-muted/50 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:px-5">
       <div className="flex min-w-0 items-center gap-3">
         <div className="rounded-lg border border-border bg-accent-subtle p-2 text-primary">
           {typeIcon}
         </div>
         <div className="min-w-0">
-          <p className="truncate font-medium text-foreground">{account.name}</p>
+          {/* The link's ::after covers the row, so a click anywhere opens the account. */}
+          <Link
+            to={`/finance/accounts/${account.id}`}
+            className="block truncate font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+          >
+            {account.name}
+          </Link>
           <p className="body-3 truncate text-muted-foreground">
             {`${account.accountType.charAt(0).toUpperCase()}${account.accountType.slice(1)}`}
+            {account.archived ? ' · Archived' : ''}
           </p>
         </div>
       </div>
@@ -76,6 +75,7 @@ function AccountRow({
           </p>
         </div>
         <Button
+          className="relative z-10"
           variant="ghost"
           size="icon"
           onClick={() => setIsBalanceVisible(!isBalanceVisible)}
@@ -88,13 +88,6 @@ function AccountRow({
           )}
         </Button>
       </div>
-
-      <Button className="w-full sm:w-auto" variant="outline" size="sm" asChild>
-        <Link to={`/finance/accounts/${account.id}`}>
-          <ExternalLink className="size-4" aria-hidden />
-          Details
-        </Link>
-      </Button>
     </div>
   );
 }
@@ -112,9 +105,12 @@ export default function AccountsPage({ loaderData }: Route.ComponentProps) {
   const hasError = allAccountsQuery.error;
   const hasAccounts = (allAccountsQuery.accounts || []).length > 0;
 
+  const [showArchived, setShowArchived] = useState(false);
   const sortedAccounts = [...(allAccountsQuery.accounts || [])].sort((a, b) =>
     a.name.localeCompare(b.name),
   );
+  const activeAccounts = sortedAccounts.filter((account) => !account.archived);
+  const archivedAccounts = sortedAccounts.filter((account) => account.archived);
 
   return (
     <div className="space-y-6">
@@ -163,17 +159,33 @@ export default function AccountsPage({ loaderData }: Route.ComponentProps) {
       {hasAccounts ? (
         <div>
           <Card className="overflow-hidden">
-            <CardHeader className="border-b border-border bg-muted/50 px-4 py-3 sm:px-5">
-              <CardTitle className="body-3 uppercase tracking-wide text-muted-foreground">
-                Account ledger
-              </CardTitle>
-            </CardHeader>
             <CardContent className="p-0">
-              {sortedAccounts.map((account) => (
+              {activeAccounts.map((account) => (
                 <AccountRow key={account.id} account={account} />
               ))}
+              {activeAccounts.length === 0 ? (
+                <p className="body-3 px-4 py-4 text-muted-foreground sm:px-5">
+                  Every account is archived.
+                </p>
+              ) : null}
+              {showArchived
+                ? archivedAccounts.map((account) => (
+                    <AccountRow key={account.id} account={account} />
+                  ))
+                : null}
             </CardContent>
           </Card>
+          {archivedAccounts.length > 0 ? (
+            <Button
+              className="mt-3"
+              variant="ghost"
+              size="sm"
+              aria-expanded={showArchived}
+              onClick={() => setShowArchived(!showArchived)}
+            >
+              {showArchived ? 'Hide archived' : `Show archived (${archivedAccounts.length})`}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </div>

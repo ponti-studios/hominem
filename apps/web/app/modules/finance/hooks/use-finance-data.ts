@@ -6,10 +6,11 @@ import type {
   TransactionListOutput,
 } from '@hominem/rpc/finance';
 import type { SortOption } from '@ponti-studios/ui/hooks';
+import { useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { useEffect, useMemo, useState } from 'react';
 
-import { useFinanceQuery } from '~/modules/finance/lib/api';
+import { useFinanceMutation, useFinanceQuery } from '~/modules/finance/lib/api';
 
 type RawAccountWithTransactions = {
   id: string;
@@ -18,6 +19,7 @@ type RawAccountWithTransactions = {
   accountType: AccountWithTransactions['accountType'];
   currencyCode: string;
   currentBalance: number | null;
+  archived: boolean;
   transactions: AccountWithTransactions['transactions'];
 };
 
@@ -31,6 +33,7 @@ function normalizeAccountWithTransactions(
     accountType: account.accountType,
     currencyCode: account.currencyCode,
     currentBalance: account.currentBalance,
+    archived: account.archived,
     transactions: account.transactions,
   };
 
@@ -114,6 +117,16 @@ export function useAccountById(id: string, options?: { initialData?: AccountGetO
     ...accountQuery,
     account: account ? normalizeAccountWithTransactions(account) : undefined,
   };
+}
+
+export function useSetAccountArchived() {
+  const queryClient = useQueryClient();
+
+  return useFinanceMutation<void, { id: string; archived: boolean }>(async ({ finance }, json) => {
+    const response = await finance.accounts.update.$post({ json });
+    if (!response.ok) throw new Error('Could not update the account');
+    await queryClient.invalidateQueries({ queryKey: ['finance', 'accounts'] });
+  });
 }
 
 interface UseFinanceTransactionsOptions {

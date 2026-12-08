@@ -55,7 +55,7 @@ describe('finance account routes', () => {
     const response = await createApp().request('/api/finance/accounts/all');
 
     await expect(response.json()).resolves.toEqual({
-      accounts: [{ ...account, currentBalance: 12.5, transactions: [] }],
+      accounts: [{ ...account, currentBalance: 12.5, archived: false, transactions: [] }],
     });
   });
 

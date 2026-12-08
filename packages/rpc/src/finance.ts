@@ -30,6 +30,8 @@ export type AccountData = {
   accountType: string;
   currencyCode: string;
   currentBalance: number | null;
+  /** Hidden from the web accounts list. Changes nothing else. */
+  archived: boolean;
 };
 
 export type TransactionData = {

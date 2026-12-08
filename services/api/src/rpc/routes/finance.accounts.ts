@@ -26,6 +26,7 @@ const accountUpdateSchema = z.object({
   name: z.string().min(1).optional(),
   type: z.string().min(1).optional(),
   institutionId: z.string().optional(),
+  archived: z.boolean().optional(),
 });
 
 async function getAccountBalances(accountIds: string[]): Promise<Map<string, number>> {
@@ -86,6 +87,7 @@ function normalizeAccountRow(
     name: string;
     accountType: string;
     currencyCode: string;
+    archivedAt: unknown;
   },
   currentBalance: number,
 ) {
@@ -96,6 +98,7 @@ function normalizeAccountRow(
     accountType: account.accountType,
     currencyCode: account.currencyCode,
     currentBalance,
+    archived: account.archivedAt != null,
   };
 }
 
@@ -145,6 +148,7 @@ export const accountsRoutes = new Hono<AppContext>()
 
     if (input.name !== undefined) updateValues.name = input.name;
     if (input.type !== undefined) updateValues.accountType = input.type;
+    if (input.archived !== undefined) updateValues.archivedAt = input.archived ? now : null;
 
     await db
       .updateTable('app.financeAccounts')
