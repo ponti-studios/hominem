@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '~/components/ui/dialog';
+import { ConfirmDialog } from '~/modules/finance/components/categories/confirm-dialog';
 import { categorySheetOptions } from '~/modules/finance/components/transactions/category-options';
 import type { CategoryChange, ManagedCategory } from '~/modules/finance/hooks/use-categories';
 import { transactionsLabel } from '~/modules/finance/lib/categories';
@@ -32,12 +33,19 @@ export function CategoryEditor({
 }) {
   const [name, setName] = useState(category?.name ?? '');
   const [merging, setMerging] = useState(false);
+  // A merge or delete waiting for a yes. It stands in for the editor until answered.
+  const [pending, setPending] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    change: CategoryChange;
+  } | null>(null);
   const targets = categories.filter((other) => other.id !== category?.id);
   const unchanged = !name.trim() || name.trim() === category?.name;
 
   return (
     <>
-      <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <Dialog open={!pending} onOpenChange={(open) => !open && onClose()}>
         <DialogContent className="rounded-2xl">
           <DialogHeader>
             <DialogTitle>{category ? 'Edit category' : 'New category'}</DialogTitle>
@@ -83,11 +91,14 @@ export function CategoryEditor({
                     variant="outline"
                     size="sm"
                     disabled={busy}
-                    onClick={() => {
-                      if (confirm(`Delete "${category.name}"? Its budgets are removed too.`)) {
-                        onChange({ type: 'delete', id: category.id });
-                      }
-                    }}
+                    onClick={() =>
+                      setPending({
+                        title: `Delete "${category.name}"?`,
+                        description: "Its budgets are removed too. This can't be undone.",
+                        confirmLabel: 'Delete',
+                        change: { type: 'delete', id: category.id },
+                      })
+                    }
                   >
                     Delete
                   </Button>
@@ -119,11 +130,24 @@ export function CategoryEditor({
           onChoose={(intoId) => {
             const into = targets.find((target) => target.id === intoId);
             if (!into) return;
-            const message = `Merge "${category.name}" into "${into.name}"? ${transactionsLabel(category.transactionCount)} will move and "${category.name}" goes away. This can't be undone.`;
-            if (confirm(message)) {
-              onChange({ type: 'merge', fromIds: [category.id], intoId });
-            }
+            setPending({
+              title: `Merge "${category.name}" into "${into.name}"?`,
+              description: `${transactionsLabel(category.transactionCount)} will move to "${into.name}" and "${category.name}" goes away. This can't be undone.`,
+              confirmLabel: 'Merge',
+              change: { type: 'merge', fromIds: [category.id], intoId },
+            });
           }}
+        />
+      ) : null}
+      {pending ? (
+        <ConfirmDialog
+          title={pending.title}
+          description={pending.description}
+          confirmLabel={pending.confirmLabel}
+          busy={busy}
+          error={error}
+          onConfirm={() => onChange(pending.change)}
+          onCancel={() => setPending(null)}
         />
       ) : null}
     </>

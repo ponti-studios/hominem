@@ -13,6 +13,7 @@ import {
 import { listHeadingClass } from '~/components/design/lists';
 import { Button } from '~/components/ui/button';
 import { CategoryEditor } from '~/modules/finance/components/categories/category-editor';
+import { ConfirmDialog } from '~/modules/finance/components/categories/confirm-dialog';
 import { categorySheetOptions } from '~/modules/finance/components/transactions/category-options';
 import {
   useCategories,
@@ -32,19 +33,26 @@ export default function CategoriesPage() {
   const change = useChangeCategory();
   // The open editor: a category's id, 'new', or closed.
   const [editing, setEditing] = useState<string | null>(null);
+  // The duplicate set waiting for a yes, by the id that stays.
+  const [combining, setCombining] = useState<string | null>(null);
 
   const categories = query.data ?? [];
   const byId = new Map(categories.map((category) => [category.id, category]));
   const rows = categorySheetOptions(categories);
   const duplicates = duplicateCategories(categories);
   const editingCategory = editing ? byId.get(editing) : undefined;
+  const combine = duplicates.find(({ keep }) => keep.id === combining);
+  const moving = combine?.extras.reduce((sum, extra) => sum + extra.transactionCount, 0) ?? 0;
 
   const open = (id: string | null) => {
     change.reset();
     setEditing(id);
   };
-  const apply = (next: CategoryChange) =>
-    change.mutate(next, { onSuccess: () => setEditing(null) });
+  const close = () => {
+    setEditing(null);
+    setCombining(null);
+  };
+  const apply = (next: CategoryChange) => change.mutate(next, { onSuccess: close });
 
   return (
     <>
@@ -69,16 +77,10 @@ export default function CategoriesPage() {
                       variant="outline"
                       size="sm"
                       disabled={change.isPending}
-                      onClick={() =>
-                        confirm(
-                          `Combine the ${extras.length + 1} "${keep.name}" categories into one? This can't be undone.`,
-                        ) &&
-                        apply({
-                          type: 'merge',
-                          fromIds: extras.map((extra) => extra.id),
-                          intoId: keep.id,
-                        })
-                      }
+                      onClick={() => {
+                        change.reset();
+                        setCombining(keep.id);
+                      }}
                     >
                       Merge
                     </Button>
@@ -88,12 +90,6 @@ export default function CategoriesPage() {
             ))}
           </List.Items>
         </SectionCard>
-      ) : null}
-
-      {change.error && editing === null ? (
-        <p role="alert" className="mb-3 text-sm text-destructive">
-          {change.error.message}
-        </p>
       ) : null}
 
       <SectionCard>
@@ -141,6 +137,24 @@ export default function CategoriesPage() {
           })}
         </List.Items>
       </SectionCard>
+
+      {combine ? (
+        <ConfirmDialog
+          title={`Combine the ${combine.extras.length + 1} "${combine.keep.name}" categories?`}
+          description={`They become one, and ${transactionsLabel(moving)} will move into it. This can't be undone.`}
+          confirmLabel="Merge"
+          busy={change.isPending}
+          error={change.error?.message}
+          onConfirm={() =>
+            apply({
+              type: 'merge',
+              fromIds: combine.extras.map((extra) => extra.id),
+              intoId: combine.keep.id,
+            })
+          }
+          onCancel={() => setCombining(null)}
+        />
+      ) : null}
 
       {editing === 'new' || editingCategory ? (
         <CategoryEditor
