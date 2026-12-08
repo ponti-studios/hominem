@@ -29,6 +29,7 @@ export function AccountHeader({
   return (
     <>
       <PageHeader
+        inline
         back={<BackLink to="/finance/accounts" label="Accounts" />}
         title={account.name}
         description={[
@@ -39,7 +40,9 @@ export function AccountHeader({
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
-              size="sm"
+              size="icon"
+              aria-label={account.archived ? 'Unarchive' : 'Archive'}
+              title={account.archived ? 'Unarchive' : 'Archive'}
               onClick={() => setArchived.mutate({ id: account.id, archived: !account.archived })}
               disabled={setArchived.isPending}
             >
@@ -48,11 +51,16 @@ export function AccountHeader({
               ) : (
                 <Archive className="size-4" aria-hidden />
               )}
-              {account.archived ? 'Unarchive' : 'Archive'}
             </Button>
-            <Button variant="outline" size="sm" onClick={onRefresh} disabled={isLoading}>
-              <RefreshCcw className="size-4" />
-              Refresh
+            <Button
+              variant="outline"
+              size="icon"
+              aria-label="Refresh"
+              title="Refresh"
+              onClick={onRefresh}
+              disabled={isLoading}
+            >
+              <RefreshCcw className="size-4" aria-hidden />
             </Button>
           </div>
         }
