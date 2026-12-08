@@ -88,7 +88,6 @@ export function toFinanceTransactionPage<T>(
 
 export interface FinanceTransactionFilterKeyInput {
   accountIds: readonly string[];
-  transactionIds?: readonly string[];
   dateFrom?: string | undefined;
   dateTo?: string | undefined;
   text?: string | undefined;
@@ -110,7 +109,6 @@ export interface FinanceTransactionFilterKeyInput {
 export function financeTransactionFilterKey(input: FinanceTransactionFilterKeyInput): string {
   const fingerprint = JSON.stringify([
     [...input.accountIds].sort(),
-    [...(input.transactionIds ?? [])].sort(),
     input.dateFrom ?? null,
     input.dateTo ?? null,
     input.text ?? null,

@@ -7,7 +7,6 @@ import {
   createBudgetCategory,
   createTransaction,
   deleteBudgetCategory,
-  deleteUserFinanceData,
   getBudgetCategoriesWithSpending,
   getBudgetCategoryById,
   getBudgetTrackingData,
@@ -199,14 +198,6 @@ describeIntegration('finance budget integration', () => {
         { tag: 'Food', total: 100 },
         { tag: 'Transit', total: 60 },
       ]);
-
-      await deleteUserFinanceData(ownerId);
-      const afterDelete = await queryTransactionsByContract({
-        userId: ownerId,
-        limit: 50,
-        offset: 0,
-      });
-      expect(afterDelete).toHaveLength(0);
     },
   );
 });

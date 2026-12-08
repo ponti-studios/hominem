@@ -14,7 +14,6 @@ vi.mock('@hominem/rpc/react', () => ({ useApiClient: () => ({}) }));
 vi.mock('@tanstack/react-query', () => ({
   useQuery: ({ queryKey }: { queryKey: unknown[] }) => {
     const key = queryKey.map(String).join('.');
-    if (key.includes('queue')) return { data: { verdicts: [] }, isLoading: false };
     if (key.includes('options'))
       return {
         data: {

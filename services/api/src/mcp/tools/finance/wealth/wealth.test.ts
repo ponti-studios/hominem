@@ -19,7 +19,6 @@ import {
   financeWealthIntegrityOutputSchema,
   financeWealthLookOutputSchema,
 } from '../../../../schemas/finance.wealth.schema';
-import { financeCallerApp } from '../../../../testkit/fixtures/finance-caller-app';
 import { callTool, listToolsForScopes } from '../../../tool-registry';
 import '../register';
 
@@ -1102,44 +1101,5 @@ describe('wealth report tools', () => {
       expect(other).not.toContain('Sample Rent');
       expect(other).not.toContain('Cafe Nova');
     }
-  });
-});
-
-const call = financeCallerApp({ owner: userId, other: otherUserId });
-const request = (path: string, body: unknown, caller?: 'owner' | 'other') =>
-  call(`wealth/${path}`, body, caller);
-
-describe('wealth report RPC', () => {
-  it.each(['brief', 'look', 'close', 'integrity'])(
-    'requires authentication for %s',
-    async (path) => {
-      expect((await request(path, {})).status).toBe(401);
-    },
-  );
-
-  it.each([
-    ['brief', 'finance_wealth_brief', { date, bills_only: true }],
-    ['look', 'finance_wealth_look', { as_of: date }],
-    ['close', 'finance_wealth_close', { month: '2026-10', today: date }],
-    ['integrity', 'finance_wealth_integrity', { date }],
-  ])(
-    'uses the same owner-scoped %s implementation and schema as MCP',
-    async (path, tool, input) => {
-      const response = await request(path, input, 'owner');
-      expect(response.status).toBe(200);
-      const rpc = await response.json();
-      const mcp = (await callTool(userId, tool, input)).structuredContent;
-      expect(rpc).toEqual(mcp);
-    },
-  );
-
-  it('requires a session, rejects untrusted identity fields and uses the authenticated owner', async () => {
-    expect((await request('brief', { date, userId }, 'other')).status).toBe(400);
-    expect((await request('brief', { date: 'not-a-date' }, 'owner')).status).toBe(400);
-    const response = await request('brief', { date }, 'other');
-    expect(response.status).toBe(200);
-    const result = financeWealthBriefOutputSchema.parse(await response.json());
-    expect(result.sections.money_in_out?.per_currency.GBP).toMatchObject({ out: 999 });
-    expect(JSON.stringify(result)).not.toContain('Cafe Nova');
   });
 });

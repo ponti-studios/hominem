@@ -10,7 +10,7 @@ describe('finance tool slices', () => {
 
     expect(new Set(names).size).toBe(names.length);
     expect(names).toContain('finance_accounts');
-    expect(names).toContain('finance_rulings_queue');
+    expect(names).toContain('finance_rulings_import_reference_rulebook');
     expect(names).toContain('finance_account_delete');
     expect(names).toContain('finance_transactions_import');
     expect(names).toContain('finance_doctrine_get');

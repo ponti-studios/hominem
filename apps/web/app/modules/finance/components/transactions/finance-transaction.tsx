@@ -10,7 +10,6 @@ type FinanceTransactionProps = {
   selected?: boolean;
   entranceIndex?: number;
   suggestion?: string | null;
-  queued?: boolean;
   onSelect?: () => void;
   onOpen?: () => void;
   /** Makes the category itself a button that opens the category picker for this row. */
@@ -58,7 +57,6 @@ export function FinanceTransaction({
   selected = false,
   entranceIndex,
   suggestion,
-  queued = false,
   onSelect,
   onOpen,
   onPickCategory,
@@ -67,12 +65,10 @@ export function FinanceTransaction({
   const name = transaction.merchantName || transaction.description || 'Transaction';
   const category = transaction.categoryName || suggestion || 'Uncategorized';
   const isSuggestion = !transaction.categoryName && Boolean(suggestion);
-  const categoryLine = `${category}${isSuggestion ? ' · Suggested' : ''}${queued ? ' · Queued' : ''}`;
+  const categoryLine = `${category}${isSuggestion ? ' · Suggested' : ''}`;
   const categoryLabel = `Change category for ${name}`;
   // The icon says the category; words only appear for states it can't show.
-  const note = [isSuggestion && `Suggested: ${category}`, queued && 'Queued']
-    .filter(Boolean)
-    .join(' · ');
+  const note = isSuggestion ? `Suggested: ${category}` : '';
   const glyph = (
     <CategoryGlyph name={transaction.categoryName || suggestion} suggested={isSuggestion} />
   );

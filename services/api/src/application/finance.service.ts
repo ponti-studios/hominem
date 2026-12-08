@@ -284,7 +284,6 @@ export async function getMonthlyStatsReport(userId: string, month?: string) {
 
 export interface TransactionSearchInput {
   accountIds?: string[] | undefined;
-  transactionIds?: string[] | undefined;
   dateFrom?: string | undefined;
   dateTo?: string | undefined;
   /** Case-insensitive, fuzzy match against description, merchant, category and account names. */
@@ -325,7 +324,6 @@ function transactionSearchRank(text: string) {
 
 export async function searchTransactions(userId: string, input: TransactionSearchInput) {
   const accountIds = input.accountIds ?? [];
-  const transactionIds = input.transactionIds ?? [];
   const tagIds = input.tagIds ?? [];
   const tagNames = input.tagNames ?? [];
 
@@ -339,7 +337,6 @@ export async function searchTransactions(userId: string, input: TransactionSearc
   const applyFilters = (query: ReturnType<typeof filterableBase>) => {
     let filtered = query;
     if (accountIds.length > 0) filtered = filtered.where('t.accountId', 'in', accountIds);
-    if (transactionIds.length > 0) filtered = filtered.where('t.id', 'in', transactionIds);
     if (input.dateFrom) filtered = filtered.where('t.postedOn', '>=', input.dateFrom);
     if (input.dateTo) filtered = filtered.where('t.postedOn', '<=', input.dateTo);
     if (input.categoryName)
@@ -434,7 +431,6 @@ export async function searchTransactions(userId: string, input: TransactionSearc
 
   const filter = financeTransactionFilterKey({
     accountIds,
-    transactionIds,
     dateFrom: input.dateFrom,
     dateTo: input.dateTo,
     text: input.text,
