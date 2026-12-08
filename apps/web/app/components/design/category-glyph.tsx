@@ -376,8 +376,8 @@ export function CategoryGlyph({
   const empty = !key || key === 'uncategorized';
   const glyph = empty ? null : (GLYPHS[ALIASES[key] ?? key] ?? FALLBACK);
 
-  const tint = glyph
-    ? ({ '--glyph': `oklch(0.66 ${glyph.chroma ?? 0.13} ${glyph.hue})` } as React.CSSProperties)
+  const tint: (React.CSSProperties & { '--glyph': string }) | undefined = glyph
+    ? { '--glyph': `oklch(0.66 ${glyph.chroma ?? 0.13} ${glyph.hue})` }
     : undefined;
 
   return (
