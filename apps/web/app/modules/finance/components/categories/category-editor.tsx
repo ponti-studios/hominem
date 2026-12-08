@@ -128,7 +128,6 @@ export function CategoryEditor({
                 label="Name"
                 name="category-name"
                 value={name}
-                maxLength={60}
                 autoFocus
                 onChange={(event) => setName(event.target.value)}
               />

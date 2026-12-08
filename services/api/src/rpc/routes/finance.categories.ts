@@ -9,16 +9,16 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import { ValidationError } from '../../errors';
+import { financeCategoryNameSchema } from '../../schemas/finance.schema';
 import { NotFoundError } from '../errors';
 import { authMiddleware, type AppContext } from '../middleware/auth';
 import { zValidator } from '../validator';
 
 // Every write takes ids, never names: two categories can share a name, and that is exactly
 // when someone comes here to merge them.
-const nameSchema = z.string().trim().min(1).max(60);
-const createSchema = z.object({ name: nameSchema });
-const renameSchema = z.object({ id: z.uuid(), name: nameSchema });
-const mergeSchema = z.object({ fromId: z.uuid(), intoId: z.uuid() });
+const createSchema = z.object({ name: financeCategoryNameSchema });
+const renameSchema = z.object({ id: z.uuid(), name: financeCategoryNameSchema });
+const mergeSchema = z.object({ fromIds: z.array(z.uuid()).min(1), intoId: z.uuid() });
 const deleteSchema = z.object({ id: z.uuid() });
 
 export const categoriesRoutes = new Hono<AppContext>()
@@ -66,9 +66,12 @@ export const categoriesRoutes = new Hono<AppContext>()
   })
   .post('/merge', authMiddleware, zValidator('json', mergeSchema), async (c) => {
     const userId = c.get('auth')!.userId;
-    const { fromId, intoId } = c.req.valid('json');
-    if (fromId === intoId) throw new ValidationError('Pick a different category to merge into.');
-    const result = await mergeFinanceCategories(userId, { from: fromId, into: intoId });
+    const { fromIds, intoId } = c.req.valid('json');
+    if (fromIds.includes(intoId)) {
+      throw new ValidationError('Pick a different category to merge into.');
+    }
+    // All the sources in one go, so a merge happens completely or not at all.
+    const result = await mergeFinanceCategories(userId, { from: fromIds, into: intoId });
     if (result.reason === 'unknown_category') throw new NotFoundError('Category not found');
     if (result.reason) throw new ValidationError('These categories cannot be merged.');
     return c.json({ transactionsMoved: result.transactionsReassigned });

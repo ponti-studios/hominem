@@ -70,11 +70,16 @@ async function list() {
 
 describe('managing finance categories', () => {
   it('merges two categories that share a name', async () => {
-    expect(await post('merge', { fromId: duplicate, intoId: first })).toBe(200);
+    expect(await post('merge', { fromIds: [duplicate], intoId: first })).toBe(200);
     expect(await list()).toEqual([
       ['Dining', 0],
       ['Groceries', 1],
     ]);
+  });
+
+  it('merges several categories in one call', async () => {
+    expect(await post('merge', { fromIds: [duplicate, other], intoId: first })).toBe(200);
+    expect(await list()).toEqual([['Groceries', 1]]);
   });
 
   it('refuses to rename onto a name in use, and renames to a free one', async () => {

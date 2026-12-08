@@ -179,12 +179,12 @@ const cases: Case[] = [
   },
   {
     route: 'POST /categories/merge',
-    input: ({ owner: o, stranger: s }) => ({ fromId: o.categoryId, intoId: s.categoryId }),
+    input: ({ owner: o, stranger: s }) => ({ fromIds: [o.categoryId], intoId: s.categoryId }),
     status: 404,
   },
   {
     route: 'POST /categories/merge',
-    input: ({ owner: o, stranger: s }) => ({ fromId: s.categoryId, intoId: o.categoryId }),
+    input: ({ owner: o, stranger: s }) => ({ fromIds: [s.categoryId], intoId: o.categoryId }),
     status: 404,
   },
   {

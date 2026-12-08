@@ -36,10 +36,9 @@ export function useChangeCategory() {
       } else if (change.type === 'delete') {
         await categories.delete.$post({ json: { id: change.id } });
       } else {
-        // One at a time: every merge writes to the same target.
-        for (const fromId of change.fromIds) {
-          await categories.merge.$post({ json: { fromId, intoId: change.intoId } });
-        }
+        await categories.merge.$post({
+          json: { fromIds: change.fromIds, intoId: change.intoId },
+        });
       }
     },
     // Names and totals show all over Finance, so refresh the lot.
