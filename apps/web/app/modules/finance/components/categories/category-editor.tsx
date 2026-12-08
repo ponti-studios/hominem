@@ -33,7 +33,7 @@ export function CategoryEditor({
 }) {
   const [name, setName] = useState(category?.name ?? '');
   const [merging, setMerging] = useState(false);
-  // A merge or delete waiting for a yes. It stands in for the editor until answered.
+  // A merge or delete waiting for a yes.
   const [pending, setPending] = useState<{
     title: string;
     description: string;
@@ -45,7 +45,9 @@ export function CategoryEditor({
 
   return (
     <>
-      <Dialog open={!pending} onOpenChange={(open) => !open && onClose()}>
+      {/* One dialog at a time. Left open under the picker, this one reads a tap on a choice as a
+          tap outside and closes everything. */}
+      <Dialog open={!merging && !pending} onOpenChange={(open) => !open && onClose()}>
         <DialogContent className="rounded-2xl">
           <DialogHeader>
             <DialogTitle>{category ? 'Edit category' : 'New category'}</DialogTitle>

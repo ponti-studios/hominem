@@ -11,6 +11,7 @@ vi.mock('~/modules/finance/hooks/use-categories', () => ({
     data: [
       { id: 'busy', name: 'Income', transactionCount: 8 },
       { id: 'empty', name: 'Income', transactionCount: 0 },
+      { id: 'dining', name: 'Dining', transactionCount: 2 },
     ],
     isLoading: false,
   }),
@@ -37,6 +38,26 @@ describe('CategoriesPage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Merge' }));
     expect(mutate).toHaveBeenCalledWith(
       { type: 'merge', fromIds: ['empty'], intoId: 'busy' },
+      expect.anything(),
+    );
+  });
+
+  it('asks before merging one category into another', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <CategoriesPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /^Dining/ }));
+    await user.click(screen.getByRole('button', { name: 'Merge into…' }));
+    await user.click(screen.getAllByRole('option', { name: 'Income' })[0]!);
+    const dialog = await screen.findByRole('dialog', { name: 'Merge "Dining" into "Income"?' });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Merge' }));
+    expect(mutate).toHaveBeenLastCalledWith(
+      { type: 'merge', fromIds: ['dining'], intoId: 'busy' },
       expect.anything(),
     );
   });
