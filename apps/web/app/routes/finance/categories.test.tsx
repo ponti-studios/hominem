@@ -53,7 +53,9 @@ describe('CategoriesPage', () => {
     await user.click(screen.getByRole('button', { name: /^Dining/ }));
     await user.click(screen.getByRole('button', { name: 'Merge into…' }));
     await user.click(screen.getAllByRole('option', { name: 'Income' })[0]!);
-    const dialog = await screen.findByRole('dialog', { name: 'Merge "Dining" into "Income"?' });
+    // One dialog the whole way through.
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    const dialog = screen.getByRole('dialog', { name: 'Merge "Dining" into "Income"?' });
 
     await user.click(within(dialog).getByRole('button', { name: 'Merge' }));
     expect(mutate).toHaveBeenLastCalledWith(

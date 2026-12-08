@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 
-import { OptionSheet, TextInput } from '~/components/design';
+import { TextInput } from '~/components/design';
+import { listHeadingClass } from '~/components/design/lists';
 import { Button } from '~/components/ui/button';
 import {
   Dialog,
@@ -9,10 +10,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '~/components/ui/dialog';
-import { ConfirmDialog } from '~/modules/finance/components/categories/confirm-dialog';
+import { ConfirmStep } from '~/modules/finance/components/categories/confirm-dialog';
 import { categorySheetOptions } from '~/modules/finance/components/transactions/category-options';
 import type { CategoryChange, ManagedCategory } from '~/modules/finance/hooks/use-categories';
 import { transactionsLabel } from '~/modules/finance/lib/categories';
+
+// One dialog, one screen at a time: edit, pick a merge target, then say yes.
+type Step = { at: 'edit' } | { at: 'pick' } | { at: 'merge'; into: string } | { at: 'delete' };
 
 /** Add a category, or rename, merge and delete one that exists. */
 export function CategoryEditor({
@@ -32,126 +36,142 @@ export function CategoryEditor({
   onClose: () => void;
 }) {
   const [name, setName] = useState(category?.name ?? '');
-  const [merging, setMerging] = useState(false);
-  // A merge or delete waiting for a yes.
-  const [pending, setPending] = useState<{
-    title: string;
-    description: string;
-    confirmLabel: string;
-    change: CategoryChange;
-  } | null>(null);
+  const [step, setStep] = useState<Step>({ at: 'edit' });
   const targets = categories.filter((other) => other.id !== category?.id);
+  const into = step.at === 'merge' ? targets.find((target) => target.id === step.into) : undefined;
+  const rows = categorySheetOptions(targets);
   const unchanged = !name.trim() || name.trim() === category?.name;
 
   return (
-    <>
-      {/* One dialog at a time. Left open under the picker, this one reads a tap on a choice as a
-          tap outside and closes everything. */}
-      <Dialog open={!merging && !pending} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="rounded-2xl">
-          <DialogHeader>
-            <DialogTitle>{category ? 'Edit category' : 'New category'}</DialogTitle>
-          </DialogHeader>
-          <form
-            className="grid gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (unchanged) return;
-              onChange(
-                category
-                  ? { type: 'rename', id: category.id, name: name.trim() }
-                  : { type: 'create', name: name.trim() },
-              );
-            }}
-          >
-            <TextInput
-              label="Name"
-              name="category-name"
-              value={name}
-              maxLength={60}
-              autoFocus
-              onChange={(event) => setName(event.target.value)}
-            />
-            {category ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="mr-auto text-sm text-muted-foreground">
-                  {transactionsLabel(category.transactionCount)}
-                </span>
-                {targets.length > 0 ? (
-                  <Button
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="rounded-2xl">
+        {category && step.at === 'pick' ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>Merge "{category.name}" into</DialogTitle>
+            </DialogHeader>
+            <div
+              role="listbox"
+              aria-label="Categories to merge into"
+              className="-mx-4 max-h-[50dvh] overflow-y-auto"
+            >
+              {rows.map((row, index) => (
+                <Fragment key={row.value}>
+                  {row.group !== rows[index - 1]?.group ? (
+                    <p aria-hidden className={listHeadingClass}>
+                      {row.group}
+                    </p>
+                  ) : null}
+                  <button
                     type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setMerging(true)}
+                    role="option"
+                    aria-selected={false}
+                    onClick={() => setStep({ at: 'merge', into: row.value })}
+                    className="flex min-h-12 w-full items-center gap-2 px-4 py-3 text-left font-medium text-foreground outline-none hover:bg-muted focus-visible:bg-muted"
                   >
-                    Merge into…
-                  </Button>
-                ) : null}
-                {category.transactionCount === 0 ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() =>
-                      setPending({
-                        title: `Delete "${category.name}"?`,
-                        description: "Its budgets are removed too. This can't be undone.",
-                        confirmLabel: 'Delete',
-                        change: { type: 'delete', id: category.id },
-                      })
-                    }
-                  >
-                    Delete
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-            {error ? (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            ) : null}
+                    {row.leading}
+                    <span className="min-w-0 flex-1 truncate">{row.label}</span>
+                  </button>
+                </Fragment>
+              ))}
+            </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={busy || unchanged}>
-                {category ? 'Save' : 'Add'}
+              <Button type="button" variant="outline" onClick={() => setStep({ at: 'edit' })}>
+                Back
               </Button>
             </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-      {category ? (
-        <OptionSheet
-          open={merging}
-          onOpenChange={setMerging}
-          title={`Merge ${category.name} into`}
-          options={categorySheetOptions(targets)}
-          onChoose={(intoId) => {
-            const into = targets.find((target) => target.id === intoId);
-            if (!into) return;
-            setPending({
-              title: `Merge "${category.name}" into "${into.name}"?`,
-              description: `${transactionsLabel(category.transactionCount)} will move to "${into.name}" and "${category.name}" goes away. This can't be undone.`,
-              confirmLabel: 'Merge',
-              change: { type: 'merge', fromIds: [category.id], intoId },
-            });
-          }}
-        />
-      ) : null}
-      {pending ? (
-        <ConfirmDialog
-          title={pending.title}
-          description={pending.description}
-          confirmLabel={pending.confirmLabel}
-          busy={busy}
-          error={error}
-          onConfirm={() => onChange(pending.change)}
-          onCancel={() => setPending(null)}
-        />
-      ) : null}
-    </>
+          </>
+        ) : category && into ? (
+          <ConfirmStep
+            title={`Merge "${category.name}" into "${into.name}"?`}
+            description={`${transactionsLabel(category.transactionCount)} will move to "${into.name}" and "${category.name}" goes away. This can't be undone.`}
+            confirmLabel="Merge"
+            cancelLabel="Back"
+            busy={busy}
+            error={error}
+            onConfirm={() => onChange({ type: 'merge', fromIds: [category.id], intoId: into.id })}
+            onCancel={() => setStep({ at: 'pick' })}
+          />
+        ) : category && step.at === 'delete' ? (
+          <ConfirmStep
+            title={`Delete "${category.name}"?`}
+            description="Its budgets are removed too. This can't be undone."
+            confirmLabel="Delete"
+            cancelLabel="Back"
+            busy={busy}
+            error={error}
+            onConfirm={() => onChange({ type: 'delete', id: category.id })}
+            onCancel={() => setStep({ at: 'edit' })}
+          />
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>{category ? 'Edit category' : 'New category'}</DialogTitle>
+            </DialogHeader>
+            <form
+              className="grid gap-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (unchanged) return;
+                onChange(
+                  category
+                    ? { type: 'rename', id: category.id, name: name.trim() }
+                    : { type: 'create', name: name.trim() },
+                );
+              }}
+            >
+              <TextInput
+                label="Name"
+                name="category-name"
+                value={name}
+                maxLength={60}
+                autoFocus
+                onChange={(event) => setName(event.target.value)}
+              />
+              {category ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="mr-auto text-sm text-muted-foreground">
+                    {transactionsLabel(category.transactionCount)}
+                  </span>
+                  {targets.length > 0 ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setStep({ at: 'pick' })}
+                    >
+                      Merge into…
+                    </Button>
+                  ) : null}
+                  {category.transactionCount === 0 ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setStep({ at: 'delete' })}
+                    >
+                      Delete
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+              {error ? (
+                <p role="alert" className="text-sm text-destructive">
+                  {error}
+                </p>
+              ) : null}
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={onClose}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={busy || unchanged}>
+                  {category ? 'Save' : 'Add'}
+                </Button>
+              </DialogFooter>
+            </form>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
