@@ -19,7 +19,6 @@ async function getAllTags(ownerId: string): Promise<Selectable<AppTags>[]> {
 }
 
 export const getSpendingCategories = getAllTags;
-export const getTransactionTags = getAllTags;
 
 async function createTag(
   input: Partial<Selectable<AppTags>> & { ownerUserid: string; name: string },

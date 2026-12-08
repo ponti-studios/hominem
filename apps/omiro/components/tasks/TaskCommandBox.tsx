@@ -184,11 +184,11 @@ export function TaskCommandBox({
       {reply ? (
         <TaskReplyCard
           busy={busy}
-          onAddPlain={(text) => void addPlain(text)}
-          onChoose={(text, chosen) => void send(text, chosen)}
-          onConfirmDelete={(result) => void confirmDelete(result)}
+          onAddPlain={addPlain}
+          onChoose={send}
+          onConfirmDelete={confirmDelete}
           onDismiss={() => setReply(null)}
-          onUndo={(shown) => void undo(shown)}
+          onUndo={undo}
           reply={reply}
         />
       ) : null}

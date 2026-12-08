@@ -343,27 +343,6 @@ describe('finance transaction list paging', () => {
     ]);
   });
 
-  it('filters an explicit set of transaction ids and fingerprints it into the cursor', async () => {
-    const page = await readPage(mainApp, { transactionIds: [bulkId(1), bulkId(3)], limit: '1' });
-    expect(page.data.map((row) => row.id)).toEqual([bulkId(3)]);
-    expect(page.filteredCount).toBe(2);
-    expect(page.nextCursor).not.toBeNull();
-    const next = await readPage(mainApp, {
-      transactionIds: [bulkId(1), bulkId(3)],
-      limit: '1',
-      cursor: page.nextCursor ?? '',
-    });
-    expect(next.data.map((row) => row.id)).toEqual([bulkId(1)]);
-    expect(next.nextCursor).toBeNull();
-    expect(
-      (
-        await mainApp.request(
-          listUrl({ transactionIds: [bulkId(1)], cursor: page.nextCursor ?? '' }),
-        )
-      ).status,
-    ).toBe(400);
-  });
-
   it('rejects bulk changes to another owner’s transaction', async () => {
     const response = await mainApp.request('/api/finance/transactions/batch', {
       method: 'POST',

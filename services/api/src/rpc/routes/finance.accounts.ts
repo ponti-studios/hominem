@@ -28,10 +28,6 @@ const accountUpdateSchema = z.object({
   institutionId: z.string().optional(),
 });
 
-const accountDeleteSchema = z.object({
-  id: z.string().uuid(),
-});
-
 async function getAccountBalances(accountIds: string[]): Promise<Map<string, number>> {
   if (accountIds.length === 0) {
     return new Map();
@@ -168,17 +164,6 @@ export const accountsRoutes = new Hono<AppContext>()
     if (!updated) throw new NotFoundError('Account not found after update');
 
     return c.json(normalizeAccountRow(updated, balance), 200);
-  })
-  .post('/delete', authMiddleware, zValidator('json', accountDeleteSchema), async (c) => {
-    const userId = c.get('auth')!.userId;
-    const input = c.req.valid('json');
-
-    await getAccountWithOwnershipCheck(input.id, userId);
-
-    await db.deleteFrom('app.financeTransactions').where('accountId', '=', input.id).execute();
-    await db.deleteFrom('app.financeAccounts').where('id', '=', input.id).execute();
-
-    return c.json({ success: true }, 200);
   })
   .get('/all', authMiddleware, async (c) => {
     const userId = c.get('auth')!.userId;

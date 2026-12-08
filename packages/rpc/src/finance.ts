@@ -14,12 +14,6 @@ import { customFetch } from './core/api-client';
 // Shared types
 // ---------------------------------------------------------------------------
 
-export type InstitutionData = {
-  id: string;
-  name: string;
-  logo?: string;
-};
-
 export type BudgetCategoryData = {
   id: string;
   name: string;
@@ -107,7 +101,6 @@ type _AccountListEndpoint = HonoClient['api']['finance']['accounts']['list']['$g
 export type AccountListOutput = InferResponseType<_AccountListEndpoint, 200>;
 export type AccountGetOutput = AccountWithTransactions;
 export type AccountUpdateOutput = AccountData;
-export type AccountDeleteOutput = { success: true };
 export type AccountAllOutput = AccountsAllData;
 
 // ---------------------------------------------------------------------------
@@ -135,15 +128,6 @@ type _TransactionOptionsEndpoint = HonoClient['api']['finance']['transactions'][
 export type TransactionOptionsOutput = InferResponseType<_TransactionOptionsEndpoint, 200>;
 
 export type TransactionUpdateOutput = TransactionData;
-export type TransactionDeleteOutput = { success: boolean; message?: string };
-
-// ---------------------------------------------------------------------------
-// Institutions
-// ---------------------------------------------------------------------------
-
-export type InstitutionsListOutput = InstitutionData[];
-
-export type InstitutionCreateOutput = InstitutionData;
 
 // ---------------------------------------------------------------------------
 // Categories / Tags

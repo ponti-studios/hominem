@@ -1,10 +1,5 @@
 import {
-  calculateBudgetBreakdown,
-  calculateBudgetBreakdownInputSchema,
-  calculateLoanDetails,
   simulateRunway,
-  calculateSavingsGoal,
-  calculateSavingsGoalInputSchema,
   runwayScenarioInputSchema,
   getRunwaySettings,
   removeRunwayBudget,
@@ -17,26 +12,6 @@ import { z } from 'zod';
 import { authMiddleware } from '../middleware/auth';
 import type { AppContext } from '../middleware/auth';
 import { zValidator } from '../validator';
-
-const numberFromQuery = z.coerce.number();
-
-const budgetBreakdownInputSchema = z.object({
-  monthlyIncome: numberFromQuery,
-  savingsTarget: numberFromQuery.optional(),
-});
-
-const savingsGoalInputSchema = z.object({
-  currentSavings: numberFromQuery,
-  goalAmount: numberFromQuery,
-  monthlyContribution: numberFromQuery,
-  interestRate: numberFromQuery.optional(),
-});
-
-const loanDetailsInputSchema = z.object({
-  principal: numberFromQuery,
-  annualRate: numberFromQuery,
-  months: z.coerce.number().int().positive(),
-});
 
 const runwayCurrencySchema = z.object({ currencyCode: z.string().regex(/^[A-Z]{3}$/) });
 const runwayBudgetSchema = z.object({
@@ -74,28 +49,4 @@ export const runwayRoutes = new Hono<AppContext>()
   )
   .post('/calculate', authMiddleware, zValidator('json', runwayScenarioInputSchema), (c) =>
     c.json(simulateRunway(c.req.valid('json'))),
-  )
-  .get(
-    '/budget-breakdown',
-    authMiddleware,
-    zValidator('query', budgetBreakdownInputSchema),
-    async (c) => {
-      const input = c.req.valid('query');
-      const parsed = calculateBudgetBreakdownInputSchema.parse(input);
-      return c.json(calculateBudgetBreakdown(parsed));
-    },
-  )
-  .get('/savings-goal', authMiddleware, zValidator('query', savingsGoalInputSchema), async (c) => {
-    const input = c.req.valid('query');
-    const parsed = calculateSavingsGoalInputSchema.parse(input);
-    return c.json(calculateSavingsGoal(parsed));
-  })
-  .get('/loan-details', authMiddleware, zValidator('query', loanDetailsInputSchema), async (c) => {
-    const input = c.req.valid('query');
-    const result = calculateLoanDetails({
-      principal: input.principal,
-      annualRate: input.annualRate,
-      months: input.months,
-    });
-    return c.json(result);
-  });
+  );

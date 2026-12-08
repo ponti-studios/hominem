@@ -3,6 +3,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@ponti-studios/ui/
 import { Check, ChevronDown } from 'lucide-react';
 import { useCallback, useId, useState } from 'react';
 
+import { listHeadingClass } from '~/components/design/lists';
 import { cn } from '~/lib/utils';
 
 export const formLabelClassName =
@@ -158,7 +159,14 @@ export function SelectField({
   );
 }
 
-type SheetOption = { value: string; label: string };
+type SheetOption = {
+  value: string;
+  label: string;
+  /** Heading the option sits under. Options sharing one must be next to each other. */
+  group?: string;
+  /** Icon before the label. */
+  leading?: React.ReactNode;
+};
 
 type OptionSheetProps = {
   open: boolean;
@@ -169,6 +177,8 @@ type OptionSheetProps = {
   value?: string;
   /** Adds a first row that clears the choice (value ''), e.g. "Uncategorized". */
   clearLabel?: string;
+  /** Icon for the clearing row. */
+  clearLeading?: React.ReactNode;
   /** Called with the picked value; the sheet closes itself afterwards. */
   onChoose: (value: string) => void;
 };
@@ -185,36 +195,68 @@ export function OptionSheet({
   options,
   value,
   clearLabel,
+  clearLeading,
   onChoose,
 }: OptionSheetProps) {
-  const rows = clearLabel ? [{ value: '', label: clearLabel }, ...options] : options;
+  const rows: readonly SheetOption[] = clearLabel
+    ? [{ value: '', label: clearLabel, leading: clearLeading }, ...options]
+    : options;
+  const sections: { group?: string; rows: SheetOption[] }[] = [];
+  for (const row of rows) {
+    const last = sections.at(-1);
+    if (last && last.group === row.group) last.rows.push(row);
+    else sections.push({ group: row.group, rows: [row] });
+  }
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent data-bottom-sheet="">
-        <SheetHeader>
-          <SheetTitle>{title}</SheetTitle>
+      {/* The sheet is itself a list card: same corners, header row and rows. */}
+      <SheetContent data-bottom-sheet="" closeClassName="top-1.5 right-2 md:top-1.5 md:right-3">
+        <SheetHeader className="min-h-12 justify-center border-b border-border px-4 sm:px-5">
+          <SheetTitle className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            {title}
+          </SheetTitle>
         </SheetHeader>
-        <div role="listbox" aria-label={title} className="-mx-1 flex flex-col overflow-y-auto">
-          {rows.map((option) => {
-            const active = option.value === value;
-            return (
-              <button
-                key={option.value || '__clear'}
-                type="button"
-                role="option"
-                aria-selected={active}
-                onClick={() => {
-                  onChoose(option.value);
-                  onOpenChange(false);
-                }}
-                className="relative flex min-h-11 w-full items-center rounded-md py-2 pr-9 pl-3 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted"
-              >
-                {option.label}
-                {active ? <Check aria-hidden className="absolute right-3 size-4" /> : null}
-              </button>
-            );
-          })}
+        <div
+          role="listbox"
+          aria-label={title}
+          className="min-h-0 divide-y divide-border overflow-y-auto"
+        >
+          {sections.map((section) => (
+            <div
+              key={section.group ?? section.rows[0]?.value}
+              role={section.group ? 'group' : 'presentation'}
+              aria-label={section.group}
+              className="divide-y divide-border"
+            >
+              {section.group ? (
+                // Solid underneath so rows don't show through while it sticks.
+                <div aria-hidden className="sticky top-0 z-10 bg-card">
+                  <p className={listHeadingClass}>{section.group}</p>
+                </div>
+              ) : null}
+              {section.rows.map((option) => {
+                const active = option.value === value;
+                return (
+                  <button
+                    key={option.value || '__clear'}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    onClick={() => {
+                      onChoose(option.value);
+                      onOpenChange(false);
+                    }}
+                    className="flex min-h-12 w-full items-center gap-2 px-4 py-3 text-left font-medium text-foreground outline-none transition-colors duration-150 hover:bg-muted focus-visible:bg-muted sm:px-5"
+                  >
+                    {option.leading}
+                    <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                    {active ? <Check aria-hidden className="size-4 shrink-0" /> : null}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
       </SheetContent>
     </Sheet>
@@ -225,6 +267,8 @@ type SheetSelectFieldProps = Omit<SelectFieldProps, 'defaultValue'> & {
   defaultValue?: string;
   /** Adds a first row that clears the choice (value ''), e.g. "Uncategorized". */
   clearLabel?: string;
+  clearLeading?: React.ReactNode;
+  options: readonly SheetOption[];
 };
 
 /**
@@ -246,6 +290,7 @@ export function SheetSelectField({
   controlClassName,
   labelHidden,
   clearLabel,
+  clearLeading,
 }: SheetSelectFieldProps) {
   const [open, setOpen] = useState(false);
   const [inner, setInner] = useState(defaultValue);
@@ -292,6 +337,7 @@ export function SheetSelectField({
             options={options}
             value={current}
             clearLabel={clearLabel}
+            clearLeading={clearLeading}
             onChoose={choose}
           />
         </>

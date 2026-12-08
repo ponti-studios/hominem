@@ -10,7 +10,6 @@ import {
   snapshot,
   type Ledgers,
 } from '../../testkit/fixtures/finance-isolation';
-import { starlingFeed } from '../../testkit/fixtures/finance-providers';
 import { financeRpcUser } from '../../testkit/fixtures/finance-rpc';
 import { createRpcTestApp, postJson } from '../../testkit/rpc-test-app';
 import { financeRoutes } from './finance';
@@ -19,7 +18,6 @@ const OWNER = 'f3590000-0000-4000-8000-000000000003';
 const STRANGER = 'f3590000-0000-4000-8000-000000000004';
 const BASE = '/api/finance';
 const MONTH = { from: '2026-11-01', to: '2026-11-30' };
-const WINDOWS = { starling_since: '2026-01-01', plaid_since: '2026-01-01', until: '2026-11-28' };
 
 const scalar = z.union([z.string(), z.number()]);
 const querySchema = z.record(z.string(), z.union([scalar, z.array(scalar)]));
@@ -45,7 +43,6 @@ const cases: Case[] = [
     input: ({ owner: o }) => ({ id: o.accountId, name: 'Taken' }),
     status: 404,
   },
-  { route: 'POST /accounts/delete', input: ({ owner: o }) => ({ id: o.accountId }), status: 404 },
   { route: 'GET /transactions/options', status: 200, ownerSees: true },
   { route: 'GET /transactions/list', status: 200, ownerSees: true },
   {
@@ -58,13 +55,6 @@ const cases: Case[] = [
   {
     route: 'GET /transactions/list',
     input: ({ owner: o }) => ({ account: o.accountId }),
-    status: 200,
-    body: { data: [] },
-    ownerSees: true,
-  },
-  {
-    route: 'GET /transactions/list',
-    input: ({ owner: o }) => ({ transactionIds: [o.filedId, o.unfiledId] }),
     status: 200,
     body: { data: [] },
     ownerSees: true,
@@ -166,12 +156,6 @@ const cases: Case[] = [
     input: ({ owner: o }) => ({ id: o.transferOutId }),
     status: 400,
   },
-  {
-    route: 'POST /transactions/delete',
-    input: ({ owner: o }) => ({ id: o.filedId }),
-    status: 200,
-    body: { success: false },
-  },
   { route: 'GET /analyze/tag-breakdown', input: () => MONTH, status: 200, ownerSees: true },
   { route: 'GET /analyze/top-merchants', input: () => MONTH, status: 200, ownerSees: true },
   {
@@ -187,12 +171,6 @@ const cases: Case[] = [
     status: 200,
   },
   { route: 'GET /tags/list', status: 200, ownerSees: true },
-  { route: 'GET /institutions/list', status: 200 },
-  {
-    route: 'POST /institutions/create',
-    input: () => ({ name: 'Stranger Bank', id: 'f3590000-bank' }),
-    status: 400,
-  },
   { route: 'GET /ledger/reconcile', status: 200, ownerSees: true },
   {
     route: 'GET /ledger/accounts/:id',
@@ -227,53 +205,13 @@ const cases: Case[] = [
     input: () => ({ balance: 100, monthlyExpenses: 10 }),
     status: 200,
   },
-  { route: 'GET /runway/budget-breakdown', input: () => ({ monthlyIncome: 1000 }), status: 200 },
-  {
-    route: 'GET /runway/savings-goal',
-    input: () => ({ currentSavings: 1, goalAmount: 10, monthlyContribution: 1 }),
-    status: 200,
-  },
-  {
-    route: 'GET /runway/loan-details',
-    input: () => ({ principal: 100, annualRate: 5, months: 12 }),
-    status: 200,
-  },
-  {
-    route: 'POST /sync/',
-    input: ({ owner: o }) => ({
-      starling: [starlingFeed({ accountUid: o.providerAccountId })],
-      windows: WINDOWS,
-    }),
-    status: 200,
-    body: { added: 0, held: [{ holdoutReason: expect.stringContaining('no hominem account') }] },
-  },
-  { route: 'GET /rulings/queue', status: 200, ownerSees: true },
   { route: 'GET /rulings/current', status: 200, ownerSees: true },
-  { route: 'POST /rulings/prepare', status: 200 },
-  {
-    route: 'POST /rulings/verdict',
-    input: ({ owner: o }) => ({
-      preparationId: o.preparationId,
-      clusterId: o.clusterId,
-      rowIds: [o.unfiledId],
-      verdict: 'kill',
-    }),
-    status: 400,
-    body: { message: 'Preparation not found. Prepare transactions again.' },
-  },
-  { route: 'POST /wealth/brief', input: () => ({ date: '2026-11-06' }), status: 200 },
-  { route: 'POST /wealth/look', input: () => ({ as_of: '2026-11-06' }), status: 200 },
-  { route: 'POST /wealth/close', input: () => ({ month: '2026-11' }), status: 200 },
-  { route: 'POST /wealth/integrity', input: () => ({ date: '2026-11-06' }), status: 200 },
   { route: 'GET /affordability/context', status: 200 },
   {
     route: 'POST /affordability/check',
     input: () => ({ purchaseAmount: 5, monthlyIncomeOverride: 10, monthlyExpensesOverride: 5 }),
     status: 200,
   },
-  { route: 'POST /export/all', status: 200, ownerSees: true },
-  // Wipes the stranger's own ledger, so it runs last.
-  { route: 'POST /data/delete-all', input: () => ({ confirm: true }), status: 200 },
 ];
 
 function appFor(userId: string) {

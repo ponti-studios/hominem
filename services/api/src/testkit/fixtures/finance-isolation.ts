@@ -21,11 +21,7 @@ import {
   seedTransaction,
 } from '@hominem/finance-services/test/factory';
 
-import {
-  importReferenceRulebook,
-  prepareRulings,
-  queueRulingVerdict,
-} from '../../application/finance.rulings.service';
+import { importReferenceRulebook } from '../../application/finance.rulings.service';
 import { callTool } from '../../mcp/tool-registry';
 import '../../mcp/tools/finance';
 
@@ -170,19 +166,6 @@ export async function seedLedgers(ownerId: string, strangerId: string) {
       coffeePatterns: [],
     },
   });
-  const preparation = await prepareRulings(ownerId);
-  const cluster = preparation.clusters.find((item) =>
-    item.rows.some((row) => row.id === unfiled.id),
-  );
-  if (!cluster) throw new Error('The owner uncategorized row did not cluster.');
-  const verdict = await queueRulingVerdict(ownerId, {
-    preparationId: preparation.preparationId,
-    clusterId: cluster.id,
-    rowIds: [unfiled.id],
-    verdict: 'change',
-    category: `${SECRET}-category`,
-    tags: [`${SECRET}-tag`],
-  });
   const owner = {
     id: ownerId,
     accountId: account.id,
@@ -201,9 +184,6 @@ export async function seedLedgers(ownerId: string, strangerId: string) {
     budgetId: budget.id,
     ruleId: rule.rule.id,
     ruleName: rule.rule.name,
-    preparationId: preparation.preparationId,
-    clusterId: cluster.id,
-    verdictId: verdict.id,
     providerAccountId: `${SECRET}-provider-account`,
   };
 
