@@ -15,10 +15,23 @@ import { SpendingTrends } from '~/modules/finance/components/analytics/spending-
 import { TopMerchants } from '~/modules/finance/components/analytics/top-merchants';
 import { TopTags } from '~/modules/finance/components/analytics/top-tags';
 import { BudgetOverview } from '~/modules/finance/components/budget-overview';
+import { RunwayCard } from '~/modules/finance/components/runway/runway-card';
 import { useCurrencySeries } from '~/modules/finance/hooks/use-currency-series';
 import { type GroupBy, presetRange } from '~/modules/finance/lib/ranges';
+import { loadRunway, saveRunwaySettings } from '~/modules/finance/lib/runway.server';
 
-export default function FinanceAnalyticsPage() {
+import type { Route } from './+types/analytics';
+
+export function loader({ request }: Route.LoaderArgs) {
+  return loadRunway(request);
+}
+
+export function action({ request }: Route.ActionArgs) {
+  return saveRunwaySettings(request);
+}
+
+export default function FinanceAnalyticsPage({ loaderData }: Route.ComponentProps) {
+  const { live, settings } = loaderData;
   const [range, setRange] = useState<RangeValue>('6m');
   const [dates, setDates] = useState(() => presetRange('6m', new Date()));
   const [account, setAccount] = useState('all');
@@ -109,6 +122,7 @@ export default function FinanceAnalyticsPage() {
           selectedTag={tag}
         />
       ) : null}
+      {live && settings ? <RunwayCard live={live} settings={settings} /> : null}
     </div>
   );
 }

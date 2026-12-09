@@ -10,7 +10,6 @@ test('finance sub-app renders every surface from the platform shell', async ({ p
     ['/finance', 'Finance'],
     ['/finance/analytics', 'Analytics'],
     ['/finance/accounts', 'Accounts'],
-    ['/finance/runway', 'Runway'],
     ['/finance/affordability', 'Can I Afford This?'],
     ['/finance/reconcile', 'Reconcile'],
     ['/finance/transfers', 'Transfers'],
@@ -24,7 +23,7 @@ test('finance sub-app renders every surface from the platform shell', async ({ p
 
   await go(page, '/finance');
   const links = page.getByRole('navigation', { name: 'Finance' }).getByRole('link');
-  await expect(links).toHaveCount(8);
+  await expect(links).toHaveCount(7);
 });
 
 test('the finance search dialog opens and accepts a query', async ({ page }) => {
