@@ -96,9 +96,12 @@ export const DOMAINS: readonly Domain[] = [
     keywords: ['money', 'spending', 'accounts', 'runway', 'reconcile', 'transfers', 'budget'],
     subNav: [
       { label: 'Overview', path: '/finance', end: true, keywords: ['home', 'summary'] },
-      { label: 'Analytics', path: '/finance/analytics', keywords: ['spending', 'charts'] },
+      {
+        label: 'Analytics',
+        path: '/finance/analytics',
+        keywords: ['spending', 'charts', 'runway', 'burn', 'forecast'],
+      },
       { label: 'Accounts', path: '/finance/accounts', keywords: ['banks', 'balances'] },
-      { label: 'Runway', path: '/finance/runway', keywords: ['burn', 'forecast'] },
       { label: 'Afford it?', path: '/finance/affordability', keywords: ['can i afford', 'buy'] },
       {
         label: 'Transactions',
