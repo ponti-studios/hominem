@@ -68,6 +68,7 @@ export function TasksScreen() {
   const foundTasks = found
     ? found.ids.flatMap((id) => tasks.find((task) => task.id === id) ?? [])
     : [];
+  const freshIds = new Set(fresh);
   const openTitles = [...sections.carriedOver, ...sections.today, ...sections.upcoming]
     .concat(getInboxTasks(tasks))
     .map((task) => task.title);
@@ -179,7 +180,7 @@ export function TasksScreen() {
             </View>
             {foundTasks.map((task) => (
               <TaskRow
-                fresh={fresh.includes(task.id)}
+                fresh={freshIds.has(task.id)}
                 item={task}
                 key={task.id}
                 onOpen={open}
@@ -227,7 +228,7 @@ export function TasksScreen() {
                 {carriedOpen
                   ? sections.carriedOver.map((task) => (
                       <TaskRow
-                        fresh={fresh.includes(task.id)}
+                        fresh={freshIds.has(task.id)}
                         item={task}
                         key={task.id}
                         onOpen={open}
@@ -244,7 +245,7 @@ export function TasksScreen() {
                 {sections.today.length === 0 ? <TodayClearCard /> : null}
                 {sections.today.map((task) => (
                   <TaskRow
-                    fresh={fresh.includes(task.id)}
+                    fresh={freshIds.has(task.id)}
                     item={task}
                     key={task.id}
                     onOpen={open}
@@ -259,7 +260,7 @@ export function TasksScreen() {
                 <TaskSectionHeader title="Upcoming" />
                 {sections.upcoming.map((task) => (
                   <TaskRow
-                    fresh={fresh.includes(task.id)}
+                    fresh={freshIds.has(task.id)}
                     item={task}
                     key={task.id}
                     onOpen={open}
