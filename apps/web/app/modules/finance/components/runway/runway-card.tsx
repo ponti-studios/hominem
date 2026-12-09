@@ -129,7 +129,7 @@ export function RunwayCard({ live, settings }: RunwayCardProps) {
         warnings={live.warnings}
         spend={spendText}
         onSpendChange={setSpendText}
-        preview={{ months: headline, lost, tone }}
+        preview={{ months: headline, tone }}
       />
     </>
   );

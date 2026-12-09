@@ -22,7 +22,7 @@ export { Chip } from './chip';
 export { ActionDialog } from './action-dialog';
 export { AmountField } from './amount-field';
 export { QuickPicks } from './quick-picks';
-export { DeltaChip, ResultPanel } from './result-panel';
+export { ResultPanel } from './result-panel';
 export { SettingsAction, SettingsList, SettingsRow } from './settings-list';
 export { StatusLabel } from './status-label';
 export { type Tone, toneText } from './tone';

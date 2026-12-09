@@ -5,7 +5,6 @@ import { useState } from 'react';
 import {
   ActionDialog,
   AmountField,
-  DeltaChip,
   FilterTabs,
   QuickPicks,
   ResultPanel,
@@ -43,7 +42,7 @@ function AmountFieldDemo() {
         <AmountField
           allowNegative
           ariaLabel="Bank balance"
-          caption="your bank says"
+          caption="bank balance"
           decimals={2}
           onChange={setCents}
           symbol="$"
@@ -82,35 +81,72 @@ export const QuickPicksStory: StoryObj = {
   render: () => <QuickPicksDemo />,
 };
 
+function DialogCard({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="w-full max-w-sm rounded-3xl border border-border bg-card p-5 shadow-xs">
+      {children}
+    </div>
+  );
+}
+
 export const ResultPanelStory: StoryObj = {
-  name: 'ResultPanel + DeltaChip',
+  name: 'ResultPanel (in context)',
   render: () => (
     <Shell>
-      <div className="grid max-w-sm gap-3">
-        <ResultPanel tone="ok">
-          <span className="text-3xl font-semibold tabular-nums">38</span>
-          <span className="text-[15px] text-muted-foreground">months</span>
-        </ResultPanel>
-        <ResultPanel tone="warning">
-          <span className="text-3xl font-semibold tabular-nums">9</span>
-          <span className="text-[15px] text-muted-foreground">months</span>
-          <DeltaChip tone="danger">−29</DeltaChip>
-        </ResultPanel>
-        <ResultPanel tone="danger">
-          <span className="text-3xl font-semibold tabular-nums">3</span>
-          <span className="text-[15px] text-muted-foreground">months</span>
-          <DeltaChip tone="danger">−35</DeltaChip>
-        </ResultPanel>
-        <ResultPanel>
-          <span className="text-[13px] text-muted-foreground">Hominem</span>
-          <span className="text-[15px] font-medium tabular-nums">$22,061.20</span>
-          <DeltaChip tone="warning">−$41.70</DeltaChip>
-        </ResultPanel>
-        <ResultPanel>
-          <span className="text-[13px] text-muted-foreground">Hominem</span>
-          <span className="text-[15px] font-medium tabular-nums">$22,061.20</span>
-          <DeltaChip tone="ok">Matches</DeltaChip>
-        </ResultPanel>
+      <div className="grid justify-items-start gap-6">
+        <DialogCard>
+          <AmountField
+            ariaLabel="Spend"
+            caption="spend"
+            onChange={() => undefined}
+            symbol="$"
+            value="50000"
+          />
+          <ResultPanel className="mt-4">
+            <ResultPanel.Value tone="warning">9</ResultPanel.Value>
+            <ResultPanel.Label>months</ResultPanel.Label>
+          </ResultPanel>
+        </DialogCard>
+        <DialogCard>
+          <AmountField
+            ariaLabel="Spend"
+            caption="spend"
+            onChange={() => undefined}
+            symbol="$"
+            value="150000"
+          />
+          <ResultPanel className="mt-4">
+            <ResultPanel.Value tone="danger">3</ResultPanel.Value>
+            <ResultPanel.Label>months</ResultPanel.Label>
+          </ResultPanel>
+        </DialogCard>
+        <DialogCard>
+          <AmountField
+            ariaLabel="Bank balance"
+            caption="bank balance"
+            decimals={2}
+            onChange={() => undefined}
+            symbol="$"
+            value="22019.5"
+          />
+          <ResultPanel className="mt-4">
+            <ResultPanel.Value tone="warning">−$41.70</ResultPanel.Value>
+            <ResultPanel.Label>gap</ResultPanel.Label>
+          </ResultPanel>
+        </DialogCard>
+        <DialogCard>
+          <AmountField
+            ariaLabel="Bank balance"
+            caption="bank balance"
+            decimals={2}
+            onChange={() => undefined}
+            symbol="$"
+            value="22061.2"
+          />
+          <ResultPanel className="mt-4">
+            <ResultPanel.Value tone="ok">Matches</ResultPanel.Value>
+          </ResultPanel>
+        </DialogCard>
       </div>
     </Shell>
   ),
@@ -176,17 +212,16 @@ function ActionDialogDemo() {
       <ActionDialog onOpenChange={setOpen} open={open} title="Everyday Checking">
         <AmountField
           ariaLabel="Bank balance"
-          caption="your bank says"
+          caption="bank balance"
           className="pt-4 pb-1"
           decimals={2}
           onChange={setBank}
           symbol="$"
           value={bank}
         />
-        <ResultPanel className="mt-4" tone="warning">
-          <span className="text-[13px] text-muted-foreground">Hominem</span>
-          <span className="text-[15px] font-medium tabular-nums">$22,061.20</span>
-          <DeltaChip tone="warning">−$41.70</DeltaChip>
+        <ResultPanel className="mt-4">
+          <ResultPanel.Value tone="warning">−$41.70</ResultPanel.Value>
+          <ResultPanel.Label>gap</ResultPanel.Label>
         </ResultPanel>
         <Button className="mt-4 h-11 w-full rounded-xl text-[15px]">Match</Button>
       </ActionDialog>

@@ -1,8 +1,7 @@
-import { ArrowRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useFetcher } from 'react-router';
 
-import { ActionDialog, AmountField, DeltaChip, ResultPanel } from '~/components/design';
+import { ActionDialog, AmountField, ResultPanel } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import {
   balanceAsBankShows,
@@ -60,7 +59,7 @@ export function MatchBankDialog({ account, ledger, open, onOpenChange, onMatched
         allowNegative={!debt}
         ariaLabel={debt ? 'Amount you owe' : 'Bank balance'}
         autoFocus
-        caption={debt ? 'you owe' : 'your bank says'}
+        caption={debt ? 'amount owed' : 'bank balance'}
         className="pt-4 pb-1"
         decimals={2}
         onChange={setBank}
@@ -68,19 +67,24 @@ export function MatchBankDialog({ account, ledger, open, onOpenChange, onMatched
         value={bank}
       />
 
-      <ResultPanel className="mt-4" tone={gap === null || matched ? 'ok' : 'warning'}>
-        <span className="text-[13px] text-muted-foreground">Hominem</span>
-        <span className="text-[15px] font-medium tabular-nums">
-          {formatExactCurrency(balanceAsBankShows(ledger, debt), account.currencyCode)}
-        </span>
-        {gap !== null ? (
+      <ResultPanel className="mt-4">
+        {gap === null ? (
           <>
-            <ArrowRight aria-hidden className="size-4 text-muted-foreground" />
-            <DeltaChip tone={matched ? 'ok' : 'warning'}>
-              {matched ? 'Matches' : signed(gap, account.currencyCode)}
-            </DeltaChip>
+            <ResultPanel.Label>Hominem</ResultPanel.Label>
+            <ResultPanel.Value>
+              {formatExactCurrency(balanceAsBankShows(ledger, debt), account.currencyCode)}
+            </ResultPanel.Value>
           </>
-        ) : null}
+        ) : matched ? (
+          <ResultPanel.Value tone="ok">Matches</ResultPanel.Value>
+        ) : (
+          <>
+            <ResultPanel.Value tone="warning">
+              {signed(gap, account.currencyCode)}
+            </ResultPanel.Value>
+            <ResultPanel.Label>gap</ResultPanel.Label>
+          </>
+        )}
       </ResultPanel>
 
       <Button

@@ -5,7 +5,6 @@ import { useFetcher } from 'react-router';
 import {
   ActionDialog,
   AmountField,
-  DeltaChip,
   FilterTabs,
   QuickPicks,
   ResultPanel,
@@ -135,7 +134,7 @@ type Props = {
   spend: string;
   onSpendChange: (value: string) => void;
   /** What the card shows right now, so the answer is visible behind the overlay. */
-  preview: { months: string; lost: string | null; tone: Tone };
+  preview: { months: string; tone: Tone };
 };
 
 /** Everything that bends the forecast: a purchase, the currency, the monthly caps. */
@@ -183,10 +182,9 @@ export function RunwayAdjust({
         }))}
       />
 
-      <ResultPanel className="mt-4" tone={preview.tone}>
-        <span className="text-3xl leading-none font-semibold tabular-nums">{preview.months}</span>
-        <span className="text-[15px] text-muted-foreground">months</span>
-        {preview.lost ? <DeltaChip tone="danger">{preview.lost}</DeltaChip> : null}
+      <ResultPanel className="mt-4">
+        <ResultPanel.Value tone={preview.tone}>{preview.months}</ResultPanel.Value>
+        <ResultPanel.Label>months</ResultPanel.Label>
       </ResultPanel>
 
       <SettingsList className="mt-4">
