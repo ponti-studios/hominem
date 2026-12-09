@@ -67,20 +67,25 @@ interface FloatingIconButtonProps {
   testID?: string;
 }
 
-// One 48pt floating square -- the back / close button.
+// One 48pt round button over content -- the back / close button. Flat card
+// fill with a hairline border, no shadow (One Thing).
 export function FloatingCircleButton({
   accessibilityLabel,
   icon,
   onPress,
   testID,
 }: FloatingIconButtonProps) {
+  const styles = useStyles((theme) => ({
+    circle: { backgroundColor: theme.colors.card, borderRadius: theme.borderRadii.pill },
+  }));
   return (
     <IconButton
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       size="lg"
+      style={styles.circle}
       testID={testID}
-      variant="floating"
+      variant="bordered"
     >
       <AppIcon name={icon} size={22} />
     </IconButton>
@@ -92,7 +97,11 @@ export function FloatingActionPill({ children }: { children: ReactNode }) {
   const styles = useStyles(() => ({
     pill: { flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: 4 },
   }));
-  return <Surface style={styles.pill}>{children}</Surface>;
+  return (
+    <Surface shadow={false} style={styles.pill}>
+      {children}
+    </Surface>
+  );
 }
 
 export function FloatingPillButton({

@@ -1,10 +1,12 @@
 import type { ChatMessageItem } from '@hominem/chat';
 import { memo } from 'react';
+import { Text } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { useStyles } from '~/components/theme';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { nativeMotionAnimations } from '~/services/motion/native-motion';
+import t from '~/translations';
 
 import { ActiveMessageActions } from './chat-message-actions';
 import { ChatMessageBubble } from './chat-message-bubble';
@@ -83,6 +85,9 @@ export const ChatMessage = memo(function ChatMessage({
       entering={rowEntering}
       style={[styles.message, isUser ? styles.messageUser : styles.messageAssistant]}
     >
+      <Text style={isUser ? styles.whoUser : styles.whoAssistant}>
+        {isUser ? t.chat.youLabel : t.chat.assistantLabel}
+      </Text>
       <MessageReasoning message={message} />
       <MessageToolCalls toolCalls={renderedToolCalls} />
       {hasBubble ? (

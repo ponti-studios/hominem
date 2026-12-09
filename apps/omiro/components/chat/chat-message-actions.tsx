@@ -13,7 +13,6 @@ import { ChatSpeakButton } from './chat-speak-button';
 
 export function ActiveMessageActions({
   isActive,
-  isUser,
   timestamp,
   message,
   actions,
@@ -52,7 +51,7 @@ export function ActiveMessageActions({
     // the same node fight over opacity -- see chat-message.tsx.
     <Reanimated.View entering={entering} exiting={exiting} style={styles.actionContainer}>
       <Reanimated.View layout={layout}>
-        <View style={[styles.actions, isUser && styles.actionsEnd]}>
+        <View style={styles.actions}>
           {timestamp ? (
             <Text style={{ color: tertiary, fontSize: 12, fontWeight: '600', marginRight: 6 }}>
               {timestamp}
@@ -77,5 +76,4 @@ export function ActiveMessageActions({
 const styles = StyleSheet.create({
   actionContainer: { marginTop: 2 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 6 },
-  actionsEnd: { justifyContent: 'flex-end' },
 });

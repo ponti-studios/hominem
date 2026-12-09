@@ -157,6 +157,7 @@ function ComposerContent(props: ComposerProps) {
       <Surface
         collapsable={false}
         radius="xl"
+        shadow={props.mode !== 'chat'}
         testID={`${presentation.shellTestID ?? 'composer'}-surface`}
       >
         <View style={[styles.surfaceContent, isRecording && styles.surfaceRecording]}>

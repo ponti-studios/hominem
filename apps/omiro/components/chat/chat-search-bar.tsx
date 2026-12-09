@@ -70,7 +70,7 @@ export function ChatSearchBar({
 
   return (
     <Animated.View entering={FadeIn.duration(160)} testID="chat-search-bar">
-      <Surface style={styles.bar}>
+      <Surface shadow={false} style={styles.bar}>
         <AppIcon name="magnifyingglass" size={18} tintColor={foreground} />
         <TextInput
           ref={inputRef}
