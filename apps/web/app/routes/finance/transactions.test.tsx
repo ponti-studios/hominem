@@ -60,6 +60,10 @@ vi.mock('@tanstack/react-query', () => ({
   useMutation: () => ({ mutate: mocks.mutate, isPending: false, error: null }),
   useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
 }));
+vi.mock('~/modules/finance/hooks/use-transfer-pairs', () => ({
+  useTransferPairs: () => ({ pairs: [] }),
+  useLinkTransferPair: () => ({ link: vi.fn(), isPending: false, error: null }),
+}));
 vi.mock('~/modules/finance/hooks/use-finance-data', () => ({
   useFinanceAccounts: () => ({ accountsMap: mocks.accountsMap }),
 }));

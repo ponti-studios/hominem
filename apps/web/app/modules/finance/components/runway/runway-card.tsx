@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 
-import { SectionCard, Stat } from '~/components/design';
+import { SectionCard, Stat, toneText } from '~/components/design';
 import { ProgressBar } from '~/components/design/progress-bar';
 import { Button } from '~/components/ui/button';
 import { RunwayAdjust } from '~/modules/finance/components/runway/runway-adjust';
@@ -35,12 +35,6 @@ type RunwayCardProps = {
   >;
   settings: NonNullable<Loaded['settings']>;
 };
-
-const TONE_CLASS = {
-  ok: 'text-foreground',
-  warning: 'text-warning-text',
-  danger: 'text-destructive-text',
-} as const;
 
 const TICKS = [0, RUNWAY_DANGER_MONTHS, RUNWAY_WARNING_MONTHS, RUNWAY_SCALE_MONTHS];
 
@@ -82,7 +76,7 @@ export function RunwayCard({ live, settings }: RunwayCardProps) {
             </Button>
           </div>
 
-          <p className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 ${TONE_CLASS[tone]}`}>
+          <p className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 ${toneText[tone]}`}>
             <span
               aria-live="polite"
               className="text-6xl leading-none font-semibold tabular-nums"

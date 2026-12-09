@@ -46,6 +46,7 @@ import {
   selectionIconButtonClass,
   type CategoryChip,
 } from '~/modules/finance/components/transactions/selection-actions';
+import { TransfersToLink } from '~/modules/finance/components/transactions/transfers-to-link';
 import { useFinanceAccounts } from '~/modules/finance/hooks/use-finance-data';
 
 // Every row animates in, but the stagger stops here (24ms a step): row 50 shouldn't
@@ -400,9 +401,12 @@ export default function FinanceTransactionsPage() {
       <PageHeader
         title="Transactions"
         actions={
-          <Button asChild variant="outline" size="sm">
-            <Link to="/finance/categories">Categories</Link>
-          </Button>
+          <>
+            <TransfersToLink />
+            <Button asChild variant="outline" size="sm">
+              <Link to="/finance/categories">Categories</Link>
+            </Button>
+          </>
         }
       />
 

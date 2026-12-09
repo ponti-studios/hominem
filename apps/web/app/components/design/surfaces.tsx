@@ -94,19 +94,26 @@ export function FilterTabs<T extends string>({
   value,
   onChange,
   ariaLabel,
+  surface = 'default',
 }: {
   options: readonly { value: T; label: string }[];
   value: T;
   onChange: (value: T) => void;
   ariaLabel: string;
+  /** `inset` sits inside a muted list row, so it takes the card color and a dark pill. */
+  surface?: 'default' | 'inset';
 }) {
+  const inset = surface === 'inset';
   // Unique per instance: two FilterTabs on one page must not fight over the
   // same shared-layout highlight.
   const activeLayoutId = useId();
   return (
     <div
       aria-label={ariaLabel}
-      className="hairline inline-flex items-center gap-0.5 rounded-full bg-muted p-1"
+      className={cn(
+        'inline-flex items-center gap-0.5 rounded-full',
+        inset ? 'bg-card p-0.5' : 'hairline bg-muted p-1',
+      )}
       role="group"
     >
       {options.map((option) => {
@@ -116,15 +123,23 @@ export function FilterTabs<T extends string>({
             key={option.value}
             aria-pressed={selected}
             className={cn(
-              'relative rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors',
-              selected ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground',
+              'relative rounded-full text-[13px] font-medium transition-colors',
+              inset ? 'px-3 py-1' : 'px-3.5 py-1.5',
+              selected
+                ? inset
+                  ? 'text-background'
+                  : 'text-primary-foreground'
+                : 'text-muted-foreground hover:text-foreground',
             )}
             onClick={() => onChange(option.value)}
             type="button"
           >
             {selected ? (
               <m.span
-                className="absolute inset-0 rounded-full bg-primary"
+                className={cn(
+                  'absolute inset-0 rounded-full',
+                  inset ? 'bg-foreground' : 'bg-primary',
+                )}
                 layoutId={activeLayoutId}
                 transition={{ type: 'spring', stiffness: 500, damping: 38 }}
               />
