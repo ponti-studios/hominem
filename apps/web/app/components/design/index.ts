@@ -14,6 +14,7 @@ export { CategoryGlyph } from './category-glyph';
 export { SelectionBar } from './selection-bar';
 export { ListHeader } from '@ponti-studios/ui/data-display';
 export { ScrollArea } from '@ponti-studios/ui/layout';
+export { Toast } from '@ponti-studios/ui/feedback';
 export { Meter } from './meter';
 export { BlockSkeleton, ListSkeleton } from './skeleton';
 export { NarrowColumn } from './page-frame';

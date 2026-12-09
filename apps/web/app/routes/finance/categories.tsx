@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useState } from 'react';
 
 import {
   AddButton,
@@ -9,6 +9,7 @@ import {
   PageHeader,
   PanelState,
   SectionCard,
+  Toast,
 } from '~/components/design';
 import { listHeadingClass } from '~/components/design/lists';
 import { Button } from '~/components/ui/button';
@@ -37,12 +38,6 @@ export default function CategoriesPage() {
   // The duplicate set waiting for a yes, by the id that stays.
   const [combining, setCombining] = useState<string | null>(null);
   const [done, setDone] = useState('');
-
-  useEffect(() => {
-    if (!done) return;
-    const timer = setTimeout(() => setDone(''), 4000);
-    return () => clearTimeout(timer);
-  }, [done]);
 
   const categories = query.data ?? [];
   const byId = new Map(categories.map((category) => [category.id, category]));
@@ -191,17 +186,8 @@ export default function CategoriesPage() {
         />
       ) : null}
 
-      {/* Always on the page so screen readers hear it fill in. Sits above the app's dock. */}
-      <div
-        role="status"
-        className="pointer-events-none fixed inset-x-4 bottom-24 z-40 flex justify-center"
-      >
-        {done ? (
-          <p className="rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background shadow-lg">
-            {done}
-          </p>
-        ) : null}
-      </div>
+      {/* Sits above the app's dock. */}
+      <Toast message={done} onDismiss={() => setDone('')} className="bottom-24" />
     </>
   );
 }
