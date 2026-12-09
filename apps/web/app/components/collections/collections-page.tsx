@@ -41,13 +41,7 @@ export function CollectionsPage({ view }: { view: 'all' | 'shared' }) {
       />
 
       <div className="flex flex-col gap-4">
-        {shared ? null : (
-          <SectionCard index={0}>
-            <div className="p-5">
-              <CollaborationNotifications />
-            </div>
-          </SectionCard>
-        )}
+        {shared ? null : <CollaborationNotifications />}
 
         <SectionCard index={1}>
           {isPending ? <ListSkeleton rows={5} label="Loading collections" /> : null}

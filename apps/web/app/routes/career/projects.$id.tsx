@@ -2,13 +2,7 @@ import { CodeIcon, ExternalLinkIcon, PencilIcon } from 'lucide-react';
 import { useState } from 'react';
 import { redirect } from 'react-router';
 
-import {
-  BackLink,
-  DeleteButton,
-  DetailField,
-  DetailSection,
-  PageHeader,
-} from '~/components/design';
+import { DeleteButton, DetailField, DetailSection, PageHeader } from '~/components/design';
 import { List, RowLink } from '~/components/design/lists';
 import { Button } from '~/components/ui/button';
 import { ProjectEditor } from '~/modules/career/components/career/projects/ProjectEditor';
@@ -95,7 +89,6 @@ export default function ProjectDetailRoute({ loaderData }: Route.ComponentProps)
     return (
       <div>
         <PageHeader
-          back={<BackLink to="/career/projects" label="Projects" />}
           title="Edit project"
           actions={
             <Button variant="ghost" size="sm" onClick={() => setIsEditing(false)}>
@@ -117,7 +110,6 @@ export default function ProjectDetailRoute({ loaderData }: Route.ComponentProps)
   return (
     <div>
       <PageHeader
-        back={<BackLink to="/career/projects" label="Projects" />}
         title={project.title}
         description={project.organization ?? undefined}
         badges={

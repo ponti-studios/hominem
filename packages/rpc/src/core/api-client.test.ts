@@ -28,3 +28,22 @@ describe('createCustomFetch timeouts', () => {
     ).rejects.toThrow('timed out after 10ms');
   });
 });
+
+describe('createCustomFetch errors', () => {
+  const failWith = (body: string) =>
+    createCustomFetch(
+      { baseUrl: 'http://x' },
+      async () => new Response(body, { status: 400 }),
+    )('http://x/fail');
+
+  it('uses the sentence from a JSON error', async () => {
+    await expect(
+      failWith('{"error":"validation_error","message":"Name is taken."}'),
+    ).rejects.toMatchObject({ message: 'Name is taken.', reason: 'Name is taken.', status: 400 });
+  });
+
+  it('keeps plain text, and names the status when there is no body', async () => {
+    await expect(failWith('Nope')).rejects.toThrow('Nope');
+    await expect(failWith('')).rejects.toThrow('status 400');
+  });
+});

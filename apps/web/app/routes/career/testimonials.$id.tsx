@@ -1,6 +1,6 @@
 import { Form, redirect } from 'react-router';
 
-import { BackLink, DeleteButton, DetailSection, PageHeader } from '~/components/design';
+import { DeleteButton, DetailSection, PageHeader } from '~/components/design';
 import { FormActions, TextAreaInput, TextInput } from '~/components/design/forms';
 import { NarrowColumn } from '~/components/design/page-frame';
 import { formText } from '~/modules/career/lib/route-utils';
@@ -59,7 +59,6 @@ export default function TestimonialDetailRoute({ loaderData, actionData }: Route
   return (
     <NarrowColumn>
       <PageHeader
-        back={<BackLink to="/career/testimonials" label="Testimonials" />}
         title={testimonial.name}
         description={
           [testimonial.title, testimonial.company].filter(Boolean).join(' at ') || undefined

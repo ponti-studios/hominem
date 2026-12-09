@@ -12,7 +12,7 @@ export function financeRpcUser(id: string = FINANCE_ROUTE_USER_ID): RpcUser {
 
 /** A finance route mounted at its real path, already signed in as `userId`. */
 export function financeTestApp(
-  area: 'accounts' | 'transactions',
+  area: 'accounts' | 'categories' | 'transactions',
   route: Hono<AppContext>,
   userId?: string,
 ) {

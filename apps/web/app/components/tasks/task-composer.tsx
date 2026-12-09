@@ -96,6 +96,7 @@ export function TaskComposer({
 }: TaskComposerProps) {
   const [draft, setDraft] = useState('');
   const [reply, setReply] = useState<ComposerReply | null>(initialReply ?? null);
+  const [inUse, setInUse] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const command = useTaskCommand();
   const steps = useTaskSteps();
@@ -274,11 +275,20 @@ export function TaskComposer({
     );
   }
 
+  // Ideas only help someone about to type; otherwise they cost a row of the screen.
+  const showSuggestions = inUse && !draft && suggestions.length > 0;
+
   return (
     // Glued to the top of the floating dock (58px pill + its bottom inset + a 12px gap).
     // The negative margin cancels the page's bottom padding, so it sits at
     // the same spot whether the list is short or long.
-    <div className="sticky bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+4.375rem)] z-10 mt-auto -mb-[calc(7rem-max(0.5rem,env(safe-area-inset-bottom))-4.375rem)] flex flex-col gap-3 pt-6 sm:-mb-[calc(8rem-max(0.5rem,env(safe-area-inset-bottom))-4.375rem)]">
+    <div
+      className="sticky bottom-[calc(max(0.5rem,env(safe-area-inset-bottom))+4.375rem)] z-10 mt-auto -mb-[calc(7rem-max(0.5rem,env(safe-area-inset-bottom))-4.375rem)] flex flex-col gap-3 pt-6 sm:-mb-[calc(8rem-max(0.5rem,env(safe-area-inset-bottom))-4.375rem)]"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setInUse(false);
+      }}
+      onFocus={() => setInUse(true)}
+    >
       <div aria-live="polite">
         {reply ? (
           <div className="flex flex-col gap-3 rounded-3xl bg-foreground p-5 text-background shadow-lg">
@@ -287,18 +297,22 @@ export function TaskComposer({
         ) : null}
       </div>
 
-      <ScrollArea aria-label="Suggestions" role="group">
-        {suggestions.map((suggestion) => (
-          <button
-            className="focus-visible:outline-ring mr-2 min-h-11 shrink-0 rounded-full border border-border bg-card px-4 text-[13px] whitespace-nowrap text-muted-foreground focus-visible:-outline-offset-2 focus-visible:outline-2"
-            key={suggestion}
-            onClick={() => fill(suggestion)}
-            type="button"
-          >
-            {suggestion}
-          </button>
-        ))}
-      </ScrollArea>
+      {showSuggestions ? (
+        <ScrollArea aria-label="Suggestions" role="group">
+          {suggestions.map((suggestion) => (
+            <button
+              className="focus-visible:outline-ring mr-2 min-h-11 shrink-0 rounded-full border border-border bg-card px-4 text-[13px] whitespace-nowrap text-muted-foreground focus-visible:-outline-offset-2 focus-visible:outline-2"
+              key={suggestion}
+              onClick={() => fill(suggestion)}
+              // Pressing a chip must not blur the box, or the row goes before the click lands.
+              onMouseDown={(event) => event.preventDefault()}
+              type="button"
+            >
+              {suggestion}
+            </button>
+          ))}
+        </ScrollArea>
+      ) : null}
 
       <form
         className="flex items-center gap-2 rounded-full border border-border bg-card py-1.5 pr-1.5 pl-5 shadow-lg focus-within:border-ring"

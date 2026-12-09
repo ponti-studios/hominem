@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildSpendingPace, formatDayHeading, groupAccounts, groupByDay } from './overview';
+import {
+  buildSpendingPace,
+  formatDayHeading,
+  groupAccounts,
+  groupByDay,
+  totalsByCurrency,
+} from './overview';
 
 describe('buildSpendingPace', () => {
   it('compares this month with the same day of last month', () => {
@@ -66,5 +72,22 @@ describe('groupByDay', () => {
       ['2026-12-03', 1],
     ]);
     expect(formatDayHeading('2026-12-03')).toBe('Thu, Dec 3, 2026');
+  });
+});
+
+describe('totalsByCurrency', () => {
+  it('leads with the currency most accounts use', () => {
+    const account = (currencyCode: string, balanceCents: number) => ({
+      accountType: 'checking',
+      currencyCode,
+      balanceCents,
+    });
+
+    expect(
+      totalsByCurrency([account('EUR', -100), account('USD', 500), account('USD', 200)]),
+    ).toEqual([
+      { currencyCode: 'USD', cents: 700 },
+      { currencyCode: 'EUR', cents: -100 },
+    ]);
   });
 });

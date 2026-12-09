@@ -5,6 +5,7 @@ import { accountsRoutes } from './finance.accounts';
 import { affordabilityRoutes } from './finance.affordability';
 import { analyzeRoutes } from './finance.analyze';
 import { budgetRoutes } from './finance.budget';
+import { categoriesRoutes } from './finance.categories';
 import { ledgerRoutes } from './finance.ledger';
 import { rulingsRoutes } from './finance.rulings';
 import { runwayRoutes } from './finance.runway';
@@ -20,6 +21,7 @@ export const financeRoutes = new Hono<AppContext>()
   .route('/analyze', analyzeRoutes)
   .route('/tags', tagsRoutes)
   .route('/budget', budgetRoutes)
+  .route('/categories', categoriesRoutes)
   .route('/ledger', ledgerRoutes)
   .route('/runway', runwayRoutes)
   .route('/rulings', rulingsRoutes)

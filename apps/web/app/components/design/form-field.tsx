@@ -179,6 +179,8 @@ type OptionSheetProps = {
   clearLabel?: string;
   /** Icon for the clearing row. */
   clearLeading?: React.ReactNode;
+  /** Pinned under the list, e.g. a link to manage the options. */
+  footer?: React.ReactNode;
   /** Called with the picked value; the sheet closes itself afterwards. */
   onChoose: (value: string) => void;
 };
@@ -196,6 +198,7 @@ export function OptionSheet({
   value,
   clearLabel,
   clearLeading,
+  footer,
   onChoose,
 }: OptionSheetProps) {
   const rows: readonly SheetOption[] = clearLabel
@@ -258,6 +261,7 @@ export function OptionSheet({
             </div>
           ))}
         </div>
+        {footer ? <div className="border-t border-border px-4 py-3 sm:px-5">{footer}</div> : null}
       </SheetContent>
     </Sheet>
   );

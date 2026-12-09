@@ -44,6 +44,20 @@ function createRequestSignal(existing: AbortSignal | null | undefined, timeoutMs
   };
 }
 
+// The API answers errors as JSON with a sentence in `message`. People read errors, so that
+// sentence is what gets shown, not the whole envelope.
+function apiReason(body: string): string | undefined {
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (typeof parsed === 'object' && parsed !== null && 'message' in parsed) {
+      if (typeof parsed.message === 'string' && parsed.message) return parsed.message;
+    }
+  } catch {
+    // Not JSON: whatever answered wasn't the API.
+  }
+  return undefined;
+}
+
 export function createCustomFetch(
   config: ClientConfig,
   fetchImpl: FetchImplementation = fetch,
@@ -87,9 +101,9 @@ export function createCustomFetch(
 
       if (config.throwOnError !== false && !response.ok) {
         const errorText = await response.text().catch(() => '');
-        const message =
-          errorText.length > 0 ? errorText : `Request failed with status ${response.status}`;
-        const error = Object.assign(new Error(message), { status: response.status });
+        const reason = apiReason(errorText);
+        const message = reason || errorText || `Request failed with status ${response.status}`;
+        const error = Object.assign(new Error(message), { status: response.status, reason });
         throw error;
       }
 

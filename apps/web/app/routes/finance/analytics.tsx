@@ -1,8 +1,11 @@
 import { getLastMonthFromRange } from '@hominem/utils/dates';
+import { SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 
 import { PageHeader } from '~/components/design';
+import { Button } from '~/components/ui/button';
 import {
+  ANALYTICS_FILTERS_ID,
   AnalyticsControls,
   type RangeValue,
 } from '~/modules/finance/components/analytics/analytics-controls';
@@ -22,6 +25,8 @@ export default function FinanceAnalyticsPage() {
   const [tag, setTag] = useState('');
   const [groupBy, setGroupBy] = useState<GroupBy>('month');
   const [chosenCurrency, setChosenCurrency] = useState<string>();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersChanged = account !== 'all' || tag !== '' || groupBy !== 'month';
 
   const series = useCurrencySeries(
     {
@@ -41,14 +46,29 @@ export default function FinanceAnalyticsPage() {
       <PageHeader
         title="Analytics"
         actions={
-          <CurrencyTabs
-            currencies={series.currencies}
-            value={series.currency}
-            onChange={setChosenCurrency}
-          />
+          <>
+            <CurrencyTabs
+              currencies={series.currencies}
+              value={series.currency}
+              onChange={setChosenCurrency}
+            />
+            <Button
+              type="button"
+              variant={filtersChanged ? 'default' : 'outline'}
+              size="icon"
+              className="sm:hidden"
+              aria-label={filtersChanged ? 'Filters (changed)' : 'Filters'}
+              aria-expanded={filtersOpen}
+              aria-controls={ANALYTICS_FILTERS_ID}
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <SlidersHorizontal className="size-4" aria-hidden />
+            </Button>
+          </>
         }
       />
       <AnalyticsControls
+        filtersOpen={filtersOpen}
         range={range}
         onRangeChange={(next) => {
           setRange(next);

@@ -51,8 +51,24 @@ describe('TaskComposer', () => {
   });
   afterEach(cleanup);
 
+  it('shows suggestions only while the empty box is in use', () => {
+    const { input } = setup();
+    const suggestion = () => screen.queryByRole('button', { name: 'delete “Gym”' });
+    expect(suggestion()).toBeNull();
+
+    fireEvent.focus(input);
+    expect(suggestion()).not.toBeNull();
+    fireEvent.change(input, { target: { value: 'b' } });
+    expect(suggestion()).toBeNull();
+
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.blur(input);
+    expect(suggestion()).toBeNull();
+  });
+
   it('fills the box from a suggestion without sending it', () => {
     const { input } = setup();
+    fireEvent.focus(input);
     fireEvent.click(screen.getByRole('button', { name: 'delete “Gym”' }));
     expect(input.value).toBe('delete “Gym”');
     expect(command).not.toHaveBeenCalled();
@@ -94,7 +110,7 @@ describe('TaskComposer', () => {
 
   it('keeps what was typed and offers to save it as a task when the model fails', async () => {
     command.mockRejectedValue(
-      Object.assign(new Error(JSON.stringify({ message: 'AI limit reached' })), { status: 429 }),
+      Object.assign(new Error('AI limit reached'), { status: 429, reason: 'AI limit reached' }),
     );
     const { input, send } = setup();
     send('buy stamps');

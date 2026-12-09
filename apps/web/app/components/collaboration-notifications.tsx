@@ -1,6 +1,7 @@
 import { CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 
+import { SectionCard } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import {
   useAcceptCollaborationInvite,
@@ -8,28 +9,25 @@ import {
   useDeclineCollaborationInvite,
 } from '~/hooks/use-collaboration-invites';
 
+/** Takes up no room until there's an invitation to answer, or loading them fails. */
 export function CollaborationNotifications() {
   const invites = useCollaborationInvites();
   const acceptInvite = useAcceptCollaborationInvite();
   const declineInvite = useDeclineCollaborationInvite();
   const [accepted, setAccepted] = useState<Set<string>>(new Set());
 
+  if (!invites.isError && invites.invites.length === 0) return null;
+
   return (
-    <div className="space-y-3">
+    <SectionCard index={0} className="space-y-3 p-5">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="font-semibold text-sm">Collection invitations</h2>
         {invites.count > 0 ? (
           <span className="text-muted-foreground text-xs">{invites.count} pending</span>
         ) : null}
       </div>
-      {invites.isLoading ? <p className="text-muted-foreground text-sm">Loading…</p> : null}
       {invites.isError ? (
         <p className="text-destructive text-sm">Could not load notifications.</p>
-      ) : null}
-      {!invites.isLoading && !invites.isError && invites.invites.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          Invitations to collaborate on a collection will appear here.
-        </p>
       ) : null}
       <ul className="space-y-2">
         {invites.invites.map((invite) => {
@@ -79,6 +77,6 @@ export function CollaborationNotifications() {
           );
         })}
       </ul>
-    </div>
+    </SectionCard>
   );
 }

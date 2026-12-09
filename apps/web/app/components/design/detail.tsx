@@ -1,20 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
-import { Link } from 'react-router';
-
-import { Button } from '~/components/ui/button';
-
 import { SectionCard } from './surfaces';
-
-/** Icon button back to the parent page, for the header's label row. */
-export function BackLink({ to, label }: { to: string; label: string }) {
-  return (
-    <Button aria-label={label} asChild size="icon-sm" variant="ghost">
-      <Link to={to} viewTransition>
-        <ArrowLeft />
-      </Link>
-    </Button>
-  );
-}
 
 type DetailSectionProps = {
   title: string;
