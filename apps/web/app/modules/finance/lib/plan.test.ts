@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   addDays,
   dayIndex,
+  lowestPoint,
   occurrenceDays,
-  planVerdict,
   projectCash,
   type PlanItem,
   type PlanRepeat,
@@ -74,20 +74,20 @@ describe('projectCash', () => {
   });
 });
 
-describe('planVerdict', () => {
-  it('is clear while cash stays above the reserve', () => {
-    expect(planVerdict([900, 950, 1000], 800, from)).toEqual({ kind: 'clear' });
+describe('lowestPoint', () => {
+  it('finds the lowest day and how low cash gets', () => {
+    expect(lowestPoint([900, 700, 600, 800], from)).toEqual({
+      amount: 600,
+      day: 2,
+      date: '2026-12-11',
+    });
   });
 
-  it('names the first day cash slips under the reserve', () => {
-    expect(planVerdict([900, 700, 600], 800, from)).toEqual({ kind: 'dip', date: '2026-12-10' });
+  it('takes the first day on a tie', () => {
+    expect(lowestPoint([500, 400, 400, 900], from).day).toBe(1);
   });
 
-  it('prefers running out over the reserve dip', () => {
-    expect(planVerdict([900, 700, -5], 800, from)).toEqual({ kind: 'out', date: '2026-12-11' });
-  });
-
-  it('has no dip when there is no reserve', () => {
-    expect(planVerdict([100, 50], 0, from)).toEqual({ kind: 'clear' });
+  it('can be today, and can be negative', () => {
+    expect(lowestPoint([-50, 20, 100], from)).toEqual({ amount: -50, day: 0, date: from });
   });
 });

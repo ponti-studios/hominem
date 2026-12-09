@@ -12,9 +12,8 @@ export type PlanItem = {
   repeat: PlanRepeat;
 };
 
-export type PlanVerdict = { kind: 'clear' } | { kind: 'dip' | 'out'; date: string };
-
-const PLAN_DAYS = 180;
+/** Three months: as far ahead as a plan for the coming weeks needs to look. */
+const PLAN_DAYS = 90;
 
 const DAY_MS = 86_400_000;
 
@@ -81,11 +80,13 @@ export function projectCash({
   return change.map((step) => (running += step));
 }
 
-/** When cash first runs out, else when it first slips under the reserve, else clear. */
-export function planVerdict(points: readonly number[], reserve: number, from: string): PlanVerdict {
-  const out = points.findIndex((point) => point < 0);
-  if (out >= 0) return { kind: 'out', date: addDays(from, out) };
-  const dip = reserve > 0 ? points.findIndex((point) => point < reserve) : -1;
-  if (dip >= 0) return { kind: 'dip', date: addDays(from, dip) };
-  return { kind: 'clear' };
+export type LowPoint = { amount: number; day: number; date: string };
+
+/** The day cash is lowest (the first such day on a tie), and how low it gets. */
+export function lowestPoint(points: readonly number[], from: string): LowPoint {
+  let day = 0;
+  points.forEach((point, index) => {
+    if (point < (points[day] ?? Number.POSITIVE_INFINITY)) day = index;
+  });
+  return { amount: points[day] ?? 0, day, date: addDays(from, day) };
 }

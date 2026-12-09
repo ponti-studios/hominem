@@ -11,8 +11,9 @@ type Props = {
   /** The item being edited, or `null` for a new one. */
   item: PlanItem | null;
   currencyCode: string;
-  /** Earliest date a plan can have: today. */
   today: string;
+  /** The date a new item starts on: the last one added, so a run of gifts is one date. */
+  defaultDate: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSave: (item: Omit<PlanItem, 'id'>) => void;
@@ -24,6 +25,7 @@ export function PlanItemDialog({
   item,
   currencyCode,
   today,
+  defaultDate,
   open,
   onOpenChange,
   onSave,
@@ -34,10 +36,18 @@ export function PlanItemDialog({
   const [direction, setDirection] = useState<Direction>(
     item && item.amount > 0 ? 'income' : 'spend',
   );
-  const [date, setDate] = useState(item?.date ?? today);
+  const [date, setDate] = useState(item?.date ?? defaultDate);
+  const [dateChosen, setDateChosen] = useState(false);
   const [repeat, setRepeat] = useState<PlanRepeat>(item?.repeat ?? 'once');
   const value = Number(amount);
-  const valid = Number.isFinite(value) && value > 0 && date >= today;
+  const valid = Number.isFinite(value) && value > 0 && date !== '';
+
+  // Moving to a repeating plan restarts it today unless she's picked a date, so the first
+  // paycheck or bill can't quietly land weeks after the ones she's counting on.
+  const changeRepeat = (next: PlanRepeat) => {
+    setRepeat(next);
+    if (next !== 'once' && !dateChosen && date > today) setDate(today);
+  };
 
   const save = () => {
     if (!valid) return;
@@ -49,6 +59,8 @@ export function PlanItemDialog({
     });
     onOpenChange(false);
   };
+
+  const dateLabel = repeat !== 'once' ? 'Starts' : date < today ? 'Date · already spent' : 'Date';
 
   return (
     <ActionDialog
@@ -62,6 +74,7 @@ export function PlanItemDialog({
         className="pt-4 pb-1"
         decimals={2}
         onChange={setAmount}
+        selectOnFocus={Boolean(item)}
         symbol={currencySymbol(currencyCode)}
         value={amount}
       />
@@ -79,7 +92,7 @@ export function PlanItemDialog({
       <div className="mt-2 flex justify-center">
         <FilterTabs
           ariaLabel="Repeats"
-          onChange={setRepeat}
+          onChange={changeRepeat}
           options={[
             { value: 'once', label: 'Once' },
             { value: 'weekly', label: 'Weekly' },
@@ -93,18 +106,21 @@ export function PlanItemDialog({
         <label className="flex h-12 items-center justify-between gap-3 px-3.5 text-[15px]">
           Name
           <input
-            className="min-w-0 flex-1 bg-transparent text-right text-muted-foreground outline-none focus:text-foreground"
+            className="min-w-0 flex-1 bg-transparent text-right text-foreground outline-none placeholder:text-muted-foreground"
             onChange={(event) => setName(event.target.value)}
+            onFocus={(event) => event.currentTarget.select()}
             placeholder="Planned"
             value={name}
           />
         </label>
         <label className="flex h-12 items-center justify-between gap-3 px-3.5 text-[15px]">
-          {repeat === 'once' ? 'Date' : 'Starts'}
+          {dateLabel}
           <input
-            className="bg-transparent text-right text-muted-foreground outline-none focus:text-foreground"
-            min={today}
-            onChange={(event) => setDate(event.target.value)}
+            className="bg-transparent text-right text-foreground outline-none"
+            onChange={(event) => {
+              setDate(event.target.value);
+              setDateChosen(true);
+            }}
             type="date"
             value={date}
           />

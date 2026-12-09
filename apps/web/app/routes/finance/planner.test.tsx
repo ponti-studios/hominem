@@ -41,18 +41,35 @@ vi.mock('~/modules/finance/hooks/use-affordability', () => ({
 
 import PlannerPage from './planner';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+});
 
 describe('PlannerPage', () => {
-  it('starts clear, with your usual income and spending as repeating rows', () => {
+  it('answers with the lowest point, and your usual income and spending as repeating rows', () => {
     render(<PlannerPage />);
     expect(screen.getByRole('heading', { name: 'Planner' })).toBeInTheDocument();
-    expect(screen.getByText('Clear')).toBeInTheDocument();
-    expect(screen.getByText('above reserve')).toBeInTheDocument();
+    expect(screen.getAllByText('$21,138').length).toBeGreaterThan(0);
+    expect(screen.getByText('low on Dec 30')).toBeInTheDocument();
     expect(screen.getByText('Income')).toBeInTheDocument();
     expect(screen.getByText('Monthly')).toBeInTheDocument();
     expect(screen.getByText('Spending')).toBeInTheDocument();
     expect(screen.getByText('Weekly')).toBeInTheDocument();
+  });
+
+  it('brings back the plan saved on this device', async () => {
+    window.localStorage.setItem(
+      'hominem:finance:planner:v1',
+      JSON.stringify({
+        items: [{ id: 'a', name: 'Rent', amount: -1850, date: '2027-01-01', repeat: 'monthly' }],
+        cash: '1150',
+      }),
+    );
+    render(<PlannerPage />);
+    expect(await screen.findByText('Rent')).toBeInTheDocument();
+    expect(screen.queryByText('Spending')).not.toBeInTheDocument();
+    expect(screen.getByText('low on Mar 1')).toBeInTheDocument();
   });
 
   it('offers adding a transaction once the numbers are known', () => {

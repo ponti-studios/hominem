@@ -163,3 +163,12 @@ blocks her / makes her distrust it).
 - Reset between runs: reload the page. Nothing persists, so there's nothing to clean up.
 - Keep the same Dec 9 "today" so dates line up. If the demo data changes, update the table above.
 - Fixes should be checked against the steps they came from, not just the unit tests.
+
+## Fixed after run 1
+
+Saved on this device (survives reload and tab switches), "Start over" in Assumptions; the answer is
+the lowest point ("$412 low on Dec 24"), sticky while editing; reserve off by default ("Keep at
+least"); chart has the low point labelled and touch-to-read any day, Today/month labels, 3-month
+window; amount selects on edit, Name selects on focus; date kept between adds; past dates allowed
+("Already in your cash"); repeating items start today unless a date was picked; Assumptions fields
+show $ and commas. Rerun this script to confirm the findings are gone.

@@ -1,5 +1,5 @@
 import { Plus, SlidersHorizontal } from 'lucide-react';
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 
 import {
   ActionDialog,
@@ -11,8 +11,10 @@ import {
   SelectField,
   SettingsList,
   SettingsRow,
+  type Tone,
 } from '~/components/design';
 import { Button } from '~/components/ui/button';
+import { cleanAmount, groupAmount } from '~/lib/amount';
 import { CashLine } from '~/modules/finance/components/planner/cash-line';
 import { PlanItemDialog } from '~/modules/finance/components/planner/plan-item-dialog';
 import { DayHeading } from '~/modules/finance/components/transactions/day-heading';
@@ -21,14 +23,15 @@ import {
   useAffordabilityContext,
   useSaveAffordabilityCurrency,
 } from '~/modules/finance/hooks/use-affordability';
+import { currencySymbol, formatCurrency } from '~/modules/finance/lib/number.utils';
 import {
-  dayIndex,
-  planVerdict,
+  lowestPoint,
   projectCash,
+  type LowPoint,
   type PlanItem,
   type PlanRepeat,
-  type PlanVerdict,
 } from '~/modules/finance/lib/plan';
+import { clearPlan, loadPlan, savePlan } from '~/modules/finance/lib/plan-storage';
 import { shortDate } from '~/modules/finance/lib/transfers';
 
 type Assumptions = { cash?: string; reserve?: string };
@@ -40,13 +43,13 @@ const REPEAT_NOTE: Record<PlanRepeat, string | undefined> = {
   monthly: 'Monthly',
 };
 
+let nextItemId = 0;
+
 /** First of next month: where a monthly paycheck most likely lands. */
 function firstOfNextMonth(today: string): string {
   const [year = 1970, month = 1] = today.split('-').map(Number);
   return new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
 }
-
-let nextItemId = 0;
 
 function parse(value: string | undefined, fallback: number | null): number | null {
   if (value === undefined || value.trim() === '') return fallback;
@@ -54,49 +57,60 @@ function parse(value: string | undefined, fallback: number | null): number | nul
   return Number.isFinite(amount) && amount >= 0 ? amount : fallback;
 }
 
-function Verdict({ verdict }: { verdict: PlanVerdict }) {
-  if (verdict.kind === 'clear') {
-    return (
-      <ResultPanel>
-        <ResultPanel.Value tone="ok">Clear</ResultPanel.Value>
-        <ResultPanel.Label>above reserve</ResultPanel.Label>
-      </ResultPanel>
-    );
-  }
+function toneFor(low: LowPoint, reserve: number): Tone {
+  if (low.amount < 0) return 'danger';
+  return reserve > 0 && low.amount < reserve ? 'warning' : 'ok';
+}
+
+/** The answer: how low cash gets, and when. It stays on screen while you edit rows below. */
+function LowPointPanel({
+  low,
+  tone,
+  currencyCode,
+}: {
+  low: LowPoint;
+  tone: Tone;
+  currencyCode: string;
+}) {
   return (
-    <ResultPanel>
-      <ResultPanel.Value tone={verdict.kind === 'out' ? 'danger' : 'warning'}>
-        {shortDate(verdict.date)}
-      </ResultPanel.Value>
+    <ResultPanel className="sticky top-2 z-10 shadow-sm">
+      <ResultPanel.Value tone={tone}>{formatCurrency(low.amount, currencyCode)}</ResultPanel.Value>
       <ResultPanel.Label>
-        {verdict.kind === 'out' ? 'runs out' : 'dips below reserve'}
+        {low.day === 0 ? 'low today' : `low on ${shortDate(low.date)}`}
       </ResultPanel.Label>
     </ResultPanel>
   );
 }
 
-/** One right-aligned number in a settings row; empty means "use the default". */
-function NumberRow({
+/** A row in Assumptions: a label and a number that looks like a number you can change. */
+function MoneyRow({
   label,
+  symbol,
   value,
-  placeholder,
   onChange,
 }: {
   label: string;
+  symbol: string;
   value: string;
-  placeholder: string;
   onChange: (value: string) => void;
 }) {
   return (
     <SettingsRow label={label}>
-      <input
-        aria-label={label}
-        className="w-28 rounded-md bg-transparent px-1 py-1 text-right text-[15px] text-muted-foreground tabular-nums outline-none focus:bg-background focus:text-foreground"
-        inputMode="decimal"
-        onChange={(event) => onChange(event.target.value.replace(/[^\d.]/g, ''))}
-        placeholder={placeholder}
-        value={value}
-      />
+      <span className="flex items-baseline gap-0.5 text-[15px] tabular-nums">
+        <span aria-hidden className="text-muted-foreground">
+          {symbol}
+        </span>
+        <input
+          aria-label={label}
+          className="w-24 rounded-md bg-transparent px-1 py-1 text-right text-foreground outline-none focus:bg-background"
+          inputMode="decimal"
+          onChange={(event) =>
+            onChange(cleanAmount(event.target.value.replace(/,/g, ''), { decimals: 2 }))
+          }
+          onFocus={(event) => event.currentTarget.select()}
+          value={groupAmount(value)}
+        />
+      </span>
     </SettingsRow>
   );
 }
@@ -108,6 +122,8 @@ export default function PlannerPage() {
   const [editing, setEditing] = useState<PlanItem | 'new' | null>(null);
   const [assumptionsOpen, setAssumptionsOpen] = useState(false);
   const [assumptions, setAssumptions] = useState<Assumptions>({});
+  const [lastDate, setLastDate] = useState<string | null>(null);
+  const [restored, setRestored] = useState(false);
 
   const context = contextQuery.data;
   const currencyCode = context?.currencyCode ?? null;
@@ -148,23 +164,34 @@ export default function PlannerPage() {
   const change = (apply: (current: PlanItem[]) => PlanItem[]) =>
     setEdited((current) => apply(current ?? starter));
 
+  // The plan is remembered on this device. It's read after the first render so the page the
+  // server sent and the page the browser builds agree.
+  useEffect(() => {
+    const saved = loadPlan(window.localStorage);
+    if (saved) {
+      setEdited(saved.items);
+      setAssumptions({
+        ...(saved.cash === undefined ? {} : { cash: saved.cash }),
+        ...(saved.reserve === undefined ? {} : { reserve: saved.reserve }),
+      });
+    }
+    setRestored(true);
+  }, []);
+  useEffect(() => {
+    if (!restored || edited === null) return;
+    savePlan(window.localStorage, { items: edited, ...assumptions });
+  }, [restored, edited, assumptions]);
+
   const cash = parse(assumptions.cash, context?.startingCash ?? null);
-  const reserve = parse(assumptions.reserve, expenses === null ? null : expenses * 3) ?? 0;
-  const ready = cash !== null;
+  const reserve = parse(assumptions.reserve, 0) ?? 0;
 
   const sorted = useMemo(() => [...items].sort((a, b) => a.date.localeCompare(b.date)), [items]);
   const points = useMemo(
     () => (cash === null ? null : projectCash({ cash, items, from: today })),
     [cash, items, today],
   );
-  const verdict = points ? planVerdict(points, reserve, today) : null;
-  const marker =
-    verdict && verdict.kind !== 'clear'
-      ? {
-          day: dayIndex(today, verdict.date),
-          tone: verdict.kind === 'out' ? ('danger' as const) : ('warning' as const),
-        }
-      : null;
+  const low = points ? lowestPoint(points, today) : null;
+  const tone = low ? toneFor(low, reserve) : 'ok';
 
   const save = (fields: Omit<PlanItem, 'id'>) => {
     if (editing && editing !== 'new') {
@@ -172,17 +199,22 @@ export default function PlannerPage() {
       change((current) => current.map((item) => (item.id === id ? { id, ...fields } : item)));
     } else {
       change((current) => [...current, { id: `plan-${nextItemId++}`, ...fields }]);
+      setLastDate(fields.date);
     }
   };
 
-  const assumptionRow = (key: keyof Assumptions, label: string, fallback: number | null) => (
-    <NumberRow
-      label={label}
-      onChange={(value) => setAssumptions((current) => ({ ...current, [key]: value }))}
-      placeholder={fallback === null ? '0' : String(Math.round(fallback))}
-      value={assumptions[key] ?? ''}
-    />
-  );
+  const startOver = () => {
+    clearPlan(window.localStorage);
+    setEdited(null);
+    setAssumptions({});
+    setLastDate(null);
+    setAssumptionsOpen(false);
+  };
+
+  const symbol = currencySymbol(currencyCode);
+  const cashText =
+    assumptions.cash ?? (context?.startingCash == null ? '' : String(context.startingCash));
+  const reserveText = assumptions.reserve ?? '0';
 
   return (
     <div className="space-y-6">
@@ -200,7 +232,7 @@ export default function PlannerPage() {
               <SlidersHorizontal aria-hidden className="size-4" />
             </Button>
             <Button
-              disabled={!currencyCode || !ready}
+              disabled={!currencyCode || cash === null}
               onClick={() => setEditing('new')}
               size="sm"
               variant="outline"
@@ -235,10 +267,16 @@ export default function PlannerPage() {
         </div>
       ) : context && currencyCode ? (
         <>
-          {verdict && points ? (
+          {low && points ? (
             <>
-              <Verdict verdict={verdict} />
-              <CashLine from={today} marker={marker} points={points} reserve={reserve} />
+              <LowPointPanel currencyCode={currencyCode} low={low} tone={tone} />
+              <CashLine
+                currencyCode={currencyCode}
+                from={today}
+                low={{ day: low.day, tone }}
+                points={points}
+                reserve={reserve}
+              />
             </>
           ) : (
             <ResultPanel>
@@ -252,29 +290,38 @@ export default function PlannerPage() {
               {sorted.length === 0 ? (
                 <li className="py-10 text-center text-sm text-muted-foreground">Nothing planned</li>
               ) : null}
-              {sorted.map((item, index) => (
-                <Fragment key={item.id}>
-                  {item.date !== sorted[index - 1]?.date ? <DayHeading date={item.date} /> : null}
-                  <FinanceTransaction
-                    {...(REPEAT_NOTE[item.repeat] ? { note: REPEAT_NOTE[item.repeat] } : {})}
-                    onOpen={() => setEditing(item)}
-                    transaction={{
-                      amount: item.amount,
-                      merchantName: item.name,
-                      description: null,
-                      categoryName: null,
-                      currencyCode,
-                      excluded: false,
-                    }}
-                  />
-                </Fragment>
-              ))}
+              {sorted.map((item, index) => {
+                const note =
+                  item.repeat === 'once'
+                    ? item.date < today
+                      ? 'Already in your cash'
+                      : undefined
+                    : REPEAT_NOTE[item.repeat];
+                return (
+                  <Fragment key={item.id}>
+                    {item.date !== sorted[index - 1]?.date ? <DayHeading date={item.date} /> : null}
+                    <FinanceTransaction
+                      {...(note ? { note } : {})}
+                      onOpen={() => setEditing(item)}
+                      transaction={{
+                        amount: item.amount,
+                        merchantName: item.name,
+                        description: null,
+                        categoryName: null,
+                        currencyCode,
+                        excluded: false,
+                      }}
+                    />
+                  </Fragment>
+                );
+              })}
             </List.Items>
           </SectionCard>
 
           {editing ? (
             <PlanItemDialog
               currencyCode={currencyCode}
+              defaultDate={lastDate ?? today}
               item={editing === 'new' ? null : editing}
               key={editing === 'new' ? 'new' : editing.id}
               onOpenChange={(open) => !open && setEditing(null)}
@@ -295,9 +342,27 @@ export default function PlannerPage() {
             title="Assumptions"
           >
             <SettingsList className="mt-4">
-              {assumptionRow('cash', 'Cash', context.startingCash)}
-              {assumptionRow('reserve', 'Reserve', expenses === null ? null : expenses * 3)}
+              <MoneyRow
+                label="Cash today"
+                onChange={(value) => setAssumptions((current) => ({ ...current, cash: value }))}
+                symbol={symbol}
+                value={cashText}
+              />
+              <MoneyRow
+                label="Keep at least"
+                onChange={(value) => setAssumptions((current) => ({ ...current, reserve: value }))}
+                symbol={symbol}
+                value={reserveText}
+              />
             </SettingsList>
+            <Button
+              className="mt-4 h-11 w-full rounded-xl text-[15px]"
+              onClick={startOver}
+              type="button"
+              variant="ghost"
+            >
+              Start over
+            </Button>
           </ActionDialog>
         </>
       ) : null}
