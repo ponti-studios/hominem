@@ -18,6 +18,9 @@ import { TaskReplyCard } from './TaskReplyCard';
 interface TaskCommandBoxProps {
   // Opens the keyboard on mount (a quick action or Siri asked for a new task).
   autoFocus?: boolean;
+  // The bar floats over the list (shadow on). Inside a sheet it sits on the
+  // sheet's own surface, so the shadow off reads flat and clean.
+  floating?: boolean;
   initialDraft?: string;
   /** A receipt carried over from a sheet that just closed. */
   initialReply?: CommandReply;
@@ -36,6 +39,7 @@ interface TaskCommandBoxProps {
 // a row of examples that fill the input, and the input itself.
 export function TaskCommandBox({
   autoFocus = false,
+  floating = true,
   initialDraft = '',
   initialReply,
   onChanged,
@@ -208,7 +212,7 @@ export function TaskCommandBox({
           </PressableScale>
         ))}
       </FadeScrollRow>
-      <Surface radius="pill" style={styles.bar}>
+      <Surface radius="pill" shadow={floating} style={styles.bar}>
         <View style={styles.field}>
           <TextField
             accessibilityLabel="Tell Hominem what to do"

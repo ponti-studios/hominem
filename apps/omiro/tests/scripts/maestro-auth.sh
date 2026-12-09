@@ -33,6 +33,12 @@ export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
 export MAESTRO_CLI_NO_ANALYTICS=true
 export MAESTRO_DISABLE_UPDATE_CHECK=true
 
+# STUDIO_SIM pins the target simulator (Omiro's dedicated sim); unset keeps
+# the historical any-booted-simulator behavior.
+SIM_UDID="${STUDIO_SIM:-booted}"
+UDID_FLAG=""
+[[ -n "${STUDIO_SIM:-}" ]] && UDID_FLAG="--udid $STUDIO_SIM"
+
 EMAIL="${1:-${E2E_USER_EMAIL:-e2e@test.hakumi.io}}"
 MAILBOX="${HOMINEM_SCRIPTED_MAILBOX:-$HOME/.hominem/scripted-mailbox.jsonl}"
 APP_ID="${APP_ID:-com.pontistudios.hakumi.dev}"
@@ -66,19 +72,19 @@ read_otp() {
 }
 
 echo "== reset: wiping persisted app state (mmkv) + keychain =="
-xcrun simctl terminate booted "$APP_ID" 2>/dev/null || true
-APP_DATA="$(xcrun simctl get_app_container booted "$APP_ID" data 2>/dev/null || true)"
+xcrun simctl terminate "$SIM_UDID" "$APP_ID" 2>/dev/null || true
+APP_DATA="$(xcrun simctl get_app_container "$SIM_UDID" "$APP_ID" data 2>/dev/null || true)"
 if [ -n "$APP_DATA" ] && [ -d "$APP_DATA/Documents/mmkv" ]; then
   rm -rf "$APP_DATA/Documents/mmkv"
 fi
-maestro test --config "$TESTS_DIR/config.yaml" -e "METRO_URL=$METRO_URL_ENCODED" "$SUBFLOWS_DIR/reset-app-state.yaml"
+maestro $UDID_FLAG test --config "$TESTS_DIR/config.yaml" -e "METRO_URL=$METRO_URL_ENCODED" "$SUBFLOWS_DIR/reset-app-state.yaml"
 
 echo "== phase 1: requesting OTP for $EMAIL (fresh signed-out state) =="
 # Snapshot the mailbox BEFORE the send: the capture is near-instant, so
 # reading "before" after phase 1 would already include the new code and the
 # poll below would never find a *different* one.
 before="$(read_otp)"
-maestro test --config "$TESTS_DIR/config.yaml" -e "E2E_USER_EMAIL=$EMAIL" "$SUBFLOWS_DIR/auth-send-otp.yaml"
+maestro $UDID_FLAG test --config "$TESTS_DIR/config.yaml" -e "E2E_USER_EMAIL=$EMAIL" "$SUBFLOWS_DIR/auth-send-otp.yaml"
 otp=""
 deadline=$(( $(date +%s) + 60 ))
 while [ -z "$otp" ] && [ "$(date +%s)" -lt "$deadline" ]; do
@@ -96,6 +102,6 @@ if [ -z "$otp" ]; then
 fi
 
 echo "== phase 2: verifying OTP (code masked, never printed) =="
-maestro test --config "$TESTS_DIR/config.yaml" -e "E2E_USER_EMAIL=$EMAIL" -e "OTP=$otp" "$SUBFLOWS_DIR/auth-verify-otp.yaml"
-maestro test --config "$TESTS_DIR/config.yaml" "$SUBFLOWS_DIR/assert-authenticated.yaml"
+maestro $UDID_FLAG test --config "$TESTS_DIR/config.yaml" -e "E2E_USER_EMAIL=$EMAIL" -e "OTP=$otp" "$SUBFLOWS_DIR/auth-verify-otp.yaml"
+maestro $UDID_FLAG test --config "$TESTS_DIR/config.yaml" "$SUBFLOWS_DIR/assert-authenticated.yaml"
 echo "authenticated as $EMAIL"

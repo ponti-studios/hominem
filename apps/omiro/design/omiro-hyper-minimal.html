@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Omiro — hyper minimal directions</title>
+<style>
+  :root, :root[data-theme="light"] {
+    --board:#ece6d8; --bg:#f6f3ec; --card:#fff; --ink:#1b1a17; --muted:#5e594f;
+    --primary:#2f5d50; --accent:#e7ede7; --sand:#ebe6da; --mutedfill:#f2eee5;
+    --border:#e3ddcc; --border2:#d5cdb6; --control:#8a8272; --onprimary:#fff;
+    --phone-edge:#cfc7ae;
+  }
+  :root[data-theme="dark"] {
+    --board:#100f0d; --bg:#141310; --card:#1c1a16; --ink:#edeae2; --muted:#a9a396;
+    --primary:#8fc1ae; --accent:#1e2a24; --sand:#2a2620; --mutedfill:#181713;
+    --border:#332f28; --border2:#3d382e; --control:#8c8577; --onprimary:#0f1a16;
+    --phone-edge:#3a352b;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--board); color:var(--ink);
+    font-family:Geist, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing:antialiased; }
+  main { max-width:1180px; margin:0 auto; padding:44px 24px 90px; }
+  .mono { font-family:"Geist Mono", ui-monospace, "SF Mono", Menlo, monospace; }
+  h1 { font-size:26px; font-weight:600; letter-spacing:-.02em; margin:0 0 8px; }
+  .lede { color:var(--muted); font-size:15px; line-height:1.6; max-width:68ch; margin:0 0 18px; }
+  .lede strong { color:var(--ink); font-weight:600; }
+  .tokens { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
+  .tok { display:flex; align-items:center; gap:8px; font-size:11px; color:var(--muted);
+    background:var(--bg); border:1px solid var(--border); border-radius:999px; padding:5px 12px 5px 6px; }
+  .tok i { width:16px; height:16px; border-radius:50%; border:1px solid var(--border2); display:block; }
+  .tok b { color:var(--ink); font-weight:500; }
+  .rules { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:12.5px; color:var(--muted); margin:0 0 8px; }
+  .rules b { color:var(--primary); font-weight:600; }
+  .tweaks { position:sticky; top:12px; z-index:5; display:flex; justify-content:flex-end; margin-bottom:22px; }
+  .tweaks .grp { display:flex; background:var(--bg); border:1px solid var(--border); border-radius:999px; padding:3px; }
+  .tweaks button { font:inherit; font-size:12.5px; font-weight:600; border:0; background:transparent; color:var(--muted);
+    padding:7px 16px; border-radius:999px; cursor:pointer; }
+  .tweaks button[aria-pressed="true"] { background:var(--primary); color:var(--onprimary); }
+  section.dir { margin-top:56px; }
+  .dir-label { font-family:"Geist Mono", ui-monospace, monospace; font-size:11px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--primary); margin-bottom:6px; }
+  .dir-name { font-size:21px; font-weight:600; letter-spacing:-.015em; margin:0 0 6px; }
+  .dir-note { color:var(--muted); font-size:13.5px; line-height:1.6; max-width:74ch; margin:0 0 6px; }
+  .dir-trade { font-size:12.5px; color:var(--muted); margin:0 0 20px; }
+  .dir-trade b { color:var(--ink); font-weight:600; }
+  .phones { display:flex; flex-wrap:wrap; gap:28px; }
+  figure { margin:0; }
+  figcaption { font-family:"Geist Mono", ui-monospace, monospace; font-size:10.5px; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--muted); margin-top:10px; text-align:center; }
+  footer { margin-top:64px; border-top:1px solid var(--border2); padding-top:18px;
+    font-size:12.5px; line-height:1.7; color:var(--muted); max-width:78ch; }
+  footer b { color:var(--ink); }
+
+  /* ===== phone frame ===== */
+  .phone { width:340px; height:712px; border-radius:46px; border:1px solid var(--phone-edge);
+    background:var(--bg); color:var(--ink); overflow:hidden; position:relative; display:flex; flex-direction:column;
+    box-shadow:0 18px 44px rgba(20,18,15,.14); }
+  .statusbar { height:44px; flex:none; display:flex; align-items:flex-end; justify-content:space-between;
+    padding:0 26px 4px; font-size:13px; font-weight:600; }
+  .statusbar .sicons { display:flex; gap:5px; align-items:center; }
+  .statusbar .sicons i { display:block; background:var(--ink); border-radius:2px; }
+  .scr { flex:1; position:relative; overflow:hidden; padding:14px 22px 176px; }
+  .homebar { width:118px; height:4px; border-radius:99px; background:var(--ink); opacity:.85; margin:5px auto 0; }
+
+  /* shared bits */
+  .eyebrow { font-family:"Geist Mono", ui-monospace, monospace; font-size:10px; letter-spacing:.18em;
+    text-transform:uppercase; color:var(--muted); display:flex; align-items:center; gap:7px; }
+  .eyebrow .dot { width:7px; height:7px; border-radius:50%; background:var(--primary); flex:none; }
+  .searchline { display:flex; align-items:center; gap:9px; color:var(--muted); font-size:14.5px;
+    padding:11px 2px; border-bottom:1px solid var(--border); }
+  .searchline svg { flex:none; }
+  .iconbtn { width:38px; height:38px; border-radius:50%; flex:none; display:grid; place-items:center;
+    background:var(--accent); border:1px solid var(--border2); color:var(--primary); }
+  .iconbtn.ink { color:var(--ink); background:var(--card); }
+
+  /* list rows */
+  .lrow { display:flex; gap:12px; padding:13px 2px; border-bottom:1px solid var(--border); align-items:flex-start; }
+  .lrow:last-child { border-bottom:0; }
+  .l-main { flex:1; min-width:0; }
+  .l-title { font-size:16.5px; font-weight:550; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .l-prev { font-size:13.5px; color:var(--muted); line-height:1.4; margin-top:2px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .l-time { font-size:11.5px; color:var(--muted); flex:none; padding-top:3px; font-variant-numeric:tabular-nums; }
+
+  /* dock */
+  .dockwrap { position:absolute; left:0; right:0; bottom:0; }
+  .dock { height:64px; display:flex; align-items:center; justify-content:space-around; padding:0 14px; }
+  .dock .item { width:52px; height:44px; display:grid; place-items:center; color:var(--muted); position:relative; }
+  .dock .item.on { color:var(--ink); }
+  .dock .item.on:after { content:""; position:absolute; bottom:2px; left:50%; transform:translateX(-50%);
+    width:5px; height:5px; border-radius:50%; background:var(--primary); }
+
+  /* composer */
+  .composer { position:absolute; left:16px; right:16px; bottom:102px; display:flex; align-items:center; gap:10px;
+    background:var(--card); border:1px solid var(--border); border-radius:999px; padding:7px 8px 7px 18px;
+    box-shadow:0 8px 24px rgba(20,18,31,.16); }
+  .composer .ph { flex:1; color:var(--muted); font-size:15px; }
+  .composer .mic { width:38px; height:38px; border-radius:50%; background:var(--accent); border:1px solid var(--border2);
+    color:var(--primary); display:grid; place-items:center; flex:none; }
+  .composer .send { width:38px; height:38px; border-radius:50%; background:var(--primary); color:var(--onprimary);
+    display:grid; place-items:center; flex:none; }
+
+  /* task rows */
+  .sect { font-family:"Geist Mono", ui-monospace, monospace; font-size:10.5px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--muted); margin:22px 2px 4px; display:flex; gap:8px; align-items:baseline; }
+  .sect:first-of-type { margin-top:16px; }
+  .sect .n { color:var(--primary); }
+  .trow { display:flex; align-items:center; gap:13px; padding:12px 2px; border-bottom:1px solid var(--border); }
+  .trow:last-child { border-bottom:0; }
+  .trow .box { width:24px; height:24px; border-radius:50%; border:1.5px solid var(--control); flex:none; display:grid; place-items:center; }
+  .trow.done .box { background:var(--primary); border-color:var(--primary); color:var(--onprimary); }
+  .trow .tt { font-size:16.5px; flex:1; }
+  .trow.done .tt { color:var(--muted); text-decoration:line-through; }
+  .trow .when { font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+
+  /* chat detail */
+  .dhead { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+  .dhead .dt { flex:1; min-width:0; }
+  .dhead .dt .t { font-size:16px; font-weight:600; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dhead .dt .s { font-size:12px; color:var(--muted); margin-top:1px; }
+  .turn { margin-top:22px; }
+  .turn .who { font-family:"Geist Mono", ui-monospace, monospace; font-size:10px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  .turn.you .who { color:var(--primary); }
+  .turn .tx { font-size:16.5px; line-height:1.5; }
+
+  /* ===== A Paper ===== */
+  .dir-a .p-title { font-size:30px; font-weight:600; letter-spacing:-.03em; margin:8px 0 10px; }
+  .dir-a .dockwrap { padding:0 16px 20px; }
+  .dir-a .dock { background:var(--card); border:1px solid var(--border); border-radius:999px;
+    box-shadow:0 8px 24px rgba(20,18,31,.16); padding:0 10px; }
+  .dir-a .fab { position:absolute; right:22px; bottom:196px; width:44px; height:44px; border-radius:50%;
+    background:var(--accent); border:1px solid var(--border2); color:var(--primary); display:grid; place-items:center; }
+
+  /* ===== B Ledger ===== */
+  .dir-b .scr { padding-left:0; padding-right:0; }
+  .dir-b .pad { padding:0 22px; }
+  .dir-b .bhead { display:flex; align-items:baseline; gap:10px; padding:2px 22px 12px; border-bottom:1px solid var(--border2); }
+  .dir-b .bhead .bt { font-size:20px; font-weight:600; letter-spacing:-.02em; }
+  .dir-b .bhead .bn { font-family:"Geist Mono", ui-monospace, monospace; font-size:12px; color:var(--muted); }
+  .dir-b .bhead .sp { flex:1; }
+  .dir-b .b-search { font-family:"Geist Mono", ui-monospace, monospace; font-size:11px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--muted); display:flex; align-items:center; gap:8px; padding:12px 22px;
+    border-bottom:1px solid var(--border); }
+  .dir-b .lrow { padding:11px 22px; align-items:baseline; }
+  .dir-b .l-num { font-family:"Geist Mono", ui-monospace, monospace; font-size:11px; color:var(--control); flex:none; width:20px; }
+  .dir-b .l-title { font-size:15.5px; }
+  .dir-b .l-prev { font-family:"Geist Mono", ui-monospace, monospace; font-size:11.5px; }
+  .dir-b .l-time { font-family:"Geist Mono", ui-monospace, monospace; font-size:11px; }
+  .dir-b .sect { margin:18px 0 0; padding:9px 22px; background:var(--mutedfill); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+  .dir-b .trow { padding:11px 22px; }
+  .dir-b .trow .box { width:20px; height:20px; }
+  .dir-b .t-num { font-family:"Geist Mono", ui-monospace, monospace; font-size:11px; color:var(--control); flex:none; width:20px; }
+  .dir-b .trow .tt { font-size:15.5px; }
+  .dir-b .turn .who:before { content:""; }
+  .dir-b .composer { left:0; right:0; bottom:86px; border-radius:0; border:0; border-top:1px solid var(--border);
+    box-shadow:none; padding:10px 14px 10px 20px; }
+  .dir-b .composer .mic { border-radius:12px; }
+  .dir-b .composer .send { border-radius:12px; }
+  .dir-b .dockwrap { background:var(--card); border-top:1px solid var(--border); padding-bottom:6px; }
+  .dir-b .dock .item.on { color:var(--primary); }
+
+  /* ===== C One Thing ===== */
+  .dir-c .toprow { display:flex; align-items:center; gap:10px; margin-bottom:26px; }
+  .dir-c .toprow .eyebrow { flex:1; font-size:11px; }
+  .dir-c .iconbtn { width:38px; height:38px; }
+  .dir-c .lrow { padding:15px 2px; }
+  .dir-c .hero { margin:6px 0 2px; }
+  .dir-c .hero .big { font-size:72px; font-weight:600; letter-spacing:-.04em; line-height:1; }
+  .dir-c .hero .lab { color:var(--muted); font-size:14px; margin-top:4px; }
+  .dir-c .carry { display:flex; align-items:center; gap:9px; color:var(--muted); font-size:13.5px;
+    padding:13px 2px; border-top:1px solid var(--border); border-bottom:1px solid var(--border); margin-bottom:6px; }
+  .dir-c .carry b { color:var(--primary); font-weight:600; }
+  .dir-c .composer { background:transparent; border:0; border-radius:0; box-shadow:none; bottom:108px;
+    padding:0 4px 10px; border-bottom:1px solid var(--border2); left:22px; right:22px; }
+  .dir-c .composer .mic { width:46px; height:46px; }
+  .dir-c .composer .send { width:46px; height:46px; border-radius:50%; }
+  .dir-c .dockwrap { border-top:1px solid var(--border); padding-bottom:6px; background:var(--bg); }
+  .dir-c .turn.you .tx { color:var(--primary); }
+  .dir-c .turn .tx { font-size:17px; line-height:1.55; }
+</style>
+</head>
+<body>
+<main>
+  <div class="tweaks"><div class="grp" role="group" aria-label="Theme">
+    <button id="t-light" aria-pressed="true">Light</button><button id="t-dark" aria-pressed="false">Dark</button>
+  </div></div>
+
+  <h1>Omiro, hyper minimal</h1>
+  <p class="lede">Same brand colors, way less furniture. This is an <strong>Operate</strong> surface —
+  you scan and act — so no hero, no card galleries. Each screen answers one question:
+  <em>what needs me?</em> Cards, boxes and fills go; hairlines, type size and space do the hierarchy.
+  Three directions below, same content in each. Nothing here is built — pick one and I’ll tighten it.</p>
+
+  <div class="tokens" aria-label="Core brand tokens">
+    <span class="tok"><i style="background:#f6f3ec"></i><b>Ground</b> cream #f6f3ec</span>
+    <span class="tok"><i style="background:#2f5d50"></i><b>Primary</b> forest #2f5d50</span>
+    <span class="tok"><i style="background:#1b1a17"></i><b>Ink</b> #1b1a17</span>
+    <span class="tok"><i style="background:#ebe6da"></i><b>Sand</b> #ebe6da</span>
+    <span class="tok"><i style="background:#e3ddcc"></i><b>Border</b> #e3ddcc</span>
+    <span class="tok"><i style="background:#8fc1ae"></i><b>Dark primary</b> mint #8fc1ae</span>
+    <span class="tok"><i style="background:#141310"></i><b>Dark ground</b> #141310</span>
+  </div>
+  <p class="rules">
+    <span><b>Held in all three:</b> tokens unchanged from <span class="mono">@ponti-studios/ui</span></span>
+    <span>dock stays 64pt, no red at rest</span>
+    <span>mic is tap-to-talk — you start every turn</span>
+    <span>round icon buttons = tint + 1pt border, same size in a row</span>
+    <span>press = spring scale .96, Reduce Motion = fade</span>
+  </p>
+
+  <section class="dir dir-a" data-dir="a">
+    <div class="dir-label">Direction A</div>
+    <h2 class="dir-name">Paper</h2>
+    <p class="dir-note">Closest to home, just stripped. Content sits straight on the cream ground — no cards,
+    no search box (it’s a plain line until you tap it), rows separated by hairlines only. Big Geist title
+    stays, floating dock and composer stay as the only filled objects. Notes uses this exact list pattern.</p>
+    <p class="dir-trade"><b>Trade-off:</b> safest, still clearly Omiro. Least “new”. Row tap targets shrink a touch — keep row height ≥52pt when built.</p>
+    <div class="phones">
+      <figure><div class="phone" data-screen="chats"></div><figcaption>Chat list</figcaption></figure>
+      <figure><div class="phone" data-screen="tasks"></div><figcaption>Tasks</figcaption></figure>
+      <figure><div class="phone" data-screen="detail"></div><figcaption>Chat</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="dir dir-b" data-dir="b">
+    <div class="dir-label">Direction B</div>
+    <h2 class="dir-name">Ledger</h2>
+    <p class="dir-note">The index-card version. Mono numbers and timestamps, section headers as tinted ledger
+    strips, everything flush edge-to-edge, dock becomes a flat bar instead of a floating pill. Green only
+    marks the active thing. Most distinctive, densest, feels like a well-kept notebook index.</p>
+    <p class="dir-trade"><b>Trade-off:</b> strongest identity, most to re-learn. Mono previews are less scannable at a glance — titles carry the list.</p>
+    <div class="phones">
+      <figure><div class="phone" data-screen="chats"></div><figcaption>Chat list</figcaption></figure>
+      <figure><div class="phone" data-screen="tasks"></div><figcaption>Tasks</figcaption></figure>
+      <figure><div class="phone" data-screen="detail"></div><figcaption>Chat</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="dir dir-c" data-dir="c">
+    <div class="dir-label">Direction C</div>
+    <h2 class="dir-name">One Thing</h2>
+    <p class="dir-note">Most radical, most minimal. No big titles on list screens — a small mono eyebrow and
+    two quiet round buttons (search, account). Tasks opens with the one number that matters: today’s count.
+    Chat is plain talk on paper, your words in forest green, composer is just a line and a mic. One tap starts voice — nothing auto-listens.</p>
+    <p class="dir-trade"><b>Trade-off:</b> calmest and fastest once learned. Search hidden behind an icon and no page titles costs discoverability for new people.</p>
+    <div class="phones">
+      <figure><div class="phone" data-screen="chats"></div><figcaption>Chat list</figcaption></figure>
+      <figure><div class="phone" data-screen="tasks"></div><figcaption>Tasks</figcaption></figure>
+      <figure><div class="phone" data-screen="detail"></div><figcaption>Chat</figcaption></figure>
+    </div>
+  </section>
+
+  <footer>
+    <b>Notes.</b> Tokens are the live ones from <span class="mono">colorThemes</span> in
+    <span class="mono">@ponti-studios/ui/tokens</span> (the same values <span class="mono">apps/omiro/components/theme/tokens.ts</span> maps) —
+    hyper minimal here means removing surfaces, not recoloring. Radii survive only on the dock/composer;
+    list rows go flat. Content in the frames is illustrative mock data, marked as such — nothing shown is built functionality.
+    Motion, when built: <span class="mono">snappy</span> spring press (scale .96), <span class="mono">smooth</span> for dock/composer,
+    Reduce Motion swaps transforms for a short fade. Tell me A, B, C — or what you’d mix — and I’ll build that one properly.
+  </footer>
+</main>
+
+<script>
+const I = (p, s=21) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICON = {
+  chat: I('<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l-1.8 1.8V11.5A7.5 7.5 0 0 1 10.7 4h1.8A7.5 7.5 0 0 1 20 11.5Z"/>'),
+  note: I('<path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h6"/>'),
+  task: I('<circle cx="12" cy="12" r="8.5"/><path d="m8.6 12.4 2.4 2.4 4.4-5"/>'),
+  person: I('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/>', 20),
+  search: I('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.8-3.8"/>', 18),
+  mic: I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>', 20),
+  send: I('<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>', 19),
+  back: I('<path d="m14.5 5-6 7 6 7"/>', 20),
+  dots: I('<circle cx="5" cy="12" r=".6" fill="currentColor"/><circle cx="12" cy="12" r=".6" fill="currentColor"/><circle cx="19" cy="12" r=".6" fill="currentColor"/>', 20),
+  plus: I('<path d="M12 5v14M5 12h14"/>', 20),
+  check: I('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 14),
+};
+const CHATS = [
+  ["Lisbon trip — flights", "Found a direct Thursday morning. Want me to hold it?", "Tue"],
+  ["Budget review", "Moved the Amex payment to Friday, fees stay zero.", "9:41"],
+  ["Pitch draft", "Tightened the opening — same claim, half the words.", "Mon"],
+  ["Dad’s birthday", "Booked the small place near the station, 8pm.", "12 Dec"],
+  ["Tax receipts", "All twelve are in the folder now.", "8 Dec"],
+];
+const TASKS = [
+  ["Carried over", [["Renew passport", "", false]]],
+  ["Today", [["Call the dentist", "09:00", false], ["Send pitch deck to Ana", "", false], ["Book trains to Porto", "", false], ["Water the plants", "", true]]],
+  ["Upcoming", [["Pay Amex statement", "Fri", false], ["Renew the domain", "18 Dec", false]]],
+];
+const TURNS = [
+  ["You", "Find flights to Lisbon next month, mornings if you can."],
+  ["Omiro", "Direct options: Thu 12 Mar, 7:40 — lands before lunch. Or Fri 13 Mar, 8:05. The Thursday is quieter and cheaper."],
+  ["You", "Thursday. And save a note about the hotel."],
+  ["Omiro", "Held the Thursday flight. Saved “Hotel near Alfama” to Notes."],
+];
+const STATUS = `<div class="sicons"><i style="width:3px;height:5px"></i><i style="width:3px;height:8px"></i><i style="width:3px;height:11px"></i><i style="width:22px;height:10px;border-radius:3px;opacity:.9"></i></div>`;
+
+function dock(active, dir) {
+  const item = (key, icon) =>
+    `<div class="item ${key===active?"on":""}">${ICON[icon]}</div>`;
+  return `<div class="dockwrap"><div class="dock">
+    ${item("chat","chat")}${item("notes","note")}${item("tasks","task")}
+    <div class="item">${ICON.person}</div></div><div class="homebar"></div></div>`;
+}
+function composer(dir) {
+  return `<div class="composer"><span class="ph">Message…</span>
+    <span class="mic" role="img" aria-label="Tap to talk">${ICON.mic}</span>
+    <span class="send" role="img" aria-label="Send">${ICON.send}</span></div>`;
+}
+function eyebrow(txt) { return `<div class="eyebrow"><span class="dot"></span>${txt}</div>`; }
+
+function chatsScreen(dir) {
+  const rows = CHATS.map((c,i) => dir==="b"
+    ? `<div class="lrow"><span class="l-num">${String(i+1).padStart(2,"0")}</span><div class="l-main"><div class="l-title">${c[0]}</div><div class="l-prev">${c[1]}</div></div><span class="l-time">${c[2]}</span></div>`
+    : `<div class="lrow"><div class="l-main"><div class="l-title">${c[0]}</div><div class="l-prev">${c[1]}</div></div><span class="l-time">${c[2]}</span></div>`
+  ).join("");
+  if (dir==="a") return `${eyebrow("Wed · 9 Dec")}<div class="p-title">Chats</div>
+    <div class="searchline">${ICON.search} Search</div><div>${rows}</div>
+    <div class="fab" role="img" aria-label="New chat">${ICON.plus}</div>${dock("chat",dir)}`;
+  if (dir==="b") return `<div class="bhead"><span class="bn">INDEX — 01</span><span class="bt">Chats</span><span class="bn">05 OPEN</span><span class="sp"></span><span class="iconbtn ink">${ICON.search}</span></div>
+    <div class="b-search">${ICON.search} Search</div><div>${rows}</div>${dock("chat",dir)}`;
+  return `<div class="toprow">${eyebrow("Chats")}<span class="iconbtn ink">${ICON.search}</span><span class="iconbtn">${ICON.person}</span></div>
+    <div>${rows}</div>${dock("chat",dir)}`;
+}
+
+function tasksScreen(dir) {
+  const openToday = TASKS[1][1].filter(t=>!t[2]).length;
+  let html = "";
+  if (dir==="c") {
+    html += `<div class="toprow">${eyebrow("Tasks")}<span class="iconbtn ink">${ICON.search}</span><span class="iconbtn">${ICON.person}</span></div>
+      <div class="hero"><div class="big">${openToday}</div><div class="lab">to do today</div></div>`;
+  } else if (dir==="a") {
+    html += `${eyebrow("Wed · 9 Dec")}<div class="p-title">Tasks</div><div class="searchline">${ICON.search} Search</div>`;
+  } else {
+    html += `<div class="bhead"><span class="bn">INDEX — 03</span><span class="bt">Tasks</span><span class="bn">${openToday} TODAY</span><span class="sp"></span><span class="iconbtn ink">${ICON.search}</span></div>`;
+  }
+  for (const [name, items] of TASKS) {
+    if (dir==="c" && name==="Carried over") {
+      html += `<div class="carry" style="margin-top:20px"><b>1</b> carried over — Renew passport <span style="margin-left:auto">›</span></div>`;
+      continue;
+    }
+    if (dir==="c" && name==="Today") {
+      // rows only, hero already says the count; still mark the section quietly
+      html += `<div class="sect">Today<span class="n">${openToday}</span></div>`;
+    } else {
+      const n = items.filter(t=>!t[2]).length;
+      html += dir==="b"
+        ? `<div class="sect">${name}<span style="flex:1"></span><span class="n">${n}</span></div>`
+        : `<div class="sect">${name}<span class="n">${n}</span></div>`;
+    }
+    html += items.map((t,i) => dir==="b"
+      ? `<div class="trow ${t[2]?"done":""}"><span class="t-num">${String(i+1).padStart(2,"0")}</span><span class="box">${t[2]?ICON.check:""}</span><span class="tt">${t[0]}</span>${t[1]?`<span class="when">${t[1]}</span>`:""}</div>`
+      : `<div class="trow ${t[2]?"done":""}"><span class="box">${t[2]?ICON.check:""}</span><span class="tt">${t[0]}</span>${t[1]?`<span class="when">${t[1]}</span>`:""}</div>`
+    ).join("");
+  }
+  if (dir==="a") html += `<div class="fab" role="img" aria-label="New task">${ICON.plus}</div>`;
+  return html + dock("tasks", dir);
+}
+
+function detailScreen(dir) {
+  const turns = TURNS.map(([who, tx]) =>
+    `<div class="turn ${who==="You"?"you":""}"><div class="who">${who}</div><div class="tx">${tx}</div></div>`).join("");
+  const head = dir==="b"
+    ? `<div class="dhead"><span class="iconbtn ink">${ICON.back}</span><div class="dt"><div class="t">Lisbon trip — flights</div><div class="s">CHAT · 4 TURNS</div></div><span class="iconbtn ink">${ICON.dots}</span></div>`
+    : `<div class="dhead"><span class="iconbtn ink">${ICON.back}</span><div class="dt"><div class="t">Lisbon trip — flights</div><div class="s">4 turns</div></div><span class="iconbtn ink">${ICON.dots}</span></div>`;
+  const body = dir==="b" ? `<div class="pad">${turns}</div>` : turns;
+  return `<div class="${dir==="b"?"pad":""}">${head}</div>${body}${composer(dir)}${dock("chat",dir)}`;
+}
+
+const RENDER = { chats: chatsScreen, tasks: tasksScreen, detail: detailScreen };
+for (const phone of document.querySelectorAll(".phone")) {
+  const dir = phone.closest("section.dir").dataset.dir;
+  const screen = phone.dataset.screen;
+  phone.innerHTML = `<div class="statusbar"><span>9:41</span>${STATUS}</div><div class="scr">${RENDER[screen](dir)}</div>`;
+}
+
+const light = document.getElementById("t-light"), dark = document.getElementById("t-dark");
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  light.setAttribute("aria-pressed", String(t==="light"));
+  dark.setAttribute("aria-pressed", String(t==="dark"));
+}
+light.onclick = () => setTheme("light");
+dark.onclick = () => setTheme("dark");
+</script>
+</body>
+</html>

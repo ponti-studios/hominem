@@ -11,6 +11,8 @@ appId: com.pontistudios.hakumi.dev
 
 # ── 2. Search focused ────────────────────────────────────────────────────────
 - tapOn:
+    id: 'chat-search-button'
+- tapOn:
     id: 'chat-search'
 - waitForAnimationToEnd:
     timeout: 1000

@@ -1,23 +1,22 @@
 import { listSuggestions } from '@hominem/rpc/task-change';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ComposerDock, useComposerDockMetrics } from '~/components/composer/ComposerDock';
 import { ComposerReveal } from '~/components/composer/ComposerReveal';
 import { RootHeader } from '~/components/navigation/root-header';
-import { useStyles } from '~/components/theme';
+import { useAppTheme, useStyles } from '~/components/theme';
 import { Chip } from '~/components/ui';
+import AppIcon from '~/components/ui/icon';
 import { useRemindersImport } from '~/services/tasks/import/use-reminders-import';
 import type { TaskListItem } from '~/services/tasks/task-types';
 import { useTaskComplete } from '~/services/tasks/use-task-complete';
-import { useTaskDelete } from '~/services/tasks/use-task-delete';
 import { useTaskUpdate } from '~/services/tasks/use-task-update';
 import { useTasksQuery } from '~/services/tasks/use-tasks-query';
 import t from '~/translations';
 
-import { CarriedOverCard } from './CarriedOverCard';
 import { ImportPrompt } from './ImportPrompt';
 import { InboxRow } from './InboxRow';
 import { MoveSheet } from './MoveSheet';
@@ -35,7 +34,6 @@ export function TasksScreen() {
   const { data: tasks = [], isRefetching, refetch } = useTasksQuery();
   const { mutate: toggleTask } = useTaskComplete();
   const update = useTaskUpdate();
-  const remove = useTaskDelete();
   const reminders = useRemindersImport();
   const router = useRouter();
   // Set by the New Task quick action and the Add Task shortcut.
@@ -81,17 +79,20 @@ export function TasksScreen() {
     inboxCount === 0 &&
     reminders.state.kind !== 'ask';
 
+  const [carriedOpen, setCarriedOpen] = useState(false);
+  const { mutedForeground } = useAppTheme().colors;
+
   const styles = useStyles((theme) => ({
     container: { backgroundColor: theme.colors.background, flex: 1, paddingTop: statusBarHeight },
     list: { flex: 1 },
-    content: { gap: 10, paddingHorizontal: 16, paddingTop: 6 },
+    content: { paddingHorizontal: theme.spacing['2xl'], paddingTop: 6 },
     // The composer floats over the list rather than sitting below it.
     dockFloat: { bottom: 0, left: 0, position: 'absolute', right: 0 },
     more: {
       ...theme.textVariants.footnote,
       color: theme.colors.mutedForeground,
       fontWeight: '600',
-      paddingVertical: 2,
+      paddingTop: 12,
       textAlign: 'center',
     },
     empty: {
@@ -100,7 +101,32 @@ export function TasksScreen() {
       paddingVertical: 24,
       textAlign: 'center',
     },
-    inbox: { paddingTop: 4 },
+    inbox: { marginTop: 18 },
+    foundChip: { marginBottom: 12 },
+    // One Thing hero: the one question — what's today got? — as one big number.
+    hero: { paddingBottom: 4, paddingTop: 20 },
+    heroCount: {
+      ...theme.textVariants.display,
+      color: theme.colors.foreground,
+      fontSize: 72,
+      letterSpacing: -2,
+      lineHeight: 78,
+    },
+    heroLabel: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground, marginTop: 2 },
+    carriedRow: {
+      alignItems: 'center',
+      borderBottomColor: theme.colors.border,
+      borderBottomWidth: 1,
+      borderTopColor: theme.colors.border,
+      borderTopWidth: 1,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginTop: 18,
+      minHeight: 52,
+      paddingVertical: 12,
+    },
+    carriedText: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
+    carriedCount: { color: theme.colors.primary, fontWeight: '600' },
   }));
 
   const refreshControl = (
@@ -131,22 +157,31 @@ export function TasksScreen() {
         showsVerticalScrollIndicator={false}
         testID="unscheduled-task-list"
       >
-        <RootHeader {...t.pages.tasks} />
+        <RootHeader
+          label={t.pages.tasks.title}
+          search={{
+            label: 'Search tasks',
+            open: composerOpen,
+            testID: 'tasks-search-button',
+            onPress: () => setComposerOpen((open) => !open),
+          }}
+        />
         {found ? (
           <>
-            <Chip
-              icon="xmark"
-              label={`${found.reply} · Show all`}
-              onPress={() => setFound(null)}
-              testID="tasks-found"
-              tone="card"
-            />
+            <View style={styles.foundChip}>
+              <Chip
+                icon="xmark"
+                label={`${found.reply} · Show all`}
+                onPress={() => setFound(null)}
+                testID="tasks-found"
+                tone="card"
+              />
+            </View>
             {foundTasks.map((task) => (
               <TaskRow
                 fresh={fresh.includes(task.id)}
                 item={task}
                 key={task.id}
-                onGround
                 onOpen={open}
                 onToggle={toggle}
               />
@@ -163,35 +198,55 @@ export function TasksScreen() {
               />
             ) : null}
 
+            {sections.today.length > 0 ? (
+              <View style={styles.hero}>
+                <Text style={styles.heroCount}>{sections.today.length}</Text>
+                <Text style={styles.heroLabel}>to do today</Text>
+              </View>
+            ) : null}
+
             {sections.carriedOver.length > 0 ? (
               <>
-                <TaskSectionHeader detail={`${sections.carriedOver.length}`} title="Carried over" />
-                {sections.carriedOver.map((task) => (
-                  <CarriedOverCard
-                    key={task.id}
-                    onDone={toggle}
-                    onDrop={(dropped) => remove.mutate(dropped.id)}
-                    onMove={(moved) => setMovingTaskId(moved.id)}
-                    onOpen={open}
-                    task={task}
+                <Pressable
+                  accessibilityLabel={`${sections.carriedOver.length} carried over`}
+                  accessibilityRole="button"
+                  onPress={() => setCarriedOpen((carried) => !carried)}
+                  style={styles.carriedRow}
+                  testID="tasks-carried-summary"
+                >
+                  <Text style={styles.carriedText}>
+                    <Text style={styles.carriedCount}>{sections.carriedOver.length}</Text>
+                    {' carried over'}
+                  </Text>
+                  <AppIcon
+                    name={carriedOpen ? 'chevron.down' : 'chevron.right'}
+                    size={16}
+                    tintColor={mutedForeground}
                   />
-                ))}
+                </Pressable>
+                {carriedOpen
+                  ? sections.carriedOver.map((task) => (
+                      <TaskRow
+                        fresh={fresh.includes(task.id)}
+                        item={task}
+                        key={task.id}
+                        onOpen={open}
+                        onToggle={toggle}
+                      />
+                    ))
+                  : null}
               </>
             ) : null}
 
             {showToday ? (
               <>
-                <TaskSectionHeader
-                  detail={sections.today.length > 0 ? `${sections.today.length} left` : undefined}
-                  title="Today"
-                />
+                {sections.today.length === 0 ? <TaskSectionHeader title="Today" /> : null}
                 {sections.today.length === 0 ? <TodayClearCard /> : null}
                 {sections.today.map((task) => (
                   <TaskRow
                     fresh={fresh.includes(task.id)}
                     item={task}
                     key={task.id}
-                    onGround
                     onOpen={open}
                     onToggle={toggle}
                   />
@@ -207,7 +262,6 @@ export function TasksScreen() {
                     fresh={fresh.includes(task.id)}
                     item={task}
                     key={task.id}
-                    onGround
                     onOpen={open}
                     onToggle={toggle}
                   />
@@ -265,6 +319,12 @@ export function TasksScreen() {
       <TaskDetailSheet
         onClose={() => setDetailTaskId(null)}
         onError={() => undefined}
+        onMove={(moved) => {
+          // One Modal at a time: let the detail sheet dismiss before the move
+          // sheet presents, or iOS silently drops the second presentation.
+          setDetailTaskId(null);
+          setTimeout(() => setMovingTaskId(moved.id), 300);
+        }}
         onTaskDeleted={(reply) => {
           setDetailTaskId(null);
           setCarried((previous) => ({ key: (previous?.key ?? 0) + 1, reply }));

@@ -1,0 +1,47 @@
+appId: com.pontistudios.hakumi.dev
+---
+# One Thing Tasks evidence: the today-count hero and the collapsed carried-over
+# line. Content depends on the e2e database, so taps past navigation are
+# guarded — screenshots are the evidence, asserts stay on what always exists.
+
+- runFlow: ../subflows/reset-to-home.yaml
+- openLink: hakumi-dev:///tasks
+- extendedWaitUntil:
+    visible:
+      id: 'unscheduled-tasks-screen'
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: tasks-one-thing-top
+
+# Expand carried-over when there is any; the first expanded row opens the
+# detail sheet, whose Move button opens the day picker.
+- runFlow:
+    when:
+      visible:
+        id: 'tasks-carried-summary'
+    commands:
+      - tapOn:
+          id: 'tasks-carried-summary'
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: tasks-one-thing-carried-expanded
+      - tapOn:
+          point: 50%, 38%
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - runFlow:
+          when:
+            visible:
+              id: 'task-move'
+          commands:
+            - takeScreenshot: tasks-one-thing-detail-move
+            - tapOn:
+                id: 'task-move'
+            - waitForAnimationToEnd:
+                timeout: 1500
+            - tapOn:
+                id: 'move-tomorrow'
+            - waitForAnimationToEnd:
+                timeout: 2000
+            - takeScreenshot: tasks-one-thing-moved

@@ -59,13 +59,23 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
     // its own box and overlaps the composer dock sibling below it.
     list: { flex: 1 },
     content: { paddingBottom: 16 },
-    header: { paddingBottom: 12, paddingHorizontal: 16, paddingTop: 6 },
-    search: { backgroundColor: theme.colors.card, fontSize: 16, minHeight: 44 },
+    header: { paddingBottom: 12, paddingHorizontal: theme.spacing['2xl'], paddingTop: 6 },
+    // One Thing: search is a plain underlined line, revealed by the header button.
+    // The underline lives on the wrapper so TextField's animated border cannot win.
+    searchLine: { borderBottomColor: theme.colors.border, borderBottomWidth: 1, marginTop: 10 },
+    search: {
+      backgroundColor: theme.colors.background,
+      borderRadius: 0,
+      fontSize: 17,
+      minHeight: 44,
+      paddingHorizontal: 2,
+    },
     // The composer floats over the list rather than sitting below it.
     dockFloat: { bottom: 0, left: 0, position: 'absolute', right: 0 },
   }));
 
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const isSearching = query.trim().length > 0;
   useSpotlightIndex(inbox.items);
 
@@ -147,18 +157,39 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
         maintainVisibleContentPosition={{ disabled: true }}
         ListHeaderComponent={
           <View style={styles.header}>
-            <RootHeader {...t.pages[kind]} />
-            <TextField
-              accessibilityLabel={searchLabel}
-              autoCorrect={false}
-              clearButtonMode="while-editing"
-              onChangeText={setQuery}
-              placeholder={searchLabel}
-              returnKeyType="search"
-              style={styles.search}
-              testID={`${kind}-search`}
-              value={query}
+            <RootHeader
+              label={t.pages[kind].title}
+              search={{
+                label: searchLabel,
+                open: searchOpen,
+                testID: `${kind}-search-button`,
+                onPress: () => {
+                  if (searchOpen) {
+                    setQuery('');
+                    setSearchOpen(false);
+                  } else {
+                    setSearchOpen(true);
+                  }
+                },
+              }}
             />
+            {searchOpen ? (
+              <View style={styles.searchLine}>
+                <TextField
+                  accessibilityLabel={searchLabel}
+                  autoCorrect={false}
+                  autoFocus
+                  clearButtonMode="while-editing"
+                  focusBorder={false}
+                  onChangeText={setQuery}
+                  placeholder={searchLabel}
+                  returnKeyType="search"
+                  style={styles.search}
+                  testID={`${kind}-search`}
+                  value={query}
+                />
+              </View>
+            ) : null}
           </View>
         }
         keyboardDismissMode="on-drag"

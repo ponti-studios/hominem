@@ -7,6 +7,9 @@ import type { Theme } from '~/components/theme';
 interface SurfaceProps extends ViewProps {
   children?: ReactNode;
   radius?: keyof Theme['borderRadii'];
+  // The float shadow. Off when the surface already sits on a raised sheet —
+  // a shadow there reads as a halo on the sheet's own fill.
+  shadow?: boolean;
   style?: StyleProp<ViewStyle>;
   // Replaces the card fill (the primary compose button).
   tint?: string;
@@ -14,7 +17,14 @@ interface SurfaceProps extends ViewProps {
 
 // Chrome that floats over content (composer, header buttons, toasts, popups):
 // a solid card with a hairline border and one soft shadow, like web's dock.
-export function Surface({ children, radius = 'lg', style, tint, ...props }: SurfaceProps) {
+export function Surface({
+  children,
+  radius = 'lg',
+  shadow = true,
+  style,
+  tint,
+  ...props
+}: SurfaceProps) {
   const theme = useAppTheme();
   return (
     <View
@@ -26,7 +36,7 @@ export function Surface({ children, radius = 'lg', style, tint, ...props }: Surf
           borderCurve: 'continuous',
           borderRadius: theme.borderRadii[radius],
           borderWidth: hairline,
-          boxShadow: theme.shadows.float,
+          ...(shadow ? { boxShadow: theme.shadows.float } : null),
         },
         style,
       ]}

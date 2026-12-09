@@ -26,7 +26,10 @@ command -v java >/dev/null || fail 'Java 17 is required by Maestro'
 java_version="$(java -version 2>&1 | head -n 1)"
 [[ "$java_version" == *'17.'* ]] || fail "Java 17 is required; found $java_version"
 
-booted_udid="$(xcrun simctl list devices booted -j | jq -r '.devices | to_entries[] | .value[] | select(.state == "Booted") | .udid' | head -n 1)"
+# STUDIO_SIM pins the target simulator (Omiro has its own dedicated sim);
+# without it, the first booted device wins, as before.
+booted_udid="${STUDIO_SIM:-$(xcrun simctl list devices booted -j | jq -r '.devices | to_entries[] | .value[] | select(.state == "Booted") | .udid' | head -n 1)}"
+export STUDIO_SIM="$booted_udid"
 [[ -n "$booted_udid" ]] || fail 'no iOS simulator is booted'
 xcrun simctl get_app_container "$booted_udid" "$APP_ID" app >/dev/null 2>&1 || fail "$APP_ID is not installed on the booted simulator"
 

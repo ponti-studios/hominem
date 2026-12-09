@@ -2,7 +2,6 @@ import { useTheme } from '@shopify/restyle';
 import { useMemo } from 'react';
 import {
   StyleSheet,
-  useColorScheme,
   type ColorValue,
   type ImageStyle,
   type TextStyle,
@@ -13,12 +12,6 @@ import { darkTheme, fontFamilies, lightTheme, type Theme } from './theme';
 
 export type { Theme };
 export { fontFamilies, lightTheme, darkTheme };
-
-export type ColorMode = 'light' | 'dark';
-
-export function useColorMode(): ColorMode {
-  return useColorScheme() === 'dark' ? 'dark' : 'light';
-}
 
 export function useAppTheme(): Theme {
   return useTheme<Theme>();
