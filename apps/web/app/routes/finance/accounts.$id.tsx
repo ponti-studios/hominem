@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { redirect, useParams } from 'react-router';
 
 import { ListHeader, SectionCard } from '~/components/design';
-import { BackLink } from '~/components/design/detail';
 import { PageHeader } from '~/components/design/page-header';
 import { AccountHeader } from '~/modules/finance/components/accounts/account-header';
 import { AccountSpendingChart } from '~/modules/finance/components/accounts/account-spending-chart';
@@ -64,13 +63,7 @@ export default function AccountDetailsPage({ loaderData }: Route.ComponentProps)
     await Promise.all([refetchAccount(), refetchTransactions()]);
   };
 
-  const placeholderHeader = (
-    <PageHeader
-      inline
-      back={<BackLink to="/finance/accounts" label="Accounts" />}
-      title="Account"
-    />
-  );
+  const placeholderHeader = <PageHeader title="Account" />;
 
   if (isLoading) {
     return (

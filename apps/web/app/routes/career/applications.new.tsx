@@ -12,7 +12,6 @@ import type { ActionFunctionArgs, MetaFunction } from 'react-router';
 import { Form, redirect } from 'react-router';
 
 import { DetailSection, PageHeader } from '~/components/design';
-import { BackLink } from '~/components/design/detail';
 import { FormActions, FormGrid, TextAreaInput, TextInput } from '~/components/design/forms';
 import { NarrowColumn } from '~/components/design/page-frame';
 import { formText } from '~/modules/career/lib/route-utils';
@@ -65,10 +64,7 @@ export async function action({ request }: ActionFunctionArgs) {
 export default function CreateJobApplication() {
   return (
     <NarrowColumn>
-      <PageHeader
-        back={<BackLink to="/career/applications" label="Applications" />}
-        title="New application"
-      />
+      <PageHeader title="New application" />
       <DetailSection title="Application">
         <Form method="post" className="flex flex-col gap-4">
           <FormGrid>

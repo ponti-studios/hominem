@@ -18,7 +18,7 @@ export { Toast } from '@ponti-studios/ui/feedback';
 export { Meter } from './meter';
 export { BlockSkeleton, ListSkeleton } from './skeleton';
 export { NarrowColumn } from './page-frame';
-export { BackLink, DetailField, DetailSection } from './detail';
+export { DetailField, DetailSection } from './detail';
 export { DeleteButton } from './delete-button';
 export { Chip } from './chip';
 export { CurrencyField, FormGrid, TextAreaInput, TextInput } from './forms';

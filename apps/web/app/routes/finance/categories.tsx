@@ -3,7 +3,6 @@ import { Fragment, useState } from 'react';
 
 import {
   AddButton,
-  BackLink,
   CategoryGlyph,
   List,
   PageHeader,
@@ -71,8 +70,6 @@ export default function CategoriesPage() {
     <>
       <PageHeader
         title="Categories"
-        inline
-        back={<BackLink to="/finance/transactions" label="Back to transactions" />}
         actions={<AddButton label="New category" onClick={() => open('new')} />}
       />
 

@@ -3,13 +3,7 @@ import { PencilIcon } from 'lucide-react';
 import { useState } from 'react';
 import { data, redirect } from 'react-router';
 
-import {
-  BackLink,
-  DeleteButton,
-  DetailField,
-  DetailSection,
-  PageHeader,
-} from '~/components/design';
+import { DeleteButton, DetailField, DetailSection, PageHeader } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import { PositionEditor } from '~/modules/career/components/career/work/PositionEditor';
 import { StatusBadge } from '~/modules/career/components/status-badge';
@@ -98,7 +92,6 @@ export default function WorkDetailPage({ loaderData }: Route.ComponentProps) {
     return (
       <div>
         <PageHeader
-          back={<BackLink to="/career/work" label="Work history" />}
           title="Edit engagement"
           actions={
             <Button variant="ghost" size="sm" onClick={() => setIsEditing(false)}>
@@ -116,7 +109,6 @@ export default function WorkDetailPage({ loaderData }: Route.ComponentProps) {
   return (
     <div>
       <PageHeader
-        back={<BackLink to="/career/work" label="Work history" />}
         title={position.title}
         description={position.company}
         badges={
