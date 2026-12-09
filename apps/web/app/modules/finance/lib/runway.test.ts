@@ -19,11 +19,14 @@ describe('runway math', () => {
     expect(runwayMonths(18000, 1500)).toBe(12);
     expect(runwayMonths(18000, 0)).toBeNull();
     expect(runwayMonths(-50, 1500)).toBe(0);
+    expect(runwayMonths(0, 0)).toBe(0);
   });
 
   it('shortens the answer by what you spend, and ignores junk amounts', () => {
     expect(monthsAfterSpending(18000, 1500, 3000)).toBe(10);
     expect(monthsAfterSpending(18000, 1500, 99999)).toBe(0);
+    expect(monthsAfterSpending(18000, 0, 99999)).toBe(0);
+    expect(monthsAfterSpending(18000, 0, 100)).toBeNull();
     expect(monthsAfterSpending(18000, 1500, Number.NaN)).toBe(12);
     expect(monthsAfterSpending(18000, 1500, -5)).toBe(12);
   });

@@ -11,10 +11,11 @@ export function monthlyBurn(weeklyBurn: number): number {
   return weeklyBurn * WEEKS_PER_MONTH;
 }
 
-/** Months until the cash is gone. `null` means nothing is draining it. */
+/** Months until the cash is gone. `null` means there's cash and nothing is draining it. */
 export function runwayMonths(cash: number, monthlyBurnAmount: number): number | null {
+  if (cash <= 0) return 0;
   if (monthlyBurnAmount <= 0) return null;
-  return Math.max(0, cash) / monthlyBurnAmount;
+  return cash / monthlyBurnAmount;
 }
 
 /** What a purchase does to the answer. A blank, negative or junk amount changes nothing. */
