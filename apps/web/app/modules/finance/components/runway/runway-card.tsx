@@ -66,7 +66,7 @@ export function RunwayCard({ live, settings }: RunwayCardProps) {
   return (
     <>
       <SectionCard>
-        <div className="flex flex-col gap-6 p-5 sm:p-6">
+        <div className="flex flex-col gap-3 p-4 sm:p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-xl font-semibold text-foreground">Runway</h2>
             <Button variant="outline" size="sm" onClick={() => setAdjusting(true)}>
@@ -81,26 +81,24 @@ export function RunwayCard({ live, settings }: RunwayCardProps) {
             </Button>
           </div>
 
-          <div>
-            <p className={`flex items-baseline gap-3 ${TONE_CLASS[tone]}`}>
-              <span
-                aria-live="polite"
-                className="text-7xl leading-none font-semibold tabular-nums"
-                style={{ letterSpacing: '-0.03em' }}
-              >
-                {monthsLabel(months)}
-              </span>
-              <span className="text-2xl text-muted-foreground">months</span>
-            </p>
-            <p className="mt-2 flex h-6 items-center gap-2 text-[15px] text-muted-foreground">
-              {runOutLabel(live.asOfDate, months)}
+          <p className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 ${TONE_CLASS[tone]}`}>
+            <span
+              aria-live="polite"
+              className="text-6xl leading-none font-semibold tabular-nums"
+              style={{ letterSpacing: '-0.03em' }}
+            >
+              {monthsLabel(months)}
+            </span>
+            <span className="text-xl text-muted-foreground">months</span>
+            <span className="ml-auto flex items-center gap-2 text-[15px] text-muted-foreground">
               {lost ? (
                 <span className="rounded-md bg-destructive/10 px-2 py-0.5 text-[13px] font-medium text-destructive-text">
                   {lost} mo
                 </span>
               ) : null}
-            </p>
-          </div>
+              {runOutLabel(live.asOfDate, months)}
+            </span>
+          </p>
 
           <div>
             <ProgressBar
