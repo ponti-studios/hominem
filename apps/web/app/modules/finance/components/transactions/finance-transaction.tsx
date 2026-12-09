@@ -5,11 +5,19 @@ import { cn } from '~/lib/utils';
 
 export type FinanceTransactionData = TransactionListOutput['data'][number];
 
+/** What a row shows. Planned items have no ledger record, so they only fill these. */
+type FinanceTransactionRow = Pick<
+  FinanceTransactionData,
+  'amount' | 'merchantName' | 'description' | 'categoryName' | 'currencyCode' | 'excluded'
+>;
+
 type FinanceTransactionProps = {
-  transaction: FinanceTransactionData;
+  transaction: FinanceTransactionRow;
   selected?: boolean;
   entranceIndex?: number;
   suggestion?: string | null;
+  /** A line under the name, in place of the category suggestion. */
+  note?: string;
   onSelect?: () => void;
   onOpen?: () => void;
   /** Makes the category itself a button that opens the category picker for this row. */
@@ -57,6 +65,7 @@ export function FinanceTransaction({
   selected = false,
   entranceIndex,
   suggestion,
+  note: noteOverride,
   onSelect,
   onOpen,
   onPickCategory,
@@ -68,7 +77,7 @@ export function FinanceTransaction({
   const categoryLine = `${category}${isSuggestion ? ' · Suggested' : ''}`;
   const categoryLabel = `Change category for ${name}`;
   // The icon says the category; words only appear for states it can't show.
-  const note = isSuggestion ? `Suggested: ${category}` : '';
+  const note = noteOverride ?? (isSuggestion ? `Suggested: ${category}` : '');
   const glyph = (
     <CategoryGlyph name={transaction.categoryName || suggestion} suggested={isSuggestion} />
   );

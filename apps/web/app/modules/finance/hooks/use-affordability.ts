@@ -1,9 +1,4 @@
-import type {
-  AffordabilityCheckInput,
-  AffordabilityCheckOutput,
-  AffordabilityContextOutput,
-  RunwayCurrencyInput,
-} from '@hominem/rpc/finance';
+import type { AffordabilityContextOutput, RunwayCurrencyInput } from '@hominem/rpc/finance';
 import { useApiClient } from '@hominem/rpc/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
@@ -48,18 +43,6 @@ export function useSaveAffordabilityCurrency() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: affordabilityContextKey });
       void queryClient.invalidateQueries({ queryKey: ['finance', 'runway-settings'] });
-    },
-  });
-}
-
-export function useCheckAffordability() {
-  const client = useApiClient();
-
-  return useMutation<AffordabilityCheckOutput, Error, AffordabilityCheckInput>({
-    mutationFn: async (input) => {
-      const response = await client.api.finance.affordability.check.$post({ json: input });
-      await assertResponse(response, 'Unable to check this purchase.');
-      return response.json();
     },
   });
 }

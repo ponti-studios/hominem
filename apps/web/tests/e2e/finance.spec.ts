@@ -10,7 +10,7 @@ test('finance sub-app renders every surface from the platform shell', async ({ p
     ['/finance', 'Finance'],
     ['/finance/analytics', 'Analytics'],
     ['/finance/accounts', 'Accounts'],
-    ['/finance/affordability', 'Can I Afford This?'],
+    ['/finance/planner', 'Planner'],
   ];
 
   for (const [path, heading] of surfaces) {
