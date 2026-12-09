@@ -1,33 +1,8 @@
-type StatusTone = 'ok' | 'warning' | 'danger';
-
-const DAY_MS = 86_400_000;
 const DEBT_TYPES = new Set(['credit', 'credit_card', 'loan']);
 
 /** Cards and loans: the bank shows what you owe as a positive, the ledger as a negative. */
 export function isDebtAccount(accountType: string): boolean {
   return DEBT_TYPES.has(accountType.toLowerCase());
-}
-
-function ageLabel(days: number): string {
-  if (days <= 0) return 'today';
-  if (days === 1) return 'yesterday';
-  if (days < 14) return `${days}d ago`;
-  if (days < 60) return `${Math.floor(days / 7)}w ago`;
-  return `${Math.floor(days / 30)}mo ago`;
-}
-
-/** How recently an account was matched to the bank, and how worried to be about it. */
-export function matchStatus(
-  lastMatched: string | null,
-  today: Date,
-): { tone: StatusTone; label: string } {
-  if (!lastMatched) return { tone: 'warning', label: 'Never matched' };
-  const then = Date.parse(`${lastMatched}T00:00:00Z`);
-  if (Number.isNaN(then)) return { tone: 'warning', label: 'Never matched' };
-  const now = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-  const days = Math.max(0, Math.round((now - then) / DAY_MS));
-  const tone: StatusTone = days <= 30 ? 'ok' : days <= 90 ? 'warning' : 'danger';
-  return { tone, label: `Matched ${ageLabel(days)}` };
 }
 
 /** The ledger balance the way the bank would show it. */

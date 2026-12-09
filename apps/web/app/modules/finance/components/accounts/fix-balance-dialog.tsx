@@ -17,7 +17,7 @@ type Props = {
   ledger: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onMatched: () => void;
+  onFixed: () => void;
 };
 
 function signed(gap: number, currency: string) {
@@ -25,13 +25,16 @@ function signed(gap: number, currency: string) {
 }
 
 /**
- * Type what the bank says, see how far off the ledger is, press Match. Posting is one dated
+ * Type what the bank says, see how far off the ledger is, press Fix balance. Posting is one dated
  * adjustment that closes the gap, so nothing already recorded changes.
  */
-export function MatchBankDialog({ account, ledger, open, onOpenChange, onMatched }: Props) {
+export function FixBalanceDialog({ account, ledger, open, onOpenChange, onFixed }: Props) {
   const fetcher = useFetcher<{ ok: boolean; error?: string }>();
-  const [bank, setBank] = useState('');
   const debt = isDebtAccount(account.accountType);
+  // Starts on what Hominem holds, so fixing is a nudge, not a retype.
+  const start = balanceAsBankShows(ledger, debt).toFixed(2);
+  const [bank, setBank] = useState(start);
+  const edited = bank !== start;
   const gap = gapToBank(bank, ledger, debt);
   const target = targetBalance(bank, debt);
   const matched = gap === 0;
@@ -40,15 +43,15 @@ export function MatchBankDialog({ account, ledger, open, onOpenChange, onMatched
 
   useEffect(() => {
     if (!done) return;
-    onMatched();
+    onFixed();
     onOpenChange(false);
-  }, [done, onMatched, onOpenChange]);
+  }, [done, onFixed, onOpenChange]);
 
   const submit = () => {
     if (matched) return onOpenChange(false);
     if (target === null) return;
     fetcher.submit(
-      { intent: 'match', accountId: account.id, balance: String(target) },
+      { intent: 'fix-balance', accountId: account.id, balance: String(target) },
       { method: 'post' },
     );
   };
@@ -59,6 +62,7 @@ export function MatchBankDialog({ account, ledger, open, onOpenChange, onMatched
         allowNegative={!debt}
         ariaLabel={debt ? 'Amount you owe' : 'Bank balance'}
         autoFocus
+        selectOnFocus
         caption={debt ? 'amount owed' : 'bank balance'}
         className="pt-4 pb-1"
         decimals={2}
@@ -67,33 +71,28 @@ export function MatchBankDialog({ account, ledger, open, onOpenChange, onMatched
         value={bank}
       />
 
-      <ResultPanel className="mt-4">
-        {gap === null ? (
-          <>
-            <ResultPanel.Label>Hominem</ResultPanel.Label>
-            <ResultPanel.Value>
-              {formatExactCurrency(balanceAsBankShows(ledger, debt), account.currencyCode)}
-            </ResultPanel.Value>
-          </>
-        ) : matched ? (
-          <ResultPanel.Value tone="ok">Matches</ResultPanel.Value>
-        ) : (
-          <>
-            <ResultPanel.Value tone="warning">
-              {signed(gap, account.currencyCode)}
-            </ResultPanel.Value>
-            <ResultPanel.Label>gap</ResultPanel.Label>
-          </>
-        )}
-      </ResultPanel>
+      {edited ? (
+        <ResultPanel className="mt-4">
+          {gap === null ? null : matched ? (
+            <ResultPanel.Value tone="ok">Matches</ResultPanel.Value>
+          ) : (
+            <>
+              <ResultPanel.Value tone="warning">
+                {signed(gap, account.currencyCode)}
+              </ResultPanel.Value>
+              <ResultPanel.Label>gap</ResultPanel.Label>
+            </>
+          )}
+        </ResultPanel>
+      ) : null}
 
       <Button
         className="mt-4 h-11 w-full rounded-xl text-[15px]"
-        disabled={target === null || pending}
+        disabled={!edited || target === null || pending}
         onClick={submit}
         type="button"
       >
-        {matched ? 'Done' : pending ? 'Matching…' : 'Match'}
+        {edited && matched ? 'Done' : pending ? 'Fixing…' : 'Fix balance'}
       </Button>
       {fetcher.data && !fetcher.data.ok ? (
         <p className="mt-3 text-sm text-destructive-text" role="alert">

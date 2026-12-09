@@ -1,7 +1,7 @@
 import { Alert, AlertDescription } from '@ponti-studios/ui/feedback';
 import { Button } from '@ponti-studios/ui/primitives';
 import { Card, CardContent } from '@ponti-studios/ui/primitives';
-import { Archive, ArchiveRestore, Eye, EyeOff, RefreshCcw } from 'lucide-react';
+import { Archive, ArchiveRestore, Eye, EyeOff, RefreshCcw, Scale } from 'lucide-react';
 
 import { PageHeader } from '~/components/design/page-header';
 import { useSetAccountArchived } from '~/modules/finance/hooks/use-finance-data';
@@ -13,6 +13,8 @@ interface AccountHeaderProps {
   isBalanceVisible: boolean;
   onToggleBalance: () => void;
   onRefresh: () => void;
+  /** Opens Fix balance. Omitted when the ledger has nothing to compare against. */
+  onFixBalance?: () => void;
   isLoading: boolean;
 }
 
@@ -21,6 +23,7 @@ export function AccountHeader({
   isBalanceVisible,
   onToggleBalance,
   onRefresh,
+  onFixBalance,
   isLoading,
 }: AccountHeaderProps) {
   const setArchived = useSetAccountArchived();
@@ -35,6 +38,17 @@ export function AccountHeader({
         ].join(' · ')}
         actions={
           <div className="flex flex-wrap gap-2">
+            {onFixBalance ? (
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label="Fix balance"
+                title="Fix balance"
+                onClick={onFixBalance}
+              >
+                <Scale className="size-4" aria-hidden />
+              </Button>
+            ) : null}
             <Button
               variant="outline"
               size="icon"

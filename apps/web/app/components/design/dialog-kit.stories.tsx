@@ -223,7 +223,7 @@ function ActionDialogDemo() {
           <ResultPanel.Value tone="warning">−$41.70</ResultPanel.Value>
           <ResultPanel.Label>gap</ResultPanel.Label>
         </ResultPanel>
-        <Button className="mt-4 h-11 w-full rounded-xl text-[15px]">Match</Button>
+        <Button className="mt-4 h-11 w-full rounded-xl text-[15px]">Fix balance</Button>
       </ActionDialog>
     </Shell>
   );

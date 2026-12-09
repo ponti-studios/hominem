@@ -13,6 +13,8 @@ type AmountFieldProps = {
   decimals?: number;
   allowNegative?: boolean;
   autoFocus?: boolean;
+  /** Highlight the starting value on focus so typing replaces it. */
+  selectOnFocus?: boolean;
   placeholder?: string;
   className?: string;
 };
@@ -30,6 +32,7 @@ export function AmountField({
   decimals = 0,
   allowNegative = false,
   autoFocus,
+  selectOnFocus,
   placeholder = '0',
   className,
 }: AmountFieldProps) {
@@ -42,6 +45,7 @@ export function AmountField({
           autoFocus={autoFocus}
           className="field-sizing-content max-w-[12ch] min-w-[1ch] bg-transparent text-center text-5xl font-semibold tabular-nums outline-none placeholder:text-muted-foreground/50"
           inputMode={decimals > 0 || allowNegative ? 'decimal' : 'numeric'}
+          onFocus={selectOnFocus ? (event) => event.currentTarget.select() : undefined}
           onChange={(event) =>
             onChange(cleanAmount(event.target.value.replace(/,/g, ''), { decimals, allowNegative }))
           }

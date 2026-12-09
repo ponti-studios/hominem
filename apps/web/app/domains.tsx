@@ -104,7 +104,7 @@ export const DOMAINS: readonly Domain[] = [
       {
         label: 'Accounts',
         path: '/finance/accounts',
-        keywords: ['banks', 'balances', 'reconcile', 'match bank', 'true up'],
+        keywords: ['banks', 'balances', 'reconcile', 'fix balance', 'match bank', 'true up'],
       },
       { label: 'Afford it?', path: '/finance/affordability', keywords: ['can i afford', 'buy'] },
       {
