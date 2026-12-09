@@ -51,16 +51,22 @@ type BalanceAccount = {
   balanceCents: number;
 };
 
-/** One total per currency; amounts in different currencies never add up. */
+/**
+ * One total per currency; amounts in different currencies never add up. The currency with the
+ * most accounts comes first.
+ */
 export function totalsByCurrency(accounts: BalanceAccount[]) {
-  const totals = new Map<string, number>();
+  const totals = new Map<string, { cents: number; count: number }>();
   for (const account of accounts) {
-    totals.set(
-      account.currencyCode,
-      (totals.get(account.currencyCode) ?? 0) + account.balanceCents,
-    );
+    const total = totals.get(account.currencyCode) ?? { cents: 0, count: 0 };
+    totals.set(account.currencyCode, {
+      cents: total.cents + account.balanceCents,
+      count: total.count + 1,
+    });
   }
-  return [...totals].map(([currencyCode, cents]) => ({ currencyCode, cents }));
+  return [...totals]
+    .sort(([, left], [, right]) => right.count - left.count)
+    .map(([currencyCode, { cents }]) => ({ currencyCode, cents }));
 }
 
 export function groupAccounts<T extends BalanceAccount>(accounts: T[]) {

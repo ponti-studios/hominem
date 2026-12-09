@@ -21,7 +21,7 @@ import type { Route } from './+types/finance';
 export async function loader({ request }: Route.LoaderArgs) {
   const finance = createFinanceServerClient(request);
 
-  const [accountsRes, transactionsRes] = await Promise.all([
+  const [accountsRes, transactionsRes, archivedAccountIds] = await Promise.all([
     finance.accounts.list
       .$get({ query: {} })
       .then((r) => r.json())
@@ -35,16 +35,29 @@ export async function loader({ request }: Route.LoaderArgs) {
         totalUserCount: 0,
         nextCursor: null,
       })),
+    // The account list is the same one MCP returns, which leaves archiving out.
+    finance.accounts.all
+      .$get()
+      .then((r) => r.json())
+      .then(({ accounts }) =>
+        accounts.filter((account) => account.archived).map((account) => account.id),
+      )
+      .catch((): string[] => []),
   ]);
 
   return {
     accounts: accountsRes,
     transactions: transactionsRes,
+    archivedAccountIds,
   };
 }
 
 export default function TransactionsPage({ loaderData }: Route.ComponentProps) {
-  const { accounts: initialAccounts, transactions: initialTransactions } = loaderData;
+  const {
+    accounts: initialAccounts,
+    transactions: initialTransactions,
+    archivedAccountIds,
+  } = loaderData;
   const [searchParams] = useSearchParams();
   const { selectedAccounts } = useSelectedAccount();
   const [currentFilters, setCurrentFilters] = useState<FilterArgs>({});
@@ -126,7 +139,10 @@ export default function TransactionsPage({ loaderData }: Route.ComponentProps) {
   return (
     <div className="space-y-6">
       <PageHeader title="Finance" />
-      <FinanceOverview accounts={[...accountsMap.values()]} />
+      <FinanceOverview
+        accounts={[...accountsMap.values()]}
+        archivedAccountIds={archivedAccountIds}
+      />
 
       <SectionCard index={3}>
         <ListHeader

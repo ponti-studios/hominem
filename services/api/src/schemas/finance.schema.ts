@@ -1282,8 +1282,15 @@ const categoryRuleRefSchema = z.object({
   category: categoryRefSchema.describe('The source category this rule still files into.'),
 });
 
+/** What a category may be called, whichever surface is naming it. */
+export const financeCategoryNameSchema = z
+  .string()
+  .trim()
+  .min(1, 'invalid_name')
+  .describe('Category name.');
+
 export const financeCategoryCreateInputSchema = z.object({
-  name: z.string().trim().min(1, 'invalid_name').describe('Category name.'),
+  name: financeCategoryNameSchema,
   dryRun: z.boolean().default(false).describe('Report the outcome without writing.'),
 });
 

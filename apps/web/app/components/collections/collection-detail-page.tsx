@@ -2,14 +2,7 @@ import { LogOut, Mail, Pencil, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useRouteLoaderData } from 'react-router';
 
-import {
-  BackLink,
-  DeleteButton,
-  ListHeader,
-  PageHeader,
-  PanelState,
-  SelectField,
-} from '~/components/design';
+import { DeleteButton, ListHeader, PageHeader, PanelState, SelectField } from '~/components/design';
 import { TextAreaInput, TextInput } from '~/components/design/forms';
 import { List } from '~/components/design/lists';
 import { SectionCard } from '~/components/design/surfaces';
@@ -251,7 +244,6 @@ export function CollectionDetailPage({ collectionId }: { collectionId: string })
   return (
     <div>
       <PageHeader
-        back={<BackLink to="/collections" label="Back to collections" />}
         title={collection?.name ?? (isPending ? 'Loading…' : 'Collection')}
         description={collection?.description ?? undefined}
         actions={

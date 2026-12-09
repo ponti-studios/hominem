@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { Chip } from '~/components/design/chip';
 import { DeleteButton } from '~/components/design/delete-button';
-import { BackLink, DetailField, DetailSection } from '~/components/design/detail';
+import { DetailField, DetailSection } from '~/components/design/detail';
 import { PageHeader } from '~/components/design/page-header';
 import { StatusBadge } from '~/modules/career/components/status-badge';
 
@@ -22,12 +22,11 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 export const Hero: StoryObj = {
-  name: 'DetailHero + BackLink',
+  name: 'Detail header',
   render: () => (
     <Shell>
       <div>
         <PageHeader
-          back={<BackLink to="/career/work" label="Work history" />}
           title="Senior Engineer"
           description="Acme Inc"
           badges={

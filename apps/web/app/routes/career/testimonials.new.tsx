@@ -1,7 +1,6 @@
 import { Form, redirect } from 'react-router';
 
 import { DetailSection, PageHeader } from '~/components/design';
-import { BackLink } from '~/components/design/detail';
 import { FormActions, TextAreaInput, TextInput } from '~/components/design/forms';
 import { NarrowColumn } from '~/components/design/page-frame';
 import { formText } from '~/modules/career/lib/route-utils';
@@ -34,10 +33,7 @@ export async function action({ request }: Route.ActionArgs) {
 export default function NewTestimonialRoute({ actionData }: Route.ComponentProps) {
   return (
     <NarrowColumn>
-      <PageHeader
-        back={<BackLink to="/career/testimonials" label="Testimonials" />}
-        title="Add testimonial"
-      />
+      <PageHeader title="Add testimonial" />
       <DetailSection title="Testimonial">
         <Form method="post" className="flex flex-col gap-4">
           <TextInput label="Name" name="name" required placeholder="Jane Doe" />

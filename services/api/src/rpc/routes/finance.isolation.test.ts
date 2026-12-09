@@ -170,6 +170,28 @@ const cases: Case[] = [
     input: ({ owner: o }) => ({ ...MONTH, account: o.accountId }),
     status: 200,
   },
+  { route: 'GET /categories/list', status: 200, ownerSees: true },
+  { route: 'POST /categories/create', input: () => ({ name: 'Mine alone' }), status: 200 },
+  {
+    route: 'POST /categories/rename',
+    input: ({ owner: o }) => ({ id: o.categoryId, name: 'Taken' }),
+    status: 404,
+  },
+  {
+    route: 'POST /categories/merge',
+    input: ({ owner: o, stranger: s }) => ({ fromIds: [o.categoryId], intoId: s.categoryId }),
+    status: 404,
+  },
+  {
+    route: 'POST /categories/merge',
+    input: ({ owner: o, stranger: s }) => ({ fromIds: [s.categoryId], intoId: o.categoryId }),
+    status: 404,
+  },
+  {
+    route: 'POST /categories/delete',
+    input: ({ owner: o }) => ({ id: o.categoryId }),
+    status: 404,
+  },
   { route: 'GET /tags/list', status: 200, ownerSees: true },
   { route: 'GET /ledger/reconcile', status: 200, ownerSees: true },
   {

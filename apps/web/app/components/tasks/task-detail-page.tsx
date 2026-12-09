@@ -6,7 +6,7 @@ import { Button } from '@ponti-studios/ui/primitives';
 import { Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 
-import { BackLink, BlockSkeleton, NarrowColumn, PageHeader } from '~/components/design';
+import { BlockSkeleton, NarrowColumn, PageHeader } from '~/components/design';
 import { useCompleteTask, useDeleteTask, useTaskDetail, useUpdateTask } from '~/hooks/use-tasks';
 import { cn } from '~/lib/utils';
 
@@ -76,13 +76,6 @@ function TaskView({ task, subtasks }: { task: Task; subtasks: Task[] }) {
               <Trash2 aria-hidden className="size-4 text-muted-foreground" />
             </Button>
           </>
-        }
-        back={
-          task.parentTaskId ? (
-            <BackLink label="Back to parent task" to={`/tasks/${task.parentTaskId}`} />
-          ) : (
-            <BackLink label="Back to tasks" to="/tasks" />
-          )
         }
         title={
           <span className="mt-2 flex items-start gap-3">
@@ -165,7 +158,7 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
   if (!task) {
     return (
       <NarrowColumn>
-        <PageHeader back={<BackLink to="/tasks" label="Back to tasks" />} title="Task" />
+        <PageHeader title="Task" />
         {isPending ? (
           <div className="flex flex-col gap-2">
             <BlockSkeleton className="h-16" label="Loading task" />

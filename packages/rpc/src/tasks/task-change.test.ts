@@ -47,16 +47,17 @@ describe('listSuggestions', () => {
 });
 
 describe('failureMessage', () => {
-  const failure = (status: number, body: string) => Object.assign(new Error(body), { status });
+  const failure = (status: number, reason?: string) =>
+    Object.assign(new Error('raw'), { status, reason });
 
   it('shows the sentence from a refusal', () => {
-    expect(failureMessage(failure(429, '{"message":"AI limit reached"}'))).toBe('AI limit reached');
+    expect(failureMessage(failure(429, 'AI limit reached'))).toBe('AI limit reached');
   });
 
   it('never shows a server error body or an unreadable one', () => {
     const generic = 'That didn’t go through.';
-    expect(failureMessage(failure(500, '{"message":"Provider returned error"}'))).toBe(generic);
-    expect(failureMessage(failure(404, '<html>nope</html>'))).toBe(generic);
+    expect(failureMessage(failure(500, 'Provider returned error'))).toBe(generic);
+    expect(failureMessage(failure(404))).toBe(generic);
     expect(failureMessage(new Error('Failed to fetch'))).toBe(generic);
   });
 });

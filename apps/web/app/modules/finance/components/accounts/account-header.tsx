@@ -3,7 +3,6 @@ import { Button } from '@ponti-studios/ui/primitives';
 import { Card, CardContent } from '@ponti-studios/ui/primitives';
 import { Archive, ArchiveRestore, Eye, EyeOff, RefreshCcw } from 'lucide-react';
 
-import { BackLink } from '~/components/design/detail';
 import { PageHeader } from '~/components/design/page-header';
 import { useSetAccountArchived } from '~/modules/finance/hooks/use-finance-data';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
@@ -29,8 +28,6 @@ export function AccountHeader({
   return (
     <>
       <PageHeader
-        inline
-        back={<BackLink to="/finance/accounts" label="Accounts" />}
         title={account.name}
         description={[
           account.accountType.charAt(0).toUpperCase() + account.accountType.slice(1),
