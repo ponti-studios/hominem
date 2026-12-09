@@ -1,15 +1,15 @@
 import { Alert, AlertDescription, AlertTitle } from '@ponti-studios/ui/feedback';
+import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCcw } from 'lucide-react';
 import { useState } from 'react';
 import { data, redirect, useParams } from 'react-router';
 
-import { ListHeader, SectionCard } from '~/components/design';
 import { PageHeader } from '~/components/design/page-header';
 import { AccountHeader } from '~/modules/finance/components/accounts/account-header';
 import { AccountSpendingChart } from '~/modules/finance/components/accounts/account-spending-chart';
 import { FixBalanceDialog } from '~/modules/finance/components/accounts/fix-balance-dialog';
-import { TransactionsList } from '~/modules/finance/components/transactions/transactions-list';
-import { useAccountById, useFinanceTransactions } from '~/modules/finance/hooks/use-finance-data';
+import { TransactionsCard } from '~/modules/finance/components/transactions/transactions-card';
+import { useAccountById } from '~/modules/finance/hooks/use-finance-data';
 import { createFinanceServerClient } from '~/modules/finance/lib/server-client';
 
 import type { Route } from './+types/accounts.$id';
@@ -22,9 +22,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
   const finance = createFinanceServerClient(request);
 
-  const [account, transactionsResult, reconcile] = await Promise.all([
+  const [account, reconcile] = await Promise.all([
     finance.accounts.get.$get({ query: { id } }).then((r) => r.json()),
-    finance.transactions.list.$get({ query: { account: id, limit: '50' } }).then((r) => r.json()),
     finance.ledger.reconcile
       .$get()
       .then((r) => r.json())
@@ -36,7 +35,6 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
   return {
     account,
-    transactionsResult,
     ledger,
   };
 }
@@ -73,37 +71,22 @@ export async function action({ request }: Route.ActionArgs) {
 export default function AccountDetailsPage({ loaderData }: Route.ComponentProps) {
   const { id } = useParams();
   const accountId = id ?? '';
-  const {
-    account: initialAccount,
-    transactionsResult: initialTransactionsResult,
-    ledger,
-  } = loaderData;
-  const [isBalanceVisible, setIsBalanceVisible] = useState(true);
+  const { account: initialAccount, ledger } = loaderData;
+  const queryClient = useQueryClient();
   const [fixing, setFixing] = useState(false);
 
   const {
     account,
-    isLoading: accountLoading,
-    error: accountError,
+    isLoading,
+    error: hasError,
     refetch: refetchAccount,
   } = useAccountById(accountId, initialAccount ? { initialData: initialAccount } : undefined);
 
-  const {
-    transactions,
-    isLoading: transactionsLoading,
-    error: transactionsError,
-    refetch: refetchTransactions,
-  } = useFinanceTransactions({
-    filters: { accountId },
-    limit: 50,
-    initialData: initialTransactionsResult,
-  });
-
-  const isLoading = accountLoading || transactionsLoading;
-  const hasError = accountError || transactionsError;
-
   const refreshData = async () => {
-    await Promise.all([refetchAccount(), refetchTransactions()]);
+    await Promise.all([
+      refetchAccount(),
+      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] }),
+    ]);
   };
 
   const placeholderHeader = <PageHeader title="Account" />;
@@ -127,11 +110,7 @@ export default function AccountDetailsPage({ loaderData }: Route.ComponentProps)
         <Alert variant="destructive">
           <AlertTitle>Error Loading Account</AlertTitle>
           <AlertDescription>
-            {accountError instanceof Error
-              ? accountError.message
-              : transactionsError instanceof Error
-                ? transactionsError.message
-                : 'Failed to load account data'}
+            {hasError instanceof Error ? hasError.message : 'Failed to load account data'}
           </AlertDescription>
         </Alert>
       </div>
@@ -156,11 +135,7 @@ export default function AccountDetailsPage({ loaderData }: Route.ComponentProps)
     <div className="space-y-6">
       <AccountHeader
         account={account}
-        isBalanceVisible={isBalanceVisible}
-        onToggleBalance={() => setIsBalanceVisible(!isBalanceVisible)}
-        onRefresh={refreshData}
         onFixBalance={ledger === null ? undefined : () => setFixing(true)}
-        isLoading={isLoading}
       />
       {fixing && ledger !== null ? (
         <FixBalanceDialog
@@ -174,16 +149,7 @@ export default function AccountDetailsPage({ loaderData }: Route.ComponentProps)
 
       <AccountSpendingChart accountId={accountId} />
 
-      <SectionCard>
-        <ListHeader count={initialTransactionsResult.filteredCount} title="Transactions" />
-        <TransactionsList
-          loading={transactionsLoading}
-          error={transactionsError}
-          transactions={
-            transactions.length > 0 ? transactions : (initialTransactionsResult.data ?? [])
-          }
-        />
-      </SectionCard>
+      <TransactionsCard accountId={accountId} />
     </div>
   );
 }

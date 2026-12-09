@@ -31,6 +31,8 @@ interface TransactionFiltersProps {
   id?: string;
   accountsMap: ReturnType<typeof useFinanceAccounts>['accountsMap'];
   accountsLoading: boolean;
+  /** Pins the list to one account: no account picker, no account chips, no shared selection. */
+  accountLocked?: boolean;
   filters: FilterArgs;
   onFiltersChange: (filters: FilterArgs) => void;
   searchValue: string;
@@ -48,6 +50,7 @@ export function TransactionFilters({
   id,
   accountsMap,
   accountsLoading,
+  accountLocked = false,
   filters,
   onFiltersChange,
   searchValue,
@@ -60,7 +63,8 @@ export function TransactionFilters({
   onRefresh,
   loading = false,
 }: TransactionFiltersProps) {
-  const { selectedAccounts, setSelectedAccounts } = useSelectedAccount();
+  const { selectedAccounts: sharedAccounts, setSelectedAccounts } = useSelectedAccount();
+  const selectedAccounts = accountLocked ? [] : sharedAccounts;
   const [isFilterControlsOpen, setIsFilterControlsOpen] = useState(false);
   const [isSortControlsOpen, setIsSortControlsOpen] = useState(false);
   const [focusedSortIndex, setFocusedSortIndex] = useState<number | null>(null);
@@ -240,14 +244,16 @@ export function TransactionFilters({
                 <DropdownMenuLabel>Apply filters</DropdownMenuLabel>
                 <DropdownMenuSeparator />
 
-                <AccountSelect
-                  multiple
-                  selectedAccounts={selectedAccounts}
-                  onAccountsChange={handleSelectedAccountsChange}
-                  isLoading={accountsLoading}
-                  showLabel={true}
-                  label="Account"
-                />
+                {accountLocked ? null : (
+                  <AccountSelect
+                    multiple
+                    selectedAccounts={selectedAccounts}
+                    onAccountsChange={handleSelectedAccountsChange}
+                    isLoading={accountsLoading}
+                    showLabel={true}
+                    label="Account"
+                  />
+                )}
 
                 <div className="space-y-1.5">
                   <label htmlFor="from-date-filter">From date</label>
