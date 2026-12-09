@@ -21,8 +21,18 @@ import {
 import type { loadRunway } from '~/modules/finance/lib/runway.server';
 
 type Loaded = Awaited<ReturnType<typeof loadRunway>>;
+type Live = NonNullable<Loaded['live']>;
 type RunwayCardProps = {
-  live: NonNullable<Loaded['live']>;
+  /** Only what the card reads, so it's easy to hand a fixture. */
+  live: Pick<
+    Live,
+    | 'currencyCode'
+    | 'startingCash'
+    | 'weeklyRecurringOutflow'
+    | 'weeklyVariableAllowance'
+    | 'asOfDate'
+    | 'warnings'
+  >;
   settings: NonNullable<Loaded['settings']>;
 };
 
@@ -47,8 +57,11 @@ export function RunwayCard({ live, settings }: RunwayCardProps) {
   const base = runwayMonths(live.startingCash, burn);
   const spend = Number(spendText);
   const months = monthsAfterSpending(live.startingCash, burn, spend);
-  const lost = lostMonthsLabel(base, months);
-  const tone = runwayTone(months);
+  // No forecast currency means no cash and no burn were loaded. That's "unknown", not "0" or "∞".
+  const ready = currencyCode !== null;
+  const lost = ready ? lostMonthsLabel(base, months) : null;
+  const tone = ready ? runwayTone(months) : 'ok';
+  const headline = ready ? monthsLabel(months) : '—';
   const needsSetup = !currencyCode || live.warnings.length > 0;
 
   return (
@@ -75,7 +88,7 @@ export function RunwayCard({ live, settings }: RunwayCardProps) {
               className="text-6xl leading-none font-semibold tabular-nums"
               style={{ letterSpacing: '-0.03em' }}
             >
-              {monthsLabel(months)}
+              {headline}
             </span>
             <span className="text-xl text-muted-foreground">months</span>
             <span className="ml-auto flex items-center gap-2 text-[15px] text-muted-foreground">
@@ -84,13 +97,13 @@ export function RunwayCard({ live, settings }: RunwayCardProps) {
                   {lost} mo
                 </span>
               ) : null}
-              {runOutLabel(live.asOfDate, months)}
+              {ready ? runOutLabel(live.asOfDate, months) : null}
             </span>
           </p>
 
           <div>
             <ProgressBar
-              value={months === null ? RUNWAY_SCALE_MONTHS : months}
+              value={!ready ? 0 : months === null ? RUNWAY_SCALE_MONTHS : months}
               max={RUNWAY_SCALE_MONTHS}
               label="Months of runway"
               className="h-3.5"
@@ -122,7 +135,7 @@ export function RunwayCard({ live, settings }: RunwayCardProps) {
         warnings={live.warnings}
         spend={spendText}
         onSpendChange={setSpendText}
-        preview={{ months: monthsLabel(months), lost, tone }}
+        preview={{ months: headline, lost, tone }}
       />
     </>
   );
