@@ -33,17 +33,6 @@ export function AccountHeader({ account, onFixBalance }: AccountHeaderProps) {
         figure={formatExactCurrency(Number(account.currentBalance ?? 0), account.currencyCode)}
         actions={
           <div className="flex flex-wrap gap-2">
-            {onFixBalance ? (
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Fix balance"
-                title="Fix balance"
-                onClick={onFixBalance}
-              >
-                <Scale className="size-4" aria-hidden />
-              </Button>
-            ) : null}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" aria-label="More" title="More">
@@ -51,6 +40,12 @@ export function AccountHeader({ account, onFixBalance }: AccountHeaderProps) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {onFixBalance ? (
+                  <DropdownMenuItem onSelect={onFixBalance}>
+                    <Scale aria-hidden className="size-4" />
+                    Fix balance
+                  </DropdownMenuItem>
+                ) : null}
                 <DropdownMenuItem
                   disabled={setArchived.isPending}
                   onSelect={() =>
