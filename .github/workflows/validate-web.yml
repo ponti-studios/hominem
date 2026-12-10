@@ -28,7 +28,8 @@ on:
 
 concurrency:
   group: validate-web-${{ github.head_ref || github.ref }}
-  cancel-in-progress: true
+  # PR pushes cancel the old run. On main, let it finish so its deploy still happens.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

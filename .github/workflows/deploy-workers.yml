@@ -17,6 +17,8 @@ permissions:
 
 jobs:
   require-api-deployment:
+    # A skipped or cancelled deploy-api means there's nothing to follow, so skip instead of going red.
+    if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
