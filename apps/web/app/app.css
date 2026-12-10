@@ -35,6 +35,12 @@
   }
 }
 
+/* The filters sheet can open from the search palette, which sits at 80. */
+body:has([data-filters-sheet]) [data-slot='sheet-overlay'],
+body [data-slot='sheet-content'][data-filters-sheet] {
+  z-index: 85;
+}
+
 [data-slot='sheet-overlay'] {
   position: fixed;
   inset: 0;

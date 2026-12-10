@@ -24,6 +24,7 @@ export { AmountField } from './amount-field';
 export { QuickPicks } from './quick-picks';
 export { ResultPanel } from './result-panel';
 export { FormSection, type FormSectionOption } from './form-section';
+export { FiltersSheet } from './filters-sheet';
 export { SettingsAction, SettingsList, SettingsRow } from './settings-list';
 export { StatusLabel } from './status-label';
 export { type Tone, toneText } from './tone';

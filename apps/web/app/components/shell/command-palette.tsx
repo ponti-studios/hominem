@@ -3,22 +3,13 @@ import type {
   TransactionListOutput,
   TransactionOptionsOutput,
 } from '@hominem/rpc/finance';
-import { DatePicker } from '@ponti-studios/ui/forms';
 import { format, isValid, parseISO } from 'date-fns';
-import {
-  ArrowUpRight,
-  Check,
-  ChevronDown,
-  CornerDownLeft,
-  Search,
-  SlidersHorizontal,
-  Wallet,
-} from 'lucide-react';
+import { ArrowUpRight, Check, CornerDownLeft, Search, Wallet } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
-import { FormSection, type FormSectionOption } from '~/components/design';
+import { FiltersSheet, FormSection, type FormSectionOption } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import { buildPaletteIndex, searchPalette, type PaletteItem } from '~/lib/navigation';
 import { cn } from '~/lib/utils';
@@ -51,10 +42,6 @@ function withAll(options: FormSectionOption[]): FormSectionOption[] {
   return [{ value: '', label: 'All' }, ...options];
 }
 
-/** The kit date picker without its own box, so it sits in the list like any other row. */
-const dateRowClass =
-  '[&_[data-slot=date-picker-field]]:min-h-12 [&_[data-slot=date-picker-field]]:rounded-none [&_[data-slot=date-picker-field]]:border-0 [&_[data-slot=date-picker-field]]:bg-transparent [&_[data-slot=date-picker-field]]:pr-1.5 [&_[data-slot=date-picker-field]]:pl-3.5 [&_[data-slot=date-picker-field]]:ring-inset';
-
 function describeDay(prefix: string, value: string | null) {
   const day = value ? parseISO(value) : null;
   return day && isValid(day) ? `${prefix} ${format(day, 'MMM d')}` : null;
@@ -67,19 +54,6 @@ const KIND_LABEL: Record<string, string> = {
   page: 'Pages',
   action: 'Actions',
 };
-
-const FILTER_KEYS = new Set([
-  'search',
-  'account',
-  'category',
-  'tag',
-  'type',
-  'from',
-  'to',
-  'status',
-  'min',
-  'max',
-]);
 
 function normalize(value: string) {
   return value
@@ -218,10 +192,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     STATUS_OPTIONS.find(({ value }) => value === searchParams.get('status'))?.label,
     describeDay('From', searchParams.get('from')),
     describeDay('Until', searchParams.get('to')),
-  ].filter(Boolean);
-  // One or two read fine by name. Past that it's just noise, so count them.
-  const filterSummary =
-    appliedFilters.length > 2 ? `${appliedFilters.length} applied` : appliedFilters.join(', ');
+  ];
   // Where the primary button goes: the transactions list with the filters and search applied.
   const applyParams = new URLSearchParams(searchParams);
   applyParams.delete('transactionId');
@@ -235,9 +206,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     applyParams.delete('max');
   }
   const applyPath = `/finance/transactions?${applyParams.toString()}`;
-  const showApply = transactionsPath && (filtersOpen || readyToSearch);
-  // The open filters take the results' place.
-  const hideList = filtersOpen && transactionsPath;
+  const showAll = transactionsPath && readyToSearch;
   const results: PaletteResult[] = [
     ...accounts.map((account) => ({
       key: `account:${account.id}`,
@@ -259,13 +228,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     }),
     ...navigation,
   ];
-  const activeFilterCount = (() => {
-    let count = 0;
-    for (const [key, value] of searchParams.entries()) {
-      if (value && key !== 'max' && FILTER_KEYS.has(key)) count += 1;
-    }
-    return count;
-  })();
 
   // Reset transient state the moment the palette opens (render-time
   // adjustment, not an effect, per React's "you might not need an effect").
@@ -339,9 +301,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       if (results.length) setActive((current) => Math.max(current - 1, 0));
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      const result = hideList ? undefined : results[activeIndex];
+      const result = results[activeIndex];
       if (result) go(result.path);
-      else if (showApply) go(applyPath);
+      else if (showAll) go(applyPath);
       else if (query.trim()) go(`/finance/transactions?search=${encodeURIComponent(query.trim())}`);
     }
   }
@@ -391,7 +353,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 onChange={(event) => {
                   setQuery(event.target.value);
                   setActive(0);
-                  setFiltersOpen(false);
                 }}
                 onKeyDown={onKeyDown}
                 placeholder="Search transactions, accounts, pages…"
@@ -405,106 +366,77 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             </div>
 
             {transactionsPath ? (
-              <button
-                aria-expanded={filtersOpen}
-                className="flex min-h-12 shrink-0 items-center gap-3 border-t border-border px-4 text-left text-sm"
-                onClick={() => setFiltersOpen((current) => !current)}
-                type="button"
+              <FiltersSheet
+                applied={appliedFilters}
+                className="border-t border-border"
+                onApply={() => go(applyPath)}
+                onClear={clearFilters}
+                onOpenChange={setFiltersOpen}
+                open={filtersOpen}
               >
-                <SlidersHorizontal aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-                <span className="font-medium text-foreground">Filters</span>
-                <span className="ml-auto min-w-0 truncate text-muted-foreground">
-                  {filterSummary || 'None'}
-                </span>
-                <ChevronDown
-                  aria-hidden
-                  className={cn(
-                    'size-4 shrink-0 text-muted-foreground transition-transform',
-                    filtersOpen && 'rotate-180',
+                <FormSection.Picker
+                  label="Account"
+                  value={searchParams.get('account') ?? ''}
+                  onPick={(value) => updateFilter('account', value)}
+                  options={withAll(
+                    (accountsQuery.data?.accounts ?? []).map(({ id, name }) => ({
+                      value: id,
+                      label: name,
+                    })),
                   )}
                 />
-              </button>
+                <FormSection.Picker
+                  label="Category"
+                  value={searchParams.get('category') ?? ''}
+                  onPick={(value) => updateFilter('category', value)}
+                  options={withAll(
+                    (optionsQuery.data?.categories ?? []).map(({ name }) => ({
+                      value: name,
+                      label: name,
+                    })),
+                  )}
+                />
+                <FormSection.Picker
+                  label="Tag"
+                  value={searchParams.get('tag') ?? ''}
+                  onPick={(value) => updateFilter('tag', value)}
+                  options={withAll(
+                    (optionsQuery.data?.tags ?? []).map(({ id, name }) => ({
+                      value: id,
+                      label: name,
+                    })),
+                  )}
+                />
+                <FormSection.Picker
+                  label="Type"
+                  value={searchParams.get('type') ?? ''}
+                  onPick={(value) => updateFilter('type', value)}
+                  options={withAll(TYPE_OPTIONS)}
+                />
+                <FormSection.Picker
+                  label="Status"
+                  value={searchParams.get('status') ?? ''}
+                  onPick={(value) => updateFilter('status', value)}
+                  options={withAll(STATUS_OPTIONS)}
+                />
+                <FormSection.Date
+                  label="From date"
+                  onValueChange={(value) => updateFilter('from', value ?? '')}
+                  value={searchParams.get('from') ?? ''}
+                />
+                <FormSection.Date
+                  label="To date"
+                  onValueChange={(value) => updateFilter('to', value ?? '')}
+                  value={searchParams.get('to') ?? ''}
+                />
+              </FiltersSheet>
             ) : null}
-
-            <AnimatePresence initial={false}>
-              {filtersOpen && transactionsPath ? (
-                <m.section
-                  animate={{ opacity: 1, y: 0 }}
-                  aria-label="Transaction filters"
-                  className="max-h-[55vh] overflow-y-auto border-t border-border px-4 py-4"
-                  exit={{ opacity: 0, y: -4 }}
-                  initial={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.18 }}
-                >
-                  <FormSection>
-                    <FormSection.Picker
-                      label="Account"
-                      value={searchParams.get('account') ?? ''}
-                      onPick={(value) => updateFilter('account', value)}
-                      options={withAll(
-                        (accountsQuery.data?.accounts ?? []).map(({ id, name }) => ({
-                          value: id,
-                          label: name,
-                        })),
-                      )}
-                    />
-                    <FormSection.Picker
-                      label="Category"
-                      value={searchParams.get('category') ?? ''}
-                      onPick={(value) => updateFilter('category', value)}
-                      options={withAll(
-                        (optionsQuery.data?.categories ?? []).map(({ name }) => ({
-                          value: name,
-                          label: name,
-                        })),
-                      )}
-                    />
-                    <FormSection.Picker
-                      label="Tag"
-                      value={searchParams.get('tag') ?? ''}
-                      onPick={(value) => updateFilter('tag', value)}
-                      options={withAll(
-                        (optionsQuery.data?.tags ?? []).map(({ id, name }) => ({
-                          value: id,
-                          label: name,
-                        })),
-                      )}
-                    />
-                    <FormSection.Picker
-                      label="Type"
-                      value={searchParams.get('type') ?? ''}
-                      onPick={(value) => updateFilter('type', value)}
-                      options={withAll(TYPE_OPTIONS)}
-                    />
-                    <FormSection.Picker
-                      label="Status"
-                      value={searchParams.get('status') ?? ''}
-                      onPick={(value) => updateFilter('status', value)}
-                      options={withAll(STATUS_OPTIONS)}
-                    />
-                    <DatePicker
-                      className={dateRowClass}
-                      label="From date"
-                      onValueChange={(value) => updateFilter('from', value ?? '')}
-                      value={searchParams.get('from') ?? ''}
-                    />
-                    <DatePicker
-                      className={dateRowClass}
-                      label="To date"
-                      onValueChange={(value) => updateFilter('to', value ?? '')}
-                      value={searchParams.get('to') ?? ''}
-                    />
-                  </FormSection>
-                </m.section>
-              ) : null}
-            </AnimatePresence>
 
             <div
               ref={listRef}
               id="palette-list"
               role="listbox"
               className="max-h-[46vh] min-h-0 flex-1 overflow-y-auto border-t border-border p-2"
-              hidden={hideList}
             >
               {readyToSearch &&
               (financeSearch !== financeQuery ||
@@ -585,16 +517,11 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 );
               })}
             </div>
-            {showApply ? (
-              <div className="flex flex-col gap-1 border-t border-border p-3">
+            {showAll ? (
+              <div className="border-t border-border p-3">
                 <Button className="w-full" onClick={() => go(applyPath)} type="button">
-                  {filtersOpen ? 'Apply filters' : 'Show all results'}
+                  Show all results
                 </Button>
-                {filtersOpen && activeFilterCount ? (
-                  <Button className="w-full" onClick={clearFilters} type="button" variant="ghost">
-                    Clear filters
-                  </Button>
-                ) : null}
               </div>
             ) : null}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-2.5 font-mono text-[10px] tracking-wider text-muted-foreground uppercase sm:px-5">

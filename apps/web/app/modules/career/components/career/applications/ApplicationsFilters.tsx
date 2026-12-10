@@ -1,12 +1,12 @@
 import { humanizeIdentifier } from '@hominem/utils/text';
-import { ActiveFiltersBar } from '@ponti-studios/ui/filters';
 import { PaginationControls } from '@ponti-studios/ui/navigation';
 import { Button } from '@ponti-studios/ui/primitives';
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
+import { useState } from 'react';
 
+import { FiltersSheet, FormSection } from '~/components/design';
 import { ExpandableSearch } from '~/modules/career/components/career/ExpandableSearch';
 
-import { JobApplicationStatusSelect } from './JobApplicationStatusSelect';
 import type { ApplicationsFiltersProps } from './types';
 
 export function ApplicationsFilters({
@@ -15,32 +15,12 @@ export function ApplicationsFilters({
   onSearchChange,
   selectedStatus,
   onStatusChange,
-  onClearFilters,
   sort,
   onSortChange,
   pagination,
 }: ApplicationsFiltersProps) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const selectedStatusLabel = humanizeIdentifier(selectedStatus);
-  const activeFilters = [
-    ...(searchValue
-      ? [
-          {
-            id: 'search',
-            label: `Search: ${searchValue}`,
-            onRemove: () => onSearchChange(''),
-          },
-        ]
-      : []),
-    ...(selectedStatus
-      ? [
-          {
-            id: 'status',
-            label: `Status: ${selectedStatusLabel}`,
-            onRemove: () => onStatusChange(''),
-          },
-        ]
-      : []),
-  ];
 
   return (
     <section aria-label="Search applications" className="border-border border-b pb-3">
@@ -51,12 +31,6 @@ export function ApplicationsFilters({
           onChange={onSearchChange}
           placeholder="Search by position or company..."
           ariaLabel="Search applications"
-        />
-
-        <JobApplicationStatusSelect
-          options={statusOptions}
-          value={selectedStatus}
-          onValueChange={onStatusChange}
         />
 
         <Button
@@ -85,13 +59,20 @@ export function ApplicationsFilters({
         ) : null}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-3">
-        <ActiveFiltersBar
-          filters={activeFilters}
-          onClearAll={onClearFilters}
-          className="min-w-0 flex-1"
+      <FiltersSheet
+        applied={[selectedStatus && selectedStatusLabel]}
+        className="mt-3 rounded-xl border border-border bg-card"
+        onClear={() => onStatusChange('')}
+        onOpenChange={setFiltersOpen}
+        open={filtersOpen}
+      >
+        <FormSection.Picker
+          label="Status"
+          onPick={onStatusChange}
+          options={[{ value: '', label: 'All' }, ...statusOptions]}
+          value={selectedStatus}
         />
-      </div>
+      </FiltersSheet>
     </section>
   );
 }

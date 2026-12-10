@@ -118,7 +118,6 @@ export default function ApplicationsRoute({
             onSearchChange={(v) => setParam('query', v)}
             selectedStatus={statusFilter}
             onStatusChange={(v) => setParam('status', v)}
-            onClearFilters={() => clearParams(['status', 'query'])}
             sort={sort}
             onSortChange={toggleSort}
             pagination={{

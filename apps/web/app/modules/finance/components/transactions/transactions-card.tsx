@@ -123,7 +123,6 @@ export function TransactionsCard({
       <TransactionFilters
         id="transaction-filters"
         accountsMap={accountsMap}
-        accountsLoading={accountsLoading}
         accountLocked={Boolean(accountId)}
         filters={currentFilters}
         onFiltersChange={setCurrentFilters}
