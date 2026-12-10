@@ -6,11 +6,12 @@ import {
   Spinner,
 } from '@ponti-studios/ui/feedback';
 import { Button, Card, CardContent } from '@ponti-studios/ui/primitives';
-import { AlertTriangle, Building2, CreditCard, Eye, EyeOff, RefreshCcw } from 'lucide-react';
+import { AlertTriangle, Building2, CreditCard, RefreshCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { PageHeader } from '~/components/design/page-header';
+import { cn } from '~/lib/utils';
 import { useAllAccounts } from '~/modules/finance/hooks/use-finance-data';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import { createFinanceServerClient } from '~/modules/finance/lib/server-client';
@@ -18,14 +19,12 @@ import { createFinanceServerClient } from '~/modules/finance/lib/server-client';
 import type { Route } from './+types/accounts';
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const finance = createFinanceServerClient(request);
-
-  const data = await finance.accounts.all
-    .$get({ query: {} })
+  const accounts = await createFinanceServerClient(request)
+    .accounts.all.$get({ query: {} })
     .then((r) => r.json())
     .catch(() => ({ accounts: [] }));
 
-  return data;
+  return { accounts: accounts.accounts };
 }
 
 function AccountRow({
@@ -33,8 +32,6 @@ function AccountRow({
 }: {
   account: ReturnType<typeof useAllAccounts>['accounts'][number];
 }) {
-  const [isBalanceVisible, setIsBalanceVisible] = useState(true);
-
   const typeIcon =
     account.accountType.toLowerCase() === 'credit' ? (
       <CreditCard className="size-4" aria-hidden />
@@ -43,51 +40,29 @@ function AccountRow({
     );
 
   return (
-    <div className="relative grid gap-3 border-b border-border-subtle px-4 py-4 transition-colors last:border-b-0 hover:bg-muted/50 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:px-5">
+    <div
+      className={cn(
+        'relative flex items-center justify-between gap-4 border-b border-border-subtle px-4 py-4 transition-colors last:border-b-0 hover:bg-muted/50 sm:px-5',
+        account.archived && 'opacity-60',
+      )}
+    >
       <div className="flex min-w-0 items-center gap-3">
         <div className="rounded-lg border border-border bg-accent-subtle p-2 text-primary">
           {typeIcon}
         </div>
-        <div className="min-w-0">
-          {/* The link's ::after covers the row, so a click anywhere opens the account. */}
-          <Link
-            to={`/finance/accounts/${account.id}`}
-            className="block truncate font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
-          >
-            {account.name}
-          </Link>
-          <p className="body-3 truncate text-muted-foreground">
-            {`${account.accountType.charAt(0).toUpperCase()}${account.accountType.slice(1)}`}
-            {account.archived ? ' · Archived' : ''}
-          </p>
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between gap-2 sm:justify-end">
-        <div className="min-w-0 sm:text-right">
-          <p className="body-4 text-muted-foreground">Balance</p>
-          <p className="font-mono text-base font-semibold tabular-nums text-foreground">
-            {account.currentBalance != null
-              ? isBalanceVisible
-                ? formatCurrency(Number(account.currentBalance), account.currencyCode)
-                : '••••••'
-              : '—'}
-          </p>
-        </div>
-        <Button
-          className="relative z-10"
-          variant="ghost"
-          size="icon"
-          onClick={() => setIsBalanceVisible(!isBalanceVisible)}
-          aria-label={isBalanceVisible ? 'Hide balance' : 'Show balance'}
+        {/* The link's ::after covers the row, so a click anywhere opens the account. */}
+        <Link
+          to={`/finance/accounts/${account.id}`}
+          className="block truncate font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
         >
-          {isBalanceVisible ? (
-            <EyeOff className="size-4" aria-hidden />
-          ) : (
-            <Eye className="size-4" aria-hidden />
-          )}
-        </Button>
+          {account.name}
+        </Link>
       </div>
+      <p className="shrink-0 text-base font-semibold tabular-nums text-foreground">
+        {account.currentBalance != null
+          ? formatCurrency(Number(account.currentBalance), account.currencyCode)
+          : '—'}
+      </p>
     </div>
   );
 }

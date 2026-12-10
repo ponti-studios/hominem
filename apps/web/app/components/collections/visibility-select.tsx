@@ -1,16 +1,11 @@
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '~/components/ui/select';
+import { FormSection } from '~/components/design';
 
 function isVisibility(value: string): value is 'private' | 'shared' {
   return value === 'private' || value === 'shared';
 }
 
-export function VisibilitySelect({
+/** The "who can see it" row, shared by the new and edit collection forms. */
+export function VisibilityRow({
   value,
   onChange,
 }: {
@@ -18,19 +13,16 @@ export function VisibilitySelect({
   onChange: (value: 'private' | 'shared') => void;
 }) {
   return (
-    <Select
-      onValueChange={(next) => {
+    <FormSection.Picker
+      label="Visibility"
+      onPick={(next) => {
         if (isVisibility(next)) onChange(next);
       }}
+      options={[
+        { value: 'private', label: 'Private' },
+        { value: 'shared', label: 'Shared' },
+      ]}
       value={value}
-    >
-      <SelectTrigger className="w-full">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="private">Private</SelectItem>
-        <SelectItem value="shared">Shared</SelectItem>
-      </SelectContent>
-    </Select>
+    />
   );
 }

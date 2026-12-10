@@ -10,9 +10,7 @@ test('finance sub-app renders every surface from the platform shell', async ({ p
     ['/finance', 'Finance'],
     ['/finance/analytics', 'Analytics'],
     ['/finance/accounts', 'Accounts'],
-    ['/finance/affordability', 'Can I Afford This?'],
-    ['/finance/reconcile', 'Reconcile'],
-    ['/finance/transfers', 'Transfers'],
+    ['/finance/planner', 'Planner'],
   ];
 
   for (const [path, heading] of surfaces) {
@@ -23,7 +21,7 @@ test('finance sub-app renders every surface from the platform shell', async ({ p
 
   await go(page, '/finance');
   const links = page.getByRole('navigation', { name: 'Finance' }).getByRole('link');
-  await expect(links).toHaveCount(7);
+  await expect(links).toHaveCount(5);
 });
 
 test('the finance search dialog opens and accepts a query', async ({ page }) => {
@@ -42,14 +40,19 @@ test('cross-domain navigation keeps one shell', async ({ page }) => {
   const dock = page.getByRole('navigation', { name: 'Main navigation' });
   await expect(dock).toBeVisible();
 
-  await dock.getByRole('link', { name: 'Finance', exact: true }).click();
+  const openApp = async (name: string) => {
+    await dock.getByRole('button', { name: 'Open apps' }).click();
+    await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click();
+  };
+
+  await openApp('Finance');
   await expect(page).toHaveURL(/\/finance$/);
 
-  await dock.getByRole('link', { name: 'Career', exact: true }).click();
+  await openApp('Career');
   // A user with no career profile lands on onboarding.
   await expect(page).toHaveURL(/\/career(\/onboarding)?$/);
 
-  await dock.getByRole('link', { name: 'Tasks', exact: true }).click();
+  await openApp('Tasks');
   await expect(page).toHaveURL(/\/tasks$/);
 });
 

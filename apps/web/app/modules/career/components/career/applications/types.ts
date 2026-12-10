@@ -7,7 +7,6 @@ export interface ApplicationsFiltersProps {
   onSearchChange: (value: string) => void;
   selectedStatus: string;
   onStatusChange: (status: string) => void;
-  onClearFilters: () => void;
   sort: SortDirection;
   onSortChange: () => void;
   pagination: {

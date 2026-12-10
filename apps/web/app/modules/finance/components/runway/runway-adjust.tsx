@@ -2,44 +2,42 @@ import { AlertTriangle, Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useFetcher } from 'react-router';
 
-import { SelectField } from '~/components/design';
+import {
+  ActionDialog,
+  AmountField,
+  FilterTabs,
+  QuickPicks,
+  ResultPanel,
+  SelectField,
+  SettingsAction,
+  SettingsList,
+  SettingsRow,
+  type Tone,
+} from '~/components/design';
 import { Button } from '~/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '~/components/ui/dialog';
-import { cn } from '~/lib/utils';
-import type { RunwayTone } from '~/modules/finance/lib/runway';
+import { currencySymbol } from '~/modules/finance/lib/number.utils';
 import type { loadRunway } from '~/modules/finance/lib/runway.server';
 
 type Settings = NonNullable<Awaited<ReturnType<typeof loadRunway>>['settings']>;
 type Budget = Settings['budgets'][number];
 
-const TONE_CLASS: Record<RunwayTone, string> = {
-  ok: 'text-foreground',
-  warning: 'text-warning-text',
-  danger: 'text-destructive-text',
-};
-
 const QUICK_AMOUNTS = [500, 1000, 5000, 10000];
-
-function currencySymbol(code: string | null) {
-  if (!code) return '';
-  const part = new Intl.NumberFormat('en-US', { style: 'currency', currency: code })
-    .formatToParts(0)
-    .find((p) => p.type === 'currency');
-  return part?.value ?? '';
-}
 
 function chipLabel(symbol: string, amount: number) {
   return `${symbol}${amount >= 1000 ? `${amount / 1000}k` : amount}`;
 }
 
-const rowClass = 'flex h-12 items-center justify-between gap-3 px-3.5';
+function errorFrom(data: unknown): string {
+  if (typeof data !== 'object' || data === null || !('error' in data)) return '';
+  const value = Reflect.get(data, 'error');
+  return typeof value === 'string' ? value : '';
+}
 
 /** One cap: tap the amount to change it, it saves when you leave the field. */
 function CapRow({ budget }: { budget: Budget }) {
   const fetcher = useFetcher();
   return (
-    <li className={cn(rowClass, 'border-t border-border/60')}>
-      <span className="min-w-0 truncate text-[15px] text-foreground">{budget.category}</span>
+    <SettingsRow label={budget.category}>
       <div className="flex shrink-0 items-center gap-1">
         <input
           aria-label={`${budget.category} cap`}
@@ -76,7 +74,7 @@ function CapRow({ budget }: { budget: Budget }) {
           <X aria-hidden />
         </Button>
       </div>
-    </li>
+    </SettingsRow>
   );
 }
 
@@ -87,12 +85,7 @@ function AddCapRow({ settings, onDone }: { settings: Settings; onDone: () => voi
   useEffect(() => {
     if (saved) onDone();
   }, [saved, onDone]);
-  const error = (() => {
-    const body: unknown = fetcher.data;
-    if (typeof body !== 'object' || body === null || !('error' in body)) return '';
-    const value = Reflect.get(body, 'error');
-    return typeof value === 'string' ? value : '';
-  })();
+  const error = errorFrom(fetcher.data);
   return (
     <div className="px-3.5 py-2.5">
       <fetcher.Form className="flex items-center gap-2" method="post">
@@ -141,7 +134,7 @@ type Props = {
   spend: string;
   onSpendChange: (value: string) => void;
   /** What the card shows right now, so the answer is visible behind the overlay. */
-  preview: { months: string; lost: string | null; tone: RunwayTone };
+  preview: { months: string; tone: Tone };
 };
 
 /** Everything that bends the forecast: a purchase, the currency, the monthly caps. */
@@ -162,140 +155,77 @@ export function RunwayAdjust({
     ? settings.currencies.filter((code) => code !== settings.currencyCode)
     : [];
   const otherWarnings = warnings.filter((warning) => !warning.startsWith('Only '));
-  const error = (() => {
-    const body: unknown = fetcher.data;
-    if (typeof body !== 'object' || body === null || !('error' in body)) return '';
-    const value = Reflect.get(body, 'error');
-    return typeof value === 'string' ? value : '';
-  })();
+  const notes = [
+    ...(excluded.length > 0 ? [`${excluded.join(', ')} excluded`] : []),
+    ...otherWarnings,
+  ];
+  const error = errorFrom(fetcher.data);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85dvh] gap-0 overflow-y-auto rounded-3xl p-5 sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Adjust</DialogTitle>
-        </DialogHeader>
+    <ActionDialog onOpenChange={onOpenChange} open={open} title="Adjust">
+      <AmountField
+        autoFocus
+        ariaLabel="Spend"
+        caption="spend"
+        className="pt-4 pb-1"
+        onChange={onSpendChange}
+        symbol={symbol}
+        value={spend}
+      />
 
-        <div className="pt-4 pb-1 text-center">
-          <div className="flex items-baseline justify-center gap-1">
-            {symbol ? <span className="text-3xl text-muted-foreground">{symbol}</span> : null}
-            <input
-              aria-label="Spend"
-              autoFocus
-              className="field-sizing-content max-w-[12ch] min-w-[1ch] bg-transparent text-center text-5xl font-semibold tabular-nums outline-none placeholder:text-muted-foreground/50"
-              inputMode="numeric"
-              onChange={(event) => onSpendChange(event.target.value.replace(/\D/g, ''))}
-              placeholder="0"
-              style={{ letterSpacing: '-0.02em' }}
-              value={spend ? Number(spend).toLocaleString('en-US') : ''}
-            />
-          </div>
-          <p className="text-xs text-muted-foreground">spend</p>
-        </div>
+      <QuickPicks
+        className="mt-3"
+        onPick={onSpendChange}
+        options={QUICK_AMOUNTS.map((amount) => ({
+          label: chipLabel(symbol, amount),
+          value: String(amount),
+        }))}
+      />
 
-        <div className="mt-3 flex justify-center gap-2">
-          {QUICK_AMOUNTS.map((amount) => (
-            <Button
-              className="rounded-full"
-              key={amount}
-              onClick={() => onSpendChange(String(amount))}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              {chipLabel(symbol, amount)}
-            </Button>
-          ))}
-        </div>
+      <ResultPanel className="mt-4">
+        <ResultPanel.Value tone={preview.tone}>{preview.months}</ResultPanel.Value>
+        <ResultPanel.Label>months</ResultPanel.Label>
+      </ResultPanel>
 
-        <p
-          aria-live="polite"
-          className={cn(
-            'mt-4 flex items-center justify-center gap-2.5 rounded-xl bg-muted p-3',
-            TONE_CLASS[preview.tone],
-          )}
-        >
-          <span className="text-3xl leading-none font-semibold tabular-nums">{preview.months}</span>
-          <span className="text-[15px] text-muted-foreground">months</span>
-          {preview.lost ? (
-            <span className="rounded-lg bg-destructive/10 px-2 py-0.5 text-[13px] font-medium text-destructive-text">
-              {preview.lost}
-            </span>
-          ) : null}
+      <SettingsList className="mt-4">
+        <SettingsRow label="Currency">
+          <FilterTabs
+            ariaLabel="Forecast currency"
+            onChange={(currencyCode) =>
+              fetcher.submit({ intent: 'currency', currencyCode }, { method: 'post' })
+            }
+            options={settings.currencies.map((code) => ({ value: code, label: code }))}
+            surface="inset"
+            value={settings.currencyCode ?? ''}
+          />
+        </SettingsRow>
+        {caps.map((budget) => (
+          <CapRow budget={budget} key={budget.id} />
+        ))}
+        {adding ? (
+          <AddCapRow onDone={() => setAdding(false)} settings={settings} />
+        ) : (
+          <SettingsAction
+            disabled={!settings.currencyCode}
+            icon={<Plus aria-hidden className="size-4" />}
+            onClick={() => setAdding(true)}
+          >
+            Add cap
+          </SettingsAction>
+        )}
+      </SettingsList>
+
+      {notes.length > 0 ? (
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-warning-text" role="status">
+          <AlertTriangle aria-hidden className="size-3.5 shrink-0" />
+          {notes.join(' · ')}
         </p>
-
-        <div className="mt-4 overflow-hidden rounded-xl bg-muted">
-          <div className={rowClass}>
-            <span className="text-[15px] text-foreground">Currency</span>
-            <div
-              aria-label="Forecast currency"
-              className="inline-flex rounded-full bg-card p-0.5"
-              role="group"
-            >
-              {settings.currencies.map((code) => {
-                const selected = code === settings.currencyCode;
-                return (
-                  <button
-                    aria-pressed={selected}
-                    className={cn(
-                      'rounded-full px-3 py-1 text-[13px] font-medium transition-colors',
-                      selected
-                        ? 'bg-foreground text-background'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                    key={code}
-                    onClick={() =>
-                      fetcher.submit({ intent: 'currency', currencyCode: code }, { method: 'post' })
-                    }
-                    type="button"
-                  >
-                    {code}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {caps.length > 0 ? (
-            <ul>
-              {caps.map((budget) => (
-                <CapRow budget={budget} key={budget.id} />
-              ))}
-            </ul>
-          ) : null}
-
-          <div className="border-t border-border/60">
-            {adding ? (
-              <AddCapRow onDone={() => setAdding(false)} settings={settings} />
-            ) : (
-              <button
-                className={cn(rowClass, 'w-full justify-start text-[15px] text-muted-foreground')}
-                disabled={!settings.currencyCode}
-                onClick={() => setAdding(true)}
-                type="button"
-              >
-                <Plus aria-hidden className="size-4" />
-                Add cap
-              </button>
-            )}
-          </div>
-        </div>
-
-        {excluded.length > 0 || otherWarnings.length > 0 ? (
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-warning-text" role="status">
-            <AlertTriangle aria-hidden className="size-3.5 shrink-0" />
-            {[
-              ...(excluded.length > 0 ? [`${excluded.join(', ')} excluded`] : []),
-              ...otherWarnings,
-            ].join(' · ')}
-          </p>
-        ) : null}
-        {error ? (
-          <p className="mt-3 text-sm text-destructive-text" role="alert">
-            {error}
-          </p>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+      ) : null}
+      {error ? (
+        <p className="mt-3 text-sm text-destructive-text" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </ActionDialog>
   );
 }

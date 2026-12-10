@@ -1,3 +1,4 @@
+import { db } from '@hominem/db/core';
 import { isIntegrationDatabaseAvailable } from '@hominem/db/test/utils';
 import { expect } from 'vitest';
 
@@ -103,6 +104,7 @@ describeIntegration('finance diagnostics integration', () => {
     const pairs = await findTransferPairs({ userId: ownerId });
     expect(pairs).toHaveLength(1);
     expect(pairs[0]?.absoluteAmount).toBe(500);
+    expect(pairs[0]?.linked).toBe(false);
     expect(pairs[0]?.first).toMatchObject({
       accountName: 'Checking',
       postedOn: '2026-03-01',
@@ -114,6 +116,21 @@ describeIntegration('finance diagnostics integration', () => {
       amount: 500,
     });
     expect(pairs[0]?.first.currencyCode).toBe(pairs[0]?.second.currencyCode);
+
+    const [pair] = pairs;
+    if (!pair) throw new Error('expected a pair to link');
+    await db
+      .updateTable('app.financeTransactions')
+      .set({ counterpartId: pair.second.transactionId })
+      .where('id', '=', pair.first.transactionId)
+      .execute();
+    await db
+      .updateTable('app.financeTransactions')
+      .set({ counterpartId: pair.first.transactionId })
+      .where('id', '=', pair.second.transactionId)
+      .execute();
+    const afterLinking = await findTransferPairs({ userId: ownerId });
+    expect(afterLinking[0]?.linked).toBe(true);
 
     const small = await findTransferPairs({ userId: ownerId, minAmount: 10 });
     expect(small.map((pair) => pair.absoluteAmount)).toEqual([500, 20]);

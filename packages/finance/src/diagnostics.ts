@@ -23,6 +23,8 @@ export interface TransferPairLeg {
 
 export interface TransferPair {
   absoluteAmount: number;
+  /** Both legs already point at each other, so spending and income skip them. */
+  linked: boolean;
   first: TransferPairLeg;
   second: TransferPairLeg;
 }
@@ -107,6 +109,7 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
     )
     .select([
       't1.id as t1Id',
+      't1.counterpartId as t1CounterpartId',
       't1.accountId as t1AccountId',
       'a1.name as t1AccountName',
       't1.postedOn as t1PostedOn',
@@ -114,6 +117,7 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
       't1.amount as t1Amount',
       't1.currencyCode as currencyCode',
       't2.id as t2Id',
+      't2.counterpartId as t2CounterpartId',
       't2.accountId as t2AccountId',
       'a2.name as t2AccountName',
       't2.postedOn as t2PostedOn',
@@ -162,6 +166,7 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
         : ([second, first] as const);
     return {
       absoluteAmount: Math.abs(first.amount),
+      linked: row.t1CounterpartId === row.t2Id && row.t2CounterpartId === row.t1Id,
       first: ordered[0],
       second: ordered[1],
     };

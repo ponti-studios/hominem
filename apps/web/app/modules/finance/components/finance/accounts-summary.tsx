@@ -45,8 +45,7 @@ export function AccountsSummary({
         <div key={group.label} className="border-b border-border last:border-b-0">
           <div className="flex items-center justify-between gap-4 bg-muted/40 px-4 py-2 text-[13px] sm:px-5">
             <h3 className="font-medium text-muted-foreground">{group.label}</h3>
-            {/* Lined up with the amounts below, which sit left of a chevron. */}
-            <span className="pr-7 font-medium text-foreground tabular-nums">
+            <span className="font-medium text-foreground tabular-nums">
               {formatTotals(group.totals)}
             </span>
           </div>

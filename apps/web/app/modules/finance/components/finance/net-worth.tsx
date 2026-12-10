@@ -2,26 +2,42 @@ import type { AccountListOutput } from '@hominem/rpc/finance';
 
 import { SectionCard } from '~/components/design';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
-import { totalsByCurrency } from '~/modules/finance/lib/overview';
+import { groupAccounts, totalsByCurrency } from '~/modules/finance/lib/overview';
 
-/** The headline number, one per currency. The currency with the most accounts leads. */
+/** Money in each currency. Currencies don't add up, so the lead one is the big number. */
+function formatTotals(totals: ReturnType<typeof totalsByCurrency>) {
+  return totals.map((total) => formatCurrency(total.cents / 100, total.currencyCode)).join(' · ');
+}
+
+/**
+ * Net worth: the leading currency as one number, then each account group's total underneath.
+ * The currency with the most accounts leads.
+ */
 export function NetWorth({ accounts }: { accounts: AccountListOutput['accounts'] }) {
-  const totals = totalsByCurrency(accounts.filter((account) => account.includeInNetWorth));
-  if (totals.length === 0) return null;
+  const included = accounts.filter((account) => account.includeInNetWorth);
+  const [lead] = totalsByCurrency(included);
+  if (!lead) return null;
+  const groups = groupAccounts(included);
 
   return (
-    <SectionCard className="p-5 sm:p-7">
+    <SectionCard className="flex flex-col gap-5 p-5 sm:p-7">
       <h2 className="text-[13px] font-medium text-muted-foreground">Net worth</h2>
-      <ul className="mt-1 flex flex-wrap items-baseline gap-x-6 gap-y-1">
-        {totals.map((total) => (
-          <li
-            key={total.currencyCode}
-            className="text-4xl font-semibold tracking-tight text-foreground tabular-nums"
+      <p
+        className={`text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl ${lead.cents < 0 ? 'text-destructive-text' : 'text-foreground'}`}
+      >
+        {formatCurrency(lead.cents / 100, lead.currencyCode)}
+      </p>
+      <dl className="flex flex-col gap-2 text-sm tabular-nums">
+        {groups.map((group) => (
+          <div
+            className="flex items-center justify-between gap-4 border-t border-border pt-2 first:border-t-0 first:pt-0"
+            key={group.label}
           >
-            {formatCurrency(total.cents / 100, total.currencyCode)}
-          </li>
+            <dt className="text-muted-foreground">{group.label}</dt>
+            <dd className="text-right text-foreground">{formatTotals(group.totals)}</dd>
+          </div>
         ))}
-      </ul>
+      </dl>
     </SectionCard>
   );
 }

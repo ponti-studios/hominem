@@ -2,8 +2,7 @@ import { LogOut, Mail, Pencil, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useRouteLoaderData } from 'react-router';
 
-import { DeleteButton, ListHeader, PageHeader, PanelState, SelectField } from '~/components/design';
-import { TextAreaInput, TextInput } from '~/components/design/forms';
+import { DeleteButton, FormSection, ListHeader, PageHeader, PanelState } from '~/components/design';
 import { List } from '~/components/design/lists';
 import { SectionCard } from '~/components/design/surfaces';
 import { Badge } from '~/components/ui/badge';
@@ -30,7 +29,7 @@ import {
 import type { User } from '~/lib/auth.server';
 
 import { RoleSelect } from './role-select';
-import { VisibilitySelect } from './visibility-select';
+import { VisibilityRow } from './visibility-select';
 
 function EditCollectionDialog({
   collectionId,
@@ -84,23 +83,22 @@ function EditCollectionDialog({
           <DialogTitle>Edit collection</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-4">
-          <TextInput
-            label="Name"
-            name="name"
-            value={nameValue}
-            onChange={(e) => setNameValue(e.target.value)}
-          />
-          <TextAreaInput
-            label="Description (optional)"
-            name="description"
-            rows={3}
-            value={descriptionValue}
-            onChange={(e) => setDescriptionValue(e.target.value)}
-          />
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-foreground">Visibility</span>
-            <VisibilitySelect onChange={setVisibilityValue} value={visibilityValue} />
-          </div>
+          <FormSection>
+            <FormSection.Input
+              label="Name"
+              name="name"
+              value={nameValue}
+              onChange={(e) => setNameValue(e.target.value)}
+            />
+            <FormSection.TextArea
+              label="Description"
+              name="description"
+              placeholder="Optional"
+              value={descriptionValue}
+              onChange={(e) => setDescriptionValue(e.target.value)}
+            />
+            <VisibilityRow onChange={setVisibilityValue} value={visibilityValue} />
+          </FormSection>
           {updateCollection.isError ? (
             <p className="text-sm text-destructive-text">Could not save changes.</p>
           ) : null}
@@ -166,26 +164,27 @@ function InviteMemberDialog({
           <DialogTitle>Invite a collaborator</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-4">
-          <TextInput
-            label="Email"
-            name="email"
-            type="email"
-            placeholder="name@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <SelectField
-            label="Role"
-            name="role"
-            value={role}
-            onChange={(v) => {
-              if (isInvitableRole(v)) setRole(v);
-            }}
-            options={[
-              { value: 'viewer', label: 'Viewer' },
-              { value: 'editor', label: 'Editor' },
-            ]}
-          />
+          <FormSection>
+            <FormSection.Input
+              label="Email"
+              name="email"
+              type="email"
+              placeholder="name@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <FormSection.Picker
+              label="Role"
+              value={role}
+              onPick={(v) => {
+                if (isInvitableRole(v)) setRole(v);
+              }}
+              options={[
+                { value: 'viewer', label: 'Viewer' },
+                { value: 'editor', label: 'Editor' },
+              ]}
+            />
+          </FormSection>
           {isSelfInvite ? (
             <p className="text-sm text-destructive-text">You can't invite yourself.</p>
           ) : null}

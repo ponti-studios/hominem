@@ -24,13 +24,21 @@
    Target coarse (touch) pointers rather than a width breakpoint: a landscape phone
    is often wider than `md` and would otherwise fall back to a component's md:text-sm.
    !important is required: a plain element selector loses to any utility class
-   (e.g. text-sm) a component puts on the field itself, regardless of source order. */
+   (e.g. text-sm) a component puts on the field itself, regardless of source order.
+   A field that is already 16px or larger opts out with data-keep-font-size, so the rule
+   can't shrink it (AmountInput: its symbol would stay large while the digits dropped). */
 @media (pointer: coarse) {
-  input,
+  input:not([data-keep-font-size]),
   select,
   textarea {
     font-size: 16px !important;
   }
+}
+
+/* The filters sheet can open from the search palette, which sits at 80. */
+body:has([data-filters-sheet]) [data-slot='sheet-overlay'],
+body [data-slot='sheet-content'][data-filters-sheet] {
+  z-index: 85;
 }
 
 [data-slot='sheet-overlay'] {

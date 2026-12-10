@@ -1,19 +1,10 @@
 import { Button } from '@ponti-studios/ui/primitives';
-import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 
-import { List, ListHeader, SectionCard } from '~/components/design';
 import { PageHeader } from '~/components/design/page-header';
 import { FinanceOverview } from '~/modules/finance/components/finance/finance-overview';
-import { TransactionFilters } from '~/modules/finance/components/finance/transaction-filters';
-import { TransactionsList } from '~/modules/finance/components/transactions/transactions-list';
-import {
-  type FilterArgs,
-  useFinanceAccounts,
-  useFinanceTransactions,
-} from '~/modules/finance/hooks/use-finance-data';
-import { useSelectedAccount } from '~/modules/finance/hooks/use-selected-account';
-import { useSort } from '~/modules/finance/hooks/use-sort';
+import { TransactionsCard } from '~/modules/finance/components/transactions/transactions-card';
+import { useFinanceAccounts } from '~/modules/finance/hooks/use-finance-data';
 import { createFinanceServerClient } from '~/modules/finance/lib/server-client';
 
 import type { Route } from './+types/finance';
@@ -58,83 +49,7 @@ export default function TransactionsPage({ loaderData }: Route.ComponentProps) {
     transactions: initialTransactions,
     archivedAccountIds,
   } = loaderData;
-  const [searchParams] = useSearchParams();
-  const { selectedAccounts } = useSelectedAccount();
-  const [currentFilters, setCurrentFilters] = useState<FilterArgs>({});
-  const [searchValue, setSearchValue] = useState(() => searchParams.get('search') ?? '');
-  const [page, setPage] = useState(0);
-  const [limit] = useState(25);
-
-  const { sortOptions, isDefaultSort, addSortOption, updateSortOption, removeSortOption } = useSort(
-    {
-      initialSortOptions: [{ field: 'date', direction: 'desc' }],
-    },
-  );
-
-  useEffect(() => {
-    setSearchValue(searchParams.get('search') ?? '');
-    setPage(0);
-  }, [searchParams]);
-
-  const {
-    accountsMap,
-    isLoading: accountsLoading,
-    error: accountsError,
-    refetch: refetchAccounts,
-  } = useFinanceAccounts({
-    initialData: initialAccounts,
-  });
-
-  const filters = {
-    ...currentFilters,
-    description: searchValue || undefined,
-    accountIds: selectedAccounts.length > 0 ? selectedAccounts : undefined,
-  };
-
-  // Cursor paging has no random access, so a new filter set restarts at the first page.
-  useEffect(() => {
-    setPage(0);
-  }, [currentFilters, searchValue, selectedAccounts, sortOptions]);
-
-  const {
-    transactions,
-    isLoading: transactionsLoading,
-    error: transactionsError,
-    refetch: refetchTransactions,
-    totalTransactions,
-  } = useFinanceTransactions({
-    filters,
-    sortOptions,
-    page,
-    limit,
-    initialData: initialTransactions,
-  });
-
-  const loading = accountsLoading || transactionsLoading;
-  const error = accountsError || transactionsError;
-
-  useEffect(() => {
-    if (searchParams.has('search') && !transactionsLoading) {
-      document
-        .getElementById('transaction-filters')
-        ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    }
-  }, [searchParams, searchValue, transactionsLoading]);
-
-  const refreshData = () => {
-    refetchAccounts();
-    refetchTransactions();
-  };
-
-  const totalPages = limit > 0 ? Math.ceil(totalTransactions / limit) : 0;
-  const errorMessage =
-    typeof error === 'string'
-      ? error
-      : error instanceof Error
-        ? error.message
-        : error
-          ? 'An unknown error occurred'
-          : null;
+  const { accountsMap } = useFinanceAccounts({ initialData: initialAccounts });
 
   return (
     <div className="space-y-6">
@@ -144,44 +59,18 @@ export default function TransactionsPage({ loaderData }: Route.ComponentProps) {
         archivedAccountIds={archivedAccountIds}
       />
 
-      <SectionCard index={3}>
-        <ListHeader
-          action={
-            <Button asChild size="sm" variant="outline">
-              <Link to="/finance/transactions" viewTransition>
-                All transactions
-              </Link>
-            </Button>
-          }
-          count={totalTransactions}
-          title="Transactions"
-        />
-        <TransactionFilters
-          id="transaction-filters"
-          accountsMap={accountsMap}
-          accountsLoading={accountsLoading}
-          filters={currentFilters}
-          onFiltersChange={setCurrentFilters}
-          searchValue={searchValue}
-          onSearchChange={setSearchValue}
-          sortOptions={sortOptions || []}
-          isDefaultSort={isDefaultSort}
-          addSortOption={addSortOption}
-          updateSortOption={updateSortOption}
-          removeSortOption={removeSortOption}
-          onRefresh={refreshData}
-          loading={loading}
-        />
-        <TransactionsList
-          loading={loading}
-          error={errorMessage}
-          transactions={transactions}
-          groupedByDay={sortOptions[0]?.field === 'date'}
-        />
-        {!loading && !errorMessage && totalPages > 1 ? (
-          <List.Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
-        ) : null}
-      </SectionCard>
+      <TransactionsCard
+        headerAction={
+          <Button asChild size="sm" variant="outline">
+            <Link to="/finance/transactions" viewTransition>
+              All transactions
+            </Link>
+          </Button>
+        }
+        index={3}
+        initialAccounts={initialAccounts}
+        initialTransactions={initialTransactions}
+      />
     </div>
   );
 }

@@ -26,6 +26,7 @@ export default [
         route('accounts', 'routes/finance/accounts.tsx'),
         route('accounts/:id', 'routes/finance/accounts.$id.tsx'),
         route('runway', 'routes/finance/runway.tsx'),
+        route('planner', 'routes/finance/planner.tsx'),
         route('affordability', 'routes/finance/affordability.tsx'),
         route('transactions', 'routes/finance/transactions.tsx'),
         route('categories', 'routes/finance/categories.tsx'),

@@ -1,28 +1,25 @@
 import { Alert, AlertDescription } from '@ponti-studios/ui/feedback';
 import { Button } from '@ponti-studios/ui/primitives';
-import { Card, CardContent } from '@ponti-studios/ui/primitives';
-import { Archive, ArchiveRestore, Eye, EyeOff, RefreshCcw } from 'lucide-react';
+import { Archive, ArchiveRestore, Ellipsis, Scale } from 'lucide-react';
 
 import { PageHeader } from '~/components/design/page-header';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '~/components/ui/dropdown-menu';
 import { useSetAccountArchived } from '~/modules/finance/hooks/use-finance-data';
-import { formatCurrency } from '~/modules/finance/lib/number.utils';
+import { formatExactCurrency } from '~/modules/finance/lib/number.utils';
 import type { Account } from '~/modules/finance/lib/types/account.types';
 
 interface AccountHeaderProps {
   account: Account;
-  isBalanceVisible: boolean;
-  onToggleBalance: () => void;
-  onRefresh: () => void;
-  isLoading: boolean;
+  /** Opens Fix balance. Omitted when the ledger has nothing to compare against. */
+  onFixBalance?: () => void;
 }
 
-export function AccountHeader({
-  account,
-  isBalanceVisible,
-  onToggleBalance,
-  onRefresh,
-  isLoading,
-}: AccountHeaderProps) {
+export function AccountHeader({ account, onFixBalance }: AccountHeaderProps) {
   const setArchived = useSetAccountArchived();
 
   return (
@@ -33,32 +30,37 @@ export function AccountHeader({
           account.accountType.charAt(0).toUpperCase() + account.accountType.slice(1),
           ...(account.archived ? ['Archived'] : []),
         ].join(' · ')}
+        figure={formatExactCurrency(Number(account.currentBalance ?? 0), account.currencyCode)}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={account.archived ? 'Unarchive' : 'Archive'}
-              title={account.archived ? 'Unarchive' : 'Archive'}
-              onClick={() => setArchived.mutate({ id: account.id, archived: !account.archived })}
-              disabled={setArchived.isPending}
-            >
-              {account.archived ? (
-                <ArchiveRestore className="size-4" aria-hidden />
-              ) : (
-                <Archive className="size-4" aria-hidden />
-              )}
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Refresh"
-              title="Refresh"
-              onClick={onRefresh}
-              disabled={isLoading}
-            >
-              <RefreshCcw className="size-4" aria-hidden />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" aria-label="More" title="More">
+                  <Ellipsis className="size-4" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {onFixBalance ? (
+                  <DropdownMenuItem onSelect={onFixBalance}>
+                    <Scale aria-hidden className="size-4" />
+                    Fix balance
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem
+                  disabled={setArchived.isPending}
+                  onSelect={() =>
+                    setArchived.mutate({ id: account.id, archived: !account.archived })
+                  }
+                >
+                  {account.archived ? (
+                    <ArchiveRestore aria-hidden className="size-4" />
+                  ) : (
+                    <Archive aria-hidden className="size-4" />
+                  )}
+                  {account.archived ? 'Unarchive' : 'Archive'}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         }
       />
@@ -68,29 +70,6 @@ export function AccountHeader({
           <AlertDescription>{setArchived.error.message}</AlertDescription>
         </Alert>
       ) : null}
-
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-between p-4 bg-muted/50">
-            <div className="flex items-center space-x-2">
-              <span className="text-sm text-muted-foreground">Current Balance:</span>
-              <span className="text-2xl font-bold">
-                {isBalanceVisible
-                  ? formatCurrency(Number(account.currentBalance ?? 0), account.currencyCode)
-                  : '••••••'}
-              </span>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onToggleBalance}
-              aria-label={isBalanceVisible ? 'Hide balance' : 'Show balance'}
-            >
-              {isBalanceVisible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
     </>
   );
 }

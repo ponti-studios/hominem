@@ -21,8 +21,12 @@ type RowLinkProps = RowContentProps & {
   className?: string;
 };
 
-const rowClass = 'group flex items-center justify-between gap-4 px-4 py-3.5 sm:px-5';
-const rowHoverClass = 'transition-colors duration-150 hover:bg-muted';
+// Rows are inset: the hover and focus fill sits inside the row's edges, and the padding keeps
+// the text on the same line as the section headings (8px margin + 8px / 12px padding).
+const rowClass =
+  'group mx-2 flex items-center justify-between gap-4 rounded-lg px-2 py-3.5 sm:px-3';
+const rowHoverClass =
+  'transition-colors duration-150 hover:bg-muted focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring outline-none';
 
 /** The band that names a run of rows: a day in the ledger, a family in a picker. */
 export const listHeadingClass =
@@ -64,9 +68,9 @@ function RowContent({
 /**
  * The universal list row. Tasks, collections, accounts, and (later)
  * career collections all render this: title + badges + subtitle on the
- * left, meta + trailing + chevron on the right. Lives inside `List.Items`.
+ * left, meta + trailing on the right. Lives inside `List.Items`.
  */
-export function RowLink({ to, chevron = true, className, ...content }: RowLinkProps) {
+export function RowLink({ to, chevron = false, className, ...content }: RowLinkProps) {
   return (
     <Link to={to} viewTransition className={cn(rowClass, rowHoverClass, className)}>
       <RowContent {...content}>

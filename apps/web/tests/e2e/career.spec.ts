@@ -94,10 +94,11 @@ test.afterAll(async () => {
   await api.dispose();
 });
 
-test('platform header links to both sub-apps', async ({ page }) => {
+test('the dock’s app menu links to both sub-apps', async ({ page }) => {
   await go(page, '/career');
-  await expect(page.getByRole('link', { name: 'Career', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Finance', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Open apps' }).click();
+  await expect(page.getByRole('menuitem', { name: /^Career/ })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /^Finance/ })).toBeVisible();
 });
 
 test('career home renders the work and project summaries', async ({ page }) => {
