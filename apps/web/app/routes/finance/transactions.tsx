@@ -43,6 +43,7 @@ import {
   selectionIconButtonClass,
   type CategoryChip,
 } from '~/modules/finance/components/transactions/selection-actions';
+import { SortTransactions } from '~/modules/finance/components/transactions/sort-transactions';
 import {
   TransactionDetails,
   type TransactionDraft,
@@ -421,6 +422,7 @@ export default function FinanceTransactionsPage() {
         title="Transactions"
         actions={
           <>
+            <SortTransactions />
             <TransferQuestions />
             <Button asChild variant="outline" size="sm">
               <Link to="/finance/categories">Categories</Link>

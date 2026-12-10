@@ -7,6 +7,11 @@ import {
 } from '../../application/finance.pagination';
 import { searchTransactions } from '../../application/finance.service';
 import {
+  fileUncategorized,
+  listUncategorizedGroups,
+  unfileTransactions,
+} from '../../application/finance.sort.service';
+import {
   listFinanceTransactionOptions,
   dismissFinanceTransfer,
   pairFinanceTransfers,
@@ -104,6 +109,23 @@ const transactionBatchSchema = z.object({
     z.object({ action: z.literal('delete') }),
   ]),
 });
+const sortFileSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(2000),
+  categoryId: z.string().uuid(),
+});
+const sortUndoSchema = z.object({
+  categoryId: z.string().uuid(),
+  previous: z
+    .array(
+      z.object({
+        id: z.string().uuid(),
+        categoryId: z.string().uuid().nullable(),
+        categorySetBy: z.enum(['person', 'rule', 'import']).nullable(),
+      }),
+    )
+    .min(1)
+    .max(2000),
+});
 const transferPairSchema = z.object({ ids: z.array(z.string().uuid()).length(2) });
 const transferUnlinkSchema = z.object({
   id: z.string().uuid(),
@@ -179,6 +201,17 @@ export const transactionsRoutes = new Hono<AppContext>()
     const userId = c.get('auth')!.userId;
     const { ids, action } = c.req.valid('json');
     return c.json(await updateFinanceTransactions(userId, ids, action));
+  })
+  .get('/sort', authMiddleware, async (c) =>
+    c.json(await listUncategorizedGroups(c.get('auth')!.userId)),
+  )
+  .post('/sort', authMiddleware, zValidator('json', sortFileSchema), async (c) => {
+    const { ids, categoryId } = c.req.valid('json');
+    return c.json(await fileUncategorized(c.get('auth')!.userId, ids, categoryId));
+  })
+  .post('/sort/undo', authMiddleware, zValidator('json', sortUndoSchema), async (c) => {
+    const { categoryId, previous } = c.req.valid('json');
+    return c.json(await unfileTransactions(c.get('auth')!.userId, categoryId, previous));
   })
   .post('/transfer/pair', authMiddleware, zValidator('json', transferPairSchema), async (c) => {
     const userId = c.get('auth')!.userId;

@@ -60,6 +60,10 @@ vi.mock('@tanstack/react-query', () => ({
   useMutation: () => ({ mutate: mocks.mutate, reset: vi.fn(), isPending: false, error: null }),
   useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
 }));
+vi.mock('~/modules/finance/hooks/use-sort-queue', () => ({
+  useSortQueue: () => ({ groups: [], categories: [], isFetching: false }),
+  useSortActions: () => ({ file: vi.fn(), undo: vi.fn(), isPending: false, error: null }),
+}));
 vi.mock('~/modules/finance/hooks/use-transfer-pairs', () => ({
   useTransferPairs: () => ({ pairs: [] }),
   useAnswerTransferPair: () => ({ answer: vi.fn(), isPending: false, error: null }),
