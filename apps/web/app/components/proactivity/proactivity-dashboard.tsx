@@ -3,7 +3,7 @@ import type { ProactivityOverview } from '@hominem/rpc/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { BlockSkeleton } from '~/components/design';
+import { BlockSkeleton, PageHeader } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import { cn } from '~/lib/utils';
 
@@ -144,7 +144,7 @@ export function ProactivityDashboard() {
 
   if (overviewQuery.isPending) {
     return (
-      <div className="mx-auto max-w-3xl space-y-3 px-6 py-12">
+      <div className="space-y-3">
         <BlockSkeleton className="h-9 w-44" />
         <BlockSkeleton className="h-16" />
         <BlockSkeleton className="h-28" />
@@ -155,7 +155,7 @@ export function ProactivityDashboard() {
 
   if (overviewQuery.isError) {
     return (
-      <div className="mx-auto max-w-3xl px-6 py-12">
+      <div>
         <p className="text-sm text-destructive">Could not load your findings.</p>
         <Button
           className="mt-4"
@@ -277,16 +277,16 @@ export function ProactivityDashboard() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-10">
-      <header className="flex items-end justify-between gap-6">
-        <div>
-          <p className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
-            Proactivity
-          </p>
-          <h1 className="mt-2 text-[30px] leading-tight font-semibold tracking-[-0.02em]">
-            Findings
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+    <div>
+      <PageHeader
+        title="Findings"
+        actions={
+          <Button disabled={run.isPending} onClick={() => run.mutate()} size="sm" variant="ghost">
+            {run.isPending ? 'Checking…' : 'Check again'}
+          </Button>
+        }
+        description={
+          <>
             {needsCount > 0 ? (
               <>
                 <span className="font-semibold text-foreground">{needsCount}</span>{' '}
@@ -296,12 +296,9 @@ export function ProactivityDashboard() {
               <span className="font-semibold text-foreground">Nothing needs you right now. </span>
             )}
             Checked {checked}.
-          </p>
-        </div>
-        <Button disabled={run.isPending} onClick={() => run.mutate()} size="sm" variant="ghost">
-          {run.isPending ? 'Checking…' : 'Check again'}
-        </Button>
-      </header>
+          </>
+        }
+      />
 
       <p className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-sm bg-muted px-4 py-3 text-[12.5px] leading-relaxed text-muted-foreground">
         <span className="font-mono text-[9.5px] tracking-[0.14em] uppercase">What I can do</span>
