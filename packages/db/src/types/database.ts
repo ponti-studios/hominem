@@ -779,6 +779,18 @@ export interface AppFinanceTransferDismissals {
   userId: string;
 }
 
+export interface AppGoals {
+  createdat: Generated<ColumnType<string, Date | string, Date | string>>;
+  description: string | null;
+  domains: Generated<string[]>;
+  id: Generated<string>;
+  ownerUserid: string;
+  status: Generated<string>;
+  targetAt: ColumnType<string, Date | string, Date | string> | null;
+  title: string;
+  updatedat: Generated<ColumnType<string, Date | string, Date | string>>;
+}
+
 export interface AppHealthActivities {
   activityType: string;
   createdat: Generated<ColumnType<string, Date | string, Date | string>>;
@@ -1250,6 +1262,29 @@ export interface AppPossessionVesselConfig {
   markerTokens: Generated<string[]>;
   ownerUserid: string;
   updatedat: Generated<ColumnType<string, Date | string, Date | string>>;
+}
+
+export interface AppProactivityActions {
+  appliedAt: Generated<ColumnType<string, Date | string, Date | string>>;
+  createdat: Generated<ColumnType<string, Date | string, Date | string>>;
+  goalId: string;
+  id: Generated<string>;
+  inverse: Json;
+  kind: string;
+  ownerUserid: string;
+  payload: Json;
+  status: Generated<string>;
+  triggerId: string;
+  undoneAt: ColumnType<string, Date | string, Date | string> | null;
+}
+
+export interface AppProactivityRuns {
+  createdat: Generated<ColumnType<string, Date | string, Date | string>>;
+  id: Generated<string>;
+  ownerUserid: string;
+  processedAt: ColumnType<string, Date | string, Date | string>;
+  run: Json;
+  triggerId: string;
 }
 
 export interface AppProviderCredentials {
@@ -1906,6 +1941,7 @@ export interface DB {
   'app.financeSyncDoctrine': AppFinanceSyncDoctrine;
   'app.financeTransactions': AppFinanceTransactions;
   'app.financeTransferDismissals': AppFinanceTransferDismissals;
+  'app.goals': AppGoals;
   'app.healthActivities': AppHealthActivities;
   'app.healthObservations': AppHealthObservations;
   'app.healthProfiles': AppHealthProfiles;
@@ -1939,6 +1975,8 @@ export interface DB {
   'app.possessionImages': AppPossessionImages;
   'app.possessions': AppPossessions;
   'app.possessionVesselConfig': AppPossessionVesselConfig;
+  'app.proactivityActions': AppProactivityActions;
+  'app.proactivityRuns': AppProactivityRuns;
   'app.providerCredentials': AppProviderCredentials;
   'app.socialContacts': AppSocialContacts;
   'app.socialEngagements': AppSocialEngagements;
