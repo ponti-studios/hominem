@@ -101,7 +101,6 @@ export async function seedLedgers(ownerId: string, strangerId: string) {
       currencyCode: 'GBP',
       postedOn: '2026-11-06',
       description: `${SECRET}-unlinked-transfer`,
-      transactionType: 'transfer',
     });
   }
   const tag = await seedTagOn({ ownerUserid: ownerId, name: `${SECRET}-tag` }, [filed.id]);

@@ -152,6 +152,18 @@ const cases: Case[] = [
     body: { message: 'One or more transactions were not found.' },
   },
   {
+    route: 'POST /transactions/transfer/dismiss',
+    input: ({ owner: o }) => ({ ids: [o.transferOutId, o.transferInId] }),
+    status: 400,
+    body: { message: 'One or more transactions were not found.' },
+  },
+  {
+    route: 'POST /transactions/transfer/restore',
+    input: ({ owner: o }) => ({ ids: [o.transferOutId, o.transferInId] }),
+    status: 400,
+    body: { message: 'One or more transactions were not found.' },
+  },
+  {
     route: 'POST /transactions/transfer/unlink',
     input: ({ owner: o }) => ({ id: o.transferOutId }),
     status: 400,

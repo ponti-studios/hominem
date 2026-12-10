@@ -59,11 +59,12 @@ export function FixBalanceDialog({ account, ledger, open, onOpenChange, onFixed 
   return (
     <ActionDialog onOpenChange={onOpenChange} open={open} title={account.name}>
       <AmountField
-        allowNegative={!debt}
+        // A card can be in credit after a refund or an overpayment, so debts go negative too.
+        allowNegative
         ariaLabel={debt ? 'Amount you owe' : 'Bank balance'}
         autoFocus
         selectOnFocus
-        caption={debt ? 'amount owed' : 'bank balance'}
+        caption={debt ? (bank.startsWith('-') ? 'in credit' : 'amount owed') : 'bank balance'}
         className="pt-4 pb-1"
         decimals={2}
         onChange={setBank}

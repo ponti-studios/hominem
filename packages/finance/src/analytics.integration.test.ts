@@ -43,6 +43,27 @@ describeIntegration('finance analytics integration', () => {
     accountId = account.id;
   });
 
+  financeIntegrationTest('leaves transfers out of spending and income', async () => {
+    await seedTransactions(
+      ownerId,
+      [
+        { amount: -45, transactionType: 'debit' as const },
+        { amount: 100, transactionType: 'credit' as const },
+        { amount: -500, transactionType: 'transfer' as const },
+        { amount: 500, transactionType: 'transfer' as const },
+      ].map((row) => ({
+        ...row,
+        accountId,
+        currencyCode: 'USD',
+        postedOn: '2026-02-10',
+        description: 'Row',
+      })),
+    );
+
+    const stats = await getMonthlyStatsByContract({ userId: ownerId, month: '2026-02' });
+    expect(stats).toMatchObject({ expenses: 45, income: 100, transactionCount: 2 });
+  });
+
   financeIntegrationTest(
     'uses tag classification for tag breakdown and merchant aggregates',
     async () => {

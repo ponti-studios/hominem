@@ -47,7 +47,7 @@ import {
   TransactionDetails,
   type TransactionDraft,
 } from '~/modules/finance/components/transactions/transaction-details';
-import { TransfersToLink } from '~/modules/finance/components/transactions/transfers-to-link';
+import { TransferQuestions } from '~/modules/finance/components/transactions/transfer-questions';
 import { useFinanceAccounts } from '~/modules/finance/hooks/use-finance-data';
 
 // Every row animates in, but the stagger stops here (24ms a step): row 50 shouldn't
@@ -421,7 +421,7 @@ export default function FinanceTransactionsPage() {
         title="Transactions"
         actions={
           <>
-            <TransfersToLink />
+            <TransferQuestions />
             <Button asChild variant="outline" size="sm">
               <Link to="/finance/categories">Categories</Link>
             </Button>

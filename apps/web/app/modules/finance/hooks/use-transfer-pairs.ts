@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { useFinanceMutation, useFinanceQuery } from '~/modules/finance/lib/api';
 
-/** Pairs of transfer transactions that look like one move between your own accounts. */
+/** Money that left one account and landed in another, waiting for a yes or no. */
 export function useTransferPairs() {
   const query = useFinanceQuery(['finance', 'transfer-pairs'], ({ finance }) =>
     finance.ledger.transfers.$get({ query: {} }).then((response) => response.json()),
@@ -10,19 +10,37 @@ export function useTransferPairs() {
   return { ...query, pairs: query.data?.pairs ?? [] };
 }
 
-/** Link two transactions as the two halves of one transfer. */
-export function useLinkTransferPair() {
+export type TransferAnswer = {
+  ids: string[];
+  /** Yes, I moved this money. */
+  moved: boolean;
+  /** Take that answer back. */
+  undo?: boolean;
+};
+
+/** Yes links the two transactions as one transfer. No means never ask about them again. */
+export function useAnswerTransferPair() {
   const queryClient = useQueryClient();
-  const mutation = useFinanceMutation<unknown, string[]>(async ({ finance }, ids) => {
-    const response = await finance.transactions.transfer.pair.$post({ json: { ids } });
-    if (!response.ok) throw new Error('Couldn’t link these two.');
-    return response.json();
-  });
+  const mutation = useFinanceMutation<unknown, TransferAnswer>(
+    async ({ finance }, { ids, moved, undo }) => {
+      const { pair, unlink, dismiss, restore } = finance.transactions.transfer;
+      const response = !undo
+        ? await (moved ? pair : dismiss).$post({ json: { ids } })
+        : moved
+          ? await unlink.$post({ json: { id: ids[0] ?? '' } })
+          : await restore.$post({ json: { ids } });
+      if (!response.ok) throw new Error('Couldn’t save that. Try again.');
+      return response.json();
+    },
+  );
   return {
     ...mutation,
-    link: (ids: string[]) =>
-      mutation.mutate(ids, {
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['finance'] }),
+    answer: (input: TransferAnswer, onSaved?: () => void) =>
+      mutation.mutate(input, {
+        onSuccess: () => {
+          onSaved?.();
+          return queryClient.invalidateQueries({ queryKey: ['finance'] });
+        },
       }),
   };
 }

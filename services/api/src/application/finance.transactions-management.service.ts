@@ -392,6 +392,35 @@ export async function pairFinanceTransfers(userId: string, ids: string[]) {
   return { linked: ids };
 }
 
+/** "No, that wasn't me moving money." The transfer finder never suggests this pair again. */
+export async function dismissFinanceTransfer(userId: string, ids: string[]) {
+  if (new Set(ids).size !== 2) throw new ValidationError('Select exactly two transactions.');
+  await assertRows(userId, ids);
+  const [firstTransactionId = '', secondTransactionId = ''] = [...ids].sort();
+  await db
+    .insertInto('app.financeTransferDismissals')
+    .values({ userId, firstTransactionId, secondTransactionId })
+    .onConflict((conflict) =>
+      conflict.columns(['firstTransactionId', 'secondTransactionId']).doNothing(),
+    )
+    .execute();
+  return { dismissed: ids };
+}
+
+/** Takes back a "no", so the pair can be asked about again. */
+export async function restoreFinanceTransfer(userId: string, ids: string[]) {
+  if (new Set(ids).size !== 2) throw new ValidationError('Select exactly two transactions.');
+  await assertRows(userId, ids);
+  const [firstTransactionId = '', secondTransactionId = ''] = [...ids].sort();
+  await db
+    .deleteFrom('app.financeTransferDismissals')
+    .where('userId', '=', userId)
+    .where('firstTransactionId', '=', firstTransactionId)
+    .where('secondTransactionId', '=', secondTransactionId)
+    .execute();
+  return { restored: ids };
+}
+
 export async function unlinkFinanceTransfer(userId: string, id: string) {
   return runInTransaction(async (trx) => {
     const row = await trx

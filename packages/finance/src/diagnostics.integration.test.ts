@@ -43,101 +43,100 @@ describeIntegration('finance diagnostics integration', () => {
     });
   });
 
-  financeIntegrationTest('finds cross-account transfer pairs and excludes lookalikes', async () => {
+  const move = async (
+    amount: number,
+    outOn: string,
+    inOn: string,
+    types: { out: 'debit' | 'transfer'; in: 'credit' | 'transfer' } = {
+      out: 'debit',
+      in: 'credit',
+    },
+  ) => {
     await seedTransaction({
       userId: ownerId,
       accountId: checkingId,
-      amount: -500,
-      transactionType: 'transfer',
-      description: 'Transfer to savings',
-      postedOn: '2026-03-01',
+      amount: -amount,
+      transactionType: types.out,
+      description: `Out ${amount} ${outOn}`,
+      postedOn: outOn,
     });
     await seedTransaction({
       userId: ownerId,
       accountId: savingsId,
-      amount: 500,
-      transactionType: 'transfer',
-      description: 'Transfer from checking',
-      postedOn: '2026-03-02',
+      amount,
+      transactionType: types.in,
+      description: `In ${amount} ${inOn}`,
+      postedOn: inOn,
     });
-    await seedTransaction({
-      userId: ownerId,
-      accountId: checkingId,
-      amount: -500,
-      transactionType: 'debit',
-      description: 'Big purchase',
-      postedOn: '2026-03-01',
-    });
-    await seedTransaction({
-      userId: ownerId,
-      accountId: checkingId,
-      amount: -20,
-      transactionType: 'transfer',
-      description: 'Small hop',
-      postedOn: '2026-03-01',
-    });
-    await seedTransaction({
-      userId: ownerId,
-      accountId: savingsId,
-      amount: 20,
-      transactionType: 'transfer',
-      description: 'Small hop back',
-      postedOn: '2026-03-01',
-    });
-    await seedTransaction({
-      userId: ownerId,
-      accountId: checkingId,
-      amount: -700,
-      transactionType: 'transfer',
-      description: 'Far leg out',
-      postedOn: '2026-03-01',
-    });
-    await seedTransaction({
-      userId: ownerId,
-      accountId: savingsId,
-      amount: 700,
-      transactionType: 'transfer',
-      description: 'Far leg in',
-      postedOn: '2026-03-10',
-    });
+  };
+
+  financeIntegrationTest('asks about money that left one account for another', async () => {
+    await move(500, '2026-03-01', '2026-03-02');
+    // Only one side marked: the other still counts, so it's worth asking.
+    await move(300, '2026-03-05', '2026-03-05', { out: 'transfer', in: 'credit' });
+    // Nothing to ask: both marked, too small, or too far apart.
+    await move(400, '2026-03-01', '2026-03-01', { out: 'transfer', in: 'transfer' });
+    await move(5, '2026-03-01', '2026-03-01');
+    await move(700, '2026-03-01', '2026-03-10');
+    // Two withdrawals of the same amount are not money moving.
+    for (const accountId of [checkingId, savingsId]) {
+      await seedTransaction({
+        userId: ownerId,
+        accountId,
+        amount: -90,
+        transactionType: 'debit',
+        description: 'Two bills',
+        postedOn: '2026-03-01',
+      });
+    }
 
     const pairs = await findTransferPairs({ userId: ownerId });
-    expect(pairs).toHaveLength(1);
-    expect(pairs[0]?.absoluteAmount).toBe(500);
-    expect(pairs[0]?.linked).toBe(false);
-    expect(pairs[0]?.first).toMatchObject({
-      accountName: 'Checking',
-      postedOn: '2026-03-01',
-      amount: -500,
-    });
-    expect(pairs[0]?.second).toMatchObject({
-      accountName: 'Savings',
-      postedOn: '2026-03-02',
-      amount: 500,
-    });
-    expect(pairs[0]?.first.currencyCode).toBe(pairs[0]?.second.currencyCode);
-
-    const [pair] = pairs;
-    if (!pair) throw new Error('expected a pair to link');
-    await db
-      .updateTable('app.financeTransactions')
-      .set({ counterpartId: pair.second.transactionId })
-      .where('id', '=', pair.first.transactionId)
-      .execute();
-    await db
-      .updateTable('app.financeTransactions')
-      .set({ counterpartId: pair.first.transactionId })
-      .where('id', '=', pair.second.transactionId)
-      .execute();
-    const afterLinking = await findTransferPairs({ userId: ownerId });
-    expect(afterLinking[0]?.linked).toBe(true);
-
-    const small = await findTransferPairs({ userId: ownerId, minAmount: 10 });
-    expect(small.map((pair) => pair.absoluteAmount)).toEqual([500, 20]);
+    expect(pairs.map((pair) => pair.absoluteAmount)).toEqual([300, 500]);
+    expect(pairs[1]?.from).toMatchObject({ accountName: 'Checking', amount: -500 });
+    expect(pairs[1]?.to).toMatchObject({ accountName: 'Savings', amount: 500 });
 
     await expect(findTransferPairs({ userId: ownerId, windowDays: -1 })).rejects.toThrow(
       /windowDays/,
     );
+  });
+
+  financeIntegrationTest('asks about each transaction once, with its closest match', async () => {
+    await move(200, '2026-03-01', '2026-03-01');
+    await move(200, '2026-03-03', '2026-03-03');
+
+    const pairs = await findTransferPairs({ userId: ownerId });
+    expect(pairs.map((pair) => [pair.from.postedOn, pair.to.postedOn])).toEqual([
+      ['2026-03-03', '2026-03-03'],
+      ['2026-03-01', '2026-03-01'],
+    ]);
+  });
+
+  financeIntegrationTest('stops asking once answered', async () => {
+    await move(500, '2026-03-01', '2026-03-01');
+    await move(250, '2026-03-01', '2026-03-01');
+    const [yes, no] = await findTransferPairs({ userId: ownerId });
+    if (!yes || !no) throw new Error('expected two questions');
+
+    for (const [id, counterpartId] of [
+      [yes.from.transactionId, yes.to.transactionId],
+      [yes.to.transactionId, yes.from.transactionId],
+    ]) {
+      await db
+        .updateTable('app.financeTransactions')
+        .set({ counterpartId, transactionType: 'transfer' })
+        .where('id', '=', id)
+        .execute();
+    }
+    const [firstTransactionId, secondTransactionId] = [
+      no.from.transactionId,
+      no.to.transactionId,
+    ].sort();
+    await db
+      .insertInto('app.financeTransferDismissals')
+      .values({ userId: ownerId, firstTransactionId, secondTransactionId })
+      .execute();
+
+    expect(await findTransferPairs({ userId: ownerId })).toEqual([]);
   });
 
   financeIntegrationTest(
