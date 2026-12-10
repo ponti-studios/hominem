@@ -9,8 +9,7 @@ import {
   ResultPanel,
   SectionCard,
   SelectField,
-  SettingsList,
-  SettingsRow,
+  FormSection,
   type Tone,
 } from '~/components/design';
 import { Button } from '~/components/ui/button';
@@ -82,37 +81,9 @@ function LowPointPanel({
   );
 }
 
-/** A row in Assumptions: a label and a number that looks like a number you can change. */
-function MoneyRow({
-  label,
-  symbol,
-  value,
-  onChange,
-}: {
-  label: string;
-  symbol: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <SettingsRow label={label}>
-      <span className="flex items-baseline gap-0.5 text-[15px] tabular-nums">
-        <span aria-hidden className="text-muted-foreground">
-          {symbol}
-        </span>
-        <input
-          aria-label={label}
-          className="w-24 rounded-md bg-transparent px-1 py-1 text-right text-foreground outline-none focus:bg-background"
-          inputMode="decimal"
-          onChange={(event) =>
-            onChange(cleanAmount(event.target.value.replace(/,/g, ''), { decimals: 2 }))
-          }
-          onFocus={(event) => event.currentTarget.select()}
-          value={groupAmount(value)}
-        />
-      </span>
-    </SettingsRow>
-  );
+/** The number behind what was typed, commas and stray characters removed. */
+function typedAmount(event: React.ChangeEvent<HTMLInputElement>) {
+  return cleanAmount(event.target.value.replace(/,/g, ''), { decimals: 2 });
 }
 
 export default function PlannerPage() {
@@ -341,20 +312,28 @@ export default function PlannerPage() {
             open={assumptionsOpen}
             title="Assumptions"
           >
-            <SettingsList className="mt-4">
-              <MoneyRow
+            <FormSection className="mt-4">
+              <FormSection.Input
+                inputMode="decimal"
                 label="Cash today"
-                onChange={(value) => setAssumptions((current) => ({ ...current, cash: value }))}
+                onChange={(event) =>
+                  setAssumptions((current) => ({ ...current, cash: typedAmount(event) }))
+                }
+                onFocus={(event) => event.currentTarget.select()}
                 symbol={symbol}
-                value={cashText}
+                value={groupAmount(cashText)}
               />
-              <MoneyRow
+              <FormSection.Input
+                inputMode="decimal"
                 label="Keep at least"
-                onChange={(value) => setAssumptions((current) => ({ ...current, reserve: value }))}
+                onChange={(event) =>
+                  setAssumptions((current) => ({ ...current, reserve: typedAmount(event) }))
+                }
+                onFocus={(event) => event.currentTarget.select()}
                 symbol={symbol}
-                value={reserveText}
+                value={groupAmount(reserveText)}
               />
-            </SettingsList>
+            </FormSection>
             <Button
               className="mt-4 h-11 w-full rounded-xl text-[15px]"
               onClick={startOver}

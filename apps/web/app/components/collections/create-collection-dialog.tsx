@@ -2,6 +2,7 @@ import { LoaderCircle, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { FormSection } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import {
   Dialog,
@@ -11,11 +12,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '~/components/ui/dialog';
-import { Input } from '~/components/ui/input';
-import { Textarea } from '~/components/ui/textarea';
 import { useCreateCollection } from '~/hooks/use-collections';
 
-import { VisibilitySelect } from './visibility-select';
+import { VisibilityRow } from './visibility-select';
 
 export function CreateCollectionDialog({ trigger }: { trigger?: React.ReactNode }) {
   const navigate = useNavigate();
@@ -57,26 +56,21 @@ export function CreateCollectionDialog({ trigger }: { trigger?: React.ReactNode 
           <DialogTitle>New collection</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
-          <label className="block space-y-2 text-xs">
-            <span className="text-muted-foreground">Name</span>
-            <Input
+          <FormSection>
+            <FormSection.Input
+              label="Name"
               onChange={(event) => setName(event.target.value)}
               placeholder="Lake Arrowhead"
               value={name}
             />
-          </label>
-          <label className="block space-y-2 text-xs">
-            <span className="text-muted-foreground">Description (optional)</span>
-            <Textarea
+            <FormSection.TextArea
+              label="Description"
               onChange={(event) => setDescription(event.target.value)}
-              rows={3}
+              placeholder="Optional"
               value={description}
             />
-          </label>
-          <label className="block space-y-2 text-xs">
-            <span className="text-muted-foreground">Visibility</span>
-            <VisibilitySelect onChange={setVisibility} value={visibility} />
-          </label>
+            <VisibilityRow onChange={setVisibility} value={visibility} />
+          </FormSection>
           {createCollection.isError ? (
             <p className="text-sm text-destructive">Could not create collection.</p>
           ) : null}

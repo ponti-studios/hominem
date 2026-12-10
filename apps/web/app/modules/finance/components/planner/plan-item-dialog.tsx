@@ -1,6 +1,7 @@
+import { DatePicker } from '@ponti-studios/ui/forms';
 import { useState } from 'react';
 
-import { ActionDialog, AmountField, FilterTabs } from '~/components/design';
+import { ActionDialog, AmountField, FilterTabs, FormSection } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import { currencySymbol } from '~/modules/finance/lib/number.utils';
 import type { PlanItem, PlanRepeat } from '~/modules/finance/lib/plan';
@@ -102,30 +103,24 @@ export function PlanItemDialog({
           value={repeat}
         />
       </div>
-      <div className="mt-4 divide-y divide-border/60 overflow-hidden rounded-xl bg-muted">
-        <label className="flex h-12 items-center justify-between gap-3 px-3.5 text-[15px]">
-          Name
-          <input
-            className="min-w-0 flex-1 bg-transparent text-right text-foreground outline-none placeholder:text-muted-foreground"
-            onChange={(event) => setName(event.target.value)}
-            onFocus={(event) => event.currentTarget.select()}
-            placeholder="Planned"
-            value={name}
-          />
-        </label>
-        <label className="flex h-12 items-center justify-between gap-3 px-3.5 text-[15px]">
-          {dateLabel}
-          <input
-            className="bg-transparent text-right text-foreground outline-none"
-            onChange={(event) => {
-              setDate(event.target.value);
-              setDateChosen(true);
-            }}
-            type="date"
-            value={date}
-          />
-        </label>
-      </div>
+      <FormSection className="mt-4">
+        <FormSection.Input
+          label="Name"
+          onChange={(event) => setName(event.target.value)}
+          onFocus={(event) => event.currentTarget.select()}
+          placeholder="Planned"
+          value={name}
+        />
+      </FormSection>
+      <DatePicker
+        className="mt-3"
+        label={dateLabel}
+        onValueChange={(value) => {
+          setDate(value ?? '');
+          setDateChosen(true);
+        }}
+        value={date}
+      />
       <Button
         className="mt-4 h-11 w-full rounded-xl text-[15px]"
         disabled={!valid}

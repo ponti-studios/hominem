@@ -49,8 +49,8 @@ test('owner creates a collection and invites a collaborator', async ({ page }) =
   await page.getByRole('button', { name: 'Invite' }).click();
   await expect(inviteDialog).toBeVisible();
   await inviteDialog.getByPlaceholder('name@example.com').fill(collaboratorEmail);
-  await inviteDialog.getByRole('combobox', { name: 'Role' }).click();
-  await page.getByRole('option', { name: 'Editor' }).click();
+  await inviteDialog.getByRole('button', { name: /^Role/ }).click();
+  await page.getByRole('menuitem', { name: 'Editor' }).click();
   const inviteResponsePromise = page.waitForResponse(
     (response) =>
       response.request().method() === 'POST' &&

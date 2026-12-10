@@ -17,6 +17,8 @@ type TransactionsListProps = {
   transactions: TransactionFromAPI[];
   /** Only true while the list is sorted by date; any other order scatters the days. */
   groupedByDay?: boolean;
+  /** Makes each row open its transaction. */
+  onOpen?: (transactionId: string) => void;
 };
 
 export function TransactionsList({
@@ -24,6 +26,7 @@ export function TransactionsList({
   error,
   transactions,
   groupedByDay = false,
+  onOpen,
 }: TransactionsListProps) {
   if (loading) {
     return (
@@ -70,12 +73,20 @@ export function TransactionsList({
             <Fragment key={group.date}>
               <DayHeading date={group.date} />
               {group.rows.map((transaction) => (
-                <FinanceTransaction key={transaction.id} transaction={transaction} />
+                <FinanceTransaction
+                  key={transaction.id}
+                  onOpen={onOpen && (() => onOpen(transaction.id))}
+                  transaction={transaction}
+                />
               ))}
             </Fragment>
           ))
         : transactions.map((transaction) => (
-            <FinanceTransaction key={transaction.id} transaction={transaction} />
+            <FinanceTransaction
+              key={transaction.id}
+              onOpen={onOpen && (() => onOpen(transaction.id))}
+              transaction={transaction}
+            />
           ))}
     </List.Items>
   );

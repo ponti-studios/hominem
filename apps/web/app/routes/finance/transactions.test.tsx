@@ -57,7 +57,7 @@ vi.mock('@tanstack/react-query', () => ({
       error: null,
     };
   },
-  useMutation: () => ({ mutate: mocks.mutate, isPending: false, error: null }),
+  useMutation: () => ({ mutate: mocks.mutate, reset: vi.fn(), isPending: false, error: null }),
   useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
 }));
 vi.mock('~/modules/finance/hooks/use-transfer-pairs', () => ({
@@ -165,11 +165,18 @@ describe('Finance Transactions ledger', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Transaction details' });
     expect(dialog).toHaveClass('rounded-2xl', 'bg-popover/75', 'backdrop-blur-2xl', 'shadow-2xl');
     expect(document.querySelector('[data-slot="dialog-overlay"]')).toHaveClass('backdrop-blur-md');
-    expect(screen.getByLabelText('Merchant')).toHaveValue('Coffee Shop');
-    expect(screen.getByLabelText('Amount')).toHaveValue(-8.5);
-    expect(screen.getByText('£')).toBeInTheDocument();
-    expect(screen.queryByText('2026-11-14 · GBP')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('textbox', { name: 'Merchant' })).toHaveValue('Coffee Shop');
+    // Cents show, and the raw number appears only while editing.
+    const amount = screen.getByRole('textbox', { name: 'Amount' });
+    expect(amount).toHaveValue('-£8.50');
+    await user.click(amount);
+    expect(amount).toHaveValue('-8.5');
+    // Emptying it puts the old amount back instead of saving zero.
+    await user.clear(amount);
+    await user.tab();
+    expect(amount).toHaveValue('-£8.50');
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(await screen.findByRole('list', { name: 'Transactions' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Transaction details' })).not.toBeInTheDocument();
   });

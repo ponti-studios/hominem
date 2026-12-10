@@ -18,9 +18,11 @@ import { useTimeSeriesData } from '~/modules/finance/hooks/use-time-series';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import { buildSpendingPace } from '~/modules/finance/lib/overview';
 
+import { BudgetMeters } from './budget-meters';
+
 const axisTick = { fill: 'var(--text-secondary)', fontSize: 11 };
 
-/** What's gone out this month in one currency, and whether that's more than usual. */
+/** The month in one currency: what's gone out, how that compares, and what came in. */
 export function SpendingPace() {
   const [today] = useState(() => new Date());
   const [lastMonth] = useState(() => subMonths(today, 1));
@@ -62,13 +64,13 @@ export function SpendingPace() {
     month.error || previousMonth.error || series.error || previousSeries.error,
   );
   const pace = buildSpendingPace(today, series.data?.data ?? [], previousSeries.data?.data ?? []);
-  const difference = pace.spent - pace.previousSpent;
+  const totals = month.stats?.currencyBreakdown.find((row) => row.currencyCode === currency);
   const lastMonthName = format(lastMonth, 'MMMM');
 
   return (
     <SectionCard className="flex flex-col p-5 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[13px] font-medium text-muted-foreground">Spending pace</h2>
+        <h2 className="text-[13px] font-medium text-muted-foreground">{format(today, 'MMMM')}</h2>
         <CurrencyTabs currencies={currencies} value={currency} onChange={setChosenCurrency} />
       </div>
       {loading ? (
@@ -83,23 +85,31 @@ export function SpendingPace() {
         <PanelState title="No spending recorded yet" />
       ) : (
         <>
-          <p className="mt-1 text-4xl font-semibold tracking-tight text-foreground tabular-nums sm:text-5xl">
-            {formatCurrency(pace.spent, currency)}
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            spent in {format(today, 'MMMM')}
-            {pace.previousSpent > 0 || pace.spent > 0 ? (
-              <>
-                {' · '}
-                <span className={difference > 0 ? 'text-destructive-text' : 'text-success-text'}>
-                  {difference === 0
-                    ? 'level with'
-                    : `${formatCurrency(Math.abs(difference), currency)} ${difference > 0 ? 'more than' : 'less than'}`}
-                </span>{' '}
-                this point in {lastMonthName}
-              </>
+          <div className="mt-1 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+            <div>
+              <p className="mt-1 text-4xl font-semibold tracking-tight text-foreground tabular-nums sm:text-5xl">
+                {formatCurrency(pace.spent, currency)}
+              </p>
+            </div>
+            {totals ? (
+              <dl className="flex gap-8 pb-1 text-sm">
+                <div>
+                  <dt className="text-[13px] text-muted-foreground">Income</dt>
+                  <dd className="mt-0.5 text-xl font-medium tabular-nums text-foreground">
+                    {formatCurrency(totals.income, currency)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[13px] text-muted-foreground">Net</dt>
+                  <dd
+                    className={`mt-0.5 text-xl font-medium tabular-nums ${totals.net < 0 ? 'text-destructive-text' : 'text-success-text'}`}
+                  >
+                    {formatCurrency(totals.net, currency)}
+                  </dd>
+                </div>
+              </dl>
             ) : null}
-          </p>
+          </div>
           <div
             className="mt-4 h-56 sm:h-64"
             role="img"
@@ -172,6 +182,7 @@ export function SpendingPace() {
               {lastMonthName}
             </span>
           </div>
+          <BudgetMeters />
         </>
       )}
     </SectionCard>

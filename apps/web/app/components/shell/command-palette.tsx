@@ -3,6 +3,7 @@ import type {
   TransactionListOutput,
   TransactionOptionsOutput,
 } from '@hominem/rpc/finance';
+import { DatePicker } from '@ponti-studios/ui/forms';
 import { ArrowUpRight, Check, CornerDownLeft, Filter, Search, Wallet, X } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -466,26 +467,18 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                       <legend className="col-span-2 text-sm font-medium text-foreground">
                         Date range
                       </legend>
-                      <label className="grid min-w-0 gap-1.5 text-sm font-medium text-foreground">
-                        From
-                        <input
-                          aria-label="From date"
-                          className="h-10 min-w-0 rounded-lg border border-border bg-background px-3 text-sm outline-none focus-visible:border-sky-400 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-sky-400"
-                          onChange={(event) => updateFilter('from', event.target.value)}
-                          type="date"
-                          value={searchParams.get('from') ?? ''}
-                        />
-                      </label>
-                      <label className="grid min-w-0 gap-1.5 text-sm font-medium text-foreground">
-                        To
-                        <input
-                          aria-label="To date"
-                          className="h-10 min-w-0 rounded-lg border border-border bg-background px-3 text-sm outline-none focus-visible:border-sky-400 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-sky-400"
-                          onChange={(event) => updateFilter('to', event.target.value)}
-                          type="date"
-                          value={searchParams.get('to') ?? ''}
-                        />
-                      </label>
+                      <DatePicker
+                        className="min-w-0"
+                        label="From date"
+                        onValueChange={(value) => updateFilter('from', value ?? '')}
+                        value={searchParams.get('from') ?? ''}
+                      />
+                      <DatePicker
+                        className="min-w-0"
+                        label="To date"
+                        onValueChange={(value) => updateFilter('to', value ?? '')}
+                        value={searchParams.get('to') ?? ''}
+                      />
                     </fieldset>
                   </div>
                   {activeFilterCount ? (

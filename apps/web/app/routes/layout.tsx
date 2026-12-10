@@ -1,13 +1,11 @@
-import { DockNav } from '@ponti-studios/ui/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Outlet, data, useLocation, useNavigate } from 'react-router';
+import { Outlet, data, useLocation, useNavigate } from 'react-router';
 
-import { AccountMenu } from '~/components/account-menu';
 import { PageFrame } from '~/components/design/page-frame';
+import { AppDock } from '~/components/shell/app-dock';
 import { CommandPalette } from '~/components/shell/command-palette';
 import { DomainNav } from '~/components/shell/domain-nav';
 import { RouteTransition } from '~/components/shell/route-transition';
-import { ENABLED_DOMAINS } from '~/domains';
 import { userContext } from '~/lib/middleware';
 import { GO_SEQUENCES, domainForPath } from '~/lib/navigation';
 
@@ -71,16 +69,6 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
     };
   }, [navigate, paletteOpen]);
 
-  const items = ENABLED_DOMAINS.map((domain) => {
-    const Icon = domain.icon;
-    return {
-      href: domain.path,
-      label: domain.label,
-      icon: <Icon aria-hidden className="size-5" />,
-      active: activeDomain?.id === domain.id,
-    };
-  });
-
   return (
     <div className="flex h-[100svh] min-h-[100svh] w-full flex-col overflow-hidden bg-transparent text-foreground">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -97,12 +85,7 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
       </div>
 
       {user ? (
-        <DockNav
-          account={<AccountMenu user={user} />}
-          items={items}
-          renderLink={(linkProps, item) => <Link to={item.href} {...linkProps} />}
-          search={{ label: 'Search or ask', onActivate: openPalette }}
-        />
+        <AppDock activeDomainId={activeDomain?.id} onSearch={openPalette} user={user} />
       ) : null}
 
       <CommandPalette onClose={closePalette} open={paletteOpen} />

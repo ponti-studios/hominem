@@ -6,7 +6,7 @@ import {
   isOverdue,
 } from '@hominem/rpc/task-when';
 import type { Task, TasksUpdateInput } from '@hominem/rpc/types';
-import { Input, Label } from '@ponti-studios/ui/forms';
+import { DatePicker, Input, Label } from '@ponti-studios/ui/forms';
 import { Button } from '@ponti-studios/ui/primitives';
 import { CalendarClock, ChevronDown, Flag, MapPin, SignalHigh } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -282,7 +282,6 @@ function quickDays(now = new Date()) {
 }
 
 function DueRow({ task, save, completed }: { task: Task; save: Save; completed: boolean }) {
-  const dateId = useId();
   const timeId = useId();
   const [draft, setDraft] = useState<{ date: string; time: string } | null>(null);
   const local = toLocalInputValue(task.dueAt);
@@ -298,11 +297,6 @@ function DueRow({ task, save, completed }: { task: Task; save: Save; completed: 
     const dueAt = draft.date ? toIso(`${draft.date}T${draft.time || '00:00'}`) : null;
     if (await save({ dueAt })) setDraft((current) => (current === draft ? null : current));
   }
-
-  const fields = [
-    { id: dateId, label: 'Date', key: 'date', type: 'date' },
-    { id: timeId, label: 'Time (optional)', key: 'time', type: 'time' },
-  ] as const;
 
   return (
     <ExpandingRow
@@ -327,23 +321,37 @@ function DueRow({ task, save, completed }: { task: Task; save: Save; completed: 
         ))}
       </div>
       <div className="grid grid-cols-2 gap-3">
-        {fields.map((field) => (
-          <div className="flex flex-col gap-1.5" key={field.key}>
-            <Label htmlFor={field.id}>{field.label}</Label>
-            <Input
-              id={field.id}
-              onBlur={() => {
-                void commit();
-              }}
-              onChange={(event) => setDraft({ ...shown, [field.key]: event.target.value })}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur();
-              }}
-              type={field.type}
-              value={shown[field.key]}
-            />
-          </div>
-        ))}
+        <div
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) void commit();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
+              event.target.blur();
+            }
+          }}
+        >
+          <DatePicker
+            label="Date"
+            onValueChange={(value) => setDraft({ ...shown, date: value ?? '' })}
+            value={shown.date}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={timeId}>Time (optional)</Label>
+          <Input
+            id={timeId}
+            onBlur={() => {
+              void commit();
+            }}
+            onChange={(event) => setDraft({ ...shown, time: event.target.value })}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') event.currentTarget.blur();
+            }}
+            type="time"
+            value={shown.time}
+          />
+        </div>
       </div>
       {task.dueAt ? (
         <Button

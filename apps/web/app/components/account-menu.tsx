@@ -1,25 +1,27 @@
 import { Activity, LogOut, Settings } from 'lucide-react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 
 import { InitialsAvatar } from '~/components/design/avatar';
+import { DockMenuContent, DockMenuItem } from '~/components/shell/dock-menu';
 import { Button } from '~/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '~/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuTrigger } from '~/components/ui/dropdown-menu';
 import { useCollaborationInvites } from '~/hooks/use-collaboration-invites';
 import type { User } from '~/lib/auth.server';
 
-export function AccountMenu({ user }: { user: User }) {
+export function AccountMenu({
+  user,
+  open,
+  onOpenChange,
+}: {
+  user: User;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const navigate = useNavigate();
   const { count } = useCollaborationInvites();
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={onOpenChange} open={open}>
       <DropdownMenuTrigger asChild>
         <Button aria-label="Open account menu" className="relative" size="icon-sm" variant="ghost">
           <InitialsAvatar name={user.name.trim() || user.email} />
@@ -31,31 +33,27 @@ export function AccountMenu({ user }: { user: User }) {
           ) : null}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel className="truncate">{user.email}</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link to="/usage" viewTransition>
-            <Activity />
-            Usage
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/settings" viewTransition>
-            <Settings />
-            Settings
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem
+      <DockMenuContent>
+        <p className="text-muted-foreground truncate px-3.5 pt-1 pb-2 text-xs">{user.email}</p>
+        <DockMenuItem
+          icon={<Activity aria-hidden className="size-5" />}
+          label="Usage"
+          to="/usage"
+        />
+        <DockMenuItem
+          icon={<Settings aria-hidden className="size-5" />}
+          label="Settings"
+          to="/settings"
+        />
+        <DockMenuItem
+          icon={<LogOut aria-hidden className="size-5" />}
+          label="Sign out"
           onSelect={(event) => {
             event.preventDefault();
             if (window.confirm('Are you sure you want to sign out?')) navigate('/logout');
           }}
-        >
-          <LogOut />
-          Sign out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
+        />
+      </DockMenuContent>
     </DropdownMenu>
   );
 }

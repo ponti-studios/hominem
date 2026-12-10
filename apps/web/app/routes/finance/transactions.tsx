@@ -6,18 +6,15 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import {
-  CurrencyField,
   List,
   OptionSheet,
   PageHeader,
   SectionCard,
   SelectField,
   SelectionBar,
-  SheetSelectField,
   TextAreaInput,
   TextInput,
 } from '~/components/design';
-import { CategoryGlyph } from '~/components/design/category-glyph';
 import { Button } from '~/components/ui/button';
 import {
   Dialog,
@@ -46,6 +43,10 @@ import {
   selectionIconButtonClass,
   type CategoryChip,
 } from '~/modules/finance/components/transactions/selection-actions';
+import {
+  TransactionDetails,
+  type TransactionDraft,
+} from '~/modules/finance/components/transactions/transaction-details';
 import { TransfersToLink } from '~/modules/finance/components/transactions/transfers-to-link';
 import { useFinanceAccounts } from '~/modules/finance/hooks/use-finance-data';
 
@@ -275,28 +276,42 @@ export default function FinanceTransactionsPage() {
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['finance'] }),
   });
+  // Each field saves when you leave it, so the drawer stays open. Pickers pass the new
+  // value straight in, since state set in this same tick isn't in this render yet.
   const saveTransaction = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (overrides: Partial<TransactionDraft> = {}) => {
       if (!activeTransaction) return;
+      const draft: TransactionDraft = {
+        merchant: drawerMerchant,
+        description: drawerDescription,
+        amount: drawerAmount,
+        date: drawerDate,
+        accountId: drawerAccountId,
+        categoryId: drawerCategoryId,
+        notes: drawerNotes,
+        ...overrides,
+      };
       const response = await client.api.finance.transactions.update.$post({
         json: {
           id: activeTransaction.id,
           data: {
-            merchantName: drawerMerchant || null,
-            description: drawerDescription || null,
-            amount: Number(drawerAmount),
-            date: drawerDate,
-            notes: drawerNotes || null,
-            accountId: drawerAccountId,
+            merchantName: draft.merchant || null,
+            description: draft.description || null,
+            amount: Number(draft.amount),
+            date: draft.date,
+            notes: draft.notes || null,
+            accountId: draft.accountId,
           },
         },
       });
       if (!response.ok) throw new Error('Could not save this transaction.');
-      if (drawerCategoryId && drawerCategoryId !== activeTransaction.categoryId) {
+      // Only when the category was just picked: comparing against the row as it was when
+      // the dialog opened would skip changing it back.
+      if (overrides.categoryId) {
         const categorized = await client.api.finance.transactions.batch.$post({
           json: {
             ids: [activeTransaction.id],
-            action: { action: 'category', categoryId: drawerCategoryId },
+            action: { action: 'category', categoryId: overrides.categoryId },
           },
         });
         if (!categorized.ok)
@@ -304,7 +319,6 @@ export default function FinanceTransactionsPage() {
       }
     },
     onSuccess: () => {
-      closeTransaction();
       void queryClient.invalidateQueries({ queryKey: ['finance'] });
     },
   });
@@ -344,16 +358,21 @@ export default function FinanceTransactionsPage() {
     }
   };
 
-  const openTransaction = useCallback((transaction: FinanceTransactionData) => {
-    setActiveTransaction(transaction);
-    setDrawerCategoryId(transaction.categoryId ?? '');
-    setDrawerMerchant(transaction.merchantName ?? '');
-    setDrawerDescription(transaction.description ?? '');
-    setDrawerAmount(String(transaction.amount));
-    setDrawerDate(transaction.postedOn.slice(0, 10));
-    setDrawerNotes(transaction.notes ?? '');
-    setDrawerAccountId(transaction.accountId);
-  }, []);
+  const resetSave = saveTransaction.reset;
+  const openTransaction = useCallback(
+    (transaction: FinanceTransactionData) => {
+      resetSave();
+      setActiveTransaction(transaction);
+      setDrawerCategoryId(transaction.categoryId ?? '');
+      setDrawerMerchant(transaction.merchantName ?? '');
+      setDrawerDescription(transaction.description ?? '');
+      setDrawerAmount(String(transaction.amount));
+      setDrawerDate(transaction.postedOn.slice(0, 10));
+      setDrawerNotes(transaction.notes ?? '');
+      setDrawerAccountId(transaction.accountId);
+    },
+    [resetSave],
+  );
   useEffect(() => {
     setCursor('');
     setSelected([]);
@@ -610,88 +629,75 @@ export default function FinanceTransactionsPage() {
       >
         <DialogContent
           aria-label="Transaction details"
-          className="flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-y-auto rounded-2xl border border-border/70 bg-popover/75 p-6 shadow-2xl backdrop-blur-2xl sm:max-w-2xl"
+          className="flex max-h-[85dvh] w-full flex-col gap-4 overflow-y-auto rounded-2xl border border-border/70 bg-popover/75 p-5 shadow-2xl backdrop-blur-2xl sm:max-w-md"
+          // Don't drop the cursor into a field (and pop the phone keyboard) just for looking.
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+          }}
+          // Escape finishes the field you're in (which saves it) before it closes anything.
+          onEscapeKeyDown={(event) => {
+            if (document.activeElement instanceof HTMLInputElement) {
+              event.preventDefault();
+              document.activeElement.blur();
+            }
+          }}
+          // Tapping outside closes the dialog; blur first so the open field still saves.
+          onPointerDownOutside={() => {
+            if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+          }}
         >
+          <p role="status" aria-live="polite" className="h-4 text-xs text-muted-foreground">
+            {saveTransaction.isPending
+              ? 'Saving…'
+              : saveTransaction.isSuccess
+                ? 'Saved'
+                : saveTransaction.isError
+                  ? 'Not saved'
+                  : ''}
+          </p>
           {activeTransaction && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextInput
-                label="Merchant"
-                name="merchant"
-                value={drawerMerchant}
-                onChange={(event) => setDrawerMerchant(event.target.value)}
-              />
-              <TextInput
-                label="Description"
-                name="description"
-                value={drawerDescription}
-                onChange={(event) => setDrawerDescription(event.target.value)}
-              />
-              <CurrencyField
-                label="Amount"
-                name="amount"
-                currency={activeTransaction.currencyCode}
-                step="0.01"
-                value={drawerAmount}
-                onChange={(event) => setDrawerAmount(event.target.value)}
-              />
-              <TextInput
-                label="Date"
-                name="posted-on"
-                type="date"
-                value={drawerDate}
-                onChange={(event) => setDrawerDate(event.target.value)}
-              />
-              <SelectField
-                label="Account"
-                name="drawer-account"
-                value={drawerAccountId}
-                onChange={setDrawerAccountId}
-                options={accounts.map((account) => ({ value: account.id, label: account.name }))}
-              />
-              <SheetSelectField
-                label="Category"
-                name="drawer-category"
-                value={drawerCategoryId}
-                onChange={setDrawerCategoryId}
-                placeholder="Uncategorized"
-                clearLabel="Uncategorized"
-                clearLeading={<CategoryGlyph />}
-                options={categoryRows}
-              />
-              <TextAreaInput
-                label="Notes"
-                name="notes"
-                rows={3}
-                value={drawerNotes}
-                onChange={(event) => setDrawerNotes(event.target.value)}
-                className="sm:col-span-2"
-              />
-              {activeTransaction.counterpartId && (
-                <div className="flex items-center gap-2 sm:col-span-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => unlinkTransfer.mutate(activeTransaction.id)}
-                  >
-                    Unlink transfer
-                  </Button>
-                </div>
-              )}
-            </div>
+            <TransactionDetails
+              key={activeTransaction.id}
+              currencyCode={activeTransaction.currencyCode}
+              draft={{
+                merchant: drawerMerchant,
+                description: drawerDescription,
+                amount: drawerAmount,
+                date: drawerDate,
+                accountId: drawerAccountId,
+                categoryId: drawerCategoryId,
+                notes: drawerNotes,
+              }}
+              accounts={accounts.map((account) => ({ value: account.id, label: account.name }))}
+              categories={categoryRows}
+              onChange={(patch) => {
+                if (patch.merchant !== undefined) setDrawerMerchant(patch.merchant);
+                if (patch.description !== undefined) setDrawerDescription(patch.description);
+                if (patch.amount !== undefined) setDrawerAmount(patch.amount);
+                if (patch.date !== undefined) setDrawerDate(patch.date);
+                if (patch.accountId !== undefined) setDrawerAccountId(patch.accountId);
+                if (patch.categoryId !== undefined) setDrawerCategoryId(patch.categoryId);
+                if (patch.notes !== undefined) setDrawerNotes(patch.notes);
+              }}
+              onSave={(patch = {}) => saveTransaction.mutate(patch)}
+            />
           )}
           {saveTransaction.error ? (
             <p role="alert" className="text-sm text-destructive">
               {saveTransaction.error.message}
             </p>
           ) : null}
-          <DialogFooter className="mt-auto">
-            <Button variant="outline" onClick={closeTransaction}>
-              Cancel
+          {activeTransaction?.counterpartId ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="self-start"
+              onClick={() => unlinkTransfer.mutate(activeTransaction.id)}
+            >
+              Unlink transfer
             </Button>
-            <Button disabled={saveTransaction.isPending} onClick={() => saveTransaction.mutate()}>
-              Save changes
-            </Button>
-          </DialogFooter>
+          ) : null}
         </DialogContent>
       </Dialog>
       <Dialog open={bulkDialog !== null} onOpenChange={(open) => !open && setBulkDialog(null)}>

@@ -1,6 +1,7 @@
+import { DatePicker } from '@ponti-studios/ui/forms';
 import { format } from 'date-fns';
 
-import { FilterTabs, SelectField, TextInput } from '~/components/design';
+import { FilterTabs, SelectField } from '~/components/design';
 import { cn } from '~/lib/utils';
 import { useFinanceTags } from '~/modules/finance/hooks/use-analytics';
 import { useFinanceAccounts } from '~/modules/finance/hooks/use-finance-data';
@@ -103,23 +104,19 @@ export function AnalyticsControls(props: AnalyticsControlsProps) {
       </div>
       {props.range === 'custom' ? (
         <div className="grid grid-cols-2 gap-2 sm:max-w-sm">
-          <TextInput
+          <DatePicker
             label="From"
-            name="analytics-from"
-            type="date"
             value={format(props.dateFrom, 'yyyy-MM-dd')}
-            onChange={(event) => {
-              const day = parseDay(event.target.value);
+            onValueChange={(value) => {
+              const day = parseDay(value ?? '');
               if (day) props.onDatesChange(day, props.dateTo);
             }}
           />
-          <TextInput
+          <DatePicker
             label="To"
-            name="analytics-to"
-            type="date"
             value={format(props.dateTo, 'yyyy-MM-dd')}
-            onChange={(event) => {
-              const day = parseDay(event.target.value);
+            onValueChange={(value) => {
+              const day = parseDay(value ?? '');
               if (day) props.onDatesChange(props.dateFrom, day);
             }}
           />

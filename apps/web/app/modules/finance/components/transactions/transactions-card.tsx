@@ -1,6 +1,6 @@
 import type { AccountListOutput, TransactionListOutput } from '@hominem/rpc/finance';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import { List, ListHeader, SectionCard } from '~/components/design';
 import { TransactionFilters } from '~/modules/finance/components/finance/transaction-filters';
@@ -35,6 +35,7 @@ export function TransactionsCard({
   index,
 }: Props) {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const { selectedAccounts } = useSelectedAccount();
   const [currentFilters, setCurrentFilters] = useState<FilterArgs>({});
   const [searchValue, setSearchValue] = useState(() => searchParams.get('search') ?? '');
@@ -141,6 +142,12 @@ export function TransactionsCard({
         error={errorMessage}
         transactions={transactions}
         groupedByDay={sortOptions[0]?.field === 'date'}
+        onOpen={(transactionId) => {
+          // The Transactions page opens the drawer for the id in its URL.
+          const params = new URLSearchParams({ transactionId });
+          if (accountId) params.set('account', accountId);
+          void navigate(`/finance/transactions?${params}`, { viewTransition: true });
+        }}
       />
       {!loading && !errorMessage && totalPages > 1 ? (
         <List.Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
