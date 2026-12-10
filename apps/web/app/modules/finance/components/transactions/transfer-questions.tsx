@@ -31,7 +31,7 @@ function Leg({
   );
 }
 
-type LastAnswer = { ids: string[]; moved: boolean; amount: string };
+type LastAnswer = { ids: string[]; moved: boolean; amount: string; keepAsTransfer: string[] };
 
 /**
  * Money moved between your own accounts shows up twice and counts as spending and income. When we
@@ -46,8 +46,8 @@ export function TransferQuestions() {
   const [last, setLast] = useState<LastAnswer | null>(null);
   if (pairs.length === 0 && !open) return null;
 
-  const say = (ids: string[], moved: boolean, amount: string) =>
-    answer({ ids, moved }, () => setLast({ ids, moved, amount }));
+  const say = ({ ids, moved, amount, keepAsTransfer }: LastAnswer) =>
+    answer({ ids, moved }, () => setLast({ ids, moved, amount, keepAsTransfer }));
 
   return (
     <>
@@ -70,9 +70,10 @@ export function TransferQuestions() {
             </p>
             <Button
               disabled={isPending}
-              onClick={() =>
-                answer({ ids: last.ids, moved: last.moved, undo: true }, () => setLast(null))
-              }
+              onClick={() => {
+                const { ids, moved, keepAsTransfer } = last;
+                answer({ ids, moved, keepAsTransfer, undo: true }, () => setLast(null));
+              }}
               size="sm"
               type="button"
               variant="ghost"
@@ -89,6 +90,9 @@ export function TransferQuestions() {
               {pairs.map((pair) => {
                 const { from, to } = pair;
                 const ids = [from.transactionId, to.transactionId];
+                const keepAsTransfer = [from, to]
+                  .filter((leg) => leg.markedTransfer)
+                  .map((leg) => leg.transactionId);
                 const amount = formatExactCurrency(pair.absoluteAmount, from.currencyCode);
                 const name = `${amount} from ${from.accountName} to ${to.accountName}`;
                 return (
@@ -102,7 +106,7 @@ export function TransferQuestions() {
                       <Button
                         aria-label={`Yes, I moved ${name}`}
                         disabled={isPending}
-                        onClick={() => say(ids, true, amount)}
+                        onClick={() => say({ ids, amount, keepAsTransfer, moved: true })}
                         type="button"
                       >
                         Yes
@@ -110,7 +114,7 @@ export function TransferQuestions() {
                       <Button
                         aria-label={`No, I didn’t move ${name}`}
                         disabled={isPending}
-                        onClick={() => say(ids, false, amount)}
+                        onClick={() => say({ ids, amount, keepAsTransfer, moved: false })}
                         type="button"
                         variant="outline"
                       >

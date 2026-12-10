@@ -16,18 +16,20 @@ export type TransferAnswer = {
   moved: boolean;
   /** Take that answer back. */
   undo?: boolean;
+  /** Legs that were transfers before the "yes", so undoing it leaves them that way. */
+  keepAsTransfer?: string[];
 };
 
 /** Yes links the two transactions as one transfer. No means never ask about them again. */
 export function useAnswerTransferPair() {
   const queryClient = useQueryClient();
   const mutation = useFinanceMutation<unknown, TransferAnswer>(
-    async ({ finance }, { ids, moved, undo }) => {
+    async ({ finance }, { ids, moved, undo, keepAsTransfer }) => {
       const { pair, unlink, dismiss, restore } = finance.transactions.transfer;
       const response = !undo
         ? await (moved ? pair : dismiss).$post({ json: { ids } })
         : moved
-          ? await unlink.$post({ json: { id: ids[0] ?? '' } })
+          ? await unlink.$post({ json: { id: ids[0] ?? '', keepAsTransfer } })
           : await restore.$post({ json: { ids } });
       if (!response.ok) throw new Error('Couldn’t save that. Try again.');
       return response.json();

@@ -20,6 +20,8 @@ export interface TransferPairLeg {
   description: string | null;
   amount: number;
   currencyCode: string;
+  /** Already marked as a transfer before anyone answered, so undoing a "yes" leaves it so. */
+  markedTransfer: boolean;
 }
 
 export interface TransferPair {
@@ -120,12 +122,14 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
       'out.postedOn as outPostedOn',
       'out.description as outDescription',
       'out.amount as outAmount',
+      'out.transactionType as outType',
       'into.id as intoId',
       'into.accountId as intoAccountId',
       'intoAccount.name as intoAccountName',
       'into.postedOn as intoPostedOn',
       'into.description as intoDescription',
       'into.amount as intoAmount',
+      'into.transactionType as intoType',
       'out.currencyCode as currencyCode',
     ])
     .where('out.userId', '=', input.userId)
@@ -181,6 +185,7 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
         description: row.outDescription,
         amount: toNumber(row.outAmount),
         currencyCode: row.currencyCode,
+        markedTransfer: row.outType === TRANSFER_TYPE,
       },
       to: {
         transactionId: row.intoId,
@@ -190,6 +195,7 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
         description: row.intoDescription,
         amount: toNumber(row.intoAmount),
         currencyCode: row.currencyCode,
+        markedTransfer: row.intoType === TRANSFER_TYPE,
       },
     });
   }

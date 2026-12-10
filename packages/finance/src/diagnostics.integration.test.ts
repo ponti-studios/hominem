@@ -92,6 +92,7 @@ describeIntegration('finance diagnostics integration', () => {
 
     const pairs = await findTransferPairs({ userId: ownerId });
     expect(pairs.map((pair) => pair.absoluteAmount)).toEqual([300, 500]);
+    expect([pairs[0]?.from.markedTransfer, pairs[0]?.to.markedTransfer]).toEqual([true, false]);
     expect(pairs[1]?.from).toMatchObject({ accountName: 'Checking', amount: -500 });
     expect(pairs[1]?.to).toMatchObject({ accountName: 'Savings', amount: 500 });
 

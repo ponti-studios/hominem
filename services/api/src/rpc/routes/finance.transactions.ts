@@ -105,7 +105,11 @@ const transactionBatchSchema = z.object({
   ]),
 });
 const transferPairSchema = z.object({ ids: z.array(z.string().uuid()).length(2) });
-const transferUnlinkSchema = z.object({ id: z.string().uuid() });
+const transferUnlinkSchema = z.object({
+  id: z.string().uuid(),
+  /** Legs that were already marked as transfers before they were linked, so they stay that way. */
+  keepAsTransfer: z.array(z.string().uuid()).max(2).optional(),
+});
 
 export const transactionsRoutes = new Hono<AppContext>()
   .get('/options', authMiddleware, async (c) =>
@@ -190,5 +194,6 @@ export const transactionsRoutes = new Hono<AppContext>()
   })
   .post('/transfer/unlink', authMiddleware, zValidator('json', transferUnlinkSchema), async (c) => {
     const userId = c.get('auth')!.userId;
-    return c.json(await unlinkFinanceTransfer(userId, c.req.valid('json').id));
+    const { id, keepAsTransfer } = c.req.valid('json');
+    return c.json(await unlinkFinanceTransfer(userId, id, keepAsTransfer));
   });

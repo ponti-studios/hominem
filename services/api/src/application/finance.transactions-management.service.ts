@@ -421,7 +421,11 @@ export async function restoreFinanceTransfer(userId: string, ids: string[]) {
   return { restored: ids };
 }
 
-export async function unlinkFinanceTransfer(userId: string, id: string) {
+export async function unlinkFinanceTransfer(
+  userId: string,
+  id: string,
+  keepAsTransfer: string[] = [],
+) {
   return runInTransaction(async (trx) => {
     const row = await trx
       .selectFrom('app.financeTransactions')
@@ -443,7 +447,11 @@ export async function unlinkFinanceTransfer(userId: string, id: string) {
         .updateTable('app.financeTransactions')
         .set({
           counterpartId: null,
-          transactionType: Number(transaction.amount) < 0 ? 'debit' : 'credit',
+          transactionType: keepAsTransfer.includes(transaction.id)
+            ? 'transfer'
+            : Number(transaction.amount) < 0
+              ? 'debit'
+              : 'credit',
         })
         .where('userId', '=', userId)
         .where('id', '=', transaction.id)

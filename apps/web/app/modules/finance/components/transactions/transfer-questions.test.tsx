@@ -60,7 +60,7 @@ describe('TransferQuestions', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(mocks.answer).toHaveBeenLastCalledWith(
-      { ids: ['a', 'b'], moved: false, undo: true },
+      { ids: ['a', 'b'], moved: false, keepAsTransfer: [], undo: true },
       expect.any(Function),
     );
   });
