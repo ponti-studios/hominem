@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Shell regression: platform chrome. Sidebar navigation, command palette
- * grouping/filter, the finance section, and the mobile top bar. Screenshots
+ * Shell regression: platform chrome. The dock, command palette
+ * grouping/filter, the finance section, and phone width. Screenshots
  * land in test-results/.
  */
 test('platform shell navigation', async ({ page }) => {
@@ -30,7 +30,12 @@ test('platform shell navigation', async ({ page }) => {
   // Finance section
   await page.goto('/finance');
   await expect(page.getByRole('navigation', { name: 'Main navigation' }).first()).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Finance', exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Open apps' }).click();
+  await expect(page.getByRole('menuitem', { name: /^Finance/ })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await page.keyboard.press('Escape');
   await page.waitForTimeout(1200);
   await page.screenshot({ path: 'test-results/shell-finance.png' });
 

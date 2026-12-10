@@ -255,23 +255,17 @@ export function TransactionFilters({
                   />
                 )}
 
-                <div className="space-y-1.5">
-                  <label htmlFor="from-date-filter">From date</label>
-                  <DatePicker
-                    id="from-date-filter"
-                    value={filters.dateFrom}
-                    onValueChange={(value) => handleDateFromChange(parseDateInput(value))}
-                  />
-                </div>
+                <DatePicker
+                  label="From date"
+                  value={filters.dateFrom}
+                  onValueChange={(value) => handleDateFromChange(parseDateInput(value))}
+                />
 
-                <div className="space-y-1.5">
-                  <label htmlFor="to-date-filter">To date</label>
-                  <DatePicker
-                    id="to-date-filter"
-                    value={filters.dateTo}
-                    onValueChange={(value) => handleDateToChange(parseDateInput(value))}
-                  />
-                </div>
+                <DatePicker
+                  label="To date"
+                  value={filters.dateTo}
+                  onValueChange={(value) => handleDateToChange(parseDateInput(value))}
+                />
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>

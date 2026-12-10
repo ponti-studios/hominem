@@ -40,14 +40,19 @@ test('cross-domain navigation keeps one shell', async ({ page }) => {
   const dock = page.getByRole('navigation', { name: 'Main navigation' });
   await expect(dock).toBeVisible();
 
-  await dock.getByRole('link', { name: 'Finance', exact: true }).click();
+  const openApp = async (name: string) => {
+    await dock.getByRole('button', { name: 'Open apps' }).click();
+    await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click();
+  };
+
+  await openApp('Finance');
   await expect(page).toHaveURL(/\/finance$/);
 
-  await dock.getByRole('link', { name: 'Career', exact: true }).click();
+  await openApp('Career');
   // A user with no career profile lands on onboarding.
   await expect(page).toHaveURL(/\/career(\/onboarding)?$/);
 
-  await dock.getByRole('link', { name: 'Tasks', exact: true }).click();
+  await openApp('Tasks');
   await expect(page).toHaveURL(/\/tasks$/);
 });
 
