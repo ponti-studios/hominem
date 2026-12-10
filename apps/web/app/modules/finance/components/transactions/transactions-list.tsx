@@ -7,9 +7,13 @@ import { List } from '~/components/design';
 import { DayHeading } from '~/modules/finance/components/transactions/day-heading';
 import { FinanceTransaction } from '~/modules/finance/components/transactions/finance-transaction';
 import type { useFinanceTransactions } from '~/modules/finance/hooks/use-finance-data';
-import { groupByDay } from '~/modules/finance/lib/overview';
+import { formatDayHeading, groupByDay } from '~/modules/finance/lib/overview';
 
 type TransactionFromAPI = ReturnType<typeof useFinanceTransactions>['transactions'][number];
+
+// Every row animates in, but the stagger stops here (24ms a step): row 50 shouldn't
+// wait over a second, so later rows arrive together with this one.
+const ENTRANCE_STAGGER_ROWS = 12;
 
 type TransactionsListProps = {
   loading: boolean;
@@ -17,8 +21,12 @@ type TransactionsListProps = {
   transactions: TransactionFromAPI[];
   /** Only true while the list is sorted by date; any other order scatters the days. */
   groupedByDay?: boolean;
-  /** Makes each row open its transaction. */
-  onOpen?: (transactionId: string) => void;
+  selectedIds: ReadonlySet<string>;
+  onSelect: (transactionId: string) => void;
+  onOpen: (transaction: TransactionFromAPI) => void;
+  onPickCategory: (transaction: TransactionFromAPI) => void;
+  /** The category a rule would give an uncategorized row. */
+  suggestionFor: (transaction: TransactionFromAPI) => string | null;
 };
 
 export function TransactionsList({
@@ -26,7 +34,11 @@ export function TransactionsList({
   error,
   transactions,
   groupedByDay = false,
+  selectedIds,
+  onSelect,
   onOpen,
+  onPickCategory,
+  suggestionFor,
 }: TransactionsListProps) {
   if (loading) {
     return (
@@ -66,28 +78,31 @@ export function TransactionsList({
     );
   }
 
+  const row = (transaction: TransactionFromAPI) => (
+    <FinanceTransaction
+      entranceIndex={Math.min(transactions.indexOf(transaction), ENTRANCE_STAGGER_ROWS)}
+      key={transaction.id}
+      // With no day headings, the row has to say when it happened.
+      note={groupedByDay ? undefined : formatDayHeading(transaction.postedOn.slice(0, 10))}
+      onOpen={() => onOpen(transaction)}
+      onPickCategory={() => onPickCategory(transaction)}
+      onSelect={() => onSelect(transaction.id)}
+      selected={selectedIds.has(transaction.id)}
+      suggestion={suggestionFor(transaction)}
+      transaction={transaction}
+    />
+  );
+
   return (
     <List.Items ariaLabel="Transactions">
       {groupedByDay
         ? groupByDay(transactions).map((group) => (
             <Fragment key={group.date}>
               <DayHeading date={group.date} />
-              {group.rows.map((transaction) => (
-                <FinanceTransaction
-                  key={transaction.id}
-                  onOpen={onOpen && (() => onOpen(transaction.id))}
-                  transaction={transaction}
-                />
-              ))}
+              {group.rows.map(row)}
             </Fragment>
           ))
-        : transactions.map((transaction) => (
-            <FinanceTransaction
-              key={transaction.id}
-              onOpen={onOpen && (() => onOpen(transaction.id))}
-              transaction={transaction}
-            />
-          ))}
+        : transactions.map(row)}
     </List.Items>
   );
 }

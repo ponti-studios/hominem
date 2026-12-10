@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   invalidate: vi.fn(),
+  list: vi.fn(),
   accountsMap: new Map([['account-1', { id: 'account-1', name: 'Everyday' }]]),
 }));
 
@@ -24,52 +25,49 @@ vi.mock('@tanstack/react-query', () => ({
       };
     if (key.includes('current'))
       return { data: { rulebook: { merchantRules: [] } }, isLoading: false };
-    return {
-      data: {
-        data: [
-          {
-            id: 'transaction-1',
-            userId: 'user-1',
-            accountId: 'account-1',
-            accountName: 'Everyday',
-            amount: -8.5,
-            description: 'Coffee shop',
-            postedOn: '2026-11-14',
-            merchantName: 'Coffee Shop',
-            currencyCode: 'GBP',
-            transactionType: 'expense',
-            categoryId: null,
-            categoryName: null,
-            tags: [],
-            notes: null,
-            counterpartId: null,
-            recurring: false,
-            pending: false,
-            excluded: false,
-            source: null,
-          },
-        ],
-        filteredCount: 1,
-        nextCursor: null,
-      },
-      isLoading: false,
-      isFetching: false,
-      error: null,
-    };
+    return { data: undefined, isLoading: false };
   },
   useMutation: () => ({ mutate: mocks.mutate, reset: vi.fn(), isPending: false, error: null }),
   useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
-}));
-vi.mock('~/modules/finance/hooks/use-sort-queue', () => ({
-  useSortQueue: () => ({ groups: [], categories: [], isFetching: false }),
-  useSortActions: () => ({ file: vi.fn(), undo: vi.fn(), isPending: false, error: null }),
 }));
 vi.mock('~/modules/finance/hooks/use-transfer-pairs', () => ({
   useTransferPairs: () => ({ pairs: [] }),
   useAnswerTransferPair: () => ({ answer: vi.fn(), isPending: false, error: null }),
 }));
 vi.mock('~/modules/finance/hooks/use-finance-data', () => ({
-  useFinanceAccounts: () => ({ accountsMap: mocks.accountsMap }),
+  useFinanceAccounts: () => ({ accountsMap: mocks.accountsMap, refetch: vi.fn() }),
+  useFinanceTransactions: (input: unknown) => {
+    mocks.list(input);
+    return {
+      transactions: [
+        {
+          id: 'transaction-1',
+          userId: 'user-1',
+          accountId: 'account-1',
+          accountName: 'Everyday',
+          amount: -8.5,
+          description: 'Coffee shop',
+          postedOn: '2026-11-14',
+          merchantName: 'Coffee Shop',
+          currencyCode: 'GBP',
+          transactionType: 'expense',
+          categoryId: null,
+          categoryName: null,
+          tags: [],
+          notes: null,
+          counterpartId: null,
+          recurring: false,
+          pending: false,
+          excluded: false,
+          source: null,
+        },
+      ],
+      totalTransactions: 1,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    };
+  },
 }));
 
 import FinanceTransactionsPage from './transactions';
@@ -93,7 +91,7 @@ describe('Finance Transactions ledger', () => {
     renderPage();
 
     expect(screen.getByText('Coffee Shop')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Search transactions')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Search transactions')).toBeInTheDocument();
     expect(screen.getAllByTitle('Uncategorized')[0]).toBeInTheDocument();
     expect(screen.getByText('-£8.50')).toBeInTheDocument();
     await user.click(screen.getByRole('checkbox', { name: 'Select Coffee Shop' }));
@@ -160,6 +158,64 @@ describe('Finance Transactions ledger', () => {
       ids: ['transaction-1'],
       action: { action: 'tags', tagIds: ['tag-1'] },
     });
+  });
+
+  it('asks for what the URL filters describe', () => {
+    renderPage(
+      '/finance/transactions?search=coffee&account=account-1&category=Food&status=uncategorized&min=5&sort=biggest',
+    );
+
+    expect(mocks.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        query: {
+          search: 'coffee',
+          accountIds: ['account-1'],
+          categoryName: 'Food',
+          uncategorizedOnly: 'true',
+          min: '5',
+          sort: 'biggest',
+        },
+      }),
+    );
+  });
+
+  it('filters and sorts from the list itself', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.type(screen.getByLabelText('Search transactions'), 'coffee');
+    await waitFor(() =>
+      expect(mocks.list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ query: { search: 'coffee' } }),
+      ),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    await user.click(screen.getByRole('button', { name: /^Sort/ }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Biggest first' }));
+    await user.click(screen.getByRole('button', { name: /^Category/ }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Food' }));
+    expect(mocks.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        query: { search: 'coffee', sort: 'biggest', categoryName: 'Food' },
+      }),
+    );
+  });
+
+  it('shows what is switched on as chips that take it off again', async () => {
+    const user = userEvent.setup();
+    renderPage('/finance/transactions?account=account-1&category=Food&sort=biggest');
+
+    expect(screen.getByRole('button', { name: 'Filters, 2 applied' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove Food' }));
+    expect(mocks.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({ query: { accountIds: ['account-1'], sort: 'biggest' } }),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Remove Biggest first' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Everyday' }));
+    expect(mocks.list).toHaveBeenLastCalledWith(expect.objectContaining({ query: {} }));
+    expect(screen.queryByRole('group', { name: 'Active filters' })).not.toBeInTheDocument();
   });
 
   it('opens a transaction selected from the global command search', async () => {

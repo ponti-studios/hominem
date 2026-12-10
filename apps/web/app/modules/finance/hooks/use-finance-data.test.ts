@@ -20,11 +20,4 @@ describe('Finance Hooks - Type Safety', () => {
       expect(typeof useFinanceData.useAllAccounts).toBe('function');
     });
   });
-
-  describe('FilterArgs interface', () => {
-    it('should be exported', () => {
-      // it's a type export, so there's nothing to check at runtime besides the module loading
-      expect(useFinanceData).toBeDefined();
-    });
-  });
 });

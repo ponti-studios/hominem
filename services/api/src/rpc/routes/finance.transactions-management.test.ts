@@ -7,7 +7,6 @@ import {
 } from '@hominem/finance-services/test/factory';
 import { latestLiveRulebook, transactionsByIds } from '@hominem/finance-services/test/readers';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { z } from 'zod';
 
 import { financeTestApp } from '../../testkit/fixtures/finance-rpc';
 import { postJson } from '../../testkit/rpc-test-app';
@@ -19,19 +18,6 @@ const accountB = 'b4010003-0000-4000-8000-000000000002';
 const categoryId = 'b4010005-0000-4000-8000-000000000001';
 const expenseId = 'b4010006-0000-4000-8000-000000000001';
 const incomeId = 'b4010006-0000-4000-8000-000000000002';
-const lego = 'b4010006-0000-4000-8000-000000000003';
-const costco = 'b4010006-0000-4000-8000-000000000004';
-const costcoAgain = 'b4010006-0000-4000-8000-000000000005';
-const payback = 'b4010006-0000-4000-8000-000000000006';
-const incomeCategory = 'b4010005-0000-4000-8000-000000000002';
-const sortSchema = z.object({
-  groups: z.array(
-    z.object({
-      suggestions: z.array(z.string()),
-      transactions: z.array(z.object({ id: z.string() })),
-    }),
-  ),
-});
 
 const app = financeTestApp('transactions', transactionsRoutes, userId);
 
@@ -120,76 +106,6 @@ describe('finance transaction management', () => {
       ids: [expenseId, incomeId],
     });
     await postJson(app, '/api/finance/transactions/transfer/unlink', { id: expenseId });
-  });
-
-  it('groups what has no category by merchant, files it and takes it back', async () => {
-    await seedTransactions(userId, [
-      {
-        id: lego,
-        accountId: accountA,
-        amount: -150,
-        merchantName: 'LEGO Store',
-        postedOn: '2026-12-06',
-      },
-      {
-        id: costco,
-        accountId: accountA,
-        amount: -200,
-        merchantName: 'Costco',
-        postedOn: '2026-12-05',
-      },
-      {
-        id: costcoAgain,
-        accountId: accountA,
-        amount: -50,
-        merchantName: 'COSTCO',
-        postedOn: '2026-12-01',
-      },
-    ]);
-    const list = async () => {
-      const response = await app.request('/api/finance/transactions/sort');
-      return sortSchema.parse(await response.json()).groups;
-    };
-    const before = await list();
-    expect(before.slice(0, 2).map((group) => group.transactions.map(({ id }) => id))).toEqual([
-      [costco, costcoAgain],
-      [lego],
-    ]);
-
-    const filed = await postJson(app, '/api/finance/transactions/sort', {
-      ids: [costco],
-      categoryId,
-    });
-    expect(filed.status).toBe(200);
-    const undo = await filed.json();
-    const after = await list();
-    const rest = after.find((group) => group.transactions.some(({ id }) => id === costcoAgain));
-    // Where you put it last time is the first guess next time.
-    expect(rest?.suggestions[0]).toBe(categoryId);
-    expect(rest?.transactions).toHaveLength(1);
-
-    const undone = await postJson(app, '/api/finance/transactions/sort/undo', undo);
-    expect(await undone.json()).toEqual({ restored: 1 });
-    expect(await transactionsByIds([costco])).toMatchObject([{ id: costco, categoryId: null }]);
-  });
-
-  it('guesses income for money coming in from someone new', async () => {
-    await seedCategory({ id: incomeCategory, userId, name: 'Income' });
-    await seedTransactions(userId, [
-      {
-        id: payback,
-        accountId: accountA,
-        amount: 60,
-        merchantName: 'Venmo from Jess',
-        postedOn: '2026-12-09',
-      },
-    ]);
-    const response = await app.request('/api/finance/transactions/sort');
-    const { groups } = sortSchema.parse(await response.json());
-    const suggestionsFor = (id: string) =>
-      groups.find((group) => group.transactions.some((row) => row.id === id))?.suggestions;
-    expect(suggestionsFor(payback)?.[0]).toBe(incomeCategory);
-    expect(suggestionsFor(lego)).not.toContain(incomeCategory);
   });
 
   it('updates transaction details using the stored debit and credit types', async () => {

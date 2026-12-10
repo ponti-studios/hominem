@@ -139,28 +139,6 @@ const cases: Case[] = [
     status: 400,
     body: { message: 'One or more tags were not found.' },
   },
-  { route: 'GET /transactions/sort', input: () => ({}), status: 200, ownerSees: true },
-  {
-    route: 'POST /transactions/sort',
-    input: ({ owner: o, stranger: s }) => ({ ids: [o.unfiledId], categoryId: s.categoryId }),
-    status: 400,
-    body: { message: 'One or more transactions were not found.' },
-  },
-  {
-    route: 'POST /transactions/sort',
-    input: ({ owner: o, stranger: s }) => ({ ids: [s.transactionId], categoryId: o.categoryId }),
-    status: 400,
-    body: { message: 'Category not found.' },
-  },
-  {
-    route: 'POST /transactions/sort/undo',
-    input: ({ owner: o }) => ({
-      categoryId: o.categoryId,
-      previous: [{ id: o.filedId, categoryId: o.categoryId, categorySetBy: null }],
-    }),
-    status: 400,
-    body: { message: 'Category not found.' },
-  },
   {
     route: 'POST /transactions/transfer/pair',
     input: ({ owner: o }) => ({ ids: [o.filedId, o.unfiledId] }),

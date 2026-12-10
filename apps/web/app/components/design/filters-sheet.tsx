@@ -12,15 +12,16 @@ function summarize(names: readonly string[]) {
 }
 
 /**
- * Every filter in the app: a "Filters" row that says what's narrowing the list, and a bottom
- * sheet with the controls.
+ * Every filter in the app: a bottom sheet with the controls, opened by a "Filters" row that says
+ * what's narrowing the list, or by a small button with a count where something else already
+ * shows that (such as removable chips).
  */
 export function FiltersSheet({
   applied,
   open,
   onOpenChange,
-  onApply,
   onClear,
+  trigger = 'row',
   className,
   children,
 }: {
@@ -28,10 +29,9 @@ export function FiltersSheet({
   applied: readonly (string | false | null | undefined)[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Runs when the sheet's button is pressed. Filters that apply live only need it to close. */
-  onApply?: () => void;
   onClear: () => void;
-  /** Styles the row. */
+  trigger?: 'row' | 'button';
+  /** Styles the row or button. */
   className?: string;
   /** `FormSection` rows. */
   children: React.ReactNode;
@@ -40,21 +40,39 @@ export function FiltersSheet({
 
   return (
     <>
-      <button
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        className={cn(
-          'flex min-h-12 w-full shrink-0 items-center gap-3 px-4 text-left text-sm',
-          className,
-        )}
-        onClick={() => onOpenChange(true)}
-        type="button"
-      >
-        <SlidersHorizontal aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-        <span className="font-medium text-foreground">Filters</span>
-        <span className="ml-auto min-w-0 truncate text-muted-foreground">{summarize(names)}</span>
-        <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-      </button>
+      {trigger === 'button' ? (
+        <button
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={names.length > 0 ? `Filters, ${names.length} applied` : 'Filters'}
+          className={cn(
+            'flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm font-medium tabular-nums text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring max-sm:h-11 max-sm:min-w-11',
+            names.length > 0 && 'bg-muted',
+            className,
+          )}
+          onClick={() => onOpenChange(true)}
+          type="button"
+        >
+          <SlidersHorizontal aria-hidden className="size-5" />
+          {names.length > 0 ? <span aria-hidden>{names.length}</span> : null}
+        </button>
+      ) : (
+        <button
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          className={cn(
+            'flex min-h-12 w-full shrink-0 items-center gap-3 px-4 text-left text-sm',
+            className,
+          )}
+          onClick={() => onOpenChange(true)}
+          type="button"
+        >
+          <SlidersHorizontal aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+          <span className="font-medium text-foreground">Filters</span>
+          <span className="ml-auto min-w-0 truncate text-muted-foreground">{summarize(names)}</span>
+          <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        </button>
+      )}
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
           closeClassName="top-1.5 right-2 md:top-1.5 md:right-3"
@@ -70,14 +88,8 @@ export function FiltersSheet({
             <FormSection>{children}</FormSection>
           </div>
           <div className="mt-auto flex flex-col gap-1 border-t border-border p-3">
-            <Button
-              className="w-full"
-              onClick={() => {
-                onOpenChange(false);
-                onApply?.();
-              }}
-              type="button"
-            >
+            {/* Filters apply as you pick them, so this just closes the sheet. */}
+            <Button className="w-full" onClick={() => onOpenChange(false)} type="button">
               Apply filters
             </Button>
             {names.length > 0 ? (

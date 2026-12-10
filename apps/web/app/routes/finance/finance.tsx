@@ -43,6 +43,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   };
 }
 
+export { shouldRevalidate } from '~/modules/finance/lib/revalidate';
+
 export default function TransactionsPage({ loaderData }: Route.ComponentProps) {
   const {
     accounts: initialAccounts,
@@ -60,6 +62,7 @@ export default function TransactionsPage({ loaderData }: Route.ComponentProps) {
       />
 
       <TransactionsCard
+        title="Transactions"
         headerAction={
           <Button asChild size="sm" variant="outline">
             <Link to="/finance/transactions" viewTransition>

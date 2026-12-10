@@ -18,11 +18,6 @@ vi.mock('~/modules/finance/lib/api', () => ({
         },
         isLoading: false,
       };
-    if (key[2] === 'options')
-      return {
-        data: { categories: [{ id: 'category-1', name: 'Dining' }], tags: [] },
-        isLoading: false,
-      };
     return {
       data: {
         data: [
@@ -96,10 +91,9 @@ describe('CommandPalette', () => {
     );
 
     await waitFor(() => expect(screen.getByRole('option', { name: /Blue Bottle/ })).toBeTruthy());
-    expect(screen.getByRole('button', { name: 'Show all results' })).toBeTruthy();
   });
 
-  it('opens transaction filters in a sheet over the command palette', () => {
+  it('finds things but leaves filtering to the page', () => {
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
       configurable: true,
       value: vi.fn(),
@@ -110,33 +104,18 @@ describe('CommandPalette', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
-
-    expect(screen.getByRole('dialog', { name: 'Filters' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Account/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /^Category/ })).toBeTruthy();
-    expect(screen.getByLabelText('From date')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Filters/ })).toBeNull();
   });
 
-  it('closes the filter sheet before closing the palette with Escape', async () => {
+  it('closes on Escape', () => {
     const onClose = vi.fn();
-    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
-      configurable: true,
-      value: vi.fn(),
-    });
     render(
       <MemoryRouter initialEntries={['/finance/transactions']}>
         <CommandPalette open onClose={onClose} />
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
-    fireEvent.keyDown(screen.getByRole('button', { name: /^Account/ }), { key: 'Escape' });
-
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull());
-    expect(onClose).not.toHaveBeenCalled();
-
-    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Search and commands', hidden: true }), {
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Search and commands' }), {
       key: 'Escape',
     });
     expect(onClose).toHaveBeenCalledOnce();

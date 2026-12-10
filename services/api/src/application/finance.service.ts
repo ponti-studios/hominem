@@ -282,6 +282,8 @@ export async function getMonthlyStatsReport(userId: string, month?: string) {
   };
 }
 
+type TransactionSort = 'oldest' | 'biggest' | 'smallest';
+
 export interface TransactionSearchInput {
   accountIds?: string[] | undefined;
   dateFrom?: string | undefined;
@@ -296,6 +298,8 @@ export interface TransactionSearchInput {
   amountMin?: number | undefined;
   amountMax?: number | undefined;
   excluded?: boolean | undefined;
+  /** Newest first when left out. "Amount" means the size of it, whichever way the money went. */
+  sort?: TransactionSort | undefined;
   limit: number;
   /** Legacy offset paging, kept for `finance_transaction_search`; cursor surfaces omit it. */
   offset?: number | undefined;
@@ -442,6 +446,7 @@ export async function searchTransactions(userId: string, input: TransactionSearc
     amountMin: input.amountMin,
     amountMax: input.amountMax,
     excluded: input.excluded,
+    sort: input.sort,
   });
   const cursor = input.cursor
     ? decodeFinanceTransactionCursor(input.cursor, {
@@ -450,18 +455,28 @@ export async function searchTransactions(userId: string, input: TransactionSearc
         keys: ['score', 'date', 'uuid'],
       })
     : null;
-  // A ranked list carries its similarity score into the cursor; a plain list carries a constant 0,
-  // so the keyset comparison falls through to `posted_on` and then the unique `id` tiebreaker.
-  const rank = input.text ? transactionSearchRank(input.text) : sql<number>`0::float8`;
+  // The first key of the order: the size of the amount when sorting by it, the similarity score
+  // when searching, and otherwise a constant 0, so the keyset comparison falls through to
+  // `posted_on` and then the unique `id` tiebreaker. A chosen order beats search ranking.
+  const byAmount = input.sort === 'biggest' || input.sort === 'smallest';
+  const rank = byAmount
+    ? sql<number>`abs(t.amount)::float8`
+    : input.text && !input.sort
+      ? transactionSearchRank(input.text)
+      : sql<number>`0::float8`;
+  const ascending = input.sort === 'oldest' || input.sort === 'smallest';
+  const direction = ascending ? 'asc' : 'desc';
   const offsetPaged = input.offset !== undefined;
 
   let pagedRowsQuery = transactionRowsQuery.select(rank.as('searchRank'));
-  if (input.text) pagedRowsQuery = pagedRowsQuery.orderBy(rank, 'desc');
-  pagedRowsQuery = pagedRowsQuery.orderBy('t.postedOn', 'desc').orderBy('t.id', 'desc');
+  if (byAmount || (input.text && !input.sort))
+    pagedRowsQuery = pagedRowsQuery.orderBy(rank, direction);
+  pagedRowsQuery = pagedRowsQuery.orderBy('t.postedOn', direction).orderBy('t.id', direction);
   if (cursor) {
     const [score, postedOn, id] = cursor;
+    const after = ascending ? sql`>` : sql`<`;
     pagedRowsQuery = pagedRowsQuery.where(
-      sql<boolean>`(${rank}, t.posted_on, t.id) < (${score}::float8, ${postedOn}::date, ${id}::uuid)`,
+      sql<boolean>`(${rank}, t.posted_on, t.id) ${after} (${score}::float8, ${postedOn}::date, ${id}::uuid)`,
     );
   }
 
