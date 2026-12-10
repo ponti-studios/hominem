@@ -88,6 +88,26 @@ describe('finance transaction management', () => {
     ]);
   });
 
+  it('keeps a leg that was already a transfer when the link is undone', async () => {
+    await postJson(app, '/api/finance/transactions/transfer/pair', {
+      ids: [expenseId, incomeId],
+    });
+    const unlinked = await postJson(app, '/api/finance/transactions/transfer/unlink', {
+      id: expenseId,
+      keepAsTransfer: [incomeId],
+    });
+    expect(unlinked.status).toBe(200);
+    expect(await transactionsByIds([expenseId, incomeId])).toMatchObject([
+      { id: expenseId, counterpartId: null, transactionType: 'debit' },
+      { id: incomeId, counterpartId: null, transactionType: 'transfer' },
+    ]);
+    // Put it back the way the next tests expect it.
+    await postJson(app, '/api/finance/transactions/transfer/pair', {
+      ids: [expenseId, incomeId],
+    });
+    await postJson(app, '/api/finance/transactions/transfer/unlink', { id: expenseId });
+  });
+
   it('updates transaction details using the stored debit and credit types', async () => {
     const response = await postJson(app, '/api/finance/transactions/update', {
       id: expenseId,

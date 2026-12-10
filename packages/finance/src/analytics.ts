@@ -38,10 +38,12 @@ function analyticsFilters(
       )`
     : sql``;
 
+  // Money moved between your own accounts is neither spending nor income.
   return sql<SqlBool>`
     t.user_id = ${parsed.userId}
     and t.excluded = false
     and t.pending = false
+    and t.transaction_type is distinct from 'transfer'
     ${parsed.accountId ? sql`and t.account_id = ${parsed.accountId}` : sql``}
     ${input.currencyCode ? sql`and t.currency_code = ${input.currencyCode}` : sql``}
     ${parsed.dateFrom ? sql`and t.posted_on >= ${parsed.dateFrom}` : sql``}

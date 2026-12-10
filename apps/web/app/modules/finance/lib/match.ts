@@ -1,4 +1,15 @@
-const DEBT_TYPES = new Set(['credit', 'credit_card', 'loan']);
+const CARD_TYPES = new Set(['credit', 'credit_card']);
+const DEBT_TYPES = new Set([...CARD_TYPES, 'loan']);
+
+/**
+ * A card that owes *you* (after a refund or overpayment) has a plain positive balance, which reads
+ * like debt next to the word "card". Say it's credit.
+ */
+export function labelCardCredit(formatted: string, balance: number, accountType: string): string {
+  return balance > 0 && CARD_TYPES.has(accountType.toLowerCase())
+    ? `${formatted} credit`
+    : formatted;
+}
 
 /** Cards and loans: the bank shows what you owe as a positive, the ledger as a negative. */
 export function isDebtAccount(accountType: string): boolean {

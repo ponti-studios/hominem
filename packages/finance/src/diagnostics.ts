@@ -5,10 +5,11 @@ import { sql } from 'kysely';
 import { toNumber } from './utils';
 
 const TRANSFER_TYPE = 'transfer';
-const DEFAULT_WINDOW_DAYS = 2;
-const DEFAULT_MIN_AMOUNT = 100;
+const DEFAULT_WINDOW_DAYS = 3;
+const DEFAULT_MIN_AMOUNT = 20;
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 500;
+const CANDIDATE_CAP = 2000;
 const GATE_ROW_CAP = 100;
 
 export interface TransferPairLeg {
@@ -19,14 +20,16 @@ export interface TransferPairLeg {
   description: string | null;
   amount: number;
   currencyCode: string;
+  /** Already marked as a transfer before anyone answered, so undoing a "yes" leaves it so. */
+  markedTransfer: boolean;
 }
 
 export interface TransferPair {
   absoluteAmount: number;
-  /** Both legs already point at each other, so spending and income skip them. */
-  linked: boolean;
-  first: TransferPairLeg;
-  second: TransferPairLeg;
+  /** Where the money left. */
+  from: TransferPairLeg;
+  /** Where the same amount landed. */
+  to: TransferPairLeg;
 }
 
 export interface FindTransferPairsInput {
@@ -76,10 +79,13 @@ function toDateOnly(value: string | Date): string {
 }
 
 /**
- * Likely cross-account transfer pairs: same absolute amount on two different
- * accounts within a few days, both legs typed `transfer`. A matched pair is
- * usually one real transfer recorded twice — not a duplicate — so each leg
- * still needs a glance before either side is "fixed".
+ * Money that left one account and landed in another, still counting as spending or income because
+ * at least one side isn't marked as a transfer. These are questions for the person: linking the two
+ * (yes) takes them out of both totals, dismissing them (no) means they're never asked again.
+ *
+ * Each transaction shows up at most once, with the match closest in date. Card purchases are never
+ * asked about (paying a card off is, since the money arrives on the card). Pairs already linked,
+ * dismissed, pending, excluded, or already marked as transfers on both sides have nothing to ask.
  */
 export async function findTransferPairs(input: FindTransferPairsInput): Promise<TransferPair[]> {
   const windowDays = input.windowDays ?? DEFAULT_WINDOW_DAYS;
@@ -97,80 +103,104 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
   }
 
   const rows = await db
-    .selectFrom('app.financeTransactions as t1')
-    .innerJoin('app.financeAccounts as a1', (join) =>
-      join.onRef('a1.id', '=', 't1.accountId').on('a1.userId', '=', input.userId),
+    .selectFrom('app.financeTransactions as out')
+    .innerJoin('app.financeAccounts as outAccount', (join) =>
+      join.onRef('outAccount.id', '=', 'out.accountId').on('outAccount.userId', '=', input.userId),
     )
-    .innerJoin('app.financeTransactions as t2', (join) =>
-      join.on('t2.userId', '=', input.userId).on('t2.transactionType', '=', TRANSFER_TYPE),
+    .innerJoin('app.financeTransactions as into', (join) =>
+      join.on('into.userId', '=', input.userId).on(sql<boolean>`"into".amount = -"out".amount`),
     )
-    .innerJoin('app.financeAccounts as a2', (join) =>
-      join.onRef('a2.id', '=', 't2.accountId').on('a2.userId', '=', input.userId),
+    .innerJoin('app.financeAccounts as intoAccount', (join) =>
+      join
+        .onRef('intoAccount.id', '=', 'into.accountId')
+        .on('intoAccount.userId', '=', input.userId),
     )
     .select([
-      't1.id as t1Id',
-      't1.counterpartId as t1CounterpartId',
-      't1.accountId as t1AccountId',
-      'a1.name as t1AccountName',
-      't1.postedOn as t1PostedOn',
-      't1.description as t1Description',
-      't1.amount as t1Amount',
-      't1.currencyCode as currencyCode',
-      't2.id as t2Id',
-      't2.counterpartId as t2CounterpartId',
-      't2.accountId as t2AccountId',
-      'a2.name as t2AccountName',
-      't2.postedOn as t2PostedOn',
-      't2.description as t2Description',
-      't2.amount as t2Amount',
+      'out.id as outId',
+      'out.accountId as outAccountId',
+      'outAccount.name as outAccountName',
+      'out.postedOn as outPostedOn',
+      'out.description as outDescription',
+      'out.amount as outAmount',
+      'out.transactionType as outType',
+      'into.id as intoId',
+      'into.accountId as intoAccountId',
+      'intoAccount.name as intoAccountName',
+      'into.postedOn as intoPostedOn',
+      'into.description as intoDescription',
+      'into.amount as intoAmount',
+      'into.transactionType as intoType',
+      'out.currencyCode as currencyCode',
     ])
-    .where('t1.userId', '=', input.userId)
-    .where('t1.transactionType', '=', TRANSFER_TYPE)
-    .where('t1.pending', '=', false)
-    .where('t2.pending', '=', false)
-    .whereRef('t1.accountId', '!=', 't2.accountId')
-    .where(sql<boolean>`t1.id < t2.id`)
-    .where(sql<boolean>`abs(t1.amount) = abs(t2.amount)`)
+    .where('out.userId', '=', input.userId)
+    // Money "leaving" a credit card is a purchase, not a transfer.
+    .where(sql<boolean>`lower("out_account".account_type) not in ('credit', 'credit_card')`)
+    .where(sql<boolean>`"out".amount <= ${-minAmount} and "out".amount < 0`)
+    .whereRef('out.accountId', '!=', 'into.accountId')
     // The same figure in two currencies is two different amounts of money.
-    .whereRef('t1.currencyCode', '=', 't2.currencyCode')
-    .where(sql<boolean>`abs(t1.amount) >= ${minAmount}`)
-    .where(sql<boolean>`abs(t1.posted_on - t2.posted_on) <= ${windowDays}`)
-    .orderBy(sql`abs(t1.amount)`, 'desc')
-    .orderBy('t1.postedOn', 'desc')
-    .limit(limit)
+    .whereRef('out.currencyCode', '=', 'into.currencyCode')
+    .where(sql<boolean>`abs("out".posted_on - "into".posted_on) <= ${windowDays}`)
+    .where('out.pending', '=', false)
+    .where('into.pending', '=', false)
+    .where('out.excluded', '=', false)
+    .where('into.excluded', '=', false)
+    .where('out.counterpartId', 'is', null)
+    .where('into.counterpartId', 'is', null)
+    // A balance correction isn't money moving.
+    .where(sql<boolean>`"out".transaction_type is distinct from 'adjustment'`)
+    .where(sql<boolean>`"into".transaction_type is distinct from 'adjustment'`)
+    .where(
+      sql<boolean>`("out".transaction_type is distinct from ${TRANSFER_TYPE} or "into".transaction_type is distinct from ${TRANSFER_TYPE})`,
+    )
+    .where(({ not, exists, selectFrom }) =>
+      not(
+        exists(
+          selectFrom('app.financeTransferDismissals as dismissal')
+            .select('dismissal.userId')
+            .where(sql<boolean>`dismissal.first_transaction_id = least("out".id, "into".id)`)
+            .where(sql<boolean>`dismissal.second_transaction_id = greatest("out".id, "into".id)`),
+        ),
+      ),
+    )
+    .orderBy(sql`abs("out".posted_on - "into".posted_on)`)
+    .orderBy('out.postedOn', 'desc')
+    .orderBy('out.id')
+    .orderBy('into.id')
+    .limit(CANDIDATE_CAP)
     .execute();
 
-  return rows.map((row) => {
-    const first: TransferPairLeg = {
-      transactionId: row.t1Id,
-      accountId: row.t1AccountId,
-      accountName: row.t1AccountName,
-      postedOn: toDateOnly(row.t1PostedOn),
-      description: row.t1Description,
-      amount: toNumber(row.t1Amount),
-      currencyCode: row.currencyCode,
-    };
-    const second: TransferPairLeg = {
-      transactionId: row.t2Id,
-      accountId: row.t2AccountId,
-      accountName: row.t2AccountName,
-      postedOn: toDateOnly(row.t2PostedOn),
-      description: row.t2Description,
-      amount: toNumber(row.t2Amount),
-      currencyCode: row.currencyCode,
-    };
-    const ordered =
-      first.postedOn < second.postedOn ||
-      (first.postedOn === second.postedOn && first.transactionId < second.transactionId)
-        ? ([first, second] as const)
-        : ([second, first] as const);
-    return {
-      absoluteAmount: Math.abs(first.amount),
-      linked: row.t1CounterpartId === row.t2Id && row.t2CounterpartId === row.t1Id,
-      first: ordered[0],
-      second: ordered[1],
-    };
-  });
+  const taken = new Set<string>();
+  const pairs: TransferPair[] = [];
+  // Closest dates come first, so the first match a transaction gets is its best one.
+  for (const row of rows) {
+    if (taken.has(row.outId) || taken.has(row.intoId)) continue;
+    taken.add(row.outId).add(row.intoId);
+    pairs.push({
+      absoluteAmount: Math.abs(toNumber(row.outAmount)),
+      from: {
+        transactionId: row.outId,
+        accountId: row.outAccountId,
+        accountName: row.outAccountName,
+        postedOn: toDateOnly(row.outPostedOn),
+        description: row.outDescription,
+        amount: toNumber(row.outAmount),
+        currencyCode: row.currencyCode,
+        markedTransfer: row.outType === TRANSFER_TYPE,
+      },
+      to: {
+        transactionId: row.intoId,
+        accountId: row.intoAccountId,
+        accountName: row.intoAccountName,
+        postedOn: toDateOnly(row.intoPostedOn),
+        description: row.intoDescription,
+        amount: toNumber(row.intoAmount),
+        currencyCode: row.currencyCode,
+        markedTransfer: row.intoType === TRANSFER_TYPE,
+      },
+    });
+  }
+
+  return pairs.sort((a, b) => b.from.postedOn.localeCompare(a.from.postedOn)).slice(0, limit);
 }
 
 /**

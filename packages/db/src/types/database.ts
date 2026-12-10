@@ -772,6 +772,13 @@ export interface AppFinanceTransactions {
   userId: string;
 }
 
+export interface AppFinanceTransferDismissals {
+  createdAt: Generated<ColumnType<string, Date | string, Date | string>>;
+  firstTransactionId: string;
+  secondTransactionId: string;
+  userId: string;
+}
+
 export interface AppHealthActivities {
   activityType: string;
   createdat: Generated<ColumnType<string, Date | string, Date | string>>;
@@ -1898,6 +1905,7 @@ export interface DB {
   'app.financeRunwayPreferences': AppFinanceRunwayPreferences;
   'app.financeSyncDoctrine': AppFinanceSyncDoctrine;
   'app.financeTransactions': AppFinanceTransactions;
+  'app.financeTransferDismissals': AppFinanceTransferDismissals;
   'app.healthActivities': AppHealthActivities;
   'app.healthObservations': AppHealthObservations;
   'app.healthProfiles': AppHealthProfiles;

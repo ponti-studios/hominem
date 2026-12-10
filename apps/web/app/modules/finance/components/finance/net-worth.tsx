@@ -1,12 +1,17 @@
 import type { AccountListOutput } from '@hominem/rpc/finance';
 
 import { SectionCard } from '~/components/design';
+import { labelCardCredit } from '~/modules/finance/lib/match';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import { groupAccounts, totalsByCurrency } from '~/modules/finance/lib/overview';
 
 /** Money in each currency. Currencies don't add up, so the lead one is the big number. */
-function formatTotals(totals: ReturnType<typeof totalsByCurrency>) {
-  return totals.map((total) => formatCurrency(total.cents / 100, total.currencyCode)).join(' · ');
+function formatTotals(totals: ReturnType<typeof totalsByCurrency>, accountType: string) {
+  return totals
+    .map(({ cents, currencyCode }) =>
+      labelCardCredit(formatCurrency(cents / 100, currencyCode), cents, accountType),
+    )
+    .join(' · ');
 }
 
 /**
@@ -34,7 +39,9 @@ export function NetWorth({ accounts }: { accounts: AccountListOutput['accounts']
             key={group.label}
           >
             <dt className="text-muted-foreground">{group.label}</dt>
-            <dd className="text-right text-foreground">{formatTotals(group.totals)}</dd>
+            <dd className="text-right text-foreground">
+              {formatTotals(group.totals, group.accounts[0]?.accountType ?? '')}
+            </dd>
           </div>
         ))}
       </dl>
