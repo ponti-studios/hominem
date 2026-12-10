@@ -103,7 +103,7 @@ export function AnalyticsControls(props: AnalyticsControlsProps) {
         </div>
       </div>
       {props.range === 'custom' ? (
-        <div className="grid grid-cols-2 gap-2 sm:max-w-sm">
+        <div className="grid gap-2 sm:max-w-md sm:grid-cols-2">
           <DatePicker
             label="From"
             value={format(props.dateFrom, 'yyyy-MM-dd')}

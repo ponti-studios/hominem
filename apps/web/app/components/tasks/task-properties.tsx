@@ -320,7 +320,7 @@ function DueRow({ task, save, completed }: { task: Task; save: Save; completed: 
           </Choice>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="flex flex-col gap-3">
         <div
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget)) void commit();

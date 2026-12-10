@@ -240,7 +240,7 @@ export function TransactionFilters({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-72">
-              <DropdownMenuGroup>
+              <DropdownMenuGroup className="flex flex-col gap-2 p-1">
                 <DropdownMenuLabel>Apply filters</DropdownMenuLabel>
                 <DropdownMenuSeparator />
 

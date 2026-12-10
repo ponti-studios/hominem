@@ -463,8 +463,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                         { value: 'queued', label: 'Queued' },
                       ]}
                     />
-                    <fieldset className="col-span-2 grid min-w-0 grid-cols-2 gap-3 sm:col-span-3">
-                      <legend className="col-span-2 text-sm font-medium text-foreground">
+                    <fieldset className="col-span-2 grid min-w-0 gap-3 sm:col-span-3 sm:grid-cols-2">
+                      <legend className="col-span-full text-sm font-medium text-foreground">
                         Date range
                       </legend>
                       <DatePicker
