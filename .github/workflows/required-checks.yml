@@ -1,0 +1,48 @@
+name: required-checks
+
+# The one check `main` requires besides `linear-issue`. Most workflows only run when certain paths
+# change, and requiring one of those directly leaves every other pull request waiting forever. This
+# job always runs, waits for whatever else the push started, and fails if any of it failed. New
+# workflows are covered without touching branch rules.
+#
+# After re-running a failed workflow, re-run this one too.
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: required-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  actions: read
+
+jobs:
+  all-green:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: wait-for-the-other-workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # Give every workflow this push triggers a moment to show up.
+          sleep 30
+          while true; do
+            # The latest run of each workflow. A run isn't completed until all its jobs are.
+            # `linear-issue` is required on its own, so it isn't waited for here.
+            runs="$(gh api --paginate \
+              "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
+              --jq '.workflow_runs[]' | jq -s '
+                map(select(.name != "required-checks" and .name != "linear-issue"))
+                | group_by(.workflow_id) | map(max_by(.run_number))')"
+            running="$(jq -r 'map(select(.status != "completed") | .name) | join(", ")' <<<"$runs")"
+            [ -z "$running" ] && break
+            echo "Waiting on: $running"
+            sleep 20
+          done
+          jq -r '.[] | "\(.conclusion)\t\(.name)"' <<<"$runs"
+          jq -e 'all(.[]; .conclusion == "success" or .conclusion == "skipped" or .conclusion == "neutral")' \
+            <<<"$runs" >/dev/null
