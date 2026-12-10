@@ -99,6 +99,7 @@ export interface FinanceTransactionFilterKeyInput {
   amountMin?: number | undefined;
   amountMax?: number | undefined;
   excluded?: boolean | undefined;
+  sort?: string | undefined;
 }
 
 /**
@@ -120,6 +121,7 @@ export function financeTransactionFilterKey(input: FinanceTransactionFilterKeyIn
     input.amountMin ?? null,
     input.amountMax ?? null,
     input.excluded ?? null,
+    input.sort ?? null,
   ]);
   return createHash('sha256').update(fingerprint).digest('base64url').slice(0, 22);
 }

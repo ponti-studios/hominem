@@ -377,6 +377,33 @@ describe('finance transaction list paging', () => {
     expect(rerun.data.map((row) => row.id)).toEqual(whole.data.map((row) => row.id));
   });
 
+  it('sorts by date or by the size of the amount, across pages', async () => {
+    const [groceries, again, rent, salary] = [1, 2, 3, 4].map(filterTransactionId);
+    const orders = {
+      oldest: [rent, salary, again, groceries],
+      biggest: [salary, rent, groceries, again],
+      smallest: [again, groceries, rent, salary],
+    };
+    for (const [sort, expected] of Object.entries(orders)) {
+      for (const size of [1, 3, 50]) {
+        expect(await walk(filterApp, { sort }, size)).toEqual(expected);
+      }
+    }
+  });
+
+  it('puts a chosen order ahead of search ranking', async () => {
+    const ids = await walk(tieApp, { description: 'coffee', sort: 'biggest' }, 2);
+    expect(ids).toEqual([7, 6, 5, 4, 3, 2, 1].map(tieTransactionId));
+  });
+
+  it('rejects a cursor replayed in a different order', async () => {
+    const biggest = await firstCursor(filterApp, { sort: 'biggest' });
+    expect((await filterApp.request(listUrl({ cursor: biggest }))).status).toBe(400);
+    expect((await filterApp.request(listUrl({ sort: 'smallest', cursor: biggest }))).status).toBe(
+      400,
+    );
+  });
+
   it('rejects malformed cursors', async () => {
     const real = await firstCursor(mainApp);
     const malformed = [

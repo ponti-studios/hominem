@@ -5,11 +5,10 @@ import type {
   AccountWithTransactions,
   TransactionListOutput,
 } from '@hominem/rpc/finance';
-import type { SortOption } from '@ponti-studios/ui/hooks';
 import { useQueryClient } from '@tanstack/react-query';
-import { format } from 'date-fns';
 import { useEffect, useMemo, useState } from 'react';
 
+import type { TransactionListQuery } from '~/modules/finance/hooks/use-transaction-filters';
 import { useFinanceMutation, useFinanceQuery } from '~/modules/finance/lib/api';
 
 type RawAccountWithTransactions = {
@@ -38,14 +37,6 @@ function normalizeAccountWithTransactions(
   };
 
   return normalized;
-}
-
-export interface FilterArgs {
-  accountId?: string | undefined;
-  accountIds?: string[] | undefined;
-  dateFrom?: Date | undefined;
-  dateTo?: Date | undefined;
-  description?: string | undefined;
 }
 
 interface UseFinanceAccountsOptions {
@@ -130,52 +121,30 @@ export function useSetAccountArchived() {
 }
 
 interface UseFinanceTransactionsOptions {
-  filters?: FilterArgs;
-  sortOptions?: SortOption[];
+  query?: TransactionListQuery;
   page?: number;
   limit?: number;
+  /** Server-loaded rows, good for the unfiltered first page only. */
   initialData?: TransactionListOutput;
 }
 
 export function useFinanceTransactions({
-  filters = {},
-  sortOptions = [{ field: 'date', direction: 'desc' }],
+  query: filters = {},
   page = 0,
   limit = 25,
   initialData,
 }: UseFinanceTransactionsOptions = {}) {
-  const sortBy = useMemo(() => {
-    return sortOptions[0]?.field || 'date';
-  }, [sortOptions]);
-
-  const sortOrder: 'asc' | 'desc' = useMemo(() => {
-    return sortOptions[0]?.direction || 'desc';
-  }, [sortOptions]);
-
   const queryOptions: { staleTime: number; initialData?: TransactionListOutput } = {
     staleTime: 1 * 60 * 1000,
   };
 
-  const isInitialQuery =
-    page === 0 &&
-    !filters.accountId &&
-    !filters.accountIds?.length &&
-    !filters.dateFrom &&
-    !filters.dateTo &&
-    !filters.description &&
-    sortBy === 'date' &&
-    sortOrder === 'desc';
-
-  if (initialData && isInitialQuery) {
+  if (initialData && page === 0 && Object.keys(filters).length === 0) {
     queryOptions.initialData = initialData;
   }
 
   // Keyset paging has no random access: page N's cursor is the `nextCursor` the server issued for
   // page N-1. This stack belongs to one filter combination and resets when the filters change.
-  const filterKey = useMemo(
-    () => JSON.stringify([filters, sortBy, sortOrder, limit]),
-    [filters, sortBy, sortOrder, limit],
-  );
+  const filterKey = JSON.stringify([filters, limit]);
   const [pagination, setPagination] = useState<{ key: string; cursors: (string | null)[] }>({
     key: filterKey,
     cursors: [null],
@@ -186,36 +155,10 @@ export function useFinanceTransactions({
   const cursor = pagination.cursors[page] ?? undefined;
 
   const query = useFinanceQuery<TransactionListOutput>(
-    [
-      'finance',
-      'transactions',
-      'list',
-      {
-        filters,
-        sortBy,
-        sortOrder,
-        cursor,
-        limit,
-      },
-    ],
+    ['finance', 'transactions', 'list', { filters, cursor, limit }],
     ({ finance }) =>
       finance.transactions.list
-        .$get({
-          query: {
-            ...(filters.dateFrom ? { dateFrom: format(filters.dateFrom, 'yyyy-MM-dd') } : {}),
-            ...(filters.dateTo ? { dateTo: format(filters.dateTo, 'yyyy-MM-dd') } : {}),
-            ...(filters.accountIds && filters.accountIds.length > 0
-              ? { accountIds: filters.accountIds }
-              : filters.accountId && filters.accountId !== 'all'
-                ? { account: filters.accountId }
-                : {}),
-            ...(filters.description ? { description: filters.description } : {}),
-            limit: String(limit),
-            ...(cursor ? { cursor } : {}),
-            sortBy,
-            sortDirection: sortOrder,
-          },
-        })
+        .$get({ query: { ...filters, limit: String(limit), ...(cursor ? { cursor } : {}) } })
         .then((r) => r.json()),
     { ...queryOptions, enabled: page === 0 || cursor !== undefined },
   );

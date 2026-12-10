@@ -17,7 +17,7 @@ type FinanceTransactionProps = {
   entranceIndex?: number;
   suggestion?: string | null;
   /** A line under the name, in place of the category suggestion. */
-  note?: string;
+  note?: string | undefined;
   onSelect?: () => void;
   onOpen?: () => void;
   /** Makes the category itself a button that opens the category picker for this row. */

@@ -11,7 +11,7 @@ type ActionDialogProps = {
 export function ActionDialog({ open, onOpenChange, title, children }: ActionDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85dvh] gap-0 overflow-y-auto rounded-3xl p-5 sm:max-w-sm">
+      <DialogContent className="max-h-[85dvh] grid-cols-1 gap-0 overflow-y-auto rounded-3xl p-5 sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>

@@ -1,16 +1,9 @@
-import type {
-  AccountListOutput,
-  TransactionListOutput,
-  TransactionOptionsOutput,
-} from '@hominem/rpc/finance';
-import { format, isValid, parseISO } from 'date-fns';
+import type { AccountListOutput, TransactionListOutput } from '@hominem/rpc/finance';
 import { ArrowUpRight, Check, CornerDownLeft, Search, Wallet } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate } from 'react-router';
 
-import { FiltersSheet, FormSection, type FormSectionOption } from '~/components/design';
-import { Button } from '~/components/ui/button';
 import { buildPaletteIndex, searchPalette, type PaletteItem } from '~/lib/navigation';
 import { cn } from '~/lib/utils';
 import { useFinanceQuery } from '~/modules/finance/lib/api';
@@ -24,28 +17,6 @@ type FinanceResult = {
   kind: 'account' | 'transaction';
 };
 type PaletteResult = PaletteItem | FinanceResult;
-
-const TYPE_OPTIONS = [
-  { value: 'income', label: 'Income' },
-  { value: 'expense', label: 'Expense' },
-  { value: 'transfer', label: 'Transfer' },
-];
-
-const STATUS_OPTIONS = [
-  { value: 'uncategorized', label: 'Uncategorized' },
-  { value: 'excluded', label: 'Excluded' },
-  { value: 'queued', label: 'Queued' },
-];
-
-/** A filter's choices, with "All" first to clear it. */
-function withAll(options: FormSectionOption[]): FormSectionOption[] {
-  return [{ value: '', label: 'All' }, ...options];
-}
-
-function describeDay(prefix: string, value: string | null) {
-  const day = value ? parseISO(value) : null;
-  return day && isValid(day) ? `${prefix} ${format(day, 'MMM d')}` : null;
-}
 
 const KIND_LABEL: Record<string, string> = {
   account: 'Accounts',
@@ -104,10 +75,6 @@ function isPaletteItem(result: PaletteResult): result is PaletteItem {
   return result.kind === 'domain' || result.kind === 'page' || result.kind === 'action';
 }
 
-function isFinanceTransactions(pathname: string) {
-  return pathname === '/finance/transactions';
-}
-
 function getEmptyMessage(query: string) {
   if (query.trim().length < 2) return 'Search transactions, accounts, or anything to jump to.';
   return `No matches for “${query}”.`;
@@ -115,12 +82,9 @@ function getEmptyMessage(query: string) {
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
-  const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [active, setActive] = useState(0);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [wasOpen, setWasOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -136,8 +100,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const financeSearch = normalize(debouncedQuery);
   const amountSearch = parseAmountSearch(financeSearch);
   const readyToSearch = financeQuery.length >= 2;
-  const transactionsPath = isFinanceTransactions(location.pathname);
-
   const accountsQuery = useFinanceQuery<AccountListOutput>(
     ['finance', 'accounts', 'list'],
     ({ finance }) =>
@@ -161,12 +123,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         .then((response) => response.json()),
     { enabled: open && financeSearch.length >= 2, staleTime: 30_000 },
   );
-  const optionsQuery = useFinanceQuery<TransactionOptionsOutput>(
-    ['finance', 'transactions', 'options'],
-    ({ finance }) => finance.transactions.options.$get().then((response) => response.json()),
-    { enabled: open && transactionsPath, staleTime: 60_000 },
-  );
-
   const accounts = useMemo(() => {
     if (!readyToSearch || amountSearch) return [];
     return (accountsQuery.data?.accounts ?? []).filter((account) =>
@@ -183,30 +139,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     transactionParams.set('search', financeSearch);
   }
   const navigation = searchPalette(index, query);
-  // What's narrowing the list, for the Filters row.
-  const appliedFilters = [
-    accountsQuery.data?.accounts.find(({ id }) => id === searchParams.get('account'))?.name,
-    searchParams.get('category'),
-    optionsQuery.data?.tags.find(({ id }) => id === searchParams.get('tag'))?.name,
-    TYPE_OPTIONS.find(({ value }) => value === searchParams.get('type'))?.label,
-    STATUS_OPTIONS.find(({ value }) => value === searchParams.get('status'))?.label,
-    describeDay('From', searchParams.get('from')),
-    describeDay('Until', searchParams.get('to')),
-  ];
-  // Where the primary button goes: the transactions list with the filters and search applied.
-  const applyParams = new URLSearchParams(searchParams);
-  applyParams.delete('transactionId');
-  if (amountSearch) {
-    applyParams.delete('search');
-    applyParams.set('min', String(amountSearch.min));
-    applyParams.set('max', String(amountSearch.max));
-  } else if (query.trim()) {
-    applyParams.set('search', query.trim());
-    applyParams.delete('min');
-    applyParams.delete('max');
-  }
-  const applyPath = `/finance/transactions?${applyParams.toString()}`;
-  const showAll = transactionsPath && readyToSearch;
   const results: PaletteResult[] = [
     ...accounts.map((account) => ({
       key: `account:${account.id}`,
@@ -236,7 +168,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     setQuery('');
     setDebouncedQuery('');
     setActive(0);
-    setFiltersOpen(false);
   } else if (!open && wasOpen) {
     setWasOpen(false);
   }
@@ -275,23 +206,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     void navigate(path, { viewTransition: true });
   }
 
-  function updateFilter(key: string, value: string) {
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        if (value) next.set(key, value);
-        else next.delete(key);
-        next.delete('transactionId');
-        return next;
-      },
-      { replace: true },
-    );
-  }
-
-  function clearFilters() {
-    setSearchParams(new URLSearchParams(), { replace: true });
-  }
-
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'ArrowDown') {
       event.preventDefault();
@@ -303,16 +217,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       event.preventDefault();
       const result = results[activeIndex];
       if (result) go(result.path);
-      else if (showAll) go(applyPath);
       else if (query.trim()) go(`/finance/transactions?search=${encodeURIComponent(query.trim())}`);
     }
-  }
-
-  function onDialogKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== 'Escape') return;
-    event.stopPropagation();
-    if (filtersOpen) setFiltersOpen(false);
-    else onClose();
   }
 
   let lastKind = '';
@@ -340,7 +246,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             role="dialog"
             aria-modal="true"
             aria-label="Search and commands"
-            onKeyDown={onDialogKeyDown}
             transition={{ type: 'spring', stiffness: 480, damping: 36 }}
           >
             <div className="flex items-center gap-3 px-4">
@@ -364,73 +269,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 value={query}
               />
             </div>
-
-            {transactionsPath ? (
-              <FiltersSheet
-                applied={appliedFilters}
-                className="border-t border-border"
-                onApply={() => go(applyPath)}
-                onClear={clearFilters}
-                onOpenChange={setFiltersOpen}
-                open={filtersOpen}
-              >
-                <FormSection.Picker
-                  label="Account"
-                  value={searchParams.get('account') ?? ''}
-                  onPick={(value) => updateFilter('account', value)}
-                  options={withAll(
-                    (accountsQuery.data?.accounts ?? []).map(({ id, name }) => ({
-                      value: id,
-                      label: name,
-                    })),
-                  )}
-                />
-                <FormSection.Picker
-                  label="Category"
-                  value={searchParams.get('category') ?? ''}
-                  onPick={(value) => updateFilter('category', value)}
-                  options={withAll(
-                    (optionsQuery.data?.categories ?? []).map(({ name }) => ({
-                      value: name,
-                      label: name,
-                    })),
-                  )}
-                />
-                <FormSection.Picker
-                  label="Tag"
-                  value={searchParams.get('tag') ?? ''}
-                  onPick={(value) => updateFilter('tag', value)}
-                  options={withAll(
-                    (optionsQuery.data?.tags ?? []).map(({ id, name }) => ({
-                      value: id,
-                      label: name,
-                    })),
-                  )}
-                />
-                <FormSection.Picker
-                  label="Type"
-                  value={searchParams.get('type') ?? ''}
-                  onPick={(value) => updateFilter('type', value)}
-                  options={withAll(TYPE_OPTIONS)}
-                />
-                <FormSection.Picker
-                  label="Status"
-                  value={searchParams.get('status') ?? ''}
-                  onPick={(value) => updateFilter('status', value)}
-                  options={withAll(STATUS_OPTIONS)}
-                />
-                <FormSection.Date
-                  label="From date"
-                  onValueChange={(value) => updateFilter('from', value ?? '')}
-                  value={searchParams.get('from') ?? ''}
-                />
-                <FormSection.Date
-                  label="To date"
-                  onValueChange={(value) => updateFilter('to', value ?? '')}
-                  value={searchParams.get('to') ?? ''}
-                />
-              </FiltersSheet>
-            ) : null}
 
             <div
               ref={listRef}
@@ -517,13 +355,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 );
               })}
             </div>
-            {showAll ? (
-              <div className="border-t border-border p-3">
-                <Button className="w-full" onClick={() => go(applyPath)} type="button">
-                  Show all results
-                </Button>
-              </div>
-            ) : null}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-2.5 font-mono text-[10px] tracking-wider text-muted-foreground uppercase sm:px-5">
               <span>↑↓ navigate</span>
               <span>↵ open</span>

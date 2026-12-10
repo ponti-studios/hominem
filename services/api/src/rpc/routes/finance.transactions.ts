@@ -60,11 +60,7 @@ const transactionListSchema = z
   })
   .extend({
     account: z.string().uuid().optional(),
-    sortBy: z.string().optional(),
-    sortDirection: z
-      .enum(['asc', 'desc'])
-      .or(z.array(z.enum(['asc', 'desc'])))
-      .optional(),
+    sort: z.enum(['oldest', 'biggest', 'smallest']).optional(),
     description: z.string().optional(),
     search: z.string().optional(),
     min: z.string().optional(),
@@ -127,6 +123,7 @@ export const transactionsRoutes = new Hono<AppContext>()
       uncategorizedOnly: input.uncategorizedOnly,
       transactionType: input.transactionType,
       excluded: input.excluded,
+      ...(input.sort ? { sort: input.sort } : {}),
       text: input.description,
       ...(input.search && !input.description ? { text: input.search } : {}),
       ...(input.min !== undefined && Number.isFinite(Number(input.min))

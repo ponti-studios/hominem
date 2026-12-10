@@ -39,6 +39,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   };
 }
 
+export { shouldRevalidate } from '~/modules/finance/lib/revalidate';
+
 export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   if (form.get('intent') !== 'fix-balance')
@@ -149,7 +151,7 @@ export default function AccountDetailsPage({ loaderData }: Route.ComponentProps)
 
       <AccountSpendingChart accountId={accountId} />
 
-      <TransactionsCard accountId={accountId} />
+      <TransactionsCard accountId={accountId} title="Transactions" />
     </div>
   );
 }

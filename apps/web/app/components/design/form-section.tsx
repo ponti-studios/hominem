@@ -20,6 +20,20 @@ export type FormSectionOption = {
   group?: string;
 };
 
+// The row under the pointer or with focus lifts: it turns white and casts a small shadow. Square
+// edges like the rows around it; only the list's own first and last corners are round.
+const liftClass =
+  'relative outline-none transition-[background-color,box-shadow] first:rounded-t-xl last:rounded-b-xl hover:z-10 hover:bg-card hover:shadow-sm motion-reduce:transition-none';
+/** For a row that is itself the control. The ring is for the keyboard. */
+const buttonLiftClass = cn(
+  liftClass,
+  'focus-visible:z-10 focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=open]:bg-card',
+);
+/** For a row wrapping a text field, which keeps its ring while you type. */
+const fieldLiftClass = cn(
+  liftClass,
+  'focus-within:z-10 focus-within:bg-card focus-within:ring-2 focus-within:ring-ring focus-within:ring-inset',
+);
 const rowClass = 'flex min-h-12 items-center justify-between gap-4 px-3.5';
 const labelClass = 'shrink-0 text-[15px] text-muted-foreground';
 
@@ -54,7 +68,7 @@ function FormSectionInput({
   );
 
   return (
-    <label className={rowClass}>
+    <label className={cn(rowClass, fieldLiftClass)}>
       <span className={labelClass}>{label}</span>
       {symbol ? (
         <span className="flex items-baseline gap-0.5 text-[15px]">
@@ -78,7 +92,7 @@ function FormSectionTextArea({
   ...props
 }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string }) {
   return (
-    <label className="flex flex-col gap-1 px-3.5 py-3">
+    <label className={cn('flex flex-col gap-1 px-3.5 py-3', fieldLiftClass)}>
       <span className={labelClass}>{label}</span>
       <textarea
         {...props}
@@ -135,7 +149,7 @@ function FormSectionPicker({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" className={cn(rowClass, 'w-full')}>
+        <button type="button" className={cn(rowClass, buttonLiftClass, 'w-full')}>
           {/* An empty value means nothing is narrowed down, so it reads as quiet. */}
           <PickerValue
             label={label}
@@ -184,7 +198,7 @@ function FormSectionMultiPicker({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" className={cn(rowClass, 'w-full')}>
+        <button type="button" className={cn(rowClass, buttonLiftClass, 'w-full')}>
           <PickerValue label={label} value={summary} quiet={picked.length === 0} />
         </button>
       </DropdownMenuTrigger>
@@ -228,7 +242,7 @@ function FormSectionDate({
 }) {
   return (
     <DatePicker
-      className="[&_[data-slot=date-picker-field]]:min-h-12 [&_[data-slot=date-picker-field]]:rounded-none [&_[data-slot=date-picker-field]]:border-0 [&_[data-slot=date-picker-field]]:bg-transparent [&_[data-slot=date-picker-field]]:pr-1.5 [&_[data-slot=date-picker-field]]:pl-3.5 [&_[data-slot=date-picker-field]]:ring-inset"
+      className="[&_[data-slot=date-picker-field]]:transition-[background-color,box-shadow] [&_[data-slot=date-picker-field]:hover]:bg-card [&_[data-slot=date-picker-field]:hover]:shadow-sm [&_[data-slot=date-picker-field]:focus-within]:bg-card [&_[data-slot=date-picker-field]]:min-h-12 [&_[data-slot=date-picker-field]]:rounded-none [&_[data-slot=date-picker-field]]:border-0 [&_[data-slot=date-picker-field]]:bg-transparent [&_[data-slot=date-picker-field]]:pr-1.5 [&_[data-slot=date-picker-field]]:pl-3.5 [&_[data-slot=date-picker-field]]:ring-inset"
       label={label}
       onValueChange={onValueChange}
       value={value}
