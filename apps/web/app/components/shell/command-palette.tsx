@@ -4,12 +4,21 @@ import type {
   TransactionOptionsOutput,
 } from '@hominem/rpc/finance';
 import { DatePicker } from '@ponti-studios/ui/forms';
-import { ArrowUpRight, Check, CornerDownLeft, Filter, Search, Wallet, X } from 'lucide-react';
+import { format, isValid, parseISO } from 'date-fns';
+import {
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  CornerDownLeft,
+  Search,
+  SlidersHorizontal,
+  Wallet,
+} from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
-import { SelectField } from '~/components/design';
+import { FormSection, type FormSectionOption } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import { buildPaletteIndex, searchPalette, type PaletteItem } from '~/lib/navigation';
 import { cn } from '~/lib/utils';
@@ -21,14 +30,39 @@ type FinanceResult = {
   label: string;
   detail: string;
   path: string;
-  kind: 'account' | 'transaction' | 'transactionSearch';
+  kind: 'account' | 'transaction';
 };
 type PaletteResult = PaletteItem | FinanceResult;
+
+const TYPE_OPTIONS = [
+  { value: 'income', label: 'Income' },
+  { value: 'expense', label: 'Expense' },
+  { value: 'transfer', label: 'Transfer' },
+];
+
+const STATUS_OPTIONS = [
+  { value: 'uncategorized', label: 'Uncategorized' },
+  { value: 'excluded', label: 'Excluded' },
+  { value: 'queued', label: 'Queued' },
+];
+
+/** A filter's choices, with "All" first to clear it. */
+function withAll(options: FormSectionOption[]): FormSectionOption[] {
+  return [{ value: '', label: 'All' }, ...options];
+}
+
+/** The kit date picker without its own box, so it sits in the list like any other row. */
+const dateRowClass =
+  '[&_[data-slot=date-picker-field]]:min-h-12 [&_[data-slot=date-picker-field]]:rounded-none [&_[data-slot=date-picker-field]]:border-0 [&_[data-slot=date-picker-field]]:bg-transparent [&_[data-slot=date-picker-field]]:pr-1.5 [&_[data-slot=date-picker-field]]:pl-3.5 [&_[data-slot=date-picker-field]]:ring-inset';
+
+function describeDay(prefix: string, value: string | null) {
+  const day = value ? parseISO(value) : null;
+  return day && isValid(day) ? `${prefix} ${format(day, 'MMM d')}` : null;
+}
 
 const KIND_LABEL: Record<string, string> = {
   account: 'Accounts',
   transaction: 'Transactions',
-  transactionSearch: 'Ledger',
   domain: 'Domains',
   page: 'Pages',
   action: 'Actions',
@@ -100,14 +134,7 @@ function isFinanceTransactions(pathname: string) {
   return pathname === '/finance/transactions';
 }
 
-function getListClassName(filtersOpen: boolean, query: string) {
-  const base = 'min-h-0 overflow-y-auto border-t border-border p-2';
-  if (!filtersOpen) return cn(base, 'max-h-[46vh] flex-1');
-  return query.trim() ? cn(base, 'max-h-[34vh] flex-1') : cn(base, 'max-h-24 flex-none');
-}
-
-function getEmptyMessage(filtersOpen: boolean, query: string) {
-  if (filtersOpen) return 'Adjust filters or search transactions.';
+function getEmptyMessage(query: string) {
   if (query.trim().length < 2) return 'Search transactions, accounts, or anything to jump to.';
   return `No matches for “${query}”.`;
 }
@@ -181,33 +208,37 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   } else if (financeSearch) {
     transactionParams.set('search', financeSearch);
   }
-  const navigation =
-    filtersOpen && transactionsPath && !query.trim() ? [] : searchPalette(index, query);
-  const ledgerParams = new URLSearchParams(searchParams);
-  ledgerParams.delete('transactionId');
+  const navigation = searchPalette(index, query);
+  // What's narrowing the list, for the Filters row.
+  const appliedFilters = [
+    accountsQuery.data?.accounts.find(({ id }) => id === searchParams.get('account'))?.name,
+    searchParams.get('category'),
+    optionsQuery.data?.tags.find(({ id }) => id === searchParams.get('tag'))?.name,
+    TYPE_OPTIONS.find(({ value }) => value === searchParams.get('type'))?.label,
+    STATUS_OPTIONS.find(({ value }) => value === searchParams.get('status'))?.label,
+    describeDay('From', searchParams.get('from')),
+    describeDay('Until', searchParams.get('to')),
+  ].filter(Boolean);
+  // One or two read fine by name. Past that it's just noise, so count them.
+  const filterSummary =
+    appliedFilters.length > 2 ? `${appliedFilters.length} applied` : appliedFilters.join(', ');
+  // Where the primary button goes: the transactions list with the filters and search applied.
+  const applyParams = new URLSearchParams(searchParams);
+  applyParams.delete('transactionId');
   if (amountSearch) {
-    ledgerParams.delete('search');
-    ledgerParams.set('min', String(amountSearch.min));
-    ledgerParams.set('max', String(amountSearch.max));
-  } else {
-    ledgerParams.set('search', query.trim());
-    ledgerParams.delete('min');
-    ledgerParams.delete('max');
+    applyParams.delete('search');
+    applyParams.set('min', String(amountSearch.min));
+    applyParams.set('max', String(amountSearch.max));
+  } else if (query.trim()) {
+    applyParams.set('search', query.trim());
+    applyParams.delete('min');
+    applyParams.delete('max');
   }
-  const ledgerSearch: FinanceResult[] =
-    readyToSearch && transactionsPath
-      ? [
-          {
-            key: 'transaction-search',
-            label: `Search all transactions for “${query.trim()}”`,
-            detail: 'Show every matching transaction in the ledger',
-            path: `/finance/transactions?${ledgerParams.toString()}`,
-            kind: 'transactionSearch',
-          },
-        ]
-      : [];
+  const applyPath = `/finance/transactions?${applyParams.toString()}`;
+  const showApply = transactionsPath && (filtersOpen || readyToSearch);
+  // The open filters take the results' place.
+  const hideList = filtersOpen && transactionsPath;
   const results: PaletteResult[] = [
-    ...ledgerSearch,
     ...accounts.map((account) => ({
       key: `account:${account.id}`,
       label: account.name,
@@ -308,8 +339,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       if (results.length) setActive((current) => Math.max(current - 1, 0));
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      const result = results[activeIndex];
+      const result = hideList ? undefined : results[activeIndex];
       if (result) go(result.path);
+      else if (showApply) go(applyPath);
       else if (query.trim()) go(`/finance/transactions?search=${encodeURIComponent(query.trim())}`);
     }
   }
@@ -359,6 +391,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 onChange={(event) => {
                   setQuery(event.target.value);
                   setActive(0);
+                  setFiltersOpen(false);
                 }}
                 onKeyDown={onKeyDown}
                 placeholder="Search transactions, accounts, pages…"
@@ -369,30 +402,29 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 spellCheck={false}
                 value={query}
               />
-              {transactionsPath ? (
-                <Button
-                  aria-expanded={filtersOpen}
-                  aria-label={
-                    filtersOpen
-                      ? 'Hide transaction filters'
-                      : `Filter transactions${activeFilterCount ? `, ${activeFilterCount} active` : ''}`
-                  }
-                  onClick={() => setFiltersOpen((current) => !current)}
-                  size="icon-sm"
-                  variant={filtersOpen ? 'secondary' : 'ghost'}
-                >
-                  <Filter aria-hidden className="size-4" />
-                  {activeFilterCount ? (
-                    <span className="text-xs tabular-nums" aria-hidden>
-                      {activeFilterCount}
-                    </span>
-                  ) : null}
-                </Button>
-              ) : null}
-              <kbd className="rounded border border-border px-2 py-1 text-xs text-muted-foreground">
-                ESC
-              </kbd>
             </div>
+
+            {transactionsPath ? (
+              <button
+                aria-expanded={filtersOpen}
+                className="flex min-h-12 shrink-0 items-center gap-3 border-t border-border px-4 text-left text-sm"
+                onClick={() => setFiltersOpen((current) => !current)}
+                type="button"
+              >
+                <SlidersHorizontal aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+                <span className="font-medium text-foreground">Filters</span>
+                <span className="ml-auto min-w-0 truncate text-muted-foreground">
+                  {filterSummary || 'None'}
+                </span>
+                <ChevronDown
+                  aria-hidden
+                  className={cn(
+                    'size-4 shrink-0 text-muted-foreground transition-transform',
+                    filtersOpen && 'rotate-180',
+                  )}
+                />
+              </button>
+            ) : null}
 
             <AnimatePresence initial={false}>
               {filtersOpen && transactionsPath ? (
@@ -404,89 +436,65 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   initial={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.18 }}
                 >
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    <SelectField
+                  <FormSection>
+                    <FormSection.Picker
                       label="Account"
-                      name="palette-account"
                       value={searchParams.get('account') ?? ''}
-                      onChange={(value) => updateFilter('account', value)}
-                      placeholder="All accounts"
-                      options={(accountsQuery.data?.accounts ?? []).map(({ id, name }) => ({
-                        value: id,
-                        label: name,
-                      }))}
+                      onPick={(value) => updateFilter('account', value)}
+                      options={withAll(
+                        (accountsQuery.data?.accounts ?? []).map(({ id, name }) => ({
+                          value: id,
+                          label: name,
+                        })),
+                      )}
                     />
-                    <SelectField
+                    <FormSection.Picker
                       label="Category"
-                      name="palette-category"
                       value={searchParams.get('category') ?? ''}
-                      onChange={(value) => updateFilter('category', value)}
-                      placeholder="All categories"
-                      options={(optionsQuery.data?.categories ?? []).map(({ name }) => ({
-                        value: name,
-                        label: name,
-                      }))}
+                      onPick={(value) => updateFilter('category', value)}
+                      options={withAll(
+                        (optionsQuery.data?.categories ?? []).map(({ name }) => ({
+                          value: name,
+                          label: name,
+                        })),
+                      )}
                     />
-                    <SelectField
+                    <FormSection.Picker
                       label="Tag"
-                      name="palette-tag"
                       value={searchParams.get('tag') ?? ''}
-                      onChange={(value) => updateFilter('tag', value)}
-                      placeholder="All tags"
-                      options={(optionsQuery.data?.tags ?? []).map(({ id, name }) => ({
-                        value: id,
-                        label: name,
-                      }))}
+                      onPick={(value) => updateFilter('tag', value)}
+                      options={withAll(
+                        (optionsQuery.data?.tags ?? []).map(({ id, name }) => ({
+                          value: id,
+                          label: name,
+                        })),
+                      )}
                     />
-                    <SelectField
+                    <FormSection.Picker
                       label="Type"
-                      name="palette-type"
                       value={searchParams.get('type') ?? ''}
-                      onChange={(value) => updateFilter('type', value)}
-                      placeholder="All types"
-                      options={[
-                        { value: 'income', label: 'Income' },
-                        { value: 'expense', label: 'Expense' },
-                        { value: 'transfer', label: 'Transfer' },
-                      ]}
+                      onPick={(value) => updateFilter('type', value)}
+                      options={withAll(TYPE_OPTIONS)}
                     />
-                    <SelectField
+                    <FormSection.Picker
                       label="Status"
-                      name="palette-status"
-                      value={searchParams.get('status') ?? 'all'}
-                      onChange={(value) => updateFilter('status', value === 'all' ? '' : value)}
-                      placeholder="All transactions"
-                      options={[
-                        { value: 'all', label: 'All transactions' },
-                        { value: 'uncategorized', label: 'Uncategorized' },
-                        { value: 'excluded', label: 'Excluded' },
-                        { value: 'queued', label: 'Queued' },
-                      ]}
+                      value={searchParams.get('status') ?? ''}
+                      onPick={(value) => updateFilter('status', value)}
+                      options={withAll(STATUS_OPTIONS)}
                     />
-                    <fieldset className="col-span-2 grid min-w-0 gap-3 sm:col-span-3 sm:grid-cols-2">
-                      <legend className="col-span-full text-sm font-medium text-foreground">
-                        Date range
-                      </legend>
-                      <DatePicker
-                        className="min-w-0"
-                        label="From date"
-                        onValueChange={(value) => updateFilter('from', value ?? '')}
-                        value={searchParams.get('from') ?? ''}
-                      />
-                      <DatePicker
-                        className="min-w-0"
-                        label="To date"
-                        onValueChange={(value) => updateFilter('to', value ?? '')}
-                        value={searchParams.get('to') ?? ''}
-                      />
-                    </fieldset>
-                  </div>
-                  {activeFilterCount ? (
-                    <Button className="mt-3" onClick={clearFilters} size="sm" variant="ghost">
-                      <X aria-hidden className="size-3.5" />
-                      Clear filters
-                    </Button>
-                  ) : null}
+                    <DatePicker
+                      className={dateRowClass}
+                      label="From date"
+                      onValueChange={(value) => updateFilter('from', value ?? '')}
+                      value={searchParams.get('from') ?? ''}
+                    />
+                    <DatePicker
+                      className={dateRowClass}
+                      label="To date"
+                      onValueChange={(value) => updateFilter('to', value ?? '')}
+                      value={searchParams.get('to') ?? ''}
+                    />
+                  </FormSection>
                 </m.section>
               ) : null}
             </AnimatePresence>
@@ -495,7 +503,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               ref={listRef}
               id="palette-list"
               role="listbox"
-              className={getListClassName(filtersOpen, query)}
+              className="max-h-[46vh] min-h-0 flex-1 overflow-y-auto border-t border-border p-2"
+              hidden={hideList}
             >
               {readyToSearch &&
               (financeSearch !== financeQuery ||
@@ -512,7 +521,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               ) : null}
               {results.length === 0 && (query.trim().length < 2 || !transactionsQuery.isLoading) ? (
                 <p className="px-3 py-8 text-center text-sm text-muted-foreground">
-                  {getEmptyMessage(filtersOpen, query)}
+                  {getEmptyMessage(query)}
                 </p>
               ) : null}
               {results.map((result, position) => {
@@ -549,7 +558,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                       >
                         {result.kind === 'account' ? <Wallet className="size-4" /> : null}
                         {result.kind === 'transaction' ? <Check className="size-4" /> : null}
-                        {result.kind === 'transactionSearch' ? <Search className="size-4" /> : null}
                         {isPaletteItem(result) ? (
                           <span className="size-1.5 rounded-full bg-primary" />
                         ) : null}
@@ -577,10 +585,21 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                 );
               })}
             </div>
+            {showApply ? (
+              <div className="flex flex-col gap-1 border-t border-border p-3">
+                <Button className="w-full" onClick={() => go(applyPath)} type="button">
+                  {filtersOpen ? 'Apply filters' : 'Show all results'}
+                </Button>
+                {filtersOpen && activeFilterCount ? (
+                  <Button className="w-full" onClick={clearFilters} type="button" variant="ghost">
+                    Clear filters
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-2.5 font-mono text-[10px] tracking-wider text-muted-foreground uppercase sm:px-5">
               <span>↑↓ navigate</span>
               <span>↵ open</span>
-              {transactionsPath ? <span>Filters apply to the ledger</span> : null}
               <span className="ml-auto">esc close</span>
             </div>
           </m.div>

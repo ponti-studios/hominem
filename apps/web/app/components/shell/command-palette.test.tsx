@@ -96,7 +96,7 @@ describe('CommandPalette', () => {
     );
 
     await waitFor(() => expect(screen.getByRole('option', { name: /Blue Bottle/ })).toBeTruthy());
-    expect(screen.getByRole('option', { name: /Search all transactions for/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Show all results' })).toBeTruthy();
   });
 
   it('keeps transaction filters inside the same command palette', () => {
@@ -110,11 +110,11 @@ describe('CommandPalette', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Filter transactions' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
 
     expect(screen.getByRole('region', { name: 'Transaction filters' })).toBeTruthy();
-    expect(screen.getByRole('combobox', { name: 'Account' })).toBeTruthy();
-    expect(screen.getByRole('combobox', { name: 'Category' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Account/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Category/ })).toBeTruthy();
     expect(screen.getByLabelText('From date')).toBeTruthy();
   });
 
@@ -130,8 +130,8 @@ describe('CommandPalette', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Filter transactions' }));
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Account' }), { key: 'Escape' });
+    fireEvent.click(screen.getByRole('button', { name: /^Filters/ }));
+    fireEvent.keyDown(screen.getByRole('button', { name: /^Account/ }), { key: 'Escape' });
 
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Transaction filters' })).toBeNull(),

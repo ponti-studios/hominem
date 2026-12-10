@@ -47,7 +47,8 @@ export function PositionEditor({
         />
       </FormGrid>
 
-      <FormGrid>
+      {/* A date range needs the full width, so the switch goes under it. */}
+      <div className="flex flex-col gap-3">
         <DatePicker
           mode="range"
           id="startDate"
@@ -61,13 +62,11 @@ export function PositionEditor({
               : { from: position?.startDate, to: position?.endDate }
           }
         />
-        <div className="flex items-end">
-          <label className="flex cursor-pointer items-center gap-2 text-sm">
-            <Switch checked={isCurrent} onCheckedChange={setIsCurrent} name="isCurrent" />
-            Current role
-          </label>
-        </div>
-      </FormGrid>
+        <label className="flex cursor-pointer items-center gap-2 text-sm">
+          <Switch checked={isCurrent} onCheckedChange={setIsCurrent} name="isCurrent" />
+          Current role
+        </label>
+      </div>
 
       <FormGrid cols={3}>
         <TextInput

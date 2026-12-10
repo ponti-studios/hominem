@@ -116,14 +116,16 @@ function FormSectionPicker({
         <button type="button" className={cn(rowClass, 'w-full')}>
           <span className={labelClass}>{label}</span>
           <span className="flex min-w-0 items-center gap-1.5 text-[15px] text-foreground">
-            <span className={cn('truncate', !selected && 'text-muted-foreground')}>
+            {/* An empty value means nothing is narrowed down, so it reads as quiet. */}
+            <span className={cn('truncate', !selected?.value && 'text-muted-foreground')}>
               {selected?.label ?? placeholder}
             </span>
             <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
           </span>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="max-h-72 w-60 rounded-xl p-1.5">
+      {/* Above the search palette, which sits higher than a normal dialog. */}
+      <DropdownMenuContent align="end" className="z-[90] max-h-72 w-60 rounded-xl p-1.5">
         {options.map((option, index) => (
           <Fragment key={option.value}>
             {option.group && option.group !== options[index - 1]?.group ? (
