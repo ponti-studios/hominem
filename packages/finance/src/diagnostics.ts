@@ -81,7 +81,8 @@ function toDateOnly(value: string | Date): string {
  * at least one side isn't marked as a transfer. These are questions for the person: linking the two
  * (yes) takes them out of both totals, dismissing them (no) means they're never asked again.
  *
- * Each transaction shows up at most once, with the match closest in date. Pairs already linked,
+ * Each transaction shows up at most once, with the match closest in date. Card purchases are never
+ * asked about (paying a card off is, since the money arrives on the card). Pairs already linked,
  * dismissed, pending, excluded, or already marked as transfers on both sides have nothing to ask.
  */
 export async function findTransferPairs(input: FindTransferPairsInput): Promise<TransferPair[]> {
@@ -128,6 +129,8 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
       'out.currencyCode as currencyCode',
     ])
     .where('out.userId', '=', input.userId)
+    // Money "leaving" a credit card is a purchase, not a transfer.
+    .where(sql<boolean>`lower("out_account".account_type) not in ('credit', 'credit_card')`)
     .where(sql<boolean>`"out".amount <= ${-minAmount} and "out".amount < 0`)
     .whereRef('out.accountId', '!=', 'into.accountId')
     // The same figure in two currencies is two different amounts of money.

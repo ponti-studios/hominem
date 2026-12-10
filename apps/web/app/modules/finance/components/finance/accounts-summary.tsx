@@ -4,13 +4,18 @@ import { Link } from 'react-router';
 
 import { List, ListHeader, RowLink, SectionCard } from '~/components/design';
 import { AccountName } from '~/modules/finance/components/accounts/account-name';
+import { labelCardCredit } from '~/modules/finance/lib/match';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import { groupAccounts, totalsByCurrency } from '~/modules/finance/lib/overview';
 
 type Account = AccountListOutput['accounts'][number];
 
-function formatTotals(totals: ReturnType<typeof totalsByCurrency>) {
-  return totals.map((total) => formatCurrency(total.cents / 100, total.currencyCode)).join(' · ');
+function formatTotals(totals: ReturnType<typeof totalsByCurrency>, accountType: string) {
+  return totals
+    .map(({ cents, currencyCode }) =>
+      labelCardCredit(formatCurrency(cents / 100, currencyCode), cents, accountType),
+    )
+    .join(' · ');
 }
 
 /**
@@ -46,7 +51,7 @@ export function AccountsSummary({
           <div className="flex items-center justify-between gap-4 bg-muted/40 px-4 py-2 text-[13px] sm:px-5">
             <h3 className="font-medium text-muted-foreground">{group.label}</h3>
             <span className="font-medium text-foreground tabular-nums">
-              {formatTotals(group.totals)}
+              {formatTotals(group.totals, group.accounts[0]?.accountType ?? '')}
             </span>
           </div>
           <List.Items ariaLabel={`${group.label} accounts`}>
@@ -59,7 +64,11 @@ export function AccountsSummary({
                     title={<AccountName name={account.name} type={account.accountType} />}
                     trailing={
                       <span className="shrink-0 text-right text-foreground">
-                        {formatCurrency(account.balanceCents / 100, account.currencyCode)}
+                        {labelCardCredit(
+                          formatCurrency(account.balanceCents / 100, account.currencyCode),
+                          account.balanceCents,
+                          account.accountType,
+                        )}
                       </span>
                     }
                   />

@@ -100,6 +100,32 @@ describeIntegration('finance diagnostics integration', () => {
     );
   });
 
+  financeIntegrationTest('asks about paying off a card, not about buying on it', async () => {
+    const card = await createAccount({
+      currencyCode: 'USD',
+      userId: ownerId,
+      name: 'Visa',
+      accountType: 'credit_card',
+    });
+    for (const [accountId, amount] of [
+      [card.id, -150],
+      [savingsId, 150],
+      [checkingId, -600],
+      [card.id, 600],
+    ] as const) {
+      await seedTransaction({
+        userId: ownerId,
+        accountId,
+        amount,
+        description: `Row ${amount}`,
+        postedOn: '2026-03-01',
+      });
+    }
+
+    const pairs = await findTransferPairs({ userId: ownerId });
+    expect(pairs.map((pair) => pair.absoluteAmount)).toEqual([600]);
+  });
+
   financeIntegrationTest('asks about each transaction once, with its closest match', async () => {
     await move(200, '2026-03-01', '2026-03-01');
     await move(200, '2026-03-03', '2026-03-03');

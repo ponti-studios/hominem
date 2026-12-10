@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
 import { useSetAccountArchived } from '~/modules/finance/hooks/use-finance-data';
+import { labelCardCredit } from '~/modules/finance/lib/match';
 import { formatExactCurrency } from '~/modules/finance/lib/number.utils';
 import type { Account } from '~/modules/finance/lib/types/account.types';
 
@@ -30,7 +31,11 @@ export function AccountHeader({ account, onFixBalance }: AccountHeaderProps) {
           account.accountType.charAt(0).toUpperCase() + account.accountType.slice(1),
           ...(account.archived ? ['Archived'] : []),
         ].join(' · ')}
-        figure={formatExactCurrency(Number(account.currentBalance ?? 0), account.currencyCode)}
+        figure={labelCardCredit(
+          formatExactCurrency(Number(account.currentBalance ?? 0), account.currencyCode),
+          Number(account.currentBalance ?? 0),
+          account.accountType,
+        )}
         actions={
           <div className="flex flex-wrap gap-2">
             <DropdownMenu>

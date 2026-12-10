@@ -13,6 +13,7 @@ import { Link } from 'react-router';
 import { PageHeader } from '~/components/design/page-header';
 import { cn } from '~/lib/utils';
 import { useAllAccounts } from '~/modules/finance/hooks/use-finance-data';
+import { labelCardCredit } from '~/modules/finance/lib/match';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import { createFinanceServerClient } from '~/modules/finance/lib/server-client';
 
@@ -60,7 +61,11 @@ function AccountRow({
       </div>
       <p className="shrink-0 text-base font-semibold tabular-nums text-foreground">
         {account.currentBalance != null
-          ? formatCurrency(Number(account.currentBalance), account.currencyCode)
+          ? labelCardCredit(
+              formatCurrency(Number(account.currentBalance), account.currencyCode),
+              Number(account.currentBalance),
+              account.accountType,
+            )
           : '—'}
       </p>
     </div>

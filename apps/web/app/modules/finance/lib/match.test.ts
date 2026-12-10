@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { balanceAsBankShows, gapToBank, isDebtAccount, targetBalance } from './match';
+import {
+  balanceAsBankShows,
+  gapToBank,
+  isDebtAccount,
+  labelCardCredit,
+  targetBalance,
+} from './match';
 
 describe('fixing a balance against the bank', () => {
   it('flips the sign for cards and loans', () => {
@@ -25,5 +31,14 @@ describe('fixing a balance against the bank', () => {
     expect(targetBalance('-120', false)).toBe(-120);
     expect(targetBalance('642', true)).toBe(-642);
     expect(targetBalance('', false)).toBeNull();
+  });
+});
+
+describe('labelCardCredit', () => {
+  it('says "credit" only when a card owes you', () => {
+    expect(labelCardCredit('$292', 292, 'credit_card')).toBe('$292 credit');
+    expect(labelCardCredit('-$642', -642, 'credit_card')).toBe('-$642');
+    expect(labelCardCredit('$0', 0, 'credit')).toBe('$0');
+    expect(labelCardCredit('$292', 292, 'checking')).toBe('$292');
   });
 });
