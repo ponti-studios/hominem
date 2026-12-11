@@ -1,40 +1,37 @@
 import { Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
-import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 
 // Shown in place of the Today list once everything planned for today is done.
+// One Thing: a flat line, no card — the tick sits in an accent-ringed circle.
 export function TodayClearCard() {
-  const { primaryForeground } = useAppTheme().colors;
+  const { primary } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
-    card: {
+    row: {
       alignItems: 'center',
-      backgroundColor: theme.colors.card,
-      borderColor: theme.colors.border,
-      borderWidth: 1,
-      borderCurve: 'continuous',
-      borderRadius: theme.borderRadii.xl,
+      borderBottomColor: theme.colors.border,
+      borderBottomWidth: 1,
       flexDirection: 'row',
       gap: 14,
-      paddingHorizontal: 16,
-      paddingVertical: 22,
+      paddingVertical: 16,
     },
-    tile: {
+    mark: {
       alignItems: 'center',
-      backgroundColor: theme.colors.primary,
-      borderCurve: 'continuous',
-      borderRadius: borderRadii.md,
-      height: 44,
+      backgroundColor: theme.colors.accent,
+      borderColor: theme.colors.border,
+      borderRadius: theme.borderRadii.pill,
+      borderWidth: 1,
+      height: 36,
       justifyContent: 'center',
-      width: 44,
+      width: 36,
     },
-    label: { ...theme.textVariants.title2, color: theme.colors.foreground },
+    label: { ...theme.textVariants.headline, color: theme.colors.foreground, fontWeight: '500' },
   }));
   return (
-    <View style={styles.card} testID="tasks-today-clear">
-      <View style={styles.tile}>
-        <AppIcon name="checkmark" size={24} tintColor={primaryForeground} />
+    <View style={styles.row} testID="tasks-today-clear">
+      <View style={styles.mark}>
+        <AppIcon name="checkmark" size={18} tintColor={primary} />
       </View>
       <Text style={styles.label}>All done for today</Text>
     </View>

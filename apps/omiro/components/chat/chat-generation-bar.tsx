@@ -77,7 +77,12 @@ export function ChatGenerationFailedBar({ onEdit, onRetry }: ChatGenerationFaile
       exiting={nativeMotionAnimations.fadeOutQuick}
       testID="chat-generation-bar"
     >
-      <Surface accessibilityLiveRegion="polite" style={styles.bar} testID="chat-activity">
+      <Surface
+        accessibilityLiveRegion="polite"
+        shadow={false}
+        style={styles.bar}
+        testID="chat-activity"
+      >
         <View style={styles.failedBadge}>
           <AppIcon name="exclamationmark" size={20} tintColor={destructiveForeground} />
         </View>

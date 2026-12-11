@@ -2,9 +2,10 @@ import { taskSuggestions } from '@hominem/rpc/task-change';
 import { useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
 
-import { useStyles } from '~/components/theme';
+import { useAppTheme, useStyles } from '~/components/theme';
 import { BottomSheet, Checkbox, Chip } from '~/components/ui';
-import { Button } from '~/components/ui/button';
+import AppIcon from '~/components/ui/icon';
+import { IconButton } from '~/components/ui/icon-button';
 import { taskDurationMinutes, type TaskListItem } from '~/services/tasks/task-types';
 import { useTaskComplete } from '~/services/tasks/use-task-complete';
 import { useTaskDelete } from '~/services/tasks/use-task-delete';
@@ -16,16 +17,25 @@ import { TaskCommandBox } from './TaskCommandBox';
 interface TaskDetailSheetProps {
   onClose: () => void;
   onError: (message: string) => void;
+  /** Open the day picker for this task (the sheet behind this one). */
+  onMove?: (task: TaskListItem) => void;
   /** The box deleted this task; the receipt moves to the screen behind. */
   onTaskDeleted: (reply: CommandReply) => void;
   task: TaskListItem | null;
 }
 
 // In-app task detail: complete or delete it, or say what to change. Reads the live task from the list so a toggle reflects at once.
-export function TaskDetailSheet({ onClose, onError, onTaskDeleted, task }: TaskDetailSheetProps) {
+export function TaskDetailSheet({
+  onClose,
+  onError,
+  onMove,
+  onTaskDeleted,
+  task,
+}: TaskDetailSheetProps) {
   const [lastTask, setLastTask] = useState<TaskListItem | null>(null);
   const complete = useTaskComplete();
   const remove = useTaskDelete();
+  const colors = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     titleRow: { alignItems: 'center', flexDirection: 'row', gap: 14 },
     title: { ...theme.textVariants.title1, color: theme.colors.foreground, flex: 1 },
@@ -38,8 +48,10 @@ export function TaskDetailSheet({ onClose, onError, onTaskDeleted, task }: TaskD
       color: theme.colors.foreground,
       padding: 16,
     },
-    actions: { flexDirection: 'row', gap: 10 },
-    action: { flex: 1 },
+    // Done / Move / Delete as one row of round icon buttons (tint of their
+    // meaning + hairline border, same size).
+    actions: { flexDirection: 'row', gap: 12 },
+    round: { borderRadius: theme.borderRadii.pill },
     scroll: { flexGrow: 0, flexShrink: 1 },
     stack: { gap: 14 },
   }));
@@ -101,23 +113,45 @@ export function TaskDetailSheet({ onClose, onError, onTaskDeleted, task }: TaskD
           </View>
           {shown.notes ? <Text style={styles.notes}>{shown.notes}</Text> : null}
           <View style={styles.actions}>
-            <Button
-              label={completed ? 'Undo' : 'Done'}
+            <IconButton
+              accessibilityLabel={completed ? 'Undo' : 'Done'}
               onPress={toggle}
               size="lg"
-              style={styles.action}
+              style={[
+                styles.round,
+                { backgroundColor: completed ? colors.secondary : colors.accent },
+              ]}
               testID="task-toggle"
-              variant={completed ? 'secondary' : 'primary'}
-            />
+            >
+              <AppIcon
+                name={completed ? 'arrow.uturn.backward' : 'checkmark'}
+                size={20}
+                tintColor={completed ? colors.foreground : colors.primary}
+              />
+            </IconButton>
+            {onMove ? (
+              <IconButton
+                accessibilityLabel="Move"
+                onPress={() => onMove(shown)}
+                size="lg"
+                style={[styles.round, { backgroundColor: colors.secondary }]}
+                testID="task-move"
+              >
+                <AppIcon name="calendar" size={20} tintColor={colors.foreground} />
+              </IconButton>
+            ) : null}
+            <IconButton
+              accessibilityLabel="Delete task"
+              onPress={confirmDelete}
+              size="lg"
+              style={[styles.round, { backgroundColor: colors.destructiveSubtle }]}
+              testID="task-delete"
+            >
+              <AppIcon name="trash" size={20} tintColor={colors.destructiveText} />
+            </IconButton>
           </View>
-          <Button
-            label="Delete task"
-            onPress={confirmDelete}
-            size="md"
-            variant="ghost"
-            testID="task-delete"
-          />
           <TaskCommandBox
+            floating={false}
             key={shown.id}
             onCurrentDeleted={onTaskDeleted}
             placeholder="Change this task…"

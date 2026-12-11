@@ -17,6 +17,8 @@ appId: com.pontistudios.hakumi.dev
         id: 'chat-tab-screen'
     commands:
       - tapOn:
+          id: 'chat-search-button'
+      - tapOn:
           id: 'chat-search'
       - inputText: ${output.chatTitle}
       - extendedWaitUntil:

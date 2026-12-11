@@ -1,7 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
-import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 
 interface InboxRowProps {
@@ -10,30 +9,27 @@ interface InboxRowProps {
 }
 
 // The only trace of undated tasks on the Tasks tab: a count that opens triage.
+// One Thing: a flat hairline row, icon plain at the left.
 export function InboxRow({ count, onPress }: InboxRowProps) {
   const { foreground, mutedForeground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     row: {
       alignItems: 'center',
-      backgroundColor: theme.colors.accent,
-      borderCurve: 'continuous',
-      borderRadius: theme.borderRadii.xl,
+      borderBottomColor: theme.colors.border,
+      borderBottomWidth: 1,
+      borderTopColor: theme.colors.border,
+      borderTopWidth: 1,
       flexDirection: 'row',
       gap: 12,
       minHeight: 56,
-      paddingHorizontal: 16,
       paddingVertical: 10,
     },
-    tile: {
-      alignItems: 'center',
-      backgroundColor: theme.colors.card,
-      borderCurve: 'continuous',
-      borderRadius: borderRadii.md,
-      height: 36,
-      justifyContent: 'center',
-      width: 36,
+    label: {
+      ...theme.textVariants.headline,
+      color: theme.colors.foreground,
+      flex: 1,
+      fontWeight: '500',
     },
-    label: { ...theme.textVariants.headline, color: theme.colors.foreground, flex: 1 },
   }));
   return (
     <Pressable
@@ -43,11 +39,9 @@ export function InboxRow({ count, onPress }: InboxRowProps) {
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
       testID="tasks-inbox-row"
     >
-      <View style={styles.tile}>
-        <AppIcon name="tray" size={20} tintColor={foreground} />
-      </View>
+      <AppIcon name="tray" size={20} tintColor={mutedForeground} />
       <Text style={styles.label}>{`${count} to place`}</Text>
-      <AppIcon name="chevron.right" size={16} tintColor={mutedForeground} />
+      <AppIcon name="chevron.right" size={16} tintColor={foreground} />
     </Pressable>
   );
 }

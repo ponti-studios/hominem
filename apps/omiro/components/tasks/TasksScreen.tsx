@@ -17,7 +17,7 @@ import { useTaskUpdate } from '~/services/tasks/use-task-update';
 import { useTasksQuery } from '~/services/tasks/use-tasks-query';
 import t from '~/translations';
 
-import { CarriedOverCard } from './CarriedOverCard';
+import { CarriedOverRow } from './CarriedOverRow';
 import { ImportPrompt } from './ImportPrompt';
 import { InboxRow } from './InboxRow';
 import { MoveSheet } from './MoveSheet';
@@ -70,6 +70,7 @@ export function TasksScreen() {
   const foundTasks = found
     ? found.ids.flatMap((id) => tasks.find((task) => task.id === id) ?? [])
     : [];
+  const freshIds = new Set(fresh);
   const openTitles = [...sections.carriedOver, ...sections.today, ...sections.upcoming]
     .concat(getInboxTasks(tasks))
     .map((task) => task.title);
@@ -84,14 +85,15 @@ export function TasksScreen() {
   const styles = useStyles((theme) => ({
     container: { backgroundColor: theme.colors.background, flex: 1, paddingTop: statusBarHeight },
     list: { flex: 1 },
-    content: { gap: 10, paddingHorizontal: 16, paddingTop: 6 },
+    content: { paddingHorizontal: theme.spacing['2xl'] },
+    header: { paddingBottom: 12, paddingHorizontal: theme.spacing['2xl'], paddingTop: 6 },
     // The composer floats over the list rather than sitting below it.
     dockFloat: { bottom: 0, left: 0, position: 'absolute', right: 0 },
     more: {
       ...theme.textVariants.footnote,
       color: theme.colors.mutedForeground,
       fontWeight: '600',
-      paddingVertical: 2,
+      paddingTop: 12,
       textAlign: 'center',
     },
     empty: {
@@ -100,7 +102,18 @@ export function TasksScreen() {
       paddingVertical: 24,
       textAlign: 'center',
     },
-    inbox: { paddingTop: 4 },
+    inbox: { marginTop: 18 },
+    foundChip: { marginBottom: 12 },
+    // One Thing hero: the one question — what's today got? — as one big number.
+    hero: { paddingBottom: 4, paddingTop: 20 },
+    heroCount: {
+      ...theme.textVariants.display,
+      color: theme.colors.foreground,
+      fontSize: 72,
+      letterSpacing: -2,
+      lineHeight: 78,
+    },
+    heroLabel: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground, marginTop: 2 },
   }));
 
   const refreshControl = (
@@ -117,6 +130,19 @@ export function TasksScreen() {
 
   return (
     <View style={styles.container} testID="unscheduled-tasks-screen">
+      {/* Fixed above the scroll view, not inside it: pull-to-refresh must spin
+          below the title bar, and the bar must not scroll away. */}
+      <View style={styles.header}>
+        <RootHeader
+          label={t.pages.tasks.title}
+          search={{
+            label: 'Search tasks',
+            open: composerOpen,
+            testID: 'tasks-search-button',
+            onPress: () => setComposerOpen((open) => !open),
+          }}
+        />
+      </View>
       <ScrollView
         contentContainerStyle={[
           styles.content,
@@ -131,22 +157,22 @@ export function TasksScreen() {
         showsVerticalScrollIndicator={false}
         testID="unscheduled-task-list"
       >
-        <RootHeader {...t.pages.tasks} />
         {found ? (
           <>
-            <Chip
-              icon="xmark"
-              label={`${found.reply} · Show all`}
-              onPress={() => setFound(null)}
-              testID="tasks-found"
-              tone="card"
-            />
+            <View style={styles.foundChip}>
+              <Chip
+                icon="xmark"
+                label={`${found.reply} · Show all`}
+                onPress={() => setFound(null)}
+                testID="tasks-found"
+                tone="card"
+              />
+            </View>
             {foundTasks.map((task) => (
               <TaskRow
-                fresh={fresh.includes(task.id)}
+                fresh={freshIds.has(task.id)}
                 item={task}
                 key={task.id}
-                onGround
                 onOpen={open}
                 onToggle={toggle}
               />
@@ -163,11 +189,19 @@ export function TasksScreen() {
               />
             ) : null}
 
+            {sections.today.length > 0 ? (
+              <View style={styles.hero}>
+                <Text style={styles.heroCount}>{sections.today.length}</Text>
+                <Text style={styles.heroLabel}>to do today</Text>
+              </View>
+            ) : null}
+
             {sections.carriedOver.length > 0 ? (
               <>
                 <TaskSectionHeader detail={`${sections.carriedOver.length}`} title="Carried over" />
                 {sections.carriedOver.map((task) => (
-                  <CarriedOverCard
+                  <CarriedOverRow
+                    fresh={freshIds.has(task.id)}
                     key={task.id}
                     onDone={toggle}
                     onDrop={(dropped) => remove.mutate(dropped.id)}
@@ -181,17 +215,16 @@ export function TasksScreen() {
 
             {showToday ? (
               <>
-                <TaskSectionHeader
-                  detail={sections.today.length > 0 ? `${sections.today.length} left` : undefined}
-                  title="Today"
-                />
+                {/* The big number already names today, unless carried-over rows sit between. */}
+                {sections.today.length === 0 || sections.carriedOver.length > 0 ? (
+                  <TaskSectionHeader title="Today" />
+                ) : null}
                 {sections.today.length === 0 ? <TodayClearCard /> : null}
                 {sections.today.map((task) => (
                   <TaskRow
-                    fresh={fresh.includes(task.id)}
+                    fresh={freshIds.has(task.id)}
                     item={task}
                     key={task.id}
-                    onGround
                     onOpen={open}
                     onToggle={toggle}
                   />
@@ -204,10 +237,9 @@ export function TasksScreen() {
                 <TaskSectionHeader title="Upcoming" />
                 {sections.upcoming.map((task) => (
                   <TaskRow
-                    fresh={fresh.includes(task.id)}
+                    fresh={freshIds.has(task.id)}
                     item={task}
                     key={task.id}
-                    onGround
                     onOpen={open}
                     onToggle={toggle}
                   />
@@ -265,6 +297,12 @@ export function TasksScreen() {
       <TaskDetailSheet
         onClose={() => setDetailTaskId(null)}
         onError={() => undefined}
+        onMove={(moved) => {
+          // One Modal at a time: let the detail sheet dismiss before the move
+          // sheet presents, or iOS silently drops the second presentation.
+          setDetailTaskId(null);
+          setTimeout(() => setMovingTaskId(moved.id), 300);
+        }}
         onTaskDeleted={(reply) => {
           setDetailTaskId(null);
           setCarried((previous) => ({ key: (previous?.key ?? 0) + 1, reply }));

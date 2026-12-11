@@ -16,7 +16,6 @@ import Reanimated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
-import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { useTimerSlot } from '~/hooks/use-timer-slot';
@@ -87,39 +86,25 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
   const previewText = cleanText(item.preview ? stripPreviewMarkdown(item.preview) : item.preview);
   const primaryText = titleText ?? previewText ?? t.inbox.item.untitled;
   const isChat = item.kind === 'chat';
-  const {
-    background,
-    destructive,
-    destructiveForeground,
-    foreground,
-    muted,
-    accent,
-    primary,
-    primaryForeground,
-  } = useAppTheme().colors;
+  const { background, destructive, destructiveForeground, primary, primaryForeground } =
+    useAppTheme().colors;
   const styles = useStyles((theme) => ({
-    // Opaque card -- without a real background here the row is transparent
+    // Opaque ground -- without a real background here the row is transparent
     // everywhere except glyph pixels, so the revealed archive/delete panel
     // (which fades in by opacity alone, not by how far the row has slid)
-    // bleeds straight through the card the instant a swipe starts.
+    // bleeds straight through the row the instant a swipe starts. One Thing:
+    // flat on the page ground, hairline under each row, no card and no tile.
     row: {
-      backgroundColor: theme.colors.card,
-      borderColor: theme.colors.border,
-      borderWidth: 1,
-      borderCurve: 'continuous',
-      borderRadius: theme.borderRadii.xl,
+      backgroundColor: theme.colors.background,
+      borderBottomColor: theme.colors.border,
+      borderBottomWidth: 1,
       flexDirection: 'row',
       gap: 14,
-      paddingHorizontal: theme.spacing.xl,
+      // 16pt wrapper margin + 4pt here = text aligned with the 20pt header,
+      // and the left gutter stays clear for the drawer's edge pull — a
+      // full-bleed row's swipe gesture claims the edge touch first.
+      paddingHorizontal: theme.spacing.sm,
       paddingVertical: theme.spacing.lg,
-    },
-    tile: {
-      alignItems: 'center',
-      borderCurve: 'continuous',
-      borderRadius: borderRadii.md,
-      height: 44,
-      justifyContent: 'center',
-      width: 44,
     },
     body: { flex: 1, gap: 2, justifyContent: 'center', minHeight: 44, minWidth: 0 },
     preview: {
@@ -135,10 +120,7 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
       fontWeight: '600',
     },
     wrapper: {
-      borderCurve: 'continuous',
-      borderRadius: theme.borderRadii.xl,
-      marginHorizontal: 16,
-      marginVertical: 5,
+      marginHorizontal: theme.spacing.xl,
       overflow: 'hidden',
       position: 'relative',
     },
@@ -179,7 +161,7 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
       color: theme.colors.foreground,
       fontFamily: fontFamilies.sans,
       fontSize: 17,
-      fontWeight: '600',
+      fontWeight: '500',
       lineHeight: TITLE_LINE_HEIGHT,
     },
   }));
@@ -420,19 +402,12 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
                   style={styles.row}
                   testID={`inbox-item-${isChat ? 'chat' : 'note'}-open`}
                 >
-                  <View style={[styles.tile, { backgroundColor: isChat ? accent : muted }]}>
-                    <AppIcon
-                      name={isChat ? 'bubble.left' : 'note.text'}
-                      size={22}
-                      tintColor={foreground}
-                    />
-                  </View>
                   <View style={styles.body}>
                     <Text ellipsizeMode="tail" numberOfLines={1} style={styles.title}>
                       {primaryText}
                     </Text>
                     {titleText && previewText ? (
-                      <Text ellipsizeMode="tail" numberOfLines={2} style={styles.preview}>
+                      <Text ellipsizeMode="tail" numberOfLines={1} style={styles.preview}>
                         {previewText}
                       </Text>
                     ) : null}

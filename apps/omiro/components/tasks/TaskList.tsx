@@ -8,36 +8,37 @@ import { taskDurationMinutes, type TaskListItem } from '~/services/tasks/task-ty
 import { taskTimeLabel } from './task-time';
 
 interface TaskRowProps {
+  // Off when something below the row draws the hairline instead.
+  divider?: boolean;
   // Just changed by the box, so it stands out.
   fresh?: boolean;
   item: TaskListItem;
-  onGround: boolean;
   onOpen: (task: TaskListItem) => void;
   onToggle: (task: TaskListItem) => void;
 }
 
+// One Thing: a flat row on the page ground with a hairline under it — no card.
 export const TaskRow = memo(function TaskRow({
+  divider = true,
   fresh = false,
   item,
-  onGround,
   onOpen,
   onToggle,
 }: TaskRowProps) {
   const styles = useStyles((theme) => ({
     row: {
       alignItems: 'center',
-      backgroundColor: onGround ? theme.colors.card : theme.colors.background,
-      borderCurve: 'continuous',
-      borderRadius: theme.borderRadii.xl,
+      backgroundColor: theme.colors.background,
+      borderBottomColor: theme.colors.border,
+      borderBottomWidth: divider ? 1 : 0,
       flexDirection: 'row',
       gap: 14,
-      minHeight: 64,
-      paddingHorizontal: 16,
-      paddingVertical: 12,
+      minHeight: 56,
+      paddingVertical: 10,
     },
     fresh: { backgroundColor: theme.colors.accent },
     body: { flex: 1, gap: 1, minWidth: 0 },
-    title: { ...theme.textVariants.headline, color: theme.colors.foreground },
+    title: { ...theme.textVariants.headline, color: theme.colors.foreground, fontWeight: '500' },
     meta: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
   }));
   const minutes = taskDurationMinutes(item);

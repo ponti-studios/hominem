@@ -101,6 +101,8 @@ const t = {
     loadErrorRetry: 'Try again',
     offlineIndicator: "You're offline. You can keep composing and send when you reconnect.",
     conversationActionsLabel: 'Conversation actions',
+    youLabel: 'You',
+    assistantLabel: 'Omiro',
     thinkingIndicator: 'Thinking...',
     reasoning: {
       title: 'Reasoning',

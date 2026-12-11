@@ -53,7 +53,7 @@ export function ComposerReveal({
   testID,
   children,
 }: ComposerRevealProps) {
-  const { primary, primaryForeground } = useAppTheme().colors;
+  const { accent, border, primary } = useAppTheme().colors;
   const styles = useStyles(() => ({
     row: { alignSelf: 'flex-end', marginTop: 8 },
     button: { height: BUTTON_SIZE, width: BUTTON_SIZE },
@@ -137,14 +137,19 @@ export function ComposerReveal({
       style={styles.button}
       testID={testID ? `${testID}-button` : undefined}
     >
-      {/* Primary, the same as the send button, so the one action in the row reads as the main one. */}
-      <Surface radius="md" style={styles.fill} tint={primary}>
+      {/* One Thing: a tinted circle with a hairline border, never a bare solid
+          fill — the pencil is primary on the accent tint. */}
+      <Surface
+        radius="pill"
+        style={[styles.fill, { borderColor: border, borderWidth: 1 }]}
+        tint={accent}
+      >
         <View style={styles.iconStack}>
           <Animated.View style={[styles.icon, pencilStyle]}>
-            <AppIcon name="square.and.pencil" size={20} tintColor={primaryForeground} />
+            <AppIcon name="square.and.pencil" size={20} tintColor={primary} />
           </Animated.View>
           <Animated.View style={[styles.icon, closeIconStyle]}>
-            <AppIcon name="xmark" size={16} tintColor={primaryForeground} />
+            <AppIcon name="xmark" size={16} tintColor={primary} />
           </Animated.View>
         </View>
       </Surface>

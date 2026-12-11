@@ -37,6 +37,13 @@ appId: com.pontistudios.hakumi.dev
             visible: 'Apple[\s\u00A0]+Account Verification'
           commands:
             - tapOn: 'Not Now'
+      # A fresh install also asks once for notification permission after
+      # sign-in; unanswered, it covers the auth screen on later resets.
+      - runFlow:
+          when:
+            visible: 'Don’t Allow'
+          commands:
+            - tapOn: 'Don’t Allow'
       - extendedWaitUntil:
           visible:
             id: auth-email-input
