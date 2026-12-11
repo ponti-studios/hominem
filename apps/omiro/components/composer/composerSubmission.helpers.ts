@@ -14,25 +14,20 @@ export interface ComposerPresentation {
 // submit action is primary. Kept separate from the actual submit logic in
 // useComposerSubmission.ts so "what the button says" and "what it does" can
 // change independently.
-export function getComposerSubmissionConfig(
-  props: ComposerProps,
-  selectedEntryKind?: 'chat' | 'note',
-): ComposerPresentation {
-  const isInbox = props.mode === 'inbox';
-  const entryMode = isInbox ? (selectedEntryKind ?? props.entryMode ?? 'mixed') : undefined;
-  const isChatEntryMode = isInbox && entryMode === 'chat';
-  const isNewChat = isInbox && props.presentation === 'new-chat';
-
-  if (!isInbox) {
+export function getComposerSubmissionConfig(props: ComposerProps): ComposerPresentation {
+  if (props.mode === 'chat') {
     return {
       inputTestID: 'chat-composer-input',
       shellTestID: props.testID ?? 'chat-composer',
-      placeholder: t.chat.input.messagePlaceholder,
+      placeholder: t.chat.input.replyPlaceholder,
       primarySubmitKind: 'message',
       submitTestID: 'composer-submit-message',
       submitAccessibilityLabel: undefined,
     };
   }
+
+  const isChatEntryMode = props.entryMode === 'chat';
+  const isNewChat = props.presentation === 'new-chat';
 
   return {
     inputTestID: isNewChat ? 'new-chat-composer-input' : 'inbox-composer-input',

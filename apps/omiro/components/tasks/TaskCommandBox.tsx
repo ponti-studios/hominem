@@ -18,9 +18,6 @@ import { TaskReplyCard } from './TaskReplyCard';
 interface TaskCommandBoxProps {
   // Opens the keyboard on mount (a quick action or Siri asked for a new task).
   autoFocus?: boolean;
-  // The bar floats over the list (shadow on). Inside a sheet it sits on the
-  // sheet's own surface, so the shadow off reads flat and clean.
-  floating?: boolean;
   initialDraft?: string;
   /** A receipt carried over from a sheet that just closed. */
   initialReply?: CommandReply;
@@ -39,7 +36,6 @@ interface TaskCommandBoxProps {
 // a row of examples that fill the input, and the input itself.
 export function TaskCommandBox({
   autoFocus = false,
-  floating = true,
   initialDraft = '',
   initialReply,
   onChanged,
@@ -51,6 +47,7 @@ export function TaskCommandBox({
 }: TaskCommandBoxProps) {
   const { foreground, primaryForeground } = useAppTheme().colors;
   const [draft, setDraft] = useState(initialDraft);
+  const [isFocused, setIsFocused] = useState(false);
   const [reply, setReply] = useState<CommandReply | null>(initialReply ?? null);
   const input = useRef<TextInputInstance>(null);
   const command = useTaskCommand();
@@ -75,17 +72,17 @@ export function TaskCommandBox({
       flexDirection: 'row',
       gap: 8,
       paddingLeft: 20,
-      paddingRight: 6,
-      paddingVertical: 6,
+      paddingRight: 4,
+      paddingVertical: 2,
     },
     field: { flex: 1 },
     send: {
       alignItems: 'center',
       backgroundColor: theme.colors.primary,
       borderRadius: theme.borderRadii.pill,
-      height: 44,
+      height: 40,
       justifyContent: 'center',
-      width: 44,
+      width: 40,
     },
   }));
 
@@ -196,23 +193,25 @@ export function TaskCommandBox({
           reply={reply}
         />
       ) : null}
-      <FadeScrollRow>
-        {suggestions.map((suggestion) => (
-          <PressableScale
-            accessibilityLabel={suggestion}
-            accessibilityRole="button"
-            key={suggestion}
-            onPress={() => {
-              setDraft(suggestion);
-              input.current?.focus();
-            }}
-            style={styles.chip}
-          >
-            <Text style={styles.chipLabel}>{suggestion}</Text>
-          </PressableScale>
-        ))}
-      </FadeScrollRow>
-      <Surface radius="pill" shadow={floating} style={styles.bar}>
+      {isFocused ? (
+        <FadeScrollRow>
+          {suggestions.map((suggestion) => (
+            <PressableScale
+              accessibilityLabel={suggestion}
+              accessibilityRole="button"
+              key={suggestion}
+              onPress={() => {
+                setDraft(suggestion);
+                input.current?.focus();
+              }}
+              style={styles.chip}
+            >
+              <Text style={styles.chipLabel}>{suggestion}</Text>
+            </PressableScale>
+          ))}
+        </FadeScrollRow>
+      ) : null}
+      <Surface radius="pill" shadow={false} style={styles.bar}>
         <View style={styles.field}>
           <TextField
             accessibilityLabel="Tell Hominem what to do"
@@ -220,7 +219,9 @@ export function TaskCommandBox({
             cursorColor={foreground}
             focusBorder={false}
             maxLength={2000}
+            onBlur={() => setIsFocused(false)}
             onChangeText={setDraft}
+            onFocus={() => setIsFocused(true)}
             onSubmitEditing={submit}
             placeholder={command.isPending ? 'Working on it…' : placeholder}
             placeholderTextColor={withAlpha(foreground, 0.55)}

@@ -5,7 +5,6 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ComposerDock, useComposerDockMetrics } from '~/components/composer/ComposerDock';
-import { ComposerReveal } from '~/components/composer/ComposerReveal';
 import { RootHeader } from '~/components/navigation/root-header';
 import { useStyles } from '~/components/theme';
 import { Chip } from '~/components/ui';
@@ -40,20 +39,10 @@ export function TasksScreen() {
   const router = useRouter();
   // Set by the New Task quick action and the Add Task shortcut.
   const { add } = useLocalSearchParams<{ add?: string }>();
-  const { inset: composerInset, restingInset } = useComposerDockMetrics({ aboveDock: true });
+  const { inset: composerInset, restingInset } = useComposerDockMetrics();
   // These screens have no navigation bar, so they keep their rows out from under the status bar.
   const { top: statusBarHeight } = useSafeAreaInsets();
   const [composerHeight, setComposerHeight] = useState(0);
-  // The composer is folded away until the button opens it. A quick add (the `add` param) opens it.
-  const [composerOpen, setComposerOpen] = useState(add !== undefined);
-  // A new `add` (a quick action fired while Tasks is already mounted) reopens it.
-  const [seenAdd, setSeenAdd] = useState(add);
-  if (add !== seenAdd) {
-    setSeenAdd(add);
-    if (add !== undefined) {
-      setComposerOpen(true);
-    }
-  }
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [movingTaskId, setMovingTaskId] = useState<string | null>(null);
   // The answer to a question typed in the box, shown in place of the sections.
@@ -133,15 +122,7 @@ export function TasksScreen() {
       {/* Fixed above the scroll view, not inside it: pull-to-refresh must spin
           below the title bar, and the bar must not scroll away. */}
       <View style={styles.header}>
-        <RootHeader
-          label={t.pages.tasks.title}
-          search={{
-            label: 'Search tasks',
-            open: composerOpen,
-            testID: 'tasks-search-button',
-            onPress: () => setComposerOpen((open) => !open),
-          }}
-        />
+        <RootHeader label={t.pages.tasks.title} />
       </View>
       <ScrollView
         contentContainerStyle={[
@@ -266,31 +247,21 @@ export function TasksScreen() {
             pointerEvents="box-none"
             onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}
           >
-            <ComposerReveal
-              open={composerOpen}
-              onOpen={() => setComposerOpen(true)}
-              onClose={() => setComposerOpen(false)}
-              openLabel="New task"
-              testID="tasks-composer"
-            >
-              <TaskCommandBox
-                autoFocus={add !== undefined}
-                initialDraft={add}
-                initialReply={carried?.reply}
-                key={`${add ?? ''}:${carried?.key ?? 0}`}
-                onChanged={(ids) => {
-                  setFresh(ids);
-                  if (ids.length > 0) {
-                    setFound(null);
-                  }
-                }}
-                onFound={(reply, matches) =>
-                  setFound({ reply, ids: matches.map((task) => task.id) })
+            <TaskCommandBox
+              autoFocus={add !== undefined}
+              initialDraft={add}
+              initialReply={carried?.reply}
+              key={`${add ?? ''}:${carried?.key ?? 0}`}
+              onChanged={(ids) => {
+                setFresh(ids);
+                if (ids.length > 0) {
+                  setFound(null);
                 }
-                placeholder="Add, find, change or delete tasks…"
-                suggestions={listSuggestions(openTitles)}
-              />
-            </ComposerReveal>
+              }}
+              onFound={(reply, matches) => setFound({ reply, ids: matches.map((task) => task.id) })}
+              placeholder="Add, find, change or delete tasks…"
+              suggestions={listSuggestions(openTitles)}
+            />
           </View>
         </ComposerDock>
       </View>
@@ -306,7 +277,6 @@ export function TasksScreen() {
         onTaskDeleted={(reply) => {
           setDetailTaskId(null);
           setCarried((previous) => ({ key: (previous?.key ?? 0) + 1, reply }));
-          setComposerOpen(true);
         }}
         task={detailTask}
       />

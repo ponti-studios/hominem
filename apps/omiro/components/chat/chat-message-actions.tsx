@@ -13,6 +13,7 @@ import { ChatSpeakButton } from './chat-speak-button';
 
 export function ActiveMessageActions({
   isActive,
+  isPinned,
   timestamp,
   message,
   actions,
@@ -21,7 +22,7 @@ export function ActiveMessageActions({
   onDelete,
 }: {
   isActive: boolean;
-  isUser: boolean;
+  isPinned: boolean;
   timestamp: string;
   message: ChatMessageItem;
   actions: { canDelete: boolean; canEdit: boolean; canRegenerate: boolean };
@@ -32,7 +33,7 @@ export function ActiveMessageActions({
   const { tertiary } = useAppTheme().colors;
   const reducedMotion = useReducedMotion();
 
-  if (!isActive) {
+  if (!isActive && !isPinned) {
     return null;
   }
 
@@ -52,7 +53,7 @@ export function ActiveMessageActions({
     <Reanimated.View entering={entering} exiting={exiting} style={styles.actionContainer}>
       <Reanimated.View layout={layout}>
         <View style={styles.actions}>
-          {timestamp ? (
+          {isActive && timestamp ? (
             <Text style={{ color: tertiary, fontSize: 12, fontWeight: '600', marginRight: 6 }}>
               {timestamp}
             </Text>
@@ -64,7 +65,7 @@ export function ActiveMessageActions({
           {actions.canRegenerate ? (
             <ActionIconButton icon="arrow.clockwise" onPress={() => onRegenerate?.(message.id)} />
           ) : null}
-          {actions.canDelete ? (
+          {isActive && actions.canDelete ? (
             <ActionIconButton icon="trash" isDestructive onPress={() => onDelete?.(message.id)} />
           ) : null}
         </View>
@@ -75,5 +76,6 @@ export function ActiveMessageActions({
 
 const styles = StyleSheet.create({
   actionContainer: { marginTop: 2 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: 6 },
+  // Pulled left so the first icon lines up with the text above it.
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: -9 },
 });

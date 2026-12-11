@@ -1,9 +1,9 @@
 import type { SymbolViewProps } from 'expo-symbols';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useStyles } from '~/components/theme';
+import { useAppTheme, useStyles } from '~/components/theme';
 import { IconButton, Surface } from '~/components/ui';
 import AppIcon from '~/components/ui/icon';
 
@@ -11,6 +11,7 @@ type IconName = SymbolViewProps['name'];
 
 interface FloatingHeaderProps {
   left?: ReactNode;
+  center?: ReactNode;
   right?: ReactNode;
   // Sit over the content instead of above it: the screen's scroll view runs under a solid bar.
   // The screen pads its content by `useFloatingHeaderHeight()` so the first row starts clear of it.
@@ -28,7 +29,7 @@ export function useFloatingHeaderHeight() {
 
 // The detail screens' top bar: a back or close button on the left and the
 // screen's actions on the right.
-export function FloatingHeader({ left, right, overlay = false }: FloatingHeaderProps) {
+export function FloatingHeader({ left, center, right, overlay = false }: FloatingHeaderProps) {
   const { top } = useSafeAreaInsets();
   const styles = useStyles((theme) => ({
     bar: {
@@ -39,6 +40,7 @@ export function FloatingHeader({ left, right, overlay = false }: FloatingHeaderP
       paddingTop: top + BAR_PADDING_TOP,
       paddingBottom: BAR_PADDING_BOTTOM,
     },
+    center: { alignItems: 'center', flex: 1, paddingHorizontal: 8 },
     overlayBar: {
       position: 'absolute',
       top: 0,
@@ -54,6 +56,7 @@ export function FloatingHeader({ left, right, overlay = false }: FloatingHeaderP
     <View pointerEvents="box-none" style={overlay ? styles.overlayBar : undefined}>
       <View style={styles.bar}>
         <View>{left}</View>
+        {center ? <View style={styles.center}>{center}</View> : null}
         <View>{right}</View>
       </View>
     </View>
@@ -120,5 +123,43 @@ export function FloatingPillButton({
     >
       <AppIcon name={icon} size={22} />
     </IconButton>
+  );
+}
+
+// The screen's name as its menu button: tap the title for what you can do with it.
+export function FloatingTitleButton({
+  accessibilityLabel,
+  title,
+  onPress,
+  testID,
+}: {
+  accessibilityLabel: string;
+  title: string;
+  onPress: () => void;
+  testID?: string;
+}) {
+  const styles = useStyles((theme) => ({
+    button: { alignItems: 'center', flexDirection: 'row', gap: 5, height: BUTTON_SIZE },
+    title: {
+      color: theme.colors.foreground,
+      flexShrink: 1,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+  }));
+  const { mutedForeground } = useAppTheme().colors;
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={styles.button}
+      testID={testID}
+    >
+      <Text numberOfLines={1} style={styles.title}>
+        {title}
+      </Text>
+      <AppIcon name="chevron.down" size={11} tintColor={mutedForeground} />
+    </Pressable>
   );
 }

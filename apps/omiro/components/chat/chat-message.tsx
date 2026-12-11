@@ -1,18 +1,17 @@
 import type { ChatMessageItem } from '@hominem/chat';
 import { memo } from 'react';
-import { Text } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { useStyles } from '~/components/theme';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { nativeMotionAnimations } from '~/services/motion/native-motion';
-import t from '~/translations';
 
 import { ActiveMessageActions } from './chat-message-actions';
 import { ChatMessageBubble } from './chat-message-bubble';
 import { MessageReasoning } from './chat-message-reasoning';
 import { MessageToolCalls } from './chat-message-tool-calls';
 import { createChatMessageStyles } from './chat-message.styles';
+import { getToolCallPhase } from './chat-tool-call.helpers';
 
 type ChatMessageProps = {
   message: ChatMessageItem;
@@ -26,6 +25,8 @@ type ChatMessageProps = {
   onDelete?: (messageId: string) => void;
   onRetry?: (messageId: string) => void;
   activity?: 'active' | 'idle';
+  // The last reply keeps its actions on screen; older ones show them on tap.
+  isLatestReply?: boolean;
   onActivate?: (messageId: string) => void;
   formatTimestamp: (value: string) => string;
   // True only for a row just added this session (a freshly sent user
@@ -51,6 +52,7 @@ export const ChatMessage = memo(function ChatMessage({
   onDelete,
   onRetry,
   activity = 'idle',
+  isLatestReply = false,
   onActivate,
   formatTimestamp,
   entrance = 'none',
@@ -76,7 +78,11 @@ export const ChatMessage = memo(function ChatMessage({
     canDelete: !isStreaming && onDelete !== undefined,
   };
   const renderedToolCalls = message.toolCalls ?? [];
-  // A tool- or reasoning-only turn has no words yet: the cards stand alone instead of
+  // A call waiting on a yes/no goes under the words that introduce it; the rest
+  // are the steps that led there.
+  const asking = renderedToolCalls.filter((call) => getToolCallPhase(call) === 'asking');
+  const steps = renderedToolCalls.filter((call) => getToolCallPhase(call) !== 'asking');
+  // A tool- or reasoning-only turn has no words yet: the steps stand alone instead of
   // trailing an empty bubble.
   const hasBubble = isUser || isStreaming || failed || Boolean(message.message.trim());
 
@@ -85,11 +91,8 @@ export const ChatMessage = memo(function ChatMessage({
       entering={rowEntering}
       style={[styles.message, isUser ? styles.messageUser : styles.messageAssistant]}
     >
-      <Text style={isUser ? styles.whoUser : styles.whoAssistant}>
-        {isUser ? t.chat.youLabel : t.chat.assistantLabel}
-      </Text>
       <MessageReasoning message={message} />
-      <MessageToolCalls toolCalls={renderedToolCalls} />
+      <MessageToolCalls toolCalls={steps} />
       {hasBubble ? (
         <ChatMessageBubble
           isNewlyFailed={failure === 'new'}
@@ -102,10 +105,11 @@ export const ChatMessage = memo(function ChatMessage({
           showDebug={showDebug}
         />
       ) : null}
+      <MessageToolCalls toolCalls={asking} />
       <ActiveMessageActions
         actions={actions}
         isActive={activity === 'active'}
-        isUser={isUser}
+        isPinned={isLatestReply && !isUser && !isStreaming && asking.length === 0}
         message={message}
         onDelete={onDelete}
         onEdit={() => onRequestEdit?.(message.id)}

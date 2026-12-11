@@ -3,16 +3,15 @@ import { View } from 'react-native';
 
 import { Composer } from '~/components/composer/Composer';
 import { ComposerDock, useComposerDockMetrics } from '~/components/composer/ComposerDock';
+import { NewChatGreeting } from '~/components/home/NewChatGreeting';
 import { FloatingCircleButton, FloatingHeader } from '~/components/navigation/floating-header';
 import { useStyles } from '~/components/theme';
-import { EmptyState } from '~/components/ui';
 import {
   clearNewChatDraft,
   readNewChatDraft,
   writeNewChatDraft,
 } from '~/services/navigation/launch-state';
 import { CHAT_ROUTE, getContentRoute } from '~/services/navigation/routes';
-import t from '~/translations';
 
 export function NewChatScreen() {
   const router = useRouter();
@@ -36,11 +35,7 @@ export function NewChatScreen() {
         />
       />
       <View style={styles.content}>
-        <EmptyState
-          description={t.chat.emptyState.description}
-          sfSymbol="bubble.left"
-          title={t.chat.emptyState.title}
-        />
+        <NewChatGreeting />
       </View>
       <ComposerDock restingInset={restingInset} testID="new-chat-composer-dock">
         <Composer

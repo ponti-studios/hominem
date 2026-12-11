@@ -110,22 +110,4 @@ describe('useComposerController', () => {
     expect(mockClearAttachments).toHaveBeenCalledTimes(1);
     expect(onClearDraft).toHaveBeenCalledTimes(1);
   });
-
-  it('resets manualEntryKind to the fixed entryMode (not null) after clearing when entryMode is not mixed', () => {
-    const { result } = renderHookWithQueryClient(() =>
-      useComposerController({ entryMode: 'note' }),
-    );
-    expect(result.current.manualEntryKind).toBe('note');
-
-    act(() => result.current.setManualEntryKind('chat'));
-    expect(result.current.manualEntryKind).toBe('chat');
-
-    act(() => result.current.clearComposer());
-    expect(result.current.manualEntryKind).toBe('note');
-  });
-
-  it('starts manualEntryKind as null in mixed entry mode', () => {
-    const { result } = renderHookWithQueryClient(() => useComposerController({}));
-    expect(result.current.manualEntryKind).toBeNull();
-  });
 });

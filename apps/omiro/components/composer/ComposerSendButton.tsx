@@ -32,7 +32,7 @@ export function ComposerSendButton({
   const { primary, primaryForeground } = colors;
   const styles = useStyles((theme) => ({
     sendButton: {
-      borderRadius: theme.borderRadii.md,
+      borderRadius: theme.borderRadii.pill,
       alignItems: 'center',
       justifyContent: 'center',
     },

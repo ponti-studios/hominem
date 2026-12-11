@@ -1,8 +1,8 @@
 appId: com.pontistudios.hakumi.dev
 ---
 # Side drawer evidence (@ponti-studios/ui/native Drawer):
-#   - edge pull opens it, a drag back closes it (the One Thing header has no
-#     menu button; the edge pull is the only way in from the root screens)
+#   - edge pull opens it, a drag back closes it
+#   - the header's menu button opens it too
 #   - a row navigates and closes the drawer
 #   - the pull does not fight the native back swipe on a pushed screen
 
@@ -32,10 +32,8 @@ appId: com.pontistudios.hakumi.dev
     id: 'side-drawer-notes'
 
 # A row navigates and closes the drawer.
-- swipe:
-    start: 3%, 50%
-    end: 80%, 50%
-    duration: 300
+- tapOn:
+    id: 'menu-button'
 - waitForAnimationToEnd:
     timeout: 2000
 - tapOn:
@@ -49,7 +47,13 @@ appId: com.pontistudios.hakumi.dev
 # On a pushed chat the same edge swipe is the native back swipe: it pops the
 # screen and does not open the drawer.
 - tapOn:
-    text: 'Chat'
+    id: 'menu-button'
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: 'side-drawer-chat'
+- waitForAnimationToEnd:
+    timeout: 2000
 - tapOn:
     point: 50%, 30%
 - waitForAnimationToEnd:

@@ -1,19 +1,13 @@
 import type { Theme } from '~/components/theme';
-import { borderRadii } from '~/components/theme/tokens';
+import { borderRadii, fontFamilies } from '~/components/theme/tokens';
 
-// One Thing turns: plain text on the page ground, no bubbles. The mono
-// speaker label does the wayfinding the bubble fills used to do.
+// Your words sit in a soft bubble on the right; the reply is set in serif
+// straight on the page, so who is speaking reads before a word does.
 export function createChatMessageStyles(theme: Theme) {
   return {
     message: { width: '100%' as const },
-    messageUser: { alignItems: 'flex-start' as const },
+    messageUser: { alignItems: 'flex-end' as const },
     messageAssistant: { alignItems: 'flex-start' as const },
-    whoUser: { ...theme.textVariants.overline, color: theme.colors.primary, marginBottom: 6 },
-    whoAssistant: {
-      ...theme.textVariants.overline,
-      color: theme.colors.mutedForeground,
-      marginBottom: 6,
-    },
     content: { gap: 8 },
     imageRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },
     image: {
@@ -39,25 +33,24 @@ export function createChatMessageStyles(theme: Theme) {
     retryText: { color: theme.colors.destructiveText, fontSize: 12, fontWeight: '600' as const },
     interruptedText: { color: theme.colors.tertiary, fontSize: 12 },
     userBubble: {
-      maxWidth: '100%' as const,
-      paddingHorizontal: 0,
-      paddingVertical: 0,
+      maxWidth: '84%' as const,
+      backgroundColor: theme.colors.secondary,
+      borderRadius: borderRadii.xl,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
     },
-    assistantBubble: {
-      width: '100%' as const,
-      paddingHorizontal: 0,
-      paddingVertical: 0,
-    },
+    assistantBubble: { width: '100%' as const },
     continuous: { borderCurve: 'continuous' as const },
     userText: {
-      color: theme.colors.primary,
-      fontSize: 17,
-      lineHeight: 26,
+      color: theme.colors.foreground,
+      fontSize: 16,
+      lineHeight: 23,
     },
     assistantText: {
       color: theme.colors.foreground,
+      fontFamily: fontFamilies.serif,
       fontSize: 17,
-      lineHeight: 26,
+      lineHeight: 27,
     },
   };
 }

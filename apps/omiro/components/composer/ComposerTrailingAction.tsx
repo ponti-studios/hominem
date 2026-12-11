@@ -1,11 +1,12 @@
 import { memo } from 'react';
+import { View } from 'react-native';
 
 import { useAppTheme } from '~/components/theme';
 import { IconButton } from '~/components/ui';
 import AppIcon from '~/components/ui/icon';
 import t from '~/translations';
 
-import type { ComposerEntryKind, ComposerProps, ComposerSubmitKind } from './composer.types';
+import type { ComposerProps, ComposerSubmitKind } from './composer.types';
 import type { ComposerCapabilitiesVoiceInput } from './composerCapabilities.helpers';
 import { ComposerSendButton } from './ComposerSendButton';
 import { useComposerActions } from './useComposerActions';
@@ -16,8 +17,6 @@ const ACTION_SIZE = 40;
 interface ComposerTrailingActionProps {
   composerProps: ComposerProps;
   messageStore: ComposerMessageStore;
-  entryMode: 'mixed' | ComposerEntryKind;
-  manualEntryKind: ComposerEntryKind | null;
   uploadedAttachmentCount: number;
   state: {
     isFocused: boolean;
@@ -33,15 +32,13 @@ interface ComposerTrailingActionProps {
   onSubmit: (kind: ComposerSubmitKind, message: string, canSubmit: boolean) => void;
 }
 
-// The pill's one trailing control: mic while there is nothing to send, the primary
-// send button once there is. Subscribes to the message store separately from
+// The composer's trailing controls: the mic, plus the send button once there is
+// something to send. Subscribes to the message store separately from
 // ComposerInput, so typing re-renders each independently instead of the whole
 // composer (see useComposerMessageStore.ts).
 function ComposerTrailingActionComponent({
   composerProps,
   messageStore,
-  entryMode,
-  manualEntryKind,
   uploadedAttachmentCount,
   state,
   canToggleVoice,
@@ -53,8 +50,6 @@ function ComposerTrailingActionComponent({
   const { canSubmit, hasContent, presentation } = useComposerActions({
     composerProps,
     messageStore,
-    entryMode,
-    manualEntryKind,
     uploadedAttachmentCount,
     state,
     voice,
@@ -75,8 +70,8 @@ function ComposerTrailingActionComponent({
     );
   }
 
-  if (!hasContent) {
-    return (
+  return (
+    <View style={{ flexDirection: 'row', gap: 6 }}>
       <IconButton
         accessibilityLabel={
           voice.isRecordingElsewhere
@@ -93,22 +88,25 @@ function ComposerTrailingActionComponent({
       >
         <AppIcon name="mic.fill" size={20} tintColor={foreground} />
       </IconButton>
-    );
-  }
-
-  return (
-    <ComposerSendButton
-      accessibilityLabel={
-        presentation.submitAccessibilityLabel ??
-        (state.isSubmitting ? t.chat.input.sendingA11y : t.chat.input.sendMessageA11y)
-      }
-      disabled={!canSubmit}
-      icon="arrow.up"
-      isLoading={state.isSubmitting}
-      size={ACTION_SIZE}
-      testID={presentation.submitTestID}
-      onPress={() => onSubmit(presentation.primarySubmitKind, messageStore.getMessage(), canSubmit)}
-    />
+      {hasContent ? (
+        <ComposerSendButton
+          accessibilityLabel={
+            presentation.submitAccessibilityLabel ??
+            (state.isSubmitting ? t.chat.input.sendingA11y : t.chat.input.sendMessageA11y)
+          }
+          disabled={
+            !canSubmit || (composerProps.mode === 'chat' && composerProps.isAwaitingApproval)
+          }
+          icon="arrow.up"
+          isLoading={state.isSubmitting}
+          size={ACTION_SIZE}
+          testID={presentation.submitTestID}
+          onPress={() =>
+            onSubmit(presentation.primarySubmitKind, messageStore.getMessage(), canSubmit)
+          }
+        />
+      ) : null}
+    </View>
   );
 }
 

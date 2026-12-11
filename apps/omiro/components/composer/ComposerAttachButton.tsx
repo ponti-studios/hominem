@@ -5,25 +5,24 @@ import { useComposerContext } from '~/components/composer/ComposerContext';
 import { CameraModal } from '~/components/media/camera-modal';
 import { useAppTheme } from '~/components/theme';
 import { IconButton } from '~/components/ui';
-import { ActionSheet } from '~/components/ui/action-sheet';
+import { ActionSheet, type ActionSheetOption } from '~/components/ui/action-sheet';
 import AppIcon from '~/components/ui/icon';
 import { scanTextFromLibrary } from '~/services/system/scan-text';
 import t from '~/translations';
-
-import { ComposerTrayChip } from './ComposerTrayChip';
 
 interface ComposerAttachButtonProps {
   disabled: boolean;
   // Receives the text read out of a photo (Scan Text). The option is hidden
   // where there is no composer to put the text in.
   onInsertText?: (text: string) => void;
-  variant?: 'icon' | 'chip';
+  // More rows for the same menu, under the attachment ones.
+  extraOptions?: ActionSheetOption[];
 }
 
 export function ComposerAttachButton({
   disabled,
   onInsertText,
-  variant = 'icon',
+  extraOptions = [],
 }: ComposerAttachButtonProps) {
   const { pickAttachment, handleCameraCapture, isUploading } = useComposerContext();
   const [isCameraOpen, setIsCameraOpen] = useState(false);
@@ -55,31 +54,20 @@ export function ComposerAttachButton({
 
   return (
     <>
-      {variant === 'chip' ? (
-        <ComposerTrayChip
-          accessibilityLabel={a11yLabel}
-          disabled={isBlocked}
-          icon={isUploading ? 'arrow.up.circle' : 'plus'}
-          label={t.inboxComposer.composer.attachLabel}
-          testID="composer-attach-button"
-          onPress={showMenu}
-        />
-      ) : (
-        <IconButton
-          accessibilityLabel={a11yLabel}
-          disabled={isBlocked}
-          style={{ width: 40, height: 40 }}
-          testID="composer-attach-button"
-          variant="plain"
-          onPress={showMenu}
-        >
-          {isUploading ? (
-            <ActivityIndicator color={foreground} size="small" />
-          ) : (
-            <AppIcon name="plus" size={22} tintColor={foreground} />
-          )}
-        </IconButton>
-      )}
+      <IconButton
+        accessibilityLabel={a11yLabel}
+        disabled={isBlocked}
+        style={{ width: 40, height: 40 }}
+        testID="composer-attach-button"
+        variant="plain"
+        onPress={showMenu}
+      >
+        {isUploading ? (
+          <ActivityIndicator color={foreground} size="small" />
+        ) : (
+          <AppIcon name="plus" size={22} tintColor={foreground} />
+        )}
+      </IconButton>
       <ActionSheet
         cancelLabel={t.chat.input.actionSheet.cancel}
         onClose={() => setIsMenuOpen(false)}
@@ -110,6 +98,7 @@ export function ComposerAttachButton({
                 },
               ]
             : []),
+          ...extraOptions,
         ]}
         testID="composer-attach-menu"
         title={t.inboxComposer.composer.addAttachmentA11y}

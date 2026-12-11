@@ -20,13 +20,15 @@ appId: com.pontistudios.hakumi.dev
 
 # ── 3. Composer with text ────────────────────────────────────────────────────
 - runFlow: ../subflows/reset-to-home.yaml
-- tapOn:
-    id: 'chat-composer-button'
-# The chat/note toggle sits in the tray, which shows once the input has focus.
+- takeScreenshot: omiro_screen_03_composer_chat
+# Notes are written on the Notes tab.
+- openLink: 'hakumi-dev:///notes'
+- extendedWaitUntil:
+    visible:
+      id: 'note-tab-screen'
+    timeout: 10000
 - tapOn:
     id: 'inbox-composer-input'
-- tapOn:
-    id: 'composer-kind-note'
 - inputText: 'Some example note content for the screenshot tour'
 - waitForAnimationToEnd:
     timeout: 500
@@ -36,7 +38,12 @@ appId: com.pontistudios.hakumi.dev
 # ── 4. Settings ──────────────────────────────────────────────────────────────
 - runFlow: ../subflows/reset-to-home.yaml
 - tapOn:
-    id: 'settings-button'
+    id: 'menu-button'
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: omiro_screen_04_menu
+- tapOn:
+    id: 'side-drawer-settings'
 - waitForAnimationToEnd:
     timeout: 2000
 - takeScreenshot: omiro_screen_04_settings

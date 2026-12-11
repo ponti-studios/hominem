@@ -57,16 +57,19 @@ vi.mock('~/components/ui', async () => ({
   Surface: (await import('../../mocks/surface')).surfaceModuleMock.Surface,
   TextField: ({
     onChangeText,
+    onFocus,
     testID,
     value,
   }: {
     onChangeText: (value: string) => void;
+    onFocus?: () => void;
     testID: string;
     value: string;
   }) => (
     <input
       data-testid={testID}
       onChange={(event) => onChangeText(event.target.value)}
+      onFocus={onFocus}
       value={value}
     />
   ),
@@ -102,6 +105,9 @@ describe('TaskCommandBox', () => {
 
   it('fills the input from an example without sending it', () => {
     const { input } = setup();
+    // Examples show once the person is in the box.
+    expect(screen.queryByRole('button', { name: 'delete “Gym”' })).toBeNull();
+    fireEvent.focus(screen.getByTestId('task-composer-input'));
     fireEvent.click(screen.getByRole('button', { name: 'delete “Gym”' }));
     expect(input.value).toBe('delete “Gym”');
     expect(command).not.toHaveBeenCalled();

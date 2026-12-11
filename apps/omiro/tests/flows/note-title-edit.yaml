@@ -7,8 +7,13 @@ appId: com.pontistudios.hakumi.dev
 - runFlow: ../subflows/open-dev-home.yaml
 - assertVisible:
     id: 'chat-tab-screen'
-# The app opens on the Chat tab; notes are listed on the Notes tab.
-- tapOn: 'Notes'
+# The app opens on the Chat tab; notes are in the menu.
+- tapOn:
+    id: 'menu-button'
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: 'side-drawer-notes'
 - waitForAnimationToEnd:
     timeout: 2000
 - assertVisible:

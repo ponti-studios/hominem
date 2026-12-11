@@ -491,6 +491,7 @@ describe('chat generation service', () => {
       ]),
     );
     const isCancelled = vi.fn(() => true);
+    const append = vi.fn(async () => null);
 
     const result = await executeGenerationTurn({
       userId: 'user-1',
@@ -500,9 +501,12 @@ describe('chat generation service', () => {
       messages: [{ role: 'user', content: 'question' }],
       tools: [],
       cancellation: { isRequested: isCancelled },
+      eventStore: { append },
     });
 
     expect(result.assistantText).toBe('');
+    // Stop already closed the run, so the engine has nothing left to write.
+    expect(append).not.toHaveBeenCalled();
     expect(isCancelled).toHaveBeenCalled();
     expect(mockedStream).toHaveBeenCalledOnce();
   });
@@ -978,6 +982,6 @@ describe('generation event ownership', () => {
     expect(isExecuteOwnedEvent(phaseEvent('saving'))).toBe(true);
     expect(isExecuteOwnedEvent(phaseEvent('awaiting_confirmation'))).toBe(false);
     expect(isExecuteOwnedEvent(phaseEvent('preparing'))).toBe(false);
-    expect(isExecuteOwnedEvent(phaseEvent('cancel_requested'))).toBe(false);
+    expect(isExecuteOwnedEvent(phaseEvent('cancel_requested'))).toBe(true);
   });
 });

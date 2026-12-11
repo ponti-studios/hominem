@@ -41,8 +41,9 @@ const generationRunner = createGenerationRunner<ChatGenerationEventRecord>();
  *   begins, not inside that transaction
  * - generation.committed: written in the same transaction as the message snapshot
  * - generation.failed: written from the catch path in its own transaction
- * - generation.cancelled: written elsewhere in chat-generation-lifecycle.ts,
- *   alongside cancel_requested
+ * - generation.phase_changed (cancel_requested) + generation.cancelled: Stop is
+ *   written by chat-generation-lifecycle.ts, which closes the run. Anything the
+ *   engine appended after that would be rejected
  */
 const EXECUTE_OWNED_EVENT_TYPES = [
   'generation.started',
@@ -62,7 +63,7 @@ export function isExecuteOwnedEvent(event: { type: string; phase?: string }): bo
 
   return (
     event.type === 'generation.phase_changed' &&
-    (event.phase === 'running' || event.phase === 'saving')
+    (event.phase === 'running' || event.phase === 'saving' || event.phase === 'cancel_requested')
   );
 }
 

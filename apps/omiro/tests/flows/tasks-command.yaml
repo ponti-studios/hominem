@@ -8,8 +8,6 @@ appId: com.pontistudios.hakumi.dev
     visible:
       id: 'unscheduled-tasks-screen'
     timeout: 15000
-- tapOn:
-    id: 'tasks-composer-button'
 - extendedWaitUntil:
     visible:
       id: 'task-composer-input'
@@ -100,8 +98,6 @@ appId: com.pontistudios.hakumi.dev
     timeout: 30000
 
 # The sheet has the same box, about that one task
-- tapOn:
-    id: 'tasks-composer-button'
 - hideKeyboard
 - scrollUntilVisible:
     element: 'Water the ferns'

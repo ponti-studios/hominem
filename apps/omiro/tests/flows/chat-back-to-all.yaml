@@ -12,8 +12,6 @@ appId: com.pontistudios.hakumi.dev
 - waitForAnimationToEnd:
     timeout: 1000
 - tapOn:
-    id: 'chat-composer-button'
-- tapOn:
     id: 'inbox-composer-input'
 - inputText: 'Back navigation probe'
 - waitForAnimationToEnd:

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { RefreshControl } from 'react-native';
 
 import { ChatMessageList } from '~/components/chat';
@@ -24,6 +25,7 @@ type ChatScreenMessageListProps = {
   generation: ChatGenerationState | null;
   topInset: number;
   bottomInset: number;
+  footer?: ReactNode;
 };
 
 export function ChatScreenMessageList({
@@ -38,6 +40,7 @@ export function ChatScreenMessageList({
   generation,
   topInset,
   bottomInset,
+  footer,
 }: ChatScreenMessageListProps) {
   const emptyState = (
     <EmptyState
@@ -85,6 +88,7 @@ export function ChatScreenMessageList({
       onRegenerate={onRegenerate}
       onRetry={onRetry}
       generation={generation}
+      footer={footer}
       formatTimestamp={formatRelativeAge}
       emptyState={missingConversationState ?? errorState ?? emptyState}
       refreshControl=<RefreshControl

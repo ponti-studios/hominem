@@ -98,7 +98,7 @@ export function ChatThinkingIndicator() {
     label: { color: theme.colors.mutedForeground, fontSize: 15 },
   }));
   const reducedMotion = useReducedMotion();
-  const { card, primary } = useAppTheme().colors;
+  const { background, primary } = useAppTheme().colors;
 
   return (
     <Animated.View
@@ -114,7 +114,11 @@ export function ChatThinkingIndicator() {
     >
       <View style={styles.row}>
         <Spark color={primary} reduced={reducedMotion} />
-        <KitShimmerText fadeColor={card} label={t.chat.generation.thinking} style={styles.label} />
+        <KitShimmerText
+          fadeColor={background}
+          label={t.chat.generation.thinking}
+          style={styles.label}
+        />
       </View>
     </Animated.View>
   );

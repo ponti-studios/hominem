@@ -9,7 +9,12 @@ tags:
 # page scrolls back when the keyboard is dismissed.
 
 - runFlow: ../subflows/open-dev-home.yaml
-- tapOn: 'Notes'
+- tapOn:
+    id: 'menu-button'
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: 'side-drawer-notes'
 - waitForAnimationToEnd:
     timeout: 2000
 - assertVisible:

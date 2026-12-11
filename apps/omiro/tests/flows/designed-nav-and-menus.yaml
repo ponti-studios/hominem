@@ -56,7 +56,7 @@ tags:
     notVisible: 'Transform chat'
     timeout: 5000
 
-# Attach sheet. The button sits in the tray, which shows once the input has focus.
+# The + menu: attachments, and reply style in a chat.
 - tapOn:
     id: 'chat-composer-input'
 - tapOn:
@@ -69,6 +69,8 @@ tags:
     id: 'composer-attach-menu-take-photo'
 - assertVisible:
     id: 'composer-attach-menu-library'
+- assertVisible:
+    id: 'composer-attach-menu-reply-style'
 - takeScreenshot: omiro-nav-attach-sheet
 - tapOn:
     id: 'composer-attach-menu-cancel'
@@ -102,17 +104,17 @@ tags:
 
 # Note screen: the same floating header, with save status, preview toggle and
 # its own actions menu.
-- tapOn:
-    id: 'chat-composer-button'
-# The chat/note toggle sits in the tray, which shows once the input has focus.
+# Notes are written on the Notes tab.
+- openLink: 'hakumi-dev:///notes'
+- extendedWaitUntil:
+    visible:
+      id: 'note-tab-screen'
+    timeout: 10000
 - tapOn:
     id: 'inbox-composer-input'
-- tapOn:
-    id: 'composer-kind-note'
 - inputText: 'Header check note'
 - tapOn:
     id: 'composer-submit-note'
-- openLink: 'hakumi-dev:///notes'
 - extendedWaitUntil:
     visible:
       id: 'inbox-item-note'
