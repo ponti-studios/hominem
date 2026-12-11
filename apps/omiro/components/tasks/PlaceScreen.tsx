@@ -31,7 +31,8 @@ export function PlaceScreen() {
   const { bottom } = useSafeAreaInsets();
 
   const inbox = getInboxTasks(tasks);
-  const queue = inbox.filter((task) => !skipped.includes(task.id));
+  const skippedIds = new Set(skipped);
+  const queue = inbox.filter((task) => !skippedIds.has(task.id));
   const current = queue[0] ?? null;
   const position = inbox.length - queue.length + 1;
 
