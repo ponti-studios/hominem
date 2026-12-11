@@ -179,6 +179,7 @@ describe('ChatGenerationService.cancel', () => {
     vi.clearAllMocks();
     mocks.getOwnedOrThrow.mockResolvedValue({ id: input.chatId });
     mocks.getGenerationRun.mockResolvedValue(null);
+    mocks.getGenerationRunById.mockResolvedValue(null);
     mocks.getMessageById.mockResolvedValue(null);
     mocks.getAwaitingGenerationRunForAssistantMessage.mockResolvedValue(null);
     mocks.getMessages.mockResolvedValue([]);
@@ -615,6 +616,36 @@ describe('ChatGenerationService.cancel', () => {
         (item: { event: { type: string } }) => item.event.type,
       ),
     ).toEqual(['generation.started', 'generation.accepted', 'generation.phase_changed']);
+  });
+  it('does not report a failure when the provider errors after cancellation', async () => {
+    mocks.getOwnedOrThrow.mockResolvedValue({
+      id: input.chatId,
+      userId: input.ownerUserId,
+      title: 'Chat',
+      archivedAt: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    });
+    mocks.getMessageById.mockResolvedValue(null);
+    mocks.getGenerationRunById.mockResolvedValue({ ...preparingRun, status: 'cancelled' });
+    mocks.executeGenerationTurn.mockRejectedValueOnce(new Error('provider timed out'));
+    mocks.appendEvents.mockImplementation(defaultAppendEventsImpl({ current: 0 }));
+
+    const stream = await createChatGenerationService().send({
+      userId: input.ownerUserId,
+      generationId: input.generationId,
+      chatId: input.chatId,
+      model: 'test-model',
+      messages: [{ role: 'user', content: 'hello' }],
+      tools: [],
+      userMessageId: null,
+    });
+    const events = [];
+    for await (const value of stream) events.push(value);
+
+    expect(events.map((value) => value.type)).not.toContain('generation.failed');
+    expect(mocks.appendEvents).toHaveBeenCalledOnce();
+    expect(mocks.forceFail).not.toHaveBeenCalled();
   });
 });
 

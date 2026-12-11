@@ -273,6 +273,17 @@ async function executeGenerationRun(
     });
     metrics.outcome('committed');
   } catch (error) {
+    // Stop closes the run while the turn is still in flight, so whatever the turn
+    // trips over afterwards isn't a failure.
+    const run = await ChatRepository.getGenerationRunById(
+      db,
+      input.generationId,
+      input.userId,
+    ).catch(() => null);
+    if (run?.status === 'cancelled') {
+      metrics.outcome('cancelled');
+      return;
+    }
     metrics.outcome('failed');
     streamError = error;
     logger.error('chat_generation_failed', {

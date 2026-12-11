@@ -188,6 +188,36 @@ describe('useChatGeneration', () => {
     });
   });
 
+  it('stops an active reply with one cancel request and frees the composer', async () => {
+    const onGenerationTerminal = vi.fn();
+    storage.set(
+      key,
+      JSON.stringify({ generationId: 'generation-1', phase: 'running', lastDurableSequence: 12 }),
+    );
+    let finishStream: (() => void) | undefined;
+    consumeGenerationSseXhr.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishStream = resolve;
+        }),
+    );
+    const { result } = renderHook(() =>
+      useChatGeneration({ chatId: 'chat-1', getAuthHeaders, onGenerationTerminal }),
+    );
+
+    await waitFor(() => expect(consumeGenerationSseXhr).toHaveBeenCalledOnce());
+    // A double tap must not send a second request.
+    await act(async () => {
+      await Promise.all([result.current.cancelGeneration(), result.current.cancelGeneration()]);
+    });
+
+    expect(mockCancelRequest).toHaveBeenCalledOnce();
+    expect(result.current.generation).toBeNull();
+    expect(storage.getString(key)).toBeUndefined();
+    expect(onGenerationTerminal).toHaveBeenCalledOnce();
+    finishStream?.();
+  });
+
   it('keeps a failed cancellation visible and recoverable', async () => {
     storage.set(
       key,
