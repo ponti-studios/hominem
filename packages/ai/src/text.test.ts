@@ -45,6 +45,29 @@ describe('createStructuredChatCompletion', () => {
     );
   });
 
+  it.each([
+    ['openai/gpt-5-mini', { effort: 'minimal' }],
+    ['z-ai/glm-5.3-flash', { effort: 'low' }],
+    ['model', { effort: 'none' }],
+    ['meta/muse-spark-1.3', undefined],
+  ])('asks %s only for reasoning it supports', async (model, reasoning) => {
+    createChatSend.mockClear();
+    createChatSend.mockResolvedValueOnce({
+      model,
+      usage: openRouterCompletionUsage,
+      choices: [{ message: { content: JSON.stringify({ ok: true }) } }],
+    });
+
+    await createStructuredChatCompletion({
+      model,
+      messages: [{ role: 'user', content: 'hello' }],
+      schema: z.object({ ok: z.boolean() }),
+      schemaName: 'test_schema',
+    });
+
+    expect(createChatSend.mock.calls[0]?.[0].chatRequest.reasoning).toEqual(reasoning);
+  });
+
   it('retains usage when json parsing fails after the provider responds', async () => {
     createChatSend.mockResolvedValueOnce({
       model: 'model',

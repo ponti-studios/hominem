@@ -505,11 +505,14 @@ describe('useChatGeneration', () => {
         getReplayCursor: expect.any(Function),
       }),
     );
-    expect(result.current.generation).toMatchObject({
-      id: 'generation-1',
-      stage: 'running',
-      lastDurableSequence: 13,
-    });
+    // The replayed event reaches state a render after the request starts.
+    await waitFor(() =>
+      expect(result.current.generation).toMatchObject({
+        id: 'generation-1',
+        stage: 'running',
+        lastDurableSequence: 13,
+      }),
+    );
   });
 
   it('clears a restored checkpoint and refreshes chat data after commit', async () => {

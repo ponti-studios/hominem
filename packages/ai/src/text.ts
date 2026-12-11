@@ -7,6 +7,7 @@ import {
   createOpenRouterClient,
   DEFAULT_APP_TITLE,
   DEFAULT_HTTP_REFERER,
+  getReasoningConfig,
   normalizeOpenRouterChatUsage,
   normalizeOpenRouterError,
   type AIUsageMetrics,
@@ -165,6 +166,11 @@ export async function createStructuredChatCompletion<TSchema extends z.ZodTypeAn
   },
   options: OpenRouterClientOptions = {},
 ): Promise<StructuredChatCompletionResult<z.infer<TSchema>>> {
+  // Not every model can switch reasoning off, so the default comes from the
+  // model's profile. `null`, or a profile with none, leaves it out.
+  const reasoning =
+    input.reasoning === undefined ? getReasoningConfig(input.model) : input.reasoning;
+
   const response = await createChatCompletion(
     {
       model: input.model,
@@ -177,7 +183,7 @@ export async function createStructuredChatCompletion<TSchema extends z.ZodTypeAn
           schema: convertZodToJsonSchema(input.schema),
         },
       },
-      ...(input.reasoning === null ? {} : { reasoning: input.reasoning ?? { effort: 'none' } }),
+      ...(reasoning ? { reasoning } : {}),
       ...(input.temperature !== undefined ? { temperature: input.temperature } : {}),
       ...(input.maxCompletionTokens !== undefined
         ? { maxCompletionTokens: input.maxCompletionTokens }

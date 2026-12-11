@@ -34,7 +34,8 @@ WORKDIR /app
 
 ENV NODE_ENV=production \
     SERVICE_NAME=api-worker \
-    TURBO_TELEMETRY_DISABLED=1
+    TURBO_TELEMETRY_DISABLED=1 \
+    OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta
 
 RUN apk add --no-cache ca-certificates && \
     addgroup -g 1001 apiuser && \

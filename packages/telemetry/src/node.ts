@@ -38,8 +38,9 @@
  * kind, outcome, duration, time to first token and first tool call, tool count, token counts),
  * `chat.speech` (provider wait, first audio byte, usage) and `speech.reconciliation` with
  * `speech.reconciliation.pricing` and `speech.reconciliation.outcome`. Omiro's New Relic agent
- * captures native crashes and unhandled JS errors, so keep user data and provider bodies out of
- * error messages; network capture is off because URLs can hold record IDs.
+ * captures native crashes, unhandled JS errors and every network request, so keep user data and
+ * provider bodies out of error messages. Request URLs include record IDs; response bodies are not
+ * captured.
  *
  * Runbook (live logs, New Relic navigation, dashboards, alerts, local Jaeger loop, post-deploy
  * check): the `hominem-observability` skill.

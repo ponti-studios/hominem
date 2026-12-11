@@ -1,6 +1,6 @@
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Keyboard, RefreshControl, View } from 'react-native';
+import { ActivityIndicator, Keyboard, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Composer } from '~/components/composer/Composer';
@@ -50,6 +50,7 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
     // its own box and overlaps the composer dock sibling below it.
     list: { flex: 1 },
     content: { paddingBottom: 16 },
+    spinner: { paddingVertical: 12 },
     header: { paddingBottom: 12, paddingHorizontal: theme.spacing['2xl'], paddingTop: 6 },
     // One Thing: search is a plain underlined line, revealed by the header button.
     // The underline lives on the wrapper so TextField's animated border cannot win.
@@ -67,6 +68,9 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
 
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  // The pull spinner is only for an actual pull. iOS draws it frozen when it is
+  // switched on from code, so background reloads get their own spinner.
+  const [isPulling, setIsPulling] = useState(false);
   const isSearching = query.trim().length > 0;
   useSpotlightIndex(inbox.items);
 
@@ -177,6 +181,9 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
       {/* Fixed above the list, not in its header: pull-to-refresh must spin
           below the title bar, and the bar must not scroll away. */}
       {header}
+      {inbox.isRefreshing && !isPulling ? (
+        <ActivityIndicator style={styles.spinner} testID={`${kind}-refreshing`} />
+      ) : null}
       <FlashList
         style={styles.list}
         // The list runs under the floating composer. Real reserved space (not
@@ -215,10 +222,16 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
           }
         }}
         onEndReachedThreshold={0.4}
+        ListFooterComponent={
+          inbox.isFetchingNextPage ? (
+            <ActivityIndicator style={styles.spinner} testID={`${kind}-loading-more`} />
+          ) : null
+        }
         refreshControl=<RefreshControl
-          refreshing={inbox.isRefreshing}
+          refreshing={isPulling}
           onRefresh={() => {
-            void inbox.refetch();
+            setIsPulling(true);
+            void inbox.refetch().finally(() => setIsPulling(false));
           }}
         />
         renderItem={renderItem}

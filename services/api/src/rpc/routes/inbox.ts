@@ -49,40 +49,58 @@ export const inboxRoutes = new Hono<AppContext>()
     const parsedLimit = query.limit ? Number.parseInt(query.limit, 10) : 50;
     const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 100) : 50;
     const cursor = decodeInboxCursor(query.cursor);
+    // Pick the page first, then build previews for just those rows. Building them
+    // in the union read every note's full text on each request, which took seconds.
+    const after = (updatedAt: ReturnType<typeof sql>, id: ReturnType<typeof sql>) =>
+      cursor
+        ? sql`(${updatedAt}, ${id}) < (${cursor.updatedAt}::timestamptz, ${cursor.id})`
+        : sql`true`;
     const { rows } = await sql<InboxRow>`
-      with inbox_items as (
-        select
-          'chat' as "kind",
-          c.id as "id",
-          c.id as "entityId",
-          c.title as "title",
-          null::text as "preview",
-          c.last_message_at as "updatedAt"
-        from app.chats c
-        where c.owner_userid = ${userId}
-          and c.archived_at is null
+      with page as (
+        select *
+        from (
+          (
+            select
+              'chat' as "kind",
+              c.id as "id",
+              c.title as "title",
+              c.last_message_at as "updatedAt"
+            from app.chats c
+            where c.owner_userid = ${userId}
+              and c.archived_at is null
+              and ${after(sql`c.last_message_at`, sql`c.id`)}
+            order by c.last_message_at desc, c.id desc
+            limit ${limit + 1}
+          )
 
-        union all
+          union all
 
-        select
-          'note' as "kind",
-          n.id as "id",
-          n.id as "entityId",
-          n.title as "title",
-          left(coalesce(n.excerpt, n.content), 240) as "preview",
-          n.updatedat as "updatedAt"
-        from app.notes n
-        where n.owner_userid = ${userId}
+          (
+            select
+              'note' as "kind",
+              n.id as "id",
+              n.title as "title",
+              n.updatedat as "updatedAt"
+            from app.notes n
+            where n.owner_userid = ${userId}
+              and ${after(sql`n.updatedat`, sql`n.id`)}
+            order by n.updatedat desc, n.id desc
+            limit ${limit + 1}
+          )
+        ) as newest
+        order by "updatedAt" desc, "id" desc
+        limit ${limit + 1}
       )
-      select *
-      from inbox_items
-      where ${
-        cursor
-          ? sql`("updatedAt", "id") < (${cursor.updatedAt}::timestamptz, ${cursor.id})`
-          : sql`true`
-      }
-      order by "updatedAt" desc, "id" desc
-      limit ${limit + 1}
+      select
+        page."kind",
+        page."id",
+        page."id" as "entityId",
+        page."title",
+        left(coalesce(n.excerpt, n.content), 240) as "preview",
+        page."updatedAt"
+      from page
+      left join app.notes n on page."kind" = 'note' and n.id = page."id"
+      order by page."updatedAt" desc, page."id" desc
     `.execute(db);
 
     const items = rows.slice(0, limit);

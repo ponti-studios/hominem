@@ -77,7 +77,8 @@ export function useInboxStreamItems({ enabled = true }: UseInboxStreamItemsOptio
     items,
     error: inboxQuery.error,
     isInitialLoading: restoredState.isInitialLoading,
-    isRefreshing: restoredState.isRefreshing,
+    // Reloading what is already on screen, as opposed to loading older rows.
+    isRefreshing: restoredState.isRefreshing && !inboxQuery.isFetchingNextPage,
     fetchNextPage: () => inboxQuery.fetchNextPage(),
     hasNextPage: inboxQuery.hasNextPage,
     isFetchingNextPage: inboxQuery.isFetchingNextPage,
