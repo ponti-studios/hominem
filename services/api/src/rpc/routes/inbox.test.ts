@@ -43,7 +43,8 @@ async function readPage(limit: number, cursor?: string): Promise<Page> {
   if (cursor) params.set('cursor', cursor);
   const res = await app.request(`/inbox?${params.toString()}`);
   expect(res.status).toBe(200);
-  return (await res.json()) as Page;
+  const page: Page = await res.json();
+  return page;
 }
 
 const at = (day: number) => `2026-03-${String(day).padStart(2, '0')} 10:00:00+00`;
