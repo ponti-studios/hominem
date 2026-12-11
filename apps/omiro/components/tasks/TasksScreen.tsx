@@ -12,10 +12,12 @@ import { Chip } from '~/components/ui';
 import { useRemindersImport } from '~/services/tasks/import/use-reminders-import';
 import type { TaskListItem } from '~/services/tasks/task-types';
 import { useTaskComplete } from '~/services/tasks/use-task-complete';
+import { useTaskDelete } from '~/services/tasks/use-task-delete';
 import { useTaskUpdate } from '~/services/tasks/use-task-update';
 import { useTasksQuery } from '~/services/tasks/use-tasks-query';
 import t from '~/translations';
 
+import { CarriedOverRow } from './CarriedOverRow';
 import { ImportPrompt } from './ImportPrompt';
 import { InboxRow } from './InboxRow';
 import { MoveSheet } from './MoveSheet';
@@ -33,6 +35,7 @@ export function TasksScreen() {
   const { data: tasks = [], isRefetching, refetch } = useTasksQuery();
   const { mutate: toggleTask } = useTaskComplete();
   const update = useTaskUpdate();
+  const remove = useTaskDelete();
   const reminders = useRemindersImport();
   const router = useRouter();
   // Set by the New Task quick action and the Add Task shortcut.
@@ -197,12 +200,14 @@ export function TasksScreen() {
               <>
                 <TaskSectionHeader detail={`${sections.carriedOver.length}`} title="Carried over" />
                 {sections.carriedOver.map((task) => (
-                  <TaskRow
+                  <CarriedOverRow
                     fresh={freshIds.has(task.id)}
-                    item={task}
                     key={task.id}
+                    onDone={toggle}
+                    onDrop={(dropped) => remove.mutate(dropped.id)}
+                    onMove={(moved) => setMovingTaskId(moved.id)}
                     onOpen={open}
-                    onToggle={toggle}
+                    task={task}
                   />
                 ))}
               </>

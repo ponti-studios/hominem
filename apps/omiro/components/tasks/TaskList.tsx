@@ -8,6 +8,8 @@ import { taskDurationMinutes, type TaskListItem } from '~/services/tasks/task-ty
 import { taskTimeLabel } from './task-time';
 
 interface TaskRowProps {
+  // Off when something below the row draws the hairline instead.
+  divider?: boolean;
   // Just changed by the box, so it stands out.
   fresh?: boolean;
   item: TaskListItem;
@@ -17,6 +19,7 @@ interface TaskRowProps {
 
 // One Thing: a flat row on the page ground with a hairline under it — no card.
 export const TaskRow = memo(function TaskRow({
+  divider = true,
   fresh = false,
   item,
   onOpen,
@@ -27,7 +30,7 @@ export const TaskRow = memo(function TaskRow({
       alignItems: 'center',
       backgroundColor: theme.colors.background,
       borderBottomColor: theme.colors.border,
-      borderBottomWidth: 1,
+      borderBottomWidth: divider ? 1 : 0,
       flexDirection: 'row',
       gap: 14,
       minHeight: 56,
