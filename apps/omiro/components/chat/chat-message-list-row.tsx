@@ -9,6 +9,7 @@ export function ChatMessageListRow({
   wasInitialized,
   previousMessage,
   isActive,
+  isLatestReply,
   showDebug,
   onActivate,
   onRequestEdit,
@@ -21,6 +22,7 @@ export function ChatMessageListRow({
   wasInitialized: boolean;
   previousMessage?: ChatMessageItem;
   isActive: boolean;
+  isLatestReply: boolean;
   showDebug: boolean;
   onActivate: (messageId: string) => void;
   onRequestEdit?: (messageId: string) => void;
@@ -47,6 +49,7 @@ export function ChatMessageListRow({
       entrance={isNewMessage ? 'new-message' : 'none'}
       failure={isNewlyFailed ? 'new' : 'none'}
       activity={isActive && !isStreaming ? 'active' : 'idle'}
+      isLatestReply={isLatestReply}
       message={message}
       onActivate={isStreaming ? undefined : onActivate}
       onRequestEdit={isStreaming ? undefined : onRequestEdit}

@@ -9,7 +9,7 @@ import { Surface } from '~/components/ui/surface';
 
 type IconName = SymbolViewProps['name'];
 
-interface ActionSheetOption {
+export interface ActionSheetOption {
   key: string;
   label: string;
   icon: IconName;

@@ -168,7 +168,11 @@ export function MessageContent({
       body: textStyle,
       text: textStyle,
       textgroup: textStyle,
-      strong: { fontWeight: '600' as const },
+      // A custom face ignores fontWeight, so bold serif text needs the Medium cut.
+      strong:
+        'fontFamily' in textStyle && textStyle.fontFamily === fontFamilies.serif
+          ? { fontFamily: fontFamilies.serifMedium }
+          : { fontWeight: '600' as const },
       em: { fontStyle: 'italic' as const },
       s: { textDecorationLine: 'line-through' as const },
       link: { color: primary, textDecorationLine: 'underline' as const },

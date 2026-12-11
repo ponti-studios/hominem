@@ -5,7 +5,12 @@ appId: com.pontistudios.hakumi.dev
 # revealed Delete action.
 
 - runFlow: ../subflows/reset-to-home.yaml
-- tapOn: 'Notes'
+- tapOn:
+    id: 'menu-button'
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: 'side-drawer-notes'
 - waitForAnimationToEnd:
     timeout: 500
 - assertVisible:

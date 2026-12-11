@@ -1,8 +1,11 @@
 import { useCallback } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
+import { useKeyboardState } from 'react-native-keyboard-controller';
 import Animated from 'react-native-reanimated';
 
-import { useStyles } from '~/components/theme';
+import { useAppTheme, useStyles } from '~/components/theme';
+import AppIcon from '~/components/ui/icon';
+import { IconButton } from '~/components/ui/icon-button';
 import { InlineErrorBanner } from '~/components/ui/InlineErrorBanner';
 import { Surface } from '~/components/ui/surface';
 import { VoiceRecordingPanel } from '~/components/voice/VoiceRecordingPanel';
@@ -13,11 +16,12 @@ import type { ComposerProps, ComposerSubmitKind } from './composer.types';
 import { ComposerAttachmentRow } from './ComposerAttachmentRow';
 import { ComposerProvider } from './ComposerContext';
 import { ComposerInput } from './ComposerInput';
+import { ComposerPlusButton } from './ComposerPlusButton';
 import { getComposerSubmissionConfig } from './composerSubmission.helpers';
 import { ComposerTrailingAction } from './ComposerTrailingAction';
-import { ComposerTray } from './ComposerTray';
 import { useComposerController } from './useComposerController';
 import { useComposerSubmission } from './useComposerSubmission';
+import { useComposerWrap } from './useComposerWrap';
 import { getVoiceComposerErrorPresentation } from './voiceComposerInput.helpers';
 
 export type { ComposerProps } from './composer.types';
@@ -41,18 +45,11 @@ export function Composer(props: ComposerProps) {
 function ComposerContent(props: ComposerProps) {
   const submission = useComposerSubmission(props);
   const controller = useComposerController({
-    entryMode: props.mode === 'inbox' ? props.entryMode : undefined,
-    defaultEntryKind: props.mode === 'inbox' ? props.defaultEntryKind : undefined,
     initialMessage: submission.initialMessage,
     isSubmitting: submission.isSubmitting,
     onDraftChange: submission.onDraftChange,
     onClearDraft: submission.onClearDraft,
   });
-  // Just the static (mode-only) fields for the outer shell -- the
-  // kind-dependent fields (placeholder, submitTestID, ...) get recomputed
-  // inside ComposerInput/ComposerToolbar, since those are the only places
-  // that know the live, possibly-inferred entry kind without subscribing to
-  // the message store here.
   const presentation = getComposerSubmissionConfig(props);
 
   const onPlan = props.mode === 'inbox' ? props.onPlan : undefined;
@@ -101,15 +98,32 @@ function ComposerContent(props: ComposerProps) {
   );
 
   const styles = useStyles(() => ({
-    composer: { width: '100%', gap: 10 },
-    // Text (and any attachments above it) on the left, the mic/send action
-    // bottom-aligned on the right.
-    fields: { alignItems: 'flex-end', flexDirection: 'row', gap: 8 },
-    fieldsMain: { flex: 1, gap: 8 },
-    surfaceContent: { gap: 8, minHeight: 52, padding: 6, paddingLeft: 20 },
-    // Recording is one 44px row in the same 52px pill.
-    surfaceRecording: { gap: 0, paddingLeft: 6 },
+    composer: { width: '100%' },
+    // While the text fits on one line the buttons sit beside it. Once it wraps, the
+    // text takes the whole width and they move to a row underneath. The input stays
+    // put in the tree either way, so it keeps focus through the switch.
+    fieldsMain: { gap: 8 },
+    stacked: { paddingHorizontal: 14, paddingTop: 6 },
+    toolbar: { alignItems: 'flex-end', flexDirection: 'row', justifyContent: 'space-between' },
+    toolbarBeside: { bottom: 0, left: 0, position: 'absolute', right: 0 },
+    // Room for the expand button.
+    besideExpand: { paddingRight: 40 },
+    expand: { height: 32, position: 'absolute', right: 4, top: 4, width: 32 },
+    // A fixed corner, not a pill: at one line (48 tall) it still reads as round, and
+    // it stays a rounded box as the text grows instead of becoming an oval that cuts it off.
+    surface: { borderRadius: 24 },
+    surfaceContent: { gap: 8, minHeight: 48, padding: 4 },
   }));
+  const wrap = useComposerWrap(controller.messageStore);
+  const isStacked = wrap.hasWrapped || controller.showAttachments;
+  const showExpand = wrap.isTall || wrap.isExpanded;
+  const { mutedForeground } = useAppTheme().colors;
+  const { height: windowHeight } = useWindowDimensions();
+  const keyboardHeight = useKeyboardState((state) => state.height);
+  // Expanded fills what the keyboard leaves, short of the header.
+  const expandedHeight = wrap.isExpanded
+    ? Math.max(windowHeight - keyboardHeight - 220, 216)
+    : undefined;
   const prefersReducedMotion = useReducedMotion();
 
   const isRecording = controller.voice.isRecording;
@@ -130,13 +144,42 @@ function ComposerContent(props: ComposerProps) {
     ? nativeMotionAnimations.fadeOutQuick
     : nativeMotionAnimations.fadeOutUpQuick;
 
-  const tray = isRecording ? undefined : (
-    <ComposerTray
+  const input = (
+    <>
+      {controller.showAttachments ? <ComposerAttachmentRow /> : undefined}
+      <ComposerInput
+        composerProps={props}
+        messageStore={controller.messageStore}
+        onFocus={controller.handleInputFocus}
+        onBlur={controller.handleInputBlur}
+        onChangeMessage={controller.setMessage}
+        onContentHeight={wrap.handleContentHeight}
+        expandedHeight={expandedHeight}
+      />
+    </>
+  );
+  const trailingAction = (
+    <ComposerTrailingAction
       composerProps={props}
       messageStore={controller.messageStore}
-      entryMode={controller.entryMode}
-      manualEntryKind={controller.manualEntryKind}
-      onManualEntryKindChange={controller.setManualEntryKind}
+      uploadedAttachmentCount={controller.uploadedAttachmentIds.length}
+      state={{
+        isFocused: controller.isFocused,
+        showAttachments: controller.showAttachments,
+        isInteractionBusy: controller.isInteractionBusy,
+        isSubmitting: submission.isSubmitting,
+      }}
+      canToggleVoice={controller.canToggleVoice}
+      voice={controller.voice}
+      onChangeMessage={controller.setMessage}
+      onSubmit={handleActiveAreaSubmit}
+    />
+  );
+
+  const plusButton = (
+    <ComposerPlusButton
+      composerProps={props}
+      messageStore={controller.messageStore}
       uploadedAttachmentCount={controller.uploadedAttachmentIds.length}
       state={{
         isFocused: controller.isFocused,
@@ -152,15 +195,14 @@ function ComposerContent(props: ComposerProps) {
 
   return (
     <Animated.View style={styles.composer} layout={bannerLayout} testID={presentation.shellTestID}>
-      {tray}
-      {/* The floating composer card. Its own margin comes from ComposerDock. */}
+      {/* Its margin comes from ComposerDock. */}
       <Surface
         collapsable={false}
-        radius="xl"
-        shadow={props.mode !== 'chat'}
+        shadow={false}
+        style={styles.surface}
         testID={`${presentation.shellTestID ?? 'composer'}-surface`}
       >
-        <View style={[styles.surfaceContent, isRecording && styles.surfaceRecording]}>
+        <View style={styles.surfaceContent}>
           {errorBanner ? (
             // Split: entering/exiting on the outer view, layout on the inner
             // one -- same reasoning as chat-message.tsx and the two Animated.Views
@@ -192,36 +234,46 @@ function ComposerContent(props: ComposerProps) {
               exiting={nativeMotionAnimations.fadeOutQuick}
               key="composer-fields"
             >
-              <Animated.View style={styles.fields} layout={bannerLayout}>
-                <View style={styles.fieldsMain}>
-                  {controller.showAttachments ? <ComposerAttachmentRow /> : undefined}
-                  <ComposerInput
-                    composerProps={props}
-                    messageStore={controller.messageStore}
-                    entryMode={controller.entryMode}
-                    manualEntryKind={controller.manualEntryKind}
-                    onFocus={controller.handleInputFocus}
-                    onBlur={controller.handleInputBlur}
-                    onChangeMessage={controller.setMessage}
-                  />
+              <Animated.View layout={bannerLayout}>
+                <View
+                  style={[
+                    styles.fieldsMain,
+                    isStacked
+                      ? [styles.stacked, showExpand && styles.besideExpand]
+                      : // Clear of the + on the left, and the mic (and send) on the right.
+                        { paddingLeft: 46, paddingRight: wrap.isEmpty ? 46 : 92 },
+                  ]}
+                >
+                  {input}
                 </View>
-                <ComposerTrailingAction
-                  composerProps={props}
-                  messageStore={controller.messageStore}
-                  entryMode={controller.entryMode}
-                  manualEntryKind={controller.manualEntryKind}
-                  uploadedAttachmentCount={controller.uploadedAttachmentIds.length}
-                  state={{
-                    isFocused: controller.isFocused,
-                    showAttachments: controller.showAttachments,
-                    isInteractionBusy: controller.isInteractionBusy,
-                    isSubmitting: submission.isSubmitting,
-                  }}
-                  canToggleVoice={controller.canToggleVoice}
-                  voice={controller.voice}
-                  onChangeMessage={controller.setMessage}
-                  onSubmit={handleActiveAreaSubmit}
-                />
+                <View
+                  pointerEvents="box-none"
+                  style={[styles.toolbar, !isStacked && styles.toolbarBeside]}
+                >
+                  {plusButton}
+                  {trailingAction}
+                </View>
+                {showExpand ? (
+                  <IconButton
+                    accessibilityLabel={
+                      wrap.isExpanded ? 'Shrink message box' : 'Expand message box'
+                    }
+                    onPress={wrap.toggleExpanded}
+                    style={styles.expand}
+                    testID="composer-expand"
+                    variant="plain"
+                  >
+                    <AppIcon
+                      name={
+                        wrap.isExpanded
+                          ? 'arrow.down.right.and.arrow.up.left'
+                          : 'arrow.up.left.and.arrow.down.right'
+                      }
+                      size={14}
+                      tintColor={mutedForeground}
+                    />
+                  </IconButton>
+                ) : null}
               </Animated.View>
             </Animated.View>
           )}

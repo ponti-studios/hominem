@@ -47,6 +47,7 @@ const { useComposerSubmission } = await import('~/components/composer/useCompose
 function inboxProps(overrides: Partial<Extract<ComposerProps, { mode: 'inbox' }>> = {}) {
   return {
     mode: 'inbox' as const,
+    entryMode: 'note' as const,
     initialMessage: 'draft text',
     onDraftChange: vi.fn(),
     onClearDraft: vi.fn(),

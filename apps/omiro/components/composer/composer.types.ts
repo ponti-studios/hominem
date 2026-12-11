@@ -6,12 +6,8 @@ interface ComposerInboxProps {
   initialMessage?: string;
   onDraftChange?: (msg: string) => void;
   onClearDraft?: () => void;
-  entryMode?: 'mixed' | 'note' | 'chat';
-  // In mixed mode, the kind the composer starts (and resets) on: the tab it sits
-  // on decides the default, the kind toggle can still change it.
-  defaultEntryKind?: 'note' | 'chat';
-  // Called once a note has been handed off (it is already in the Notes list).
-  onNoteSaved?: () => void;
+  // What this composer makes. The screen it sits on decides; there is no switch.
+  entryMode: 'note' | 'chat';
   onComplete?: () => void;
   // Called as a message, note, or chat is sent, so the screen can fold the composer away.
   onSent?: () => void;
@@ -45,6 +41,8 @@ interface ComposerChatProps {
   // Set while a reply is generating: the trailing send/mic action becomes a
   // stop button (disabled once the stop is in flight).
   generation?: { isStopping: boolean; onCancel: () => void };
+  // A tool call is waiting on a yes/no, so nothing new can be sent yet.
+  isAwaitingApproval?: boolean;
   // Called as a message is sent, so the screen can fold the composer away.
   onSent?: () => void;
 }
@@ -52,4 +50,3 @@ interface ComposerChatProps {
 export type ComposerProps = ComposerInboxProps | ComposerChatProps;
 
 export type ComposerSubmitKind = 'note' | 'start-chat' | 'message';
-export type ComposerEntryKind = 'chat' | 'note';

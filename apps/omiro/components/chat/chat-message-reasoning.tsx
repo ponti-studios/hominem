@@ -10,40 +10,34 @@ import { useToolCardStyles } from './chat-card.styles';
 import { ChatReasoningSheet } from './chat-reasoning-sheet';
 import { ShimmerText } from './chat-thinking-indicator';
 
-// The model's reasoning, shown above the reply like a tool call. Tapping it
-// opens the full text in a sheet, so the bubble stays about the answer.
+// The model's reasoning, as one quiet line above the reply. Tapping it opens the
+// full text in a sheet, so the page stays about the answer.
 export function MessageReasoning({ message }: { message: ChatMessageItem }) {
-  const { foreground, muted } = useAppTheme().colors;
+  const { mutedForeground } = useAppTheme().colors;
   const styles = useToolCardStyles();
   const [open, setOpen] = useState(false);
   const reasoning = message.reasoning?.trim();
   if (message.role.toLowerCase() === 'user' || !reasoning) {
     return null;
   }
-  const live = Boolean(message.isStreaming);
 
   return (
     <View style={styles.toolCalls}>
       <Pressable
         accessibilityLabel={t.chat.reasoning.a11y}
         accessibilityRole="button"
+        hitSlop={8}
         onPress={() => setOpen(true)}
-        style={styles.card}
+        style={styles.step}
         testID="message-reasoning"
       >
-        <View style={[styles.tile, { backgroundColor: live ? muted : muted }]}>
-          <AppIcon name="sparkles" size={16} tintColor={foreground} />
-        </View>
-        <View style={styles.body}>
-          {live ? (
-            <ShimmerText label={t.chat.reasoning.thinking} style={styles.title} />
-          ) : (
-            <Text style={styles.title}>{t.chat.reasoning.title}</Text>
-          )}
-          <Text numberOfLines={2} style={styles.detail}>
-            {reasoning}
-          </Text>
-        </View>
+        <AppIcon name="sparkles" size={13} tintColor={mutedForeground} />
+        {message.isStreaming ? (
+          <ShimmerText label={t.chat.reasoning.thinking} style={styles.stepText} />
+        ) : (
+          <Text style={styles.stepText}>{t.chat.reasoning.title}</Text>
+        )}
+        <AppIcon name="chevron.right" size={11} tintColor={mutedForeground} />
       </Pressable>
       {open ? <ChatReasoningSheet reasoning={reasoning} onClose={() => setOpen(false)} /> : null}
     </View>

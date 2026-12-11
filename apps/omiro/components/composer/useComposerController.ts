@@ -10,15 +10,11 @@ import { useComposerAttachments } from '~/components/composer/ComposerContext';
 import { useComposerDraft } from '~/components/composer/useComposerDraft';
 import { useVoiceComposerInput } from '~/components/composer/useVoiceComposerInput';
 
-import type { ComposerEntryKind } from './composer.types';
-
 interface UseComposerControllerOptions {
   initialMessage?: string;
   isSubmitting?: boolean;
   onDraftChange?: (message: string) => void;
   onClearDraft?: () => void;
-  entryMode?: 'mixed' | ComposerEntryKind;
-  defaultEntryKind?: ComposerEntryKind;
 }
 
 // Composes the composer's independent concerns -- draft text, attachments,
@@ -38,8 +34,6 @@ export function useComposerController({
   isSubmitting = false,
   onDraftChange,
   onClearDraft,
-  entryMode = 'mixed',
-  defaultEntryKind,
 }: UseComposerControllerOptions) {
   const draft = useComposerDraft({ initialMessage, onDraftChange });
   const { attachments, errors, isUploading, clearAttachments, markAttachmentsSubmitted } =
@@ -60,10 +54,6 @@ export function useComposerController({
       ),
     [attachments],
   );
-  const [manualEntryKind, setManualEntryKind] = useState<ComposerEntryKind | null>(
-    entryMode === 'mixed' ? (defaultEntryKind ?? null) : entryMode,
-  );
-
   const voice = useVoiceComposerInput({
     getMessage: draft.getMessage,
     setMessage: draft.setMessage,
@@ -90,8 +80,7 @@ export function useComposerController({
     draft.clearDraft();
     clearAttachments();
     onClearDraft?.();
-    setManualEntryKind(entryMode === 'mixed' ? (defaultEntryKind ?? null) : entryMode);
-  }, [clearAttachments, defaultEntryKind, draft.clearDraft, entryMode, onClearDraft]);
+  }, [clearAttachments, draft.clearDraft, onClearDraft]);
 
   return useMemo(
     () => ({
@@ -109,9 +98,6 @@ export function useComposerController({
       handleInputBlur,
       voice,
       clearComposer,
-      entryMode,
-      manualEntryKind,
-      setManualEntryKind,
       markAttachmentsSubmitted,
     }),
     [
@@ -129,8 +115,6 @@ export function useComposerController({
       handleInputBlur,
       voice,
       clearComposer,
-      entryMode,
-      manualEntryKind,
       markAttachmentsSubmitted,
     ],
   );

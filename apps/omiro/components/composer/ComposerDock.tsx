@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { KeyboardStickyView, useKeyboardState } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { getDockMetrics } from '~/components/navigation/dock-metrics';
+import { useAppTheme } from '~/components/theme';
 
 import {
   getDockKeyboardOffset,
@@ -11,7 +11,7 @@ import {
   getFloatingDockInset,
 } from './composerDock.helpers';
 
-// Gap between a pushed screen's home indicator and the floating composer.
+// Gap between the home indicator and the composer.
 const DEFAULT_CLEARANCE = 8;
 
 interface ComposerDockProps {
@@ -25,42 +25,48 @@ interface ComposerDockProps {
   testID?: string;
 }
 
-export function useComposerDockMetrics({ aboveDock = false } = {}) {
+export function useComposerDockMetrics() {
   const insets = useSafeAreaInsets();
   const keyboardHeight = useKeyboardState((state) => state.height);
-  // A tab screen runs under the floating dock, so the composer rests above it. A pushed
-  // screen has no dock and only clears the home indicator.
-  const restingInset = aboveDock
-    ? getDockMetrics(insets.bottom).height
-    : getDockRestingInset({ clearance: DEFAULT_CLEARANCE, safeAreaBottom: insets.bottom });
+  const restingInset = getDockRestingInset({
+    clearance: DEFAULT_CLEARANCE,
+    safeAreaBottom: insets.bottom,
+  });
   return {
     inset: getFloatingDockInset({ keyboardHeight, restingInset }),
     restingInset,
   };
 }
 
-// The composer floats: it keeps its own margin from the screen edges and
+// The composer sits on the page's own ground: it keeps its own margin from the screen edges and
 // rides above the keyboard (see getDockKeyboardOffset) instead of resizing
 // the screen. It sits in flow at the bottom of its screen, so at rest the
 // content above it is already bounded; callers add `inset` from
 // useComposerDockMetrics for the keyboard-lifted overlap only.
 export function ComposerDock({ children, restingInset, inFlow, testID }: ComposerDockProps) {
+  const { background } = useAppTheme().colors;
+  const ground = {
+    backgroundColor: background,
+    paddingBottom: restingInset,
+    paddingHorizontal: 12,
+    paddingTop: 6,
+  };
   if (inFlow) {
     return (
-      <View style={{ paddingBottom: restingInset, paddingHorizontal: 12 }} testID={testID}>
+      <View style={ground} testID={testID}>
         {children}
       </View>
     );
   }
   return (
     // Only the composer itself takes touches; the empty space under and beside it
-    // belongs to the list and the floating dock.
+    // belongs to the list.
     <KeyboardStickyView
       offset={{ closed: 0, opened: getDockKeyboardOffset(restingInset) }}
       pointerEvents="box-none"
       testID={testID}
     >
-      <View pointerEvents="box-none" style={{ paddingBottom: restingInset, paddingHorizontal: 12 }}>
+      <View pointerEvents="box-none" style={ground}>
         {children}
       </View>
     </KeyboardStickyView>

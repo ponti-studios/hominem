@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
-import { SETTINGS_ROUTE } from '~/services/navigation/routes';
+
+import { setSideDrawerOpen } from './side-drawer-store';
 
 interface RootHeaderSearch {
   // What VoiceOver calls the button when search is closed, e.g. "Search chats".
@@ -15,45 +15,47 @@ interface RootHeaderSearch {
 }
 
 interface RootHeaderProps {
-  // The screen's name, shown as the mono eyebrow ("Chat", "Notes", "Tasks").
+  // The screen's name, shown centered ("Chat", "Notes", "Tasks").
   label: string;
   search?: RootHeaderSearch;
   testID?: string;
 }
 
-// One Thing header: the screen name as a small mono label, search and account
-// as quiet round buttons. No big title and no drawer button — the side drawer
-// has no entry point from the root screens any more (chosen 2026-12-09), and
-// Settings also lives in the dock's account slot.
+// Claude's header: the menu on the left, the screen name in the middle, and
+// search on the right where a screen has it.
 export function RootHeader({ label, search, testID }: RootHeaderProps) {
-  const { accent, card, foreground, primary } = useAppTheme().colors;
+  const { foreground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
-    row: { alignItems: 'center', flexDirection: 'row', gap: 12, minHeight: 44 },
-    name: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: 8 },
-    dot: {
-      backgroundColor: theme.colors.primary,
-      borderRadius: theme.borderRadii.pill,
-      height: 6,
-      width: 6,
+    row: { alignItems: 'center', flexDirection: 'row', minHeight: 44 },
+    title: {
+      ...theme.textVariants.headline,
+      color: theme.colors.foreground,
+      flex: 1,
+      textAlign: 'center',
     },
-    label: { ...theme.textVariants.overline, color: theme.colors.mutedForeground },
-    round: { borderRadius: theme.borderRadii.pill },
+    side: { height: 44, width: 44 },
   }));
   return (
     <View style={styles.row} testID={testID}>
-      <View style={styles.name}>
-        <View style={styles.dot} />
-        <Text accessibilityRole="header" style={styles.label}>
-          {label}
-        </Text>
-      </View>
+      <IconButton
+        accessibilityLabel="Menu"
+        onPress={() => setSideDrawerOpen(true)}
+        style={styles.side}
+        testID="menu-button"
+        variant="plain"
+      >
+        <AppIcon name="line.3.horizontal" size={20} tintColor={foreground} />
+      </IconButton>
+      <Text accessibilityRole="header" style={styles.title}>
+        {label}
+      </Text>
       {search ? (
         <IconButton
           accessibilityLabel={search.open ? 'Close search' : search.label}
           onPress={search.onPress}
-          size="md"
-          style={[styles.round, { backgroundColor: search.open ? accent : card }]}
+          style={styles.side}
           testID={search.testID}
+          variant="plain"
         >
           <AppIcon
             name={search.open ? 'xmark' : 'magnifyingglass'}
@@ -61,16 +63,9 @@ export function RootHeader({ label, search, testID }: RootHeaderProps) {
             tintColor={foreground}
           />
         </IconButton>
-      ) : null}
-      <IconButton
-        accessibilityLabel="Settings"
-        onPress={() => router.push(SETTINGS_ROUTE)}
-        size="md"
-        style={[styles.round, { backgroundColor: accent }]}
-        testID="account-button"
-      >
-        <AppIcon name="person.crop.circle" size={20} tintColor={primary} />
-      </IconButton>
+      ) : (
+        <View style={styles.side} />
+      )}
     </View>
   );
 }

@@ -50,6 +50,7 @@ export function ChatMessageBubble({
 
   return (
     <Pressable
+      accessibilityHint={isUser ? t.chat.youLabel : t.chat.assistantLabel}
       onPress={isStreaming ? undefined : () => onActivate?.(message.id)}
       style={[isUser ? styles.userBubble : styles.assistantBubble, isUser && styles.continuous]}
       testID={`chat-message-${message.id}`}

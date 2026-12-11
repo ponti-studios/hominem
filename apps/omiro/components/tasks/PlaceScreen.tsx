@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { getDockMetrics } from '~/components/navigation/dock-metrics';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
@@ -29,7 +28,7 @@ export function PlaceScreen() {
   const [skipped, setSkipped] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const [today, setToday] = useState(() => new Date());
-  const dockHeight = getDockMetrics(useSafeAreaInsets().bottom).height;
+  const { bottom } = useSafeAreaInsets();
 
   const inbox = getInboxTasks(tasks);
   const queue = inbox.filter((task) => !skipped.includes(task.id));
@@ -37,7 +36,7 @@ export function PlaceScreen() {
   const position = inbox.length - queue.length + 1;
 
   const styles = useStyles((theme) => ({
-    content: { gap: 14, padding: 16, paddingBottom: dockHeight + 16 },
+    content: { gap: 14, padding: 16, paddingBottom: bottom + 16 },
     counter: {
       alignItems: 'center',
       flexDirection: 'row',

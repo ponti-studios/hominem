@@ -84,6 +84,8 @@ interface ChatMessageListProps {
   // Space the list keeps clear at the bottom for a floating composer drawn over it.
   bottomInset?: number;
   generation?: ChatGenerationState | null;
+  // Sits under the last message, for things that belong to the turn but aren't one.
+  footer?: React.ReactNode;
 }
 
 function getEmptyListState({
@@ -133,6 +135,7 @@ export function ChatMessageList({
   topInset = 0,
   bottomInset = 0,
   generation,
+  footer,
 }: ChatMessageListProps) {
   countRender('ChatMessageList');
   const styles = useStyles((theme) => ({
@@ -162,6 +165,10 @@ export function ChatMessageList({
     [displayMessages, targetMessageId],
   );
   const hasSearchQuery = search.isOpen && search.query.length > 0;
+  const lastMessage = renderedMessages.at(-1);
+  const latestReplyId =
+    !generation && !hasSearchQuery && lastMessage?.role !== 'user' ? lastMessage?.id : undefined;
+  const footerHeightRef = useRef(0);
   // The list first paints at an estimated offset and then jumps once rows are measured. Keep it
   // invisible until it has been pinned to the real bottom, so opening a chat doesn't visibly scroll.
   const [settled, setSettled] = useState(false);
@@ -207,7 +214,7 @@ export function ChatMessageList({
       return;
     }
     // The list pads its end by the floating dock's height, so that space sits below the reply too.
-    let below = FOOTER_HEIGHT + bottomInset;
+    let below = FOOTER_HEIGHT + footerHeightRef.current + bottomInset;
     for (let index = anchorIndex; index < messages.length; index++) {
       const message = messages[index];
       if (!message) {
@@ -419,6 +426,7 @@ export function ChatMessageList({
           wasInitialized={didInitializeAnnouncementsRef.current && !hasSearchQuery}
           previousMessage={previousMessage}
           isActive={activeActionMessageId === item.id}
+          isLatestReply={item.id === latestReplyId}
           onActivate={onActivate}
           onRequestEdit={onEdit ? editing.requestEdit : undefined}
           onRegenerate={onRegenerate}
@@ -431,6 +439,7 @@ export function ChatMessageList({
     },
     [
       activeActionMessageId,
+      latestReplyId,
       onActivate,
       formatTimestamp,
       onDelete,
@@ -508,6 +517,9 @@ export function ChatMessageList({
       >
         <FlashList
           ref={listRef}
+          // Approve, Skip and Retry live in the list, so they take the first tap
+          // even with the keyboard up.
+          keyboardShouldPersistTaps="handled"
           style={[styles.list, { opacity: settled ? 1 : 0 }]}
           onLoad={pinToBottomUntilStable}
           onContentSizeChange={pinToBottomUntilStable}
@@ -520,6 +532,14 @@ export function ChatMessageList({
           ListFooterComponent={
             renderedMessages.length > 0 ? (
               <>
+                <View
+                  onLayout={(event) => {
+                    footerHeightRef.current = event.nativeEvent.layout.height;
+                    recomputeBlank();
+                  }}
+                >
+                  {footer}
+                </View>
                 <Pressable
                   accessibilityLabel="Chat message list bottom"
                   onLayout={pinToBottomUntilStable}

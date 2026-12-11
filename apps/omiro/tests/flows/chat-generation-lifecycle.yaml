@@ -10,8 +10,6 @@ tags:
 
 # Reject: the approval bar appears, rejecting returns the composer.
 - tapOn:
-    id: 'chat-composer-button'
-- tapOn:
     id: 'inbox-composer-input'
 - inputText: 'hello'
 - tapOn:

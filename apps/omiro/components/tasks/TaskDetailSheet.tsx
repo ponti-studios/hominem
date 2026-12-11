@@ -151,7 +151,6 @@ export function TaskDetailSheet({
             </IconButton>
           </View>
           <TaskCommandBox
-            floating={false}
             key={shown.id}
             onCurrentDeleted={onTaskDeleted}
             placeholder="Change this task…"

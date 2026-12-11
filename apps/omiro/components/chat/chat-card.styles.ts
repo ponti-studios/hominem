@@ -1,58 +1,53 @@
 import { useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
 
-// The card chrome shared by tool calls and the reasoning card above a reply.
+// The look of everything that happens on the way to a reply: quiet one-line
+// steps, and the one card that stops to ask.
 export function useToolCardStyles() {
   return useStyles((theme) => ({
-    toolCalls: { gap: 10, marginBottom: 10, width: '94%' },
-    card: {
-      alignItems: 'center',
-      backgroundColor: theme.colors.card,
-      borderCurve: 'continuous',
-      borderRadius: borderRadii.md,
-      flexDirection: 'row',
-      gap: 10,
-      padding: 10,
+    toolCalls: { alignSelf: 'stretch', gap: 6, marginBottom: 10 },
+    step: { alignItems: 'center', alignSelf: 'flex-start', flexDirection: 'row', gap: 7 },
+    stepText: { color: theme.colors.mutedForeground, fontSize: 14, fontWeight: '500' },
+    failedText: { color: theme.colors.destructiveText },
+    trail: {
+      borderLeftColor: theme.colors.border,
+      borderLeftWidth: 2,
+      gap: 2,
+      marginLeft: 6,
+      marginTop: 6,
+      paddingLeft: 13,
     },
-    asking: { borderColor: theme.colors.primary, borderStyle: 'dashed', borderWidth: 2 },
-    rejected: {
-      backgroundColor: 'transparent',
-      borderColor: theme.colors.mutedForeground,
-      borderStyle: 'dashed',
-      borderWidth: 2,
-      opacity: 0.8,
-    },
-    failed: { borderColor: theme.colors.destructive, borderWidth: 2 },
-    tile: {
-      alignItems: 'center',
-      borderCurve: 'continuous',
-      borderRadius: borderRadii.md,
-      height: 32,
-      justifyContent: 'center',
-      width: 32,
-    },
-    body: { flex: 1, gap: 2, minWidth: 0 },
-    draftChip: {
-      alignSelf: 'flex-start',
-      backgroundColor: theme.colors.secondary,
-      borderRadius: borderRadii.md,
-      paddingHorizontal: 8,
-      paddingVertical: 3,
-    },
-    draftChipText: {
-      color: theme.colors.primaryText,
-      fontSize: 11,
-      fontWeight: '600',
-      letterSpacing: 0.8,
-    },
-    title: { color: theme.colors.foreground, fontSize: 14, fontWeight: '600' },
-    mutedTitle: { color: theme.colors.mutedForeground, fontSize: 14, fontWeight: '600' },
-    detail: {
-      color: theme.colors.mutedForeground,
-      fontSize: 13,
-      fontWeight: '500',
-      lineHeight: 17,
-    },
+    detail: { color: theme.colors.mutedForeground, fontSize: 13, lineHeight: 19 },
     struck: { textDecorationLine: 'line-through' },
+    card: {
+      backgroundColor: theme.colors.card,
+      borderColor: theme.colors.border,
+      borderCurve: 'continuous',
+      borderRadius: borderRadii.xl,
+      borderWidth: 1,
+      gap: 14,
+      padding: 14,
+    },
+    cardRow: { alignItems: 'center', flexDirection: 'row', gap: 10 },
+    cardBody: { flex: 1, gap: 2, minWidth: 0 },
+    cardTitle: { color: theme.colors.foreground, fontSize: 15, fontWeight: '600' },
+    buttons: { flexDirection: 'row', gap: 8 },
+    button: {
+      alignItems: 'center',
+      borderColor: theme.colors.border,
+      borderCurve: 'continuous',
+      borderRadius: borderRadii.md,
+      borderWidth: 1,
+      flex: 1,
+      height: 40,
+      justifyContent: 'center',
+    },
+    buttonPrimary: {
+      backgroundColor: theme.colors.primary,
+      borderColor: theme.colors.primary,
+    },
+    buttonText: { color: theme.colors.foreground, fontSize: 15, fontWeight: '600' },
+    buttonPrimaryText: { color: theme.colors.primaryForeground },
+    disabled: { opacity: 0.5 },
   }));
 }

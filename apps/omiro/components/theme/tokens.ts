@@ -7,8 +7,8 @@ export const fontFamilies = {
   sans: 'Geist',
   mono: 'Geist Mono',
   pixel: 'Geist Pixel Square',
-  // Fraunces, the display serif the hosted sign-in sets its headings in. Only the sign-in uses it,
-  // so it stays out of the app's text styles.
+  // Fraunces, the studio serif. Used where someone is being spoken to: the hosted sign-in's
+  // headings, the assistant's replies and the new-chat greeting. Everything else stays sans.
   serif: 'Fraunces',
   serifMedium: 'Fraunces Medium',
 } as const;

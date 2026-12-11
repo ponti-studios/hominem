@@ -1,12 +1,10 @@
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshControl, View } from 'react-native';
+import { Keyboard, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Composer } from '~/components/composer/Composer';
 import { ComposerDock, useComposerDockMetrics } from '~/components/composer/ComposerDock';
-import { ComposerReveal } from '~/components/composer/ComposerReveal';
 import { RootHeader } from '~/components/navigation/root-header';
 import { useStyles } from '~/components/theme';
 import { PlannerSheets } from '~/components/time/PlannerSheets';
@@ -14,13 +12,11 @@ import { usePlanner } from '~/components/time/use-planner';
 import { TextField } from '~/components/ui/text-field';
 import { useInboxStreamItems } from '~/services/inbox/use-inbox-stream-items';
 import { clearAllDraft, readAllDraft, writeAllDraft } from '~/services/navigation/launch-state';
-import { NOTES_ROUTE } from '~/services/navigation/routes';
 import { useSpotlightIndex } from '~/services/system/spotlight';
 import t from '~/translations';
 
 import { InboxStreamItem } from './InboxStreamItem';
 import type { InboxStreamItemData } from './InboxStreamItem.types';
-import { SavedPopup } from './SavedPopup';
 import { filterStreamItems, getEnteringItemIds } from './stream-rows';
 import { StreamEmptyState } from './StreamEmptyState';
 import { StreamLoadError } from './StreamLoadError';
@@ -38,20 +34,15 @@ interface InboxTabScreenProps {
 }
 
 // The Chat and Notes tabs: the same composer and the same list, filtered to
-// one kind. The tab only picks the composer's starting kind; what the person
-// types still decides where it lands, and a note saved from the Chat tab says
-// so in a popup that jumps to Notes.
+// one kind. The tab decides what the composer makes: Chat starts chats, Notes
+// saves notes.
 export function InboxTabScreen({ kind }: InboxTabScreenProps) {
-  const router = useRouter();
-  const { inset: composerInset, restingInset } = useComposerDockMetrics({ aboveDock: true });
+  const { inset: composerInset, restingInset } = useComposerDockMetrics();
   // These screens have no navigation bar, so they keep their rows out from under the status bar.
   const { top: statusBarHeight } = useSafeAreaInsets();
   const inbox = useInboxStreamItems();
   const planner = usePlanner();
   const [composerHeight, setComposerHeight] = useState(0);
-  // The composer is folded away until the button opens it.
-  const [composerOpen, setComposerOpen] = useState(false);
-  const [savedPopupId, setSavedPopupId] = useState<number | null>(null);
   const styles = useStyles((theme) => ({
     container: { flex: 1, backgroundColor: theme.colors.background, paddingTop: statusBarHeight },
     // Without this, an unstyled FlashList nested in a `flex: 1` parent
@@ -130,13 +121,6 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
     [enteringIds],
   );
 
-  // Only a note saved from Chat lands somewhere the person isn't looking.
-  const handleNoteSaved = useCallback(() => {
-    if (kind === 'chat') {
-      setSavedPopupId(Date.now());
-    }
-  }, [kind]);
-
   const header = (
     <View style={styles.header}>
       <RootHeader
@@ -173,6 +157,19 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
         </View>
       ) : null}
     </View>
+  );
+
+  const composer = (
+    <Composer
+      entryMode={kind}
+      initialMessage={readAllDraft()}
+      isPlanning={planner.isPlanning}
+      mode="inbox"
+      onPlan={planner.plan}
+      onClearDraft={clearAllDraft}
+      onDraftChange={writeAllDraft}
+      onSent={Keyboard.dismiss}
+    />
   );
 
   return (
@@ -228,44 +225,13 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
         scrollIndicatorInsets={{ bottom: restingInset + composerInset }}
         showsVerticalScrollIndicator={false}
       />
-      {savedPopupId === null ? null : (
-        <SavedPopup
-          bottom={restingInset + composerInset + composerHeight + 8}
-          key={savedPopupId}
-          label="Saved to Notes"
-          onDismiss={() => setSavedPopupId(null)}
-          onOpen={() => {
-            setSavedPopupId(null);
-            router.navigate(NOTES_ROUTE);
-          }}
-        />
-      )}
       <View pointerEvents="box-none" style={styles.dockFloat}>
         <ComposerDock restingInset={restingInset} testID={`${kind}-composer-dock`}>
           <View
             pointerEvents="box-none"
             onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}
           >
-            <ComposerReveal
-              open={composerOpen}
-              onOpen={() => setComposerOpen(true)}
-              onClose={() => setComposerOpen(false)}
-              openLabel={kind === 'chat' ? 'New message' : 'New note'}
-              testID={`${kind}-composer`}
-            >
-              <Composer
-                defaultEntryKind={kind}
-                entryMode="mixed"
-                initialMessage={readAllDraft()}
-                isPlanning={planner.isPlanning}
-                mode="inbox"
-                onNoteSaved={handleNoteSaved}
-                onPlan={planner.plan}
-                onClearDraft={clearAllDraft}
-                onDraftChange={writeAllDraft}
-                onSent={() => setComposerOpen(false)}
-              />
-            </ComposerReveal>
+            {composer}
           </View>
         </ComposerDock>
       </View>

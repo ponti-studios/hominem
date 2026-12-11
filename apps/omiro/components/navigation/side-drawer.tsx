@@ -1,5 +1,5 @@
 import { Drawer } from '@ponti-studios/ui/native';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,8 +10,8 @@ import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 import { CHAT_ROUTE, NOTES_ROUTE, SETTINGS_ROUTE, TASKS_ROUTE } from '~/services/navigation/routes';
 
-// The drawer lists the app's existing destinations and nothing else, so it
-// adds a second way to reach Chats, Notes and Tasks without changing them.
+// The app's navigation: Chat, Notes and Tasks, then Settings. The one you're on
+// is filled in.
 const DESTINATIONS = [
   { label: 'Chat', icon: 'bubble.left', route: CHAT_ROUTE, id: 'chat' },
   { label: 'Notes', icon: 'note.text', route: NOTES_ROUTE, id: 'notes' },
@@ -22,6 +22,7 @@ const DESTINATIONS = [
 function DrawerMenu() {
   const insets = useSafeAreaInsets();
   const { foreground } = useAppTheme().colors;
+  const pathname = usePathname();
   const styles = useStyles((theme) => ({
     menu: { flex: 1, gap: 4, paddingHorizontal: 16, paddingTop: insets.top + 24 },
     row: {
@@ -32,32 +33,41 @@ function DrawerMenu() {
       paddingHorizontal: 14,
       paddingVertical: 14,
     },
+    rowActive: { backgroundColor: theme.colors.secondary },
     rowPressed: { backgroundColor: withAlpha(theme.colors.foreground, 0.08) },
     label: { ...theme.textVariants.body, color: theme.colors.foreground },
   }));
 
   return (
     <View style={styles.menu}>
-      {DESTINATIONS.map((destination) => (
-        <Pressable
-          key={destination.id}
-          accessibilityRole="button"
-          accessibilityLabel={destination.label}
-          onPress={() => {
-            setSideDrawerOpen(false);
-            if (destination.id === 'settings') {
-              router.push(destination.route);
-            } else {
-              router.navigate(destination.route);
-            }
-          }}
-          style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-          testID={`side-drawer-${destination.id}`}
-        >
-          <AppIcon name={destination.icon} size={22} tintColor={foreground} />
-          <Text style={styles.label}>{destination.label}</Text>
-        </Pressable>
-      ))}
+      {DESTINATIONS.map((destination) => {
+        const active = pathname.startsWith(`/${destination.id}`);
+        return (
+          <Pressable
+            key={destination.id}
+            accessibilityRole="button"
+            accessibilityLabel={destination.label}
+            accessibilityState={{ selected: active }}
+            onPress={() => {
+              setSideDrawerOpen(false);
+              if (destination.id === 'settings') {
+                router.push(destination.route);
+              } else {
+                router.navigate(destination.route);
+              }
+            }}
+            style={({ pressed }) => [
+              styles.row,
+              active && styles.rowActive,
+              pressed && styles.rowPressed,
+            ]}
+            testID={`side-drawer-${destination.id}`}
+          >
+            <AppIcon name={destination.icon} size={22} tintColor={foreground} />
+            <Text style={styles.label}>{destination.label}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

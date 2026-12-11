@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
-import { getToolCallPhase } from '~/components/chat';
+import { ChatGenerationFailedBar, getToolCallPhase, ToolApprovalContext } from '~/components/chat';
 import { useChatActionsMenu } from '~/components/chat/chat-actions-menu';
 import { ChatSettingsSheet } from '~/components/chat/chat-settings-sheet';
 import { ChatSourcesSheet } from '~/components/chat/chat-sources-sheet';
@@ -14,11 +14,10 @@ import { getDockKeyboardOffset } from '~/components/composer/composerDock.helper
 import { ChatScreenDock } from '~/components/inbox/ChatScreenDock';
 import { ChatScreenMessageList } from '~/components/inbox/ChatScreenMessageList';
 import {
-  FloatingActionPill,
   FloatingCircleButton,
   FloatingHeader,
+  FloatingTitleButton,
   useFloatingHeaderHeight,
-  FloatingPillButton,
 } from '~/components/navigation/floating-header';
 import { PerfProfiler } from '~/components/perf/perf-profiler';
 import { useStyles } from '~/components/theme';
@@ -113,17 +112,19 @@ export function ChatScreen({ id }: { id: string }) {
     generation?.stage === 'failed' && generation.userMessageId
       ? messages.find((message) => message.id === generation.userMessageId)?.message
       : undefined;
-  // Hands the failed message back to the composer: it reopens with the text
+  // Hands the failed message back to the composer: it remounts with the text
   // restored, ready to edit and send again.
+  const [draftRevision, setDraftRevision] = useState(0);
   const editFailedMessage = useCallback(() => {
     if (failedMessageText) {
       writeChatDraft(chatId, failedMessageText);
+      setDraftRevision((revision) => revision + 1);
     }
     dismissGeneration();
   }, [chatId, dismissGeneration, failedMessageText]);
 
-  // The assistant is waiting on a yes/no for a tool call: that decision takes
-  // over the composer until it is answered.
+  // The assistant is waiting on a yes/no for a tool call: the card in the
+  // conversation asks, and sending waits until it is answered.
   const pendingToolCall = messages
     .flatMap((message) =>
       (message.toolCalls ?? []).map((toolCall) => ({ messageId: message.id, toolCall })),
@@ -138,6 +139,13 @@ export function ChatScreen({ id }: { id: string }) {
       toolCallId: pendingToolCall.toolCall.toolCallId,
       approved,
     });
+  };
+  const toolApproval = {
+    toolCallId: pendingToolCall?.toolCall.toolCallId,
+    disabled: isRespondingToToolCall,
+    respond: (approved: boolean) => {
+      void respondToToolCall(approved);
+    },
   };
   // A chat still on the default title is named from its first user message.
   const derivedSource = useMemo(
@@ -194,22 +202,18 @@ export function ChatScreen({ id }: { id: string }) {
           onPress={() => (canGoBack ? router.back() : router.dismissTo(CHAT_ROUTE))}
           testID="chat-back-button"
         />
-        right={
-          <FloatingActionPill>
-            <FloatingPillButton
-              accessibilityLabel={t.chat.conversationActionsLabel}
-              icon="ellipsis.circle"
-              onPress={() => setShowActionsMenu(true)}
-              testID="chat-actions-button"
-            />
-            <FloatingPillButton
-              accessibilityLabel="New chat"
-              icon="square.and.pencil"
-              onPress={() => router.push(NEW_CHAT_ROUTE)}
-              testID="chat-new-button"
-            />
-          </FloatingActionPill>
-        }
+        center=<FloatingTitleButton
+          accessibilityLabel={t.chat.conversationActionsLabel}
+          title={displayTitle}
+          onPress={() => setShowActionsMenu(true)}
+          testID="chat-actions-button"
+        />
+        right=<FloatingCircleButton
+          accessibilityLabel="New chat"
+          icon="square.and.pencil"
+          onPress={() => router.push(NEW_CHAT_ROUTE)}
+          testID="chat-new-button"
+        />
       />
       <ActionMenu
         onClose={() => setShowActionsMenu(false)}
@@ -246,26 +250,36 @@ export function ChatScreen({ id }: { id: string }) {
             box: it ends where the keyboard padding begins. */}
         <View style={styles.body}>
           <PerfProfiler id="chat-message-list">
-            <ChatScreenMessageList
-              status={{
-                phase: isMessagesLoading
-                  ? 'loading'
-                  : isMessagesRefreshing
-                    ? 'refreshing'
-                    : 'ready',
-                error: isConversationGone ? 'missing' : messagesError ? 'load' : null,
-              }}
-              refetchMessages={refetchMessages}
-              onGoBack={() => router.dismissTo(CHAT_ROUTE)}
-              search={search}
-              showDebug={showDebug}
-              onEdit={handleEditMessage}
-              onRegenerate={regenerateMessage}
-              onRetry={retryFailedMessage}
-              generation={generation}
-              topInset={headerHeight}
-              bottomInset={dockHeight}
-            />
+            <ToolApprovalContext value={toolApproval}>
+              <ChatScreenMessageList
+                footer={
+                  generation?.stage === 'failed' ? (
+                    <ChatGenerationFailedBar
+                      onEdit={failedMessageText ? editFailedMessage : undefined}
+                      onRetry={retryActiveGeneration}
+                    />
+                  ) : null
+                }
+                status={{
+                  phase: isMessagesLoading
+                    ? 'loading'
+                    : isMessagesRefreshing
+                      ? 'refreshing'
+                      : 'ready',
+                  error: isConversationGone ? 'missing' : messagesError ? 'load' : null,
+                }}
+                refetchMessages={refetchMessages}
+                onGoBack={() => router.dismissTo(CHAT_ROUTE)}
+                search={search}
+                showDebug={showDebug}
+                onEdit={handleEditMessage}
+                onRegenerate={regenerateMessage}
+                onRetry={retryFailedMessage}
+                generation={generation}
+                topInset={headerHeight}
+                bottomInset={dockHeight}
+              />
+            </ToolApprovalContext>
           </PerfProfiler>
           <View
             onLayout={(event) => setDockHeight(event.nativeEvent.layout.height)}
@@ -276,18 +290,12 @@ export function ChatScreen({ id }: { id: string }) {
               chatId={chatId}
               restingInset={restingInset}
               isConversationGone={isConversationGone}
-              pendingToolCall={pendingToolCall}
-              isRespondingToToolCall={isRespondingToToolCall}
-              onRespondToToolCall={(approved) => {
-                void respondToToolCall(approved);
-              }}
+              isAwaitingApproval={pendingToolCall !== undefined}
+              draftRevision={draftRevision}
               generation={generation}
-              failedMessageText={failedMessageText}
-              onEditFailedMessage={editFailedMessage}
               onCancelGeneration={() => {
                 void cancelGeneration();
               }}
-              onRetryGeneration={retryActiveGeneration}
               search={search}
               chatSend={chatSend}
             />
