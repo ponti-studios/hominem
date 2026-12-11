@@ -126,7 +126,7 @@ function ComposerContent(props: ComposerProps) {
     : undefined;
   const prefersReducedMotion = useReducedMotion();
 
-  const isRecording = controller.voice.isRecording;
+  const { isRecording, isTranscribing } = controller.voice;
 
   const errorBanner =
     controller.voice.voiceState === 'failed' && controller.voice.error ? (
@@ -212,13 +212,15 @@ function ComposerContent(props: ComposerProps) {
             </Animated.View>
           ) : undefined}
 
-          {isRecording ? (
+          {isRecording || isTranscribing ? (
             <Animated.View
               entering={nativeMotionAnimations.fadeInQuick}
               exiting={nativeMotionAnimations.fadeOutQuick}
               key="voice-panel"
             >
               <VoiceRecordingPanel
+                isTranscribing={isTranscribing}
+                liveTranscript={controller.voice.liveTranscript}
                 startedAt={controller.voice.recordingStartedAt}
                 onCancel={() => {
                   void controller.voice.cancelVoiceRecording();

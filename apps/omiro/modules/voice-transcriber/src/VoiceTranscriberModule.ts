@@ -15,11 +15,23 @@ type SpeechRecognitionPermissionStatus = 'authorized' | 'denied' | 'notDetermine
 interface VoiceTranscriptionResult {
   rawText: string;
   locale: string;
-  engine: 'speech-analyzer';
+  engine: 'speech-analyzer' | 'parakeet';
   isOnDevice: true;
 }
 
+type SpeechModelStatus = 'notDownloaded' | 'downloading' | 'ready';
+
 type VoiceTranscriberModuleType = {
+  getSpeechModelStatus(): Promise<SpeechModelStatus>;
+  downloadSpeechModel(): Promise<void>;
+  deleteSpeechModel(): Promise<void>;
+  /** Emits `onPartialTranscript` while recording. Does nothing without the speech model. */
+  startLiveTranscription(): Promise<void>;
+  stopLiveTranscription(): Promise<void>;
+  addListener(
+    event: 'onPartialTranscript',
+    listener: (payload: { text: string }) => void,
+  ): { remove(): void };
   getPermissions(): Promise<SpeechRecognitionPermissionStatus>;
   requestPermissions(): Promise<SpeechRecognitionPermissionStatus>;
   transcribeFile(audioUri: string): Promise<VoiceTranscriptionResult>;

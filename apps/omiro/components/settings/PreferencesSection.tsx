@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Switch, View } from 'react-native';
 
 import { SectionLabel, SettingsGroup, SettingsRow } from '~/components/settings/SettingsRow';
+import { SpeechModelRow } from '~/components/settings/SpeechModelRow';
 import { Chip } from '~/components/ui';
 import {
   getAppearance,
@@ -66,6 +67,7 @@ export function PreferencesSection() {
           icon="sun.max"
           label={t.settings.morningBrief.label}
         />
+        <SpeechModelRow />
       </SettingsGroup>
     </View>
   );

@@ -8,7 +8,13 @@ import { PressableScale } from '~/components/ui/pressable-scale';
 
 function useSettingsRowStyles() {
   return useStyles((theme) => ({
-    row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
+      paddingVertical: 6,
+    },
     rowContent: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
     labelContent: { flex: 1, gap: 2 },
     label: {},
