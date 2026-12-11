@@ -58,6 +58,10 @@ appId: com.pontistudios.hakumi.dev
     visible:
       id: 'inbox-item-note'
     timeout: 10000
+# The list keeps paging rows in after first paint; tapping mid-settle loses
+# the press to a recycled cell.
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     id: 'inbox-item-note'
     index: 0
@@ -71,6 +75,8 @@ appId: com.pontistudios.hakumi.dev
 
 # ── 7. Chat detail ───────────────────────────────────────────────────────────
 - runFlow: ../subflows/reset-to-home.yaml
+- waitForAnimationToEnd:
+    timeout: 3000
 - tapOn:
     id: 'inbox-item-chat'
     index: 0
