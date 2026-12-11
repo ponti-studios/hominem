@@ -86,7 +86,8 @@ export function TasksScreen() {
   const styles = useStyles((theme) => ({
     container: { backgroundColor: theme.colors.background, flex: 1, paddingTop: statusBarHeight },
     list: { flex: 1 },
-    content: { paddingHorizontal: theme.spacing['2xl'], paddingTop: 6 },
+    content: { paddingHorizontal: theme.spacing['2xl'] },
+    header: { paddingBottom: 12, paddingHorizontal: theme.spacing['2xl'], paddingTop: 6 },
     // The composer floats over the list rather than sitting below it.
     dockFloat: { bottom: 0, left: 0, position: 'absolute', right: 0 },
     more: {
@@ -144,6 +145,19 @@ export function TasksScreen() {
 
   return (
     <View style={styles.container} testID="unscheduled-tasks-screen">
+      {/* Fixed above the scroll view, not inside it: pull-to-refresh must spin
+          below the title bar, and the bar must not scroll away. */}
+      <View style={styles.header}>
+        <RootHeader
+          label={t.pages.tasks.title}
+          search={{
+            label: 'Search tasks',
+            open: composerOpen,
+            testID: 'tasks-search-button',
+            onPress: () => setComposerOpen((open) => !open),
+          }}
+        />
+      </View>
       <ScrollView
         contentContainerStyle={[
           styles.content,
@@ -158,15 +172,6 @@ export function TasksScreen() {
         showsVerticalScrollIndicator={false}
         testID="unscheduled-task-list"
       >
-        <RootHeader
-          label={t.pages.tasks.title}
-          search={{
-            label: 'Search tasks',
-            open: composerOpen,
-            testID: 'tasks-search-button',
-            onPress: () => setComposerOpen((open) => !open),
-          }}
-        />
         {found ? (
           <>
             <View style={styles.foundChip}>

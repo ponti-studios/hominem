@@ -137,8 +137,49 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
     }
   }, [kind]);
 
+  const header = (
+    <View style={styles.header}>
+      <RootHeader
+        label={t.pages[kind].title}
+        search={{
+          label: searchLabel,
+          open: searchOpen,
+          testID: `${kind}-search-button`,
+          onPress: () => {
+            if (searchOpen) {
+              setQuery('');
+              setSearchOpen(false);
+            } else {
+              setSearchOpen(true);
+            }
+          },
+        }}
+      />
+      {searchOpen ? (
+        <View style={styles.searchLine}>
+          <TextField
+            accessibilityLabel={searchLabel}
+            autoCorrect={false}
+            autoFocus
+            clearButtonMode="while-editing"
+            focusBorder={false}
+            onChangeText={setQuery}
+            placeholder={searchLabel}
+            returnKeyType="search"
+            style={styles.search}
+            testID={`${kind}-search`}
+            value={query}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+
   return (
     <View style={styles.container} testID={`${kind}-tab-screen`}>
+      {/* Fixed above the list, not in its header: pull-to-refresh must spin
+          below the title bar, and the bar must not scroll away. */}
+      {header}
       <FlashList
         style={styles.list}
         // The list runs under the floating composer. Real reserved space (not
@@ -155,43 +196,6 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
         // chat). Keeping the visible row pinned would scroll the list away from
         // them, so let the content grow from the top instead.
         maintainVisibleContentPosition={{ disabled: true }}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <RootHeader
-              label={t.pages[kind].title}
-              search={{
-                label: searchLabel,
-                open: searchOpen,
-                testID: `${kind}-search-button`,
-                onPress: () => {
-                  if (searchOpen) {
-                    setQuery('');
-                    setSearchOpen(false);
-                  } else {
-                    setSearchOpen(true);
-                  }
-                },
-              }}
-            />
-            {searchOpen ? (
-              <View style={styles.searchLine}>
-                <TextField
-                  accessibilityLabel={searchLabel}
-                  autoCorrect={false}
-                  autoFocus
-                  clearButtonMode="while-editing"
-                  focusBorder={false}
-                  onChangeText={setQuery}
-                  placeholder={searchLabel}
-                  returnKeyType="search"
-                  style={styles.search}
-                  testID={`${kind}-search`}
-                  value={query}
-                />
-              </View>
-            ) : null}
-          </View>
-        }
         keyboardDismissMode="on-drag"
         ListEmptyComponent={
           inbox.isInitialLoading ? (
