@@ -106,6 +106,20 @@ describe('useInboxStreamItems', () => {
     expect(result.current.items.map((item) => item.entityId)).toEqual(['note-1', 'note-2']);
   });
 
+  it('does not count loading older rows as a refresh', async () => {
+    mockGet.mockResolvedValueOnce({ json: async () => page({ nextCursor: 'cursor-1' }) });
+    const { result } = renderHookWithQueryClient(() => useInboxStreamItems());
+    await waitFor(() => expect(result.current.isInitialLoading).toBe(false));
+
+    mockGet.mockReturnValueOnce(new Promise(() => {}));
+    act(() => {
+      void result.current.fetchNextPage();
+    });
+
+    await waitFor(() => expect(result.current.isFetchingNextPage).toBe(true));
+    expect(result.current.isRefreshing).toBe(false);
+  });
+
   it('surfaces query errors', async () => {
     mockGet.mockRejectedValueOnce(new Error('network down'));
 
