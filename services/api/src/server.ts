@@ -18,6 +18,7 @@ import { blockMaliciousProbes } from './middleware/block-probes';
 import { requestBodyLimit } from './middleware/body-limit';
 import { clientIpMiddleware } from './middleware/client-ip';
 import { drainRejectedBody } from './middleware/drain-rejected-body';
+import { httpInstrumentation } from './middleware/http-instrumentation';
 import { originGuard } from './middleware/origin-guard';
 import {
   otpSendLimit,
@@ -25,7 +26,6 @@ import {
   redisCounter,
   type RateLimitCounter,
 } from './middleware/rate-limit';
-import { requestLogger } from './middleware/request-logger';
 import { securityHeadersMiddleware } from './middleware/security-headers';
 import { createAuthRoutes } from './routes/auth';
 import { billingRoutes } from './routes/billing';
@@ -120,7 +120,7 @@ function registerBaseMiddleware(app: Hono<AppEnv>, dependencies: ServerDependenc
   app.use('*', requestIdMiddleware);
   app.use('*', requestBodyLimit());
   app.use('*', blockMaliciousProbes());
-  app.use('*', requestLogger());
+  app.use('*', httpInstrumentation());
   app.use('*', compress());
   app.use('*', createCorsMiddleware(dependencies.env));
   app.use('*', securityHeadersMiddleware(dependencies.env));
