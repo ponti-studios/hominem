@@ -1,7 +1,7 @@
 appId: com.pontistudios.hakumi.dev
 ---
-# One Thing Tasks evidence: the today-count hero and the collapsed carried-over
-# line. Content depends on the e2e database, so taps past navigation are
+# One Thing Tasks evidence: the today-count hero and the carried-over list.
+# Content depends on the e2e database, so taps past navigation are
 # guarded — screenshots are the evidence, asserts stay on what always exists.
 
 - runFlow: ../subflows/reset-to-home.yaml
@@ -14,18 +14,12 @@ appId: com.pontistudios.hakumi.dev
     timeout: 2000
 - takeScreenshot: tasks-one-thing-top
 
-# Expand carried-over when there is any; the first expanded row opens the
-# detail sheet, whose Move button opens the day picker.
+# When anything is carried over, its rows show without a tap. The first one
+# opens the detail sheet, whose Move button opens the day picker.
 - runFlow:
     when:
-      visible:
-        id: 'tasks-carried-summary'
+      visible: '(?i)carried over'
     commands:
-      - tapOn:
-          id: 'tasks-carried-summary'
-      - waitForAnimationToEnd:
-          timeout: 1500
-      - takeScreenshot: tasks-one-thing-carried-expanded
       - tapOn:
           point: 50%, 38%
       - waitForAnimationToEnd:

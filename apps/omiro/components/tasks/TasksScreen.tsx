@@ -1,15 +1,14 @@
 import { listSuggestions } from '@hominem/rpc/task-change';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ComposerDock, useComposerDockMetrics } from '~/components/composer/ComposerDock';
 import { ComposerReveal } from '~/components/composer/ComposerReveal';
 import { RootHeader } from '~/components/navigation/root-header';
-import { useAppTheme, useStyles } from '~/components/theme';
+import { useStyles } from '~/components/theme';
 import { Chip } from '~/components/ui';
-import AppIcon from '~/components/ui/icon';
 import { useRemindersImport } from '~/services/tasks/import/use-reminders-import';
 import type { TaskListItem } from '~/services/tasks/task-types';
 import { useTaskComplete } from '~/services/tasks/use-task-complete';
@@ -80,9 +79,6 @@ export function TasksScreen() {
     inboxCount === 0 &&
     reminders.state.kind !== 'ask';
 
-  const [carriedOpen, setCarriedOpen] = useState(false);
-  const { mutedForeground } = useAppTheme().colors;
-
   const styles = useStyles((theme) => ({
     container: { backgroundColor: theme.colors.background, flex: 1, paddingTop: statusBarHeight },
     list: { flex: 1 },
@@ -115,20 +111,6 @@ export function TasksScreen() {
       lineHeight: 78,
     },
     heroLabel: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground, marginTop: 2 },
-    carriedRow: {
-      alignItems: 'center',
-      borderBottomColor: theme.colors.border,
-      borderBottomWidth: 1,
-      borderTopColor: theme.colors.border,
-      borderTopWidth: 1,
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      marginTop: 18,
-      minHeight: 52,
-      paddingVertical: 12,
-    },
-    carriedText: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
-    carriedCount: { color: theme.colors.primary, fontWeight: '600' },
   }));
 
   const refreshControl = (
@@ -213,40 +195,25 @@ export function TasksScreen() {
 
             {sections.carriedOver.length > 0 ? (
               <>
-                <Pressable
-                  accessibilityLabel={`${sections.carriedOver.length} carried over`}
-                  accessibilityRole="button"
-                  onPress={() => setCarriedOpen((carried) => !carried)}
-                  style={styles.carriedRow}
-                  testID="tasks-carried-summary"
-                >
-                  <Text style={styles.carriedText}>
-                    <Text style={styles.carriedCount}>{sections.carriedOver.length}</Text>
-                    {' carried over'}
-                  </Text>
-                  <AppIcon
-                    name={carriedOpen ? 'chevron.down' : 'chevron.right'}
-                    size={16}
-                    tintColor={mutedForeground}
+                <TaskSectionHeader detail={`${sections.carriedOver.length}`} title="Carried over" />
+                {sections.carriedOver.map((task) => (
+                  <TaskRow
+                    fresh={freshIds.has(task.id)}
+                    item={task}
+                    key={task.id}
+                    onOpen={open}
+                    onToggle={toggle}
                   />
-                </Pressable>
-                {carriedOpen
-                  ? sections.carriedOver.map((task) => (
-                      <TaskRow
-                        fresh={freshIds.has(task.id)}
-                        item={task}
-                        key={task.id}
-                        onOpen={open}
-                        onToggle={toggle}
-                      />
-                    ))
-                  : null}
+                ))}
               </>
             ) : null}
 
             {showToday ? (
               <>
-                {sections.today.length === 0 ? <TaskSectionHeader title="Today" /> : null}
+                {/* The big number already names today, unless carried-over rows sit between. */}
+                {sections.today.length === 0 || sections.carriedOver.length > 0 ? (
+                  <TaskSectionHeader title="Today" />
+                ) : null}
                 {sections.today.length === 0 ? <TodayClearCard /> : null}
                 {sections.today.map((task) => (
                   <TaskRow
