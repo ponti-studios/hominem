@@ -31,7 +31,7 @@ import {
   type NoteDraftStore,
 } from '~/hooks/note-draft-store';
 import { useNetworkStatus } from '~/hooks/use-network-status';
-import { useNoteEditor } from '~/hooks/use-note-editor';
+import { NEW_NOTE_ID, useNoteEditor } from '~/hooks/use-note-editor';
 import { useNoteFormatting } from '~/hooks/use-note-formatting';
 import { useSaveIndicator } from '~/hooks/use-save-indicator';
 import { useRetrySaveOnReconnect } from '~/hooks/use-save-retry';
@@ -207,22 +207,90 @@ function NoteBackButton() {
   );
 }
 
+interface EditorSession {
+  /** What the route says: a note id, or NEW_NOTE_ID. */
+  noteId: string;
+  /** Keeps the editor mounted; changes when a different note opens. */
+  key: string;
+}
+
+let newSessionCount = 0;
+
+function startSession(noteId: string): EditorSession {
+  if (noteId === NEW_NOTE_ID) {
+    newSessionCount += 1;
+    return { noteId, key: `${NEW_NOTE_ID}-${newSessionCount}` };
+  }
+  return { noteId, key: noteId };
+}
+
+// One editor for every note, new or saved. A new note has no id until its first save, which swaps the
+// route's id for the real one. The editor keeps its own session key across that swap so typing, the
+// cursor and the keyboard are not reset by it.
 export function NoteScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  const router = useRouter();
   const noteId = String(id ?? '');
+  const [session, setSession] = useState(() => startSession(noteId));
+  // The id a new note got on its first save. A ref, set before the route changes: the route can change
+  // before React has seen any state update, and a state flag would then look like "a different note".
+  const createdIdRef = useRef<string | null>(null);
+
+  if (session.noteId !== noteId) {
+    const isOurOwnNote = noteId !== '' && createdIdRef.current === noteId;
+    setSession(isOurOwnNote ? { ...session, noteId } : startSession(noteId));
+    if (!isOurOwnNote) {
+      createdIdRef.current = null;
+    }
+  }
+
+  const handleCreated = useCallback(
+    (createdId: string) => {
+      createdIdRef.current = createdId;
+      router.setParams({ id: createdId });
+    },
+    [router],
+  );
+
   if (!noteId) {
     return null;
   }
 
-  return <NoteDetailEditor key={noteId} noteId={noteId} />;
+  return <NoteDetailEditor key={session.key} noteId={noteId} onCreated={handleCreated} />;
 }
 
-function NoteDetailEditor({ noteId }: { noteId: string }) {
+function buildEmptyNote(): Note {
+  const now = new Date().toISOString();
+  return {
+    id: '',
+    kind: 'note',
+    title: null,
+    content: '',
+    excerpt: null,
+    files: [],
+    userId: '',
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function NoteDetailEditor({
+  noteId,
+  onCreated,
+}: {
+  noteId: string;
+  onCreated: (noteId: string) => void;
+}) {
   const router = useRouter();
   const styles = useNoteScreenStyles();
 
-  const { data: note, error, isInitialLoading, isRefreshing, refetch } = useNoteQuery({ noteId });
-  const { save, flushSave, detachFile, saveStatus } = useNoteEditor(noteId);
+  const isNew = noteId === NEW_NOTE_ID;
+  const [emptyNote] = useState(buildEmptyNote);
+  const query = useNoteQuery({ noteId, enabled: !isNew });
+  const { error, isRefreshing, refetch } = query;
+  const isInitialLoading = !isNew && query.isInitialLoading;
+  const note = isNew ? emptyNote : query.data;
+  const { save, flushSave, detachFile, saveStatus } = useNoteEditor(noteId, onCreated);
   const { mutate: deleteNote } = useNoteDelete({ noteId });
 
   const handleDeleteNote = useCallback(() => {
@@ -323,6 +391,9 @@ function NoteEditorBody({
   const contentSeedRef = useRef(note.content);
   const titleInputRef = useRef<NoteTitleInputHandle>(null);
   const titleSeed = useRef(note.title ?? '').current;
+  // A note that has not been saved yet has no id, so there is nothing to pin, delete or share.
+  const hasSavedNote = note.id !== '';
+  const startedEmpty = useRef(!hasSavedNote).current;
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [previewContent, setPreviewContent] = useState('');
   // What is in the inputs right now. It is not React state: typing must not re-render this screen.
@@ -352,6 +423,16 @@ function NoteEditorBody({
       setAdoptedServerRev((rev) => rev + 1);
     }
   }
+
+  // A new note opens with the title focused. Done after mount, so the keyboard's formatting bar is
+  // already registered when the keyboard comes up.
+  useEffect(() => {
+    if (!startedEmpty) {
+      return undefined;
+    }
+    const frame = requestAnimationFrame(() => titleInputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [startedEmpty]);
 
   useEffect(() => {
     if (adoptedServerRev > 0) {
@@ -444,6 +525,9 @@ function NoteEditorBody({
     }
     resumeTimerRef.current = setTimeout(() => {
       resumeTimerRef.current = null;
+      if (note.id === '') {
+        return;
+      }
       writeResumeTarget({
         kind: 'note',
         id: note.id,
@@ -615,12 +699,14 @@ function NoteEditorBody({
               }}
               testID="note-preview-toggle"
             />
-            <FloatingPillButton
-              accessibilityLabel={t.notes.editor.actionsLabel}
-              icon="ellipsis.circle"
-              onPress={() => setShowActionsMenu(true)}
-              testID="note-actions-button"
-            />
+            {hasSavedNote ? (
+              <FloatingPillButton
+                accessibilityLabel={t.notes.editor.actionsLabel}
+                icon="ellipsis.circle"
+                onPress={() => setShowActionsMenu(true)}
+                testID="note-actions-button"
+              />
+            ) : null}
           </FloatingActionPill>
         }
       />
@@ -765,6 +851,7 @@ function NoteEditorBody({
             scrollEnabled={false}
             accessibilityLabel={t.notes.editor.contentA11yLabel}
             inputAccessoryViewID={NOTE_TOOLBAR_ID}
+            testID="note-body-input"
           />
         )}
 

@@ -25,7 +25,7 @@ import t from '~/translations';
 const THREAD_PATH = /^\/(chats|notes)\/([^/]+)/;
 
 function isThreadPath(pathname: string) {
-  return THREAD_PATH.test(pathname) || pathname === '/new-chat' || pathname === '/new-note';
+  return THREAD_PATH.test(pathname) || pathname === '/new-chat';
 }
 
 function getOpenThread(pathname: string): { kind: 'chat' | 'note'; id: string } | null {
@@ -33,7 +33,11 @@ function getOpenThread(pathname: string): { kind: 'chat' | 'note'; id: string } 
   if (!match) {
     return null;
   }
-  return { kind: match[1] === 'chats' ? 'chat' : 'note', id: decodeURIComponent(match[2] ?? '') };
+  const id = decodeURIComponent(match[2] ?? '');
+  // A note that has not been saved yet is not one of the drawer's rows.
+  return match[1] === 'notes' && id === 'new'
+    ? null
+    : { kind: match[1] === 'chats' ? 'chat' : 'note', id };
 }
 
 function go(pathname: string, href: Parameters<typeof router.push>[0]) {

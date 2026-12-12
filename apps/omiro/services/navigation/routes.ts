@@ -14,7 +14,7 @@ export interface LastThread {
 
 export const HOME_ROUTE = '/(protected)';
 export const NEW_CHAT_ROUTE = '/(protected)/new-chat';
-export const NEW_NOTE_ROUTE = '/(protected)/new-note';
+export const NEW_NOTE_ROUTE = '/(protected)/notes/new';
 export const CHAT_ROUTE = '/(protected)/(tabs)/chat';
 export const NOTES_ROUTE = '/(protected)/(tabs)/notes';
 export const TASKS_ROUTE = '/(protected)/(tabs)/tasks';

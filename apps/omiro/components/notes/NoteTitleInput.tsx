@@ -1,9 +1,11 @@
-import { forwardRef, memo, useCallback, useImperativeHandle, useState } from 'react';
+import { forwardRef, memo, useCallback, useImperativeHandle, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
+import type { TextInputInstance } from 'react-native';
 
 import { TextField } from '~/components/ui';
 
 export interface NoteTitleInputHandle {
+  focus: () => void;
   /** Replace the text from outside typing, e.g. a newer saved version. */
   setText: (text: string) => void;
 }
@@ -24,8 +26,9 @@ export const NoteTitleInput = memo(
     ref,
   ) {
     const [text, setText] = useState(initialText);
+    const inputRef = useRef<TextInputInstance>(null);
 
-    useImperativeHandle(ref, () => ({ setText }), []);
+    useImperativeHandle(ref, () => ({ focus: () => inputRef.current?.focus(), setText }), []);
 
     const handleChangeText = useCallback(
       (next: string) => {
@@ -35,6 +38,6 @@ export const NoteTitleInput = memo(
       [onChangeText],
     );
 
-    return <TextField {...props} value={text} onChangeText={handleChangeText} />;
+    return <TextField {...props} ref={inputRef} value={text} onChangeText={handleChangeText} />;
   }),
 );

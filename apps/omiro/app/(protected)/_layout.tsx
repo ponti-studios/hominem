@@ -119,10 +119,6 @@ function ProtectedShell() {
                     options={{ headerShown: false, gestureEnabled: false }}
                   />
                   <Stack.Screen
-                    name="new-note"
-                    options={{ headerShown: false, gestureEnabled: false }}
-                  />
-                  <Stack.Screen
                     name="chats"
                     options={{ headerShown: false, gestureEnabled: false }}
                   />
