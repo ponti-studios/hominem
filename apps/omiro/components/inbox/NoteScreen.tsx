@@ -1,7 +1,7 @@
 import { parseInboxTimestamp } from '@hominem/chat';
 import type { Note } from '@hominem/rpc/types';
 import { Image } from 'expo-image';
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Keyboard, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
@@ -14,6 +14,7 @@ import {
   FloatingHeader,
   FloatingPillButton,
 } from '~/components/navigation/floating-header';
+import { setSideDrawerOpen } from '~/components/navigation/side-drawer-store';
 import {
   NoteMarkdownInput,
   type NoteMarkdownInputHandle,
@@ -34,8 +35,13 @@ import { useRetrySaveOnReconnect } from '~/hooks/use-save-retry';
 import { useInlineEnhance } from '~/services/ai';
 import { normalizeChatTitle, useAddChatSource, useStartChat } from '~/services/chat';
 import { isOfflineUnavailable } from '~/services/chat/chat-errors';
-import { clearResumeTarget, writeResumeTarget } from '~/services/navigation/launch-state';
-import { NOTES_ROUTE } from '~/services/navigation/routes';
+import { useIsPinned, usePin } from '~/services/inbox/use-sidebar';
+import {
+  clearLastThread,
+  clearResumeTarget,
+  writeResumeTarget,
+} from '~/services/navigation/launch-state';
+import { NEW_CHAT_ROUTE } from '~/services/navigation/routes';
 import { useNoteDelete } from '~/services/notes/use-note-delete';
 import { useNoteQuery } from '~/services/notes/use-note-query';
 import { shareNoteAsPdf } from '~/services/system/note-pdf';
@@ -193,15 +199,12 @@ function NoteDetailPlaceholder() {
 }
 
 function NoteBackButton() {
-  const navigation = useNavigation();
-  const router = useRouter();
-  const canGoBack = navigation.canGoBack();
   return (
     <FloatingCircleButton
-      accessibilityLabel="BackButton"
-      icon={canGoBack ? 'chevron.left' : 'xmark'}
-      onPress={() => (canGoBack ? router.back() : router.dismissTo(NOTES_ROUTE))}
-      testID="note-back-button"
+      accessibilityLabel="Open menu"
+      icon="line.3.horizontal"
+      onPress={() => setSideDrawerOpen(true)}
+      testID="note-menu-button"
     />
   );
 }
@@ -232,7 +235,10 @@ function NoteDetailEditor({ noteId }: { noteId: string }) {
         style: 'destructive',
         onPress: () => {
           deleteNote(undefined, {
-            onSuccess: () => router.dismissTo(NOTES_ROUTE),
+            onSuccess: () => {
+              clearLastThread(noteId);
+              router.replace(NEW_CHAT_ROUTE);
+            },
           });
         },
       },
@@ -512,6 +518,8 @@ function NoteEditorBody({
   ]);
 
   const [showActionsMenu, setShowActionsMenu] = useState(false);
+  const isPinned = useIsPinned('note', note.id);
+  const { mutate: pin } = usePin();
   const dateline = formatNoteDateline(note);
   const { isOnline } = useNetworkStatus();
   const saveIndicator = useSaveIndicator(saveStatus, isOnline);
@@ -563,6 +571,12 @@ function NoteEditorBody({
           {
             key: 'note',
             items: [
+              {
+                key: 'pin',
+                icon: isPinned ? 'pin.slash' : 'pin',
+                label: isPinned ? t.sidebar.unpin : t.sidebar.pin,
+                onPress: () => pin({ kind: 'note', id: note.id, pinned: !isPinned }),
+              },
               {
                 key: 'enhance',
                 icon: 'sparkles',

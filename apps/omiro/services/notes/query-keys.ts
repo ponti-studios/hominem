@@ -5,6 +5,7 @@ import { queryKeys } from '@hominem/rpc/react';
 export const inboxKeys = {
   pages: queryKeys.inbox.pages,
   page: (options: Record<string, unknown>) => queryKeys.inbox.page(options),
+  sidebar: queryKeys.inbox.sidebar,
 } as const;
 
 export const noteKeys = {

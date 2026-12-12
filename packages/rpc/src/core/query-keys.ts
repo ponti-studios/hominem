@@ -6,6 +6,7 @@ export const queryKeys = {
     all: ['inbox'] as const,
     pages: () => ['inbox', 'pages'] as const,
     page: (options: Record<string, unknown>) => ['inbox', 'pages', options] as const,
+    sidebar: () => ['inbox', 'sidebar'] as const,
   },
 
   notes: {

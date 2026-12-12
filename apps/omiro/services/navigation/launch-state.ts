@@ -1,14 +1,15 @@
 import type { z } from 'zod';
 
 import { storage } from '~/services/storage/mmkv';
-import { ResumeTargetSchema } from '~/services/validation/schemas';
+import { LastThreadSchema, ResumeTargetSchema } from '~/services/validation/schemas';
 
-import type { ResumeTarget } from './routes';
+import type { LastThread, ResumeTarget } from './routes';
 
 const ALL_DRAFT_KEY = 'workspace-feed-draft-v1';
 const NEW_CHAT_DRAFT_KEY = 'workspace-new-chat-draft-v1';
 const CHAT_DRAFT_PREFIX = 'workspace-chat-draft-v1:';
 const RESUME_TARGET_KEY = 'workspace-resume-artifact-v1';
+const LAST_THREAD_KEY = 'workspace-last-thread-v1';
 
 function getChatDraftKey(chatId: string) {
   return `${CHAT_DRAFT_PREFIX}${chatId}`;
@@ -106,6 +107,22 @@ export function consumeResumeTarget(): ResumeTarget | null {
 
   clearResumeTarget();
   return target;
+}
+
+// The chat or note you had open last. The app opens to it, so unlike the resume target it
+// stays until you open something else.
+export function writeLastThread(thread: LastThread) {
+  writeJSONValue(LAST_THREAD_KEY, thread);
+}
+
+export function readLastThread(): LastThread | null {
+  return readJSONValue(LAST_THREAD_KEY, LastThreadSchema);
+}
+
+export function clearLastThread(id?: string) {
+  if (id === undefined || readLastThread()?.id === id) {
+    storage.remove(LAST_THREAD_KEY);
+  }
 }
 
 let hasAttemptedRestore = false;
