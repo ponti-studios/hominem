@@ -30,6 +30,10 @@
     "./reply-models": {
       "types": "./build/reply-models.d.ts",
       "default": "./src/reply-models.ts"
+    },
+    "./reply-model-prices": {
+      "types": "./build/reply-model-prices.d.ts",
+      "default": "./src/reply-model-prices.ts"
     }
   },
   "scripts": {
