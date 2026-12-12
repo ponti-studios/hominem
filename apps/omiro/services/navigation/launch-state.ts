@@ -59,10 +59,6 @@ export function writeAllDraft(value: string) {
   writeDraft(ALL_DRAFT_KEY, value);
 }
 
-export function clearAllDraft() {
-  clearDraft(ALL_DRAFT_KEY);
-}
-
 export function readNewChatDraft(): string {
   return readDraft(NEW_CHAT_DRAFT_KEY);
 }
