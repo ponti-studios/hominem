@@ -135,6 +135,10 @@ final class BufferConverter {
   }
 }
 
+func preferredSpeechLocale() -> Locale {
+  Locale(identifier: Locale.preferredLanguages.first ?? Locale.current.identifier)
+}
+
 func permissionStatusString(_ status: SFSpeechRecognizerAuthorizationStatus) -> String {
   switch status {
   case .authorized:

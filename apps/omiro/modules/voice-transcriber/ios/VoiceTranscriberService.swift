@@ -106,7 +106,16 @@ func transcribeAudioFile(at audioUri: String) async throws -> VoiceTranscription
     throw VoiceTranscriberException.invalidAudioURL
   }
 
-  let locale = Locale(identifier: Locale.preferredLanguages.first ?? Locale.current.identifier)
+  let locale = preferredSpeechLocale()
+
+  if let transcript = await SpeechModel.shared.transcribe(fileURL, locale: locale) {
+    return VoiceTranscriptionResult(
+      rawText: transcript,
+      locale: locale.identifier,
+      engine: "parakeet",
+      isOnDevice: true
+    )
+  }
 
   // SpeechAnalyzer is on-device only by design — there is no server-based
   // fallback mode to opt into, unlike the legacy SFSpeechRecognizer.

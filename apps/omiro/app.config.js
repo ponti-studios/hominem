@@ -1,7 +1,7 @@
 const { z } = require('zod');
 const withPrivacyManifest = require('./plugins/withPrivacyManifest');
 const withDistributionIdentity = require('./plugins/withDistributionIdentity');
-const withHominemAuthSPM = require('./plugins/withHominemAuthSPM');
+const withSwiftPackages = require('./plugins/withSwiftPackages');
 const withLocalNotificationsOnly = require('./plugins/withLocalNotificationsOnly');
 
 // Keeping this schema local (instead of importing env.ts's) because Expo
@@ -108,7 +108,7 @@ function createConfig({ config }) {
     ],
     withPrivacyManifest,
     ...(isProduction ? [withDistributionIdentity] : []),
-    withHominemAuthSPM,
+    withSwiftPackages,
     [
       'expo-build-properties',
       {
@@ -196,6 +196,9 @@ function createConfig({ config }) {
       supportsTablet: true,
       entitlements: {
         'com.apple.developer.siri': true,
+        // Shared with Thames, so the speech model is downloaded once. Matches
+        // `speechAppGroup` in modules/voice-transcriber.
+        'com.apple.security.application-groups': ['group.io.ponti.speech'],
       },
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
