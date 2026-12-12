@@ -1,8 +1,8 @@
 import { parseInboxTimestamp } from '@hominem/chat';
 import type { Note } from '@hominem/rpc/types';
 import { Image } from 'expo-image';
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Keyboard, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import Markdown from 'react-native-markdown-display';
@@ -14,37 +14,41 @@ import {
   FloatingHeader,
   FloatingPillButton,
 } from '~/components/navigation/floating-header';
-import {
-  NoteMarkdownInput,
-  type NoteMarkdownInputHandle,
-} from '~/components/notes/NoteMarkdownInput';
-import { NOTE_TOOLBAR_ID, NoteToolbar } from '~/components/notes/NoteToolbar';
+import { setSideDrawerOpen } from '~/components/navigation/side-drawer-store';
+import { NoteBodyInput, type NoteBodyInputHandle } from '~/components/notes/NoteBodyInput';
+import { NoteTitleInput, type NoteTitleInputHandle } from '~/components/notes/NoteTitleInput';
+import { NoteToolbar } from '~/components/notes/NoteToolbar';
 import { SaveStatusDot } from '~/components/notes/SaveStatusDot';
 import { fontFamilies, useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
-import { TextField } from '~/components/ui';
 import { ActionMenu } from '~/components/ui/action-menu';
 import { EmptyState } from '~/components/ui/EmptyState';
 import AppIcon from '~/components/ui/icon';
+import {
+  createNoteDraftStore,
+  useNoteDraftSummary,
+  type NoteDraft,
+  type NoteDraftStore,
+} from '~/hooks/note-draft-store';
 import { useNetworkStatus } from '~/hooks/use-network-status';
-import { useNoteEditor } from '~/hooks/use-note-editor';
+import { NEW_NOTE_ID, useNoteEditor } from '~/hooks/use-note-editor';
 import { useNoteFormatting } from '~/hooks/use-note-formatting';
 import { useSaveIndicator } from '~/hooks/use-save-indicator';
 import { useRetrySaveOnReconnect } from '~/hooks/use-save-retry';
 import { useInlineEnhance } from '~/services/ai';
 import { normalizeChatTitle, useAddChatSource, useStartChat } from '~/services/chat';
 import { isOfflineUnavailable } from '~/services/chat/chat-errors';
-import { clearResumeTarget, writeResumeTarget } from '~/services/navigation/launch-state';
-import { NOTES_ROUTE } from '~/services/navigation/routes';
+import { useIsPinned, usePin } from '~/services/inbox/use-sidebar';
+import {
+  clearLastThread,
+  clearResumeTarget,
+  writeResumeTarget,
+} from '~/services/navigation/launch-state';
+import { getContentRoute, NEW_CHAT_ROUTE } from '~/services/navigation/routes';
 import { useNoteDelete } from '~/services/notes/use-note-delete';
 import { useNoteQuery } from '~/services/notes/use-note-query';
 import { shareNoteAsPdf } from '~/services/system/note-pdf';
 import t from '~/translations';
-
-interface NoteDraft {
-  title: string;
-  content: string;
-}
 
 function formatNoteDateline(
   note: { createdAt?: string | null; updatedAt?: string | null } | null,
@@ -193,35 +197,100 @@ function NoteDetailPlaceholder() {
 }
 
 function NoteBackButton() {
-  const navigation = useNavigation();
-  const router = useRouter();
-  const canGoBack = navigation.canGoBack();
   return (
     <FloatingCircleButton
-      accessibilityLabel="BackButton"
-      icon={canGoBack ? 'chevron.left' : 'xmark'}
-      onPress={() => (canGoBack ? router.back() : router.dismissTo(NOTES_ROUTE))}
-      testID="note-back-button"
+      accessibilityLabel="Open menu"
+      icon="line.3.horizontal"
+      onPress={() => setSideDrawerOpen(true)}
+      testID="note-menu-button"
     />
   );
 }
 
+interface EditorSession {
+  /** What the route says: a note id, or NEW_NOTE_ID. */
+  noteId: string;
+  /** Keeps the editor mounted; changes when a different note opens. */
+  key: string;
+}
+
+let newSessionCount = 0;
+
+function startSession(noteId: string): EditorSession {
+  if (noteId === NEW_NOTE_ID) {
+    newSessionCount += 1;
+    return { noteId, key: `${NEW_NOTE_ID}-${newSessionCount}` };
+  }
+  return { noteId, key: noteId };
+}
+
+// One editor for every note, new or saved. A new note has no id until its first save, which swaps the
+// route's id for the real one. The editor keeps its own session key across that swap so typing, the
+// cursor and the keyboard are not reset by it.
 export function NoteScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  const router = useRouter();
   const noteId = String(id ?? '');
+  const [session, setSession] = useState(() => startSession(noteId));
+  // The id a new note got on its first save. A ref, set before the route changes: the route can change
+  // before React has seen any state update, and a state flag would then look like "a different note".
+  const createdIdRef = useRef<string | null>(null);
+
+  if (session.noteId !== noteId) {
+    const isOurOwnNote = noteId !== '' && createdIdRef.current === noteId;
+    setSession(isOurOwnNote ? { ...session, noteId } : startSession(noteId));
+    if (!isOurOwnNote) {
+      createdIdRef.current = null;
+    }
+  }
+
+  const handleCreated = useCallback(
+    (createdId: string) => {
+      createdIdRef.current = createdId;
+      router.setParams({ id: createdId });
+    },
+    [router],
+  );
+
   if (!noteId) {
     return null;
   }
 
-  return <NoteDetailEditor key={noteId} noteId={noteId} />;
+  return <NoteDetailEditor key={session.key} noteId={noteId} onCreated={handleCreated} />;
 }
 
-function NoteDetailEditor({ noteId }: { noteId: string }) {
+function buildEmptyNote(): Note {
+  const now = new Date().toISOString();
+  return {
+    id: '',
+    kind: 'note',
+    title: null,
+    content: '',
+    excerpt: null,
+    files: [],
+    userId: '',
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+function NoteDetailEditor({
+  noteId,
+  onCreated,
+}: {
+  noteId: string;
+  onCreated: (noteId: string) => void;
+}) {
   const router = useRouter();
   const styles = useNoteScreenStyles();
 
-  const { data: note, error, isInitialLoading, isRefreshing, refetch } = useNoteQuery({ noteId });
-  const { save, flushSave, updateCache, detachFile, saveStatus } = useNoteEditor(noteId);
+  const isNew = noteId === NEW_NOTE_ID;
+  const [emptyNote] = useState(buildEmptyNote);
+  const query = useNoteQuery({ noteId, enabled: !isNew });
+  const { error, isRefreshing, refetch } = query;
+  const isInitialLoading = !isNew && query.isInitialLoading;
+  const note = isNew ? emptyNote : query.data;
+  const { save, flushSave, detachFile, saveStatus } = useNoteEditor(noteId, onCreated);
   const { mutate: deleteNote } = useNoteDelete({ noteId });
 
   const handleDeleteNote = useCallback(() => {
@@ -232,7 +301,10 @@ function NoteDetailEditor({ noteId }: { noteId: string }) {
         style: 'destructive',
         onPress: () => {
           deleteNote(undefined, {
-            onSuccess: () => router.dismissTo(NOTES_ROUTE),
+            onSuccess: () => {
+              clearLastThread(noteId);
+              router.replace(NEW_CHAT_ROUTE);
+            },
           });
         },
       },
@@ -285,7 +357,6 @@ function NoteDetailEditor({ noteId }: { noteId: string }) {
       refetch={refetch}
       save={save}
       flushSave={flushSave}
-      updateCache={updateCache}
       detachFile={detachFile}
       saveStatus={saveStatus}
       onDeleteNote={handleDeleteNote}
@@ -299,7 +370,6 @@ interface NoteEditorBodyProps {
   refetch: () => void;
   save: ReturnType<typeof useNoteEditor>['save'];
   flushSave: ReturnType<typeof useNoteEditor>['flushSave'];
-  updateCache: ReturnType<typeof useNoteEditor>['updateCache'];
   detachFile: ReturnType<typeof useNoteEditor>['detachFile'];
   saveStatus: ReturnType<typeof useNoteEditor>['saveStatus'];
   onDeleteNote: () => void;
@@ -311,18 +381,27 @@ function NoteEditorBody({
   refetch,
   save,
   flushSave,
-  updateCache,
   detachFile,
   saveStatus,
   onDeleteNote,
 }: NoteEditorBodyProps) {
+  const router = useRouter();
   const styles = useNoteScreenStyles();
-  const contentInputRef = useRef<NoteMarkdownInputHandle>(null);
+  const contentInputRef = useRef<NoteBodyInputHandle>(null);
+  const contentSeedRef = useRef(note.content);
+  const titleInputRef = useRef<NoteTitleInputHandle>(null);
+  const titleSeed = useRef(note.title ?? '').current;
+  // A note that has not been saved yet has no id, so there is nothing to pin, delete or share.
+  const hasSavedNote = note.id !== '';
+  const startedEmpty = useRef(!hasSavedNote).current;
   const [isPreviewing, setIsPreviewing] = useState(false);
-  const [draft, setDraft] = useState<NoteDraft>(() => ({
-    title: note.title ?? '',
-    content: note.content,
-  }));
+  const [previewContent, setPreviewContent] = useState('');
+  // What is in the inputs right now. It is not React state: typing must not re-render this screen.
+  // Everything that needs the text reads it from here when it runs.
+  const [store] = useState(() =>
+    createNoteDraftStore({ title: note.title ?? '', content: note.content }),
+  );
+  useEffect(() => () => store.dispose(), [store]);
 
   const [undoContent, setUndoContent] = useState<string | null>(null);
 
@@ -331,17 +410,36 @@ function NoteEditorBody({
   // failed, the text on screen wins, so typing is never overwritten.
   const serverText = `${note.title ?? ''}\u0000${note.content}`;
   const [seenServerText, setSeenServerText] = useState(serverText);
+  const [adoptedServerRev, setAdoptedServerRev] = useState(0);
   if (seenServerText !== serverText) {
     setSeenServerText(serverText);
     // The server trims trailing whitespace, so a note we just saved comes back without the newline
     // being typed at its end; that is the same text, not a newer version, and must not eat it.
     const isOurOwnSave =
-      note.content.trimEnd() === draft.content.trimEnd() &&
-      (note.title ?? '').trimEnd() === draft.title.trimEnd();
+      note.content.trimEnd() === store.get().content.trimEnd() &&
+      (note.title ?? '').trimEnd() === store.get().title.trimEnd();
     if (saveStatus === 'saved' && !isOurOwnSave) {
-      setDraft({ title: note.title ?? '', content: note.content });
+      store.set({ title: note.title ?? '', content: note.content });
+      setAdoptedServerRev((rev) => rev + 1);
     }
   }
+
+  // A new note opens with the title focused. Done after mount, so the keyboard's formatting bar is
+  // already registered when the keyboard comes up.
+  useEffect(() => {
+    if (!startedEmpty) {
+      return undefined;
+    }
+    const frame = requestAnimationFrame(() => titleInputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [startedEmpty]);
+
+  useEffect(() => {
+    if (adoptedServerRev > 0) {
+      contentInputRef.current?.setText(store.get().content);
+      titleInputRef.current?.setText(store.get().title);
+    }
+  }, [adoptedServerRev, store]);
 
   useEffect(() => {
     if (undoContent === null) {
@@ -376,11 +474,22 @@ function NoteEditorBody({
   } = useAppTheme().colors;
   const { borderRadii } = useAppTheme();
 
-  const wordCount = draft.content.trim().length > 0 ? draft.content.trim().split(/\s+/).length : 0;
-  const readMinutes = Math.round(wordCount / 200);
-
   // What the live-markdown input can draw is fixed by the library: one colour for every marker, a heading
   // size, a code look and a quote bar. See note-markdown-parser.ts.
+  const bodyInputStyle = useMemo(
+    () => ({
+      fontFamily: fontFamilies.sans,
+      fontSize: 16.5,
+      lineHeight: 27,
+      letterSpacing: -0.1,
+      color: textPrimary,
+      paddingVertical: 0,
+      paddingHorizontal: 0,
+      minHeight: 120,
+    }),
+    [textPrimary],
+  );
+
   const liveMarkdownStyle = useMemo(
     () => ({
       syntax: { color: textSecondary },
@@ -409,17 +518,33 @@ function NoteEditorBody({
   };
 
   // The title only matters when the app is reopened, so it is saved once typing pauses.
-  useEffect(() => {
-    const timer = setTimeout(() => {
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleResumeTarget = useCallback(() => {
+    if (resumeTimerRef.current !== null) {
+      clearTimeout(resumeTimerRef.current);
+    }
+    resumeTimerRef.current = setTimeout(() => {
+      resumeTimerRef.current = null;
+      if (note.id === '') {
+        return;
+      }
       writeResumeTarget({
         kind: 'note',
         id: note.id,
-        title: draft.title.trim() || t.notes.editor.titleFallback,
+        title: store.get().title.trim() || t.notes.editor.titleFallback,
         updatedAt: note.updatedAt ?? null,
       });
     }, 400);
-    return () => clearTimeout(timer);
-  }, [draft.title, note.id, note.updatedAt]);
+  }, [note.id, note.updatedAt, store]);
+
+  useEffect(() => {
+    scheduleResumeTarget();
+    return () => {
+      if (resumeTimerRef.current !== null) {
+        clearTimeout(resumeTimerRef.current);
+      }
+    };
+  }, [scheduleResumeTarget]);
 
   useEffect(() => {
     return () => {
@@ -428,28 +553,46 @@ function NoteEditorBody({
   }, []);
 
   const fileIds = note.files.map((file) => file.id);
+  const fileIdsRef = useRef(fileIds);
+  fileIdsRef.current = fileIds;
 
   const commitDraft = useCallback(
-    (next: NoteDraft) => {
-      setDraft(next);
-      updateCache({ title: next.title, content: next.content });
-      save(next.title, next.content, fileIds);
+    (next: NoteDraft, options?: { pushToInput?: boolean }) => {
+      const titleChanged = next.title !== store.get().title;
+      store.set(next);
+      if (titleChanged) {
+        scheduleResumeTarget();
+      }
+      if (options?.pushToInput) {
+        contentInputRef.current?.setText(next.content);
+      }
+      save(next.title, next.content, fileIdsRef.current);
     },
-    [fileIds, save, updateCache],
+    [save, scheduleResumeTarget, store],
   );
 
   const handleTitleChange = useCallback(
-    (value: string) => commitDraft({ title: value, content: draft.content }),
-    [commitDraft, draft.content],
+    (value: string) => commitDraft({ title: value, content: store.get().content }),
+    [commitDraft, store],
   );
 
+  // Stable, so the body input is not re-rendered by every keystroke's editor update.
   const handleContentChange = useCallback(
-    (value: string) => commitDraft({ title: draft.title, content: value }),
-    [commitDraft, draft.title],
+    (value: string) => commitDraft({ title: store.get().title, content: value }),
+    [commitDraft, store],
   );
+  const [isBodyFocused, setIsBodyFocused] = useState(false);
+  const handleContentFocus = useCallback(() => {
+    setIsBodyFocused(true);
+    formatting.onFocus(store.get().content);
+  }, [formatting.onFocus, store]);
+  const handleContentBlur = useCallback(() => setIsBodyFocused(false), []);
+  const [isTitleFocused, setIsTitleFocused] = useState(false);
+  const handleTitleFocus = useCallback(() => setIsTitleFocused(true), []);
+  const handleTitleBlur = useCallback(() => setIsTitleFocused(false), []);
 
   const handleDetach = (fileId: string) =>
-    detachFile(fileId, note.files, draft.title, draft.content);
+    detachFile(fileId, note.files, store.get().title, store.get().content);
 
   const handleToggleEnhance = useCallback(() => {
     if (isEnhanceOpen) {
@@ -464,20 +607,23 @@ function NoteEditorBody({
 
   const handleEnhanced = useCallback(
     (enhanced: string) => {
-      setUndoContent(draft.content);
-      commitDraft({ title: draft.title, content: enhanced.slice(0, NOTE_CONTENT_LIMIT) });
+      setUndoContent(store.get().content);
+      commitDraft(
+        { title: store.get().title, content: enhanced.slice(0, NOTE_CONTENT_LIMIT) },
+        { pushToInput: true },
+      );
       requestAnimationFrame(() => contentInputRef.current?.focus());
     },
-    [commitDraft, draft.content, draft.title],
+    [commitDraft, store],
   );
 
   const handleUndoEnhance = useCallback(() => {
     if (undoContent === null) {
       return;
     }
-    commitDraft({ title: draft.title, content: undoContent });
+    commitDraft({ title: store.get().title, content: undoContent }, { pushToInput: true });
     setUndoContent(null);
-  }, [commitDraft, draft.title, undoContent]);
+  }, [commitDraft, store, undoContent]);
 
   const handleStartChat = useCallback(async () => {
     if (isStartingChat) {
@@ -487,10 +633,13 @@ function NoteEditorBody({
     closeEnhance();
 
     try {
-      await flushSave(draft.title, draft.content, fileIds);
+      const { title, content } = store.get();
+      await flushSave(title, content, fileIds);
       const chatId = await startChat({
-        title: normalizeChatTitle(draft.title || draft.content),
+        title: normalizeChatTitle(title || content),
         message: t.notes.editor.startChatMessage,
+        // Open the new chat as soon as the server accepts it; it picks up the generation in flight.
+        onAccepted: (event) => router.push(getContentRoute('chat', event.payload.chatId)),
       });
       await addChatSource({ chatId, noteId: note.id });
     } catch (error) {
@@ -502,16 +651,18 @@ function NoteEditorBody({
   }, [
     addChatSource,
     closeEnhance,
-    draft.content,
-    draft.title,
     fileIds,
     flushSave,
     isStartingChat,
     note.id,
+    router,
     startChat,
+    store,
   ]);
 
   const [showActionsMenu, setShowActionsMenu] = useState(false);
+  const isPinned = useIsPinned('note', note.id);
+  const { mutate: pin } = usePin();
   const dateline = formatNoteDateline(note);
   const { isOnline } = useNetworkStatus();
   const saveIndicator = useSaveIndicator(saveStatus, isOnline);
@@ -527,8 +678,8 @@ function NoteEditorBody({
             : undefined;
 
   const retrySave = useCallback(() => {
-    void flushSave(draft.title, draft.content, fileIds).catch(() => undefined);
-  }, [draft.content, draft.title, fileIds, flushSave]);
+    void flushSave(store.get().title, store.get().content, fileIds).catch(() => undefined);
+  }, [fileIds, flushSave, store]);
 
   // Edits left waiting while offline go out on their own once the connection is back.
   useRetrySaveOnReconnect(saveStatus, isOnline, retrySave);
@@ -545,15 +696,22 @@ function NoteEditorBody({
                 isPreviewing ? t.notes.editor.editMode : t.notes.editor.previewMode
               }
               icon={isPreviewing ? 'pencil' : 'eye'}
-              onPress={() => setIsPreviewing((current) => !current)}
+              onPress={() => {
+                // The input remounts when preview closes; seed it with what is on screen.
+                contentSeedRef.current = store.get().content;
+                setPreviewContent(store.get().content);
+                setIsPreviewing((current) => !current);
+              }}
               testID="note-preview-toggle"
             />
-            <FloatingPillButton
-              accessibilityLabel={t.notes.editor.actionsLabel}
-              icon="ellipsis.circle"
-              onPress={() => setShowActionsMenu(true)}
-              testID="note-actions-button"
-            />
+            {hasSavedNote ? (
+              <FloatingPillButton
+                accessibilityLabel={t.notes.editor.actionsLabel}
+                icon="ellipsis.circle"
+                onPress={() => setShowActionsMenu(true)}
+                testID="note-actions-button"
+              />
+            ) : null}
           </FloatingActionPill>
         }
       />
@@ -563,6 +721,12 @@ function NoteEditorBody({
           {
             key: 'note',
             items: [
+              {
+                key: 'pin',
+                icon: isPinned ? 'pin.slash' : 'pin',
+                label: isPinned ? t.sidebar.unpin : t.sidebar.pin,
+                onPress: () => pin({ kind: 'note', id: note.id, pinned: !isPinned }),
+              },
               {
                 key: 'enhance',
                 icon: 'sparkles',
@@ -583,7 +747,7 @@ function NoteEditorBody({
                 icon: 'square.and.arrow.up',
                 label: t.notes.editor.exportPdf,
                 onPress: () => {
-                  shareNoteAsPdf(draft.title, draft.content).catch(() =>
+                  shareNoteAsPdf(store.get().title, store.get().content).catch(() =>
                     Alert.alert(t.notes.editor.exportPdfFailed),
                   );
                 },
@@ -619,10 +783,13 @@ function NoteEditorBody({
         />
         showsVerticalScrollIndicator={false}
       >
-        <TextField
+        <NoteTitleInput
+          ref={titleInputRef}
           multiline
           focusBorder={false}
-          value={draft.title}
+          initialText={titleSeed}
+          onBlur={handleTitleBlur}
+          onFocus={handleTitleFocus}
           onChangeText={handleTitleChange}
           placeholder={t.notes.editor.titlePlaceholder}
           scrollEnabled={false}
@@ -643,46 +810,12 @@ function NoteEditorBody({
           textAlignVertical="top"
         />
 
-        <View style={styles.metaRow}>
-          <Text style={styles.metaText}>{dateline}</Text>
-          {wordCount > 0 ? (
-            <>
-              <Text style={styles.metaSeparator}>·</Text>
-              <Text style={styles.metaText}>{t.notes.editor.wordCount(wordCount)}</Text>
-              <Text style={styles.metaSeparator}>·</Text>
-              <Text style={styles.metaText}>{t.notes.editor.readTime(readMinutes)}</Text>
-            </>
-          ) : null}
-          {saveIndicator === 'offline' ? (
-            <Text style={[styles.saveMessage, styles.saveMessageOffline]}>
-              {t.notes.editor.statusOffline}
-            </Text>
-          ) : null}
-          {saveIndicator === 'error' ? (
-            <>
-              <Text style={[styles.saveMessage, styles.saveMessageError]}>
-                {t.notes.editor.statusNotSaved}
-              </Text>
-              <Pressable
-                accessibilityLabel={t.notes.editor.statusRetry}
-                accessibilityRole="button"
-                hitSlop={8}
-                onPress={retrySave}
-                testID="note-save-retry"
-              >
-                <Text style={[styles.saveMessage, styles.saveMessageUnderline]}>
-                  {t.notes.editor.statusRetry}
-                </Text>
-              </Pressable>
-            </>
-          ) : null}
-        </View>
-
-        {draft.content.length >= LIMIT_HINT_FROM ? (
-          <Text style={styles.metaText}>
-            {t.notes.editor.charactersLeft(NOTE_CONTENT_LIMIT - draft.content.length)}
-          </Text>
-        ) : null}
+        <NoteMeta
+          dateline={dateline}
+          onRetry={retrySave}
+          saveIndicator={saveIndicator}
+          store={store}
+        />
 
         <View style={styles.divider} />
 
@@ -701,39 +834,31 @@ function NoteEditorBody({
         ) : null}
 
         {isPreviewing ? (
-          draft.content.trim().length > 0 ? (
-            <Markdown style={markdownStyles(mdColors, borderRadii.lg)}>{draft.content}</Markdown>
+          previewContent.trim().length > 0 ? (
+            <Markdown style={markdownStyles(mdColors, borderRadii.lg)}>{previewContent}</Markdown>
           ) : (
             <Text style={styles.previewEmptyText}>{t.notes.editor.previewEmpty}</Text>
           )
         ) : (
-          <NoteMarkdownInput
+          <NoteBodyInput
             ref={contentInputRef}
             markdownStyle={liveMarkdownStyle}
             multiline
-            value={draft.content}
+            initialText={contentSeedRef.current}
             maxLength={NOTE_CONTENT_LIMIT}
             selection={formatting.controlledSelection}
             onChangeText={handleContentChange}
             onSelectionChange={formatting.onSelectionChange}
-            onFocus={() => formatting.onFocus(draft.content)}
+            onFocus={handleContentFocus}
+            onBlur={handleContentBlur}
             placeholder={t.notes.editor.contentPlaceholder}
             cursorColor={primaryColor}
             selectionColor={primaryColor}
-            style={{
-              fontFamily: fontFamilies.sans,
-              fontSize: 16.5,
-              lineHeight: 27,
-              letterSpacing: -0.1,
-              color: textPrimary,
-              paddingVertical: 0,
-              paddingHorizontal: 0,
-              minHeight: 120,
-            }}
+            style={bodyInputStyle}
             textAlignVertical="top"
             scrollEnabled={false}
             accessibilityLabel={t.notes.editor.contentA11yLabel}
-            inputAccessoryViewID={NOTE_TOOLBAR_ID}
+            testID="note-body-input"
           />
         )}
 
@@ -792,11 +917,15 @@ function NoteEditorBody({
             instruction={enhanceInstruction}
             onInstructionChange={setEnhanceInstruction}
             onPresetSelect={(instruction) => {
-              void runEnhance({ instruction, text: draft.content, onEnhanced: handleEnhanced });
+              void runEnhance({
+                instruction,
+                text: store.get().content,
+                onEnhanced: handleEnhanced,
+              });
             }}
             onCancel={handleToggleEnhance}
             onConfirm={() => {
-              void runEnhance({ text: draft.content, onEnhanced: handleEnhanced });
+              void runEnhance({ text: store.get().content, onEnhanced: handleEnhanced });
             }}
             isEnhancing={isEnhancing}
             error={enhanceError}
@@ -805,11 +934,85 @@ function NoteEditorBody({
       ) : null}
 
       <NoteToolbar
-        onAction={(command) => handleContentChange(formatting.applyFormat(draft.content, command))}
+        disabled={!isBodyFocused}
+        visible={isBodyFocused || isTitleFocused}
+        onAction={(command) =>
+          commitDraft(
+            {
+              title: store.get().title,
+              content: formatting.applyFormat(store.get().content, command),
+            },
+            { pushToInput: true },
+          )
+        }
       />
     </>
   );
 }
+
+interface NoteMetaProps {
+  dateline: string;
+  onRetry: () => void;
+  saveIndicator: ReturnType<typeof useSaveIndicator>;
+  store: NoteDraftStore;
+}
+
+// The line under the title. It is the only part of the editor that follows the text as it is typed,
+// and it does so from a summary that refreshes a few times a second, not on every keystroke.
+const NoteMeta = memo(function NoteMeta({
+  dateline,
+  onRetry,
+  saveIndicator,
+  store,
+}: NoteMetaProps) {
+  const styles = useNoteScreenStyles();
+  const { length, readMinutes, wordCount } = useNoteDraftSummary(store);
+
+  return (
+    <>
+      <View style={styles.metaRow}>
+        <Text style={styles.metaText}>{dateline}</Text>
+        {wordCount > 0 ? (
+          <>
+            <Text style={styles.metaSeparator}>·</Text>
+            <Text style={styles.metaText}>{t.notes.editor.wordCount(wordCount)}</Text>
+            <Text style={styles.metaSeparator}>·</Text>
+            <Text style={styles.metaText}>{t.notes.editor.readTime(readMinutes)}</Text>
+          </>
+        ) : null}
+        {saveIndicator === 'offline' ? (
+          <Text style={[styles.saveMessage, styles.saveMessageOffline]}>
+            {t.notes.editor.statusOffline}
+          </Text>
+        ) : null}
+        {saveIndicator === 'error' ? (
+          <>
+            <Text style={[styles.saveMessage, styles.saveMessageError]}>
+              {t.notes.editor.statusNotSaved}
+            </Text>
+            <Pressable
+              accessibilityLabel={t.notes.editor.statusRetry}
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={onRetry}
+              testID="note-save-retry"
+            >
+              <Text style={[styles.saveMessage, styles.saveMessageUnderline]}>
+                {t.notes.editor.statusRetry}
+              </Text>
+            </Pressable>
+          </>
+        ) : null}
+      </View>
+
+      {length >= LIMIT_HINT_FROM ? (
+        <Text style={styles.metaText}>
+          {t.notes.editor.charactersLeft(NOTE_CONTENT_LIMIT - length)}
+        </Text>
+      ) : null}
+    </>
+  );
+});
 
 function markdownStyles(mdColors: Record<string, string>, codeRadius: number) {
   return {

@@ -124,3 +124,91 @@ describe('GET /inbox', () => {
     expect(ids).toEqual(expected);
   });
 });
+
+interface Sidebar {
+  pinned: { kind: string; id: string }[];
+  chats: { kind: string; id: string }[];
+  notes: { kind: string; id: string }[];
+}
+
+async function readSidebar(): Promise<Sidebar> {
+  const res = await app.request('/inbox/sidebar');
+  expect(res.status).toBe(200);
+  const sidebar: Sidebar = await res.json();
+  return sidebar;
+}
+
+async function pin(kind: 'chat' | 'note', id: string, pinned: boolean) {
+  return app.request('/inbox/pin', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ kind, id, pinned }),
+  });
+}
+
+describe('GET /inbox/sidebar and POST /inbox/pin', () => {
+  afterAll(async () => {
+    await pool.query('DELETE FROM app.inbox_pins WHERE owner_userid = ANY($1)', [owners]);
+  });
+
+  it('lists recent chats and notes apart, without archived or other people’s rows', async () => {
+    const sidebar = await readSidebar();
+
+    expect(sidebar.pinned).toEqual([]);
+    expect(sidebar.chats.map((item) => item.id)).toEqual([1, 4, 5].map(rowId));
+    expect(sidebar.notes.map((item) => item.id)).toEqual([2, 3, 6].map(rowId));
+  });
+
+  it('moves a pinned chat and a pinned note to Pinned, newest pin first', async () => {
+    expect((await pin('chat', rowId(4), true)).status).toBe(200);
+    expect((await pin('note', rowId(3), true)).status).toBe(200);
+    // A repeat pin changes nothing.
+    expect((await pin('note', rowId(3), true)).status).toBe(200);
+
+    const sidebar = await readSidebar();
+
+    expect(sidebar.pinned.map((item) => item.id)).toEqual([rowId(3), rowId(4)]);
+    expect(sidebar.chats.map((item) => item.id)).toEqual([1, 5].map(rowId));
+    expect(sidebar.notes.map((item) => item.id)).toEqual([2, 6].map(rowId));
+  });
+
+  it('does not count a pin as an edit', async () => {
+    const { rows } = await pool.query('SELECT updatedat FROM app.notes WHERE id = $1', [rowId(3)]);
+
+    expect(new Date(rows[0].updatedat).toISOString()).toBe('2026-03-07T10:00:00.000Z');
+  });
+
+  it('puts an unpinned item back among the recents', async () => {
+    expect((await pin('chat', rowId(4), false)).status).toBe(200);
+    expect((await pin('chat', rowId(4), false)).status).toBe(200);
+
+    const sidebar = await readSidebar();
+
+    expect(sidebar.pinned.map((item) => item.id)).toEqual([rowId(3)]);
+    expect(sidebar.chats.map((item) => item.id)).toEqual([1, 4, 5].map(rowId));
+  });
+
+  it('drops a pin when its note is deleted', async () => {
+    await pool.query('DELETE FROM app.notes WHERE id = $1', [rowId(3)]);
+
+    const sidebar = await readSidebar();
+
+    expect(sidebar.pinned).toEqual([]);
+  });
+
+  it('refuses to pin something that is not yours or does not exist', async () => {
+    expect((await pin('note', rowId(8), true)).status).toBe(404);
+    expect((await pin('chat', rowId(99), false)).status).toBe(404);
+    expect((await readSidebar()).pinned).toEqual([]);
+  });
+
+  it('refuses a bad id', async () => {
+    const res = await app.request('/inbox/pin', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ kind: 'chat', id: 'nope', pinned: true }),
+    });
+
+    expect(res.status).toBe(400);
+  });
+});

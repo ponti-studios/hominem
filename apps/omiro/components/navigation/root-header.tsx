@@ -18,12 +18,14 @@ interface RootHeaderProps {
   // The screen's name, shown centered ("Chat", "Notes", "Tasks").
   label: string;
   search?: RootHeaderSearch;
+  // A pushed screen shows a back button where the root screens show the menu.
+  onBack?: () => void;
   testID?: string;
 }
 
 // Claude's header: the menu on the left, the screen name in the middle, and
 // search on the right where a screen has it.
-export function RootHeader({ label, search, testID }: RootHeaderProps) {
+export function RootHeader({ label, search, onBack, testID }: RootHeaderProps) {
   const { foreground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     row: { alignItems: 'center', flexDirection: 'row', minHeight: 44 },
@@ -38,13 +40,17 @@ export function RootHeader({ label, search, testID }: RootHeaderProps) {
   return (
     <View style={styles.row} testID={testID}>
       <IconButton
-        accessibilityLabel="Menu"
-        onPress={() => setSideDrawerOpen(true)}
+        accessibilityLabel={onBack ? 'Back' : 'Menu'}
+        onPress={onBack ?? (() => setSideDrawerOpen(true))}
         style={styles.side}
-        testID="menu-button"
+        testID={onBack ? 'back-button' : 'menu-button'}
         variant="plain"
       >
-        <AppIcon name="line.3.horizontal" size={20} tintColor={foreground} />
+        <AppIcon
+          name={onBack ? 'chevron.left' : 'line.3.horizontal'}
+          size={20}
+          tintColor={foreground}
+        />
       </IconButton>
       <Text accessibilityRole="header" style={styles.title}>
         {label}

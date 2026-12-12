@@ -1,17 +1,15 @@
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Keyboard, RefreshControl, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Composer } from '~/components/composer/Composer';
-import { ComposerDock, useComposerDockMetrics } from '~/components/composer/ComposerDock';
 import { RootHeader } from '~/components/navigation/root-header';
-import { useStyles } from '~/components/theme';
-import { PlannerSheets } from '~/components/time/PlannerSheets';
-import { usePlanner } from '~/components/time/use-planner';
+import { useAppTheme, useStyles } from '~/components/theme';
+import AppIcon from '~/components/ui/icon';
 import { TextField } from '~/components/ui/text-field';
 import { useInboxStreamItems } from '~/services/inbox/use-inbox-stream-items';
-import { clearAllDraft, readAllDraft, writeAllDraft } from '~/services/navigation/launch-state';
+import { ARCHIVED_CHATS_ROUTE } from '~/services/navigation/routes';
 import { useSpotlightIndex } from '~/services/system/spotlight';
 import t from '~/translations';
 
@@ -33,23 +31,33 @@ interface InboxTabScreenProps {
   kind: InboxTabKind;
 }
 
-// The Chat and Notes tabs: the same composer and the same list, filtered to
-// one kind. The tab decides what the composer makes: Chat starts chats, Notes
-// saves notes.
+// "All chats" and "All notes": every one of that kind, newest first, with search. Reached from the
+// sidebar's See all rows, so it has a back button. New chats and notes start from the sidebar.
 export function InboxTabScreen({ kind }: InboxTabScreenProps) {
-  const { inset: composerInset, restingInset } = useComposerDockMetrics();
+  const router = useRouter();
+  const { search: openSearch } = useLocalSearchParams<{ search?: string }>();
+  const { mutedForeground, foreground } = useAppTheme().colors;
+  const { bottom: bottomInset } = useSafeAreaInsets();
   // These screens have no navigation bar, so they keep their rows out from under the status bar.
   const { top: statusBarHeight } = useSafeAreaInsets();
   const inbox = useInboxStreamItems();
-  const planner = usePlanner();
-  const [composerHeight, setComposerHeight] = useState(0);
   const styles = useStyles((theme) => ({
     container: { flex: 1, backgroundColor: theme.colors.background, paddingTop: statusBarHeight },
     // Without this, an unstyled FlashList nested in a `flex: 1` parent
     // isn't bounded to the space Yoga reserved for it -- it renders past
     // its own box and overlaps the composer dock sibling below it.
     list: { flex: 1 },
-    content: { paddingBottom: 16 },
+    content: { paddingBottom: 16 + bottomInset },
+    archived: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: 12,
+      height: 56,
+      justifyContent: 'space-between',
+      marginHorizontal: theme.spacing['2xl'],
+    },
+    archivedLabel: { alignItems: 'center', flexDirection: 'row', gap: 12 },
+    archivedText: { ...theme.textVariants.body, color: theme.colors.foreground },
     spinner: { paddingVertical: 12 },
     header: { paddingBottom: 12, paddingHorizontal: theme.spacing['2xl'], paddingTop: 6 },
     // One Thing: search is a plain underlined line, revealed by the header button.
@@ -62,12 +70,10 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
       minHeight: 44,
       paddingHorizontal: 2,
     },
-    // The composer floats over the list rather than sitting below it.
-    dockFloat: { bottom: 0, left: 0, position: 'absolute', right: 0 },
   }));
 
   const [query, setQuery] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(openSearch === '1');
   // The pull spinner is only for an actual pull. iOS draws it frozen when it is
   // switched on from code, so background reloads get their own spinner.
   const [isPulling, setIsPulling] = useState(false);
@@ -128,7 +134,8 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
   const header = (
     <View style={styles.header}>
       <RootHeader
-        label={t.pages[kind].title}
+        label={kind === 'chat' ? t.sidebar.allChats : t.sidebar.allNotes}
+        onBack={() => router.back()}
         search={{
           label: searchLabel,
           open: searchOpen,
@@ -163,19 +170,6 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
     </View>
   );
 
-  const composer = (
-    <Composer
-      entryMode={kind}
-      initialMessage={readAllDraft()}
-      isPlanning={planner.isPlanning}
-      mode="inbox"
-      onPlan={planner.plan}
-      onClearDraft={clearAllDraft}
-      onDraftChange={writeAllDraft}
-      onSent={Keyboard.dismiss}
-    />
-  );
-
   return (
     <View style={styles.container} testID={`${kind}-tab-screen`}>
       {/* Fixed above the list, not in its header: pull-to-refresh must spin
@@ -186,13 +180,7 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
       ) : null}
       <FlashList
         style={styles.list}
-        // The list runs under the floating composer. Real reserved space (not
-        // `contentInset`, which only affects overscroll) keeps the last row
-        // clear of the composer at rest and while the keyboard lifts it.
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: composerHeight + restingInset + composerInset + 16 },
-        ]}
+        contentContainerStyle={styles.content}
         contentInsetAdjustmentBehavior="never"
         data={items}
         keyExtractor={(item) => item.id}
@@ -223,9 +211,25 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
         }}
         onEndReachedThreshold={0.4}
         ListFooterComponent={
-          inbox.isFetchingNextPage ? (
-            <ActivityIndicator style={styles.spinner} testID={`${kind}-loading-more`} />
-          ) : null
+          <>
+            {inbox.isFetchingNextPage ? (
+              <ActivityIndicator style={styles.spinner} testID={`${kind}-loading-more`} />
+            ) : null}
+            {kind === 'chat' && !isSearching ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push(ARCHIVED_CHATS_ROUTE)}
+                style={styles.archived}
+                testID="chat-archived-link"
+              >
+                <View style={styles.archivedLabel}>
+                  <AppIcon name="archivebox" size={18} tintColor={mutedForeground} />
+                  <Text style={styles.archivedText}>{t.sidebar.archived}</Text>
+                </View>
+                <AppIcon name="chevron.right" size={14} tintColor={foreground} />
+              </Pressable>
+            ) : null}
+          </>
         }
         refreshControl=<RefreshControl
           refreshing={isPulling}
@@ -235,20 +239,8 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
           }}
         />
         renderItem={renderItem}
-        scrollIndicatorInsets={{ bottom: restingInset + composerInset }}
         showsVerticalScrollIndicator={false}
       />
-      <View pointerEvents="box-none" style={styles.dockFloat}>
-        <ComposerDock restingInset={restingInset} testID={`${kind}-composer-dock`}>
-          <View
-            pointerEvents="box-none"
-            onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}
-          >
-            {composer}
-          </View>
-        </ComposerDock>
-      </View>
-      <PlannerSheets planner={planner} />
     </View>
   );
 }

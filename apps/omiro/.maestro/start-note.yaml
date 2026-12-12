@@ -1,0 +1,22 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Starts a note from the drawer and types ${NOTE_TITLE}. Notes can't be
+# created empty, so the editor makes the note on the first typing pause and
+# keeps the same screen. Ends once the note is saved (its actions button shows).
+- runFlow: open-drawer.yaml
+- tapOn:
+    id: side-drawer-new-note
+- extendedWaitUntil:
+    visible:
+      id: note-title-input
+    timeout: 10000
+- tapOn:
+    id: note-title-input
+- inputText: ${NOTE_TITLE}
+- tapOn:
+    id: note-body-input
+- inputText: Body written by Maestro
+- extendedWaitUntil:
+    visible:
+      id: note-actions-button
+    timeout: 20000

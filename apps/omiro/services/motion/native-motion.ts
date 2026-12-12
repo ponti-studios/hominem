@@ -6,7 +6,6 @@ import {
   FadeOut,
   FadeOutUp,
   LinearTransition,
-  withSpring,
 } from 'react-native-reanimated';
 
 const portableMotion = {
@@ -94,19 +93,3 @@ export const nativeMotionSprings = {
 
 // How far a control sinks under a finger.
 export const PRESS_SCALE = 0.96;
-
-// Entering animation for a glass surface: it grows and settles into place.
-// Transform only -- system glass stops rendering while its opacity (or a
-// parent's) is below 1, so a fade would show a flat grey box for a moment.
-export function glassPopIn() {
-  'worklet';
-  return {
-    initialValues: { transform: [{ scale: 0.92 }, { translateY: 10 }] },
-    animations: {
-      transform: [
-        { scale: withSpring(1, nativeMotionSprings.bouncy) },
-        { translateY: withSpring(0, nativeMotionSprings.bouncy) },
-      ],
-    },
-  };
-}

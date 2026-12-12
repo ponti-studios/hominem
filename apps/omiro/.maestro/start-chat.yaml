@@ -1,0 +1,15 @@
+appId: com.pontistudios.hakumi.dev
+---
+# From a new chat, sends ${CHAT_TITLE} as the first message and waits for the
+# chat screen. The title comes from the first message, so a custom string
+# keeps the row findable in the drawer.
+- runFlow: new-chat.yaml
+- tapOn:
+    id: new-chat-composer-input
+- inputText: ${CHAT_TITLE}
+- tapOn:
+    id: new-chat-submit
+- extendedWaitUntil:
+    visible:
+      id: chat-composer-input
+    timeout: 15000

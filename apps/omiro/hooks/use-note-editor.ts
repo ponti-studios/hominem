@@ -2,7 +2,7 @@ import { useApiClient } from '@hominem/rpc/react';
 import type { Note } from '@hominem/rpc/types';
 import { logger } from '@hominem/telemetry';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 
 import { useLatch } from '~/hooks/use-latch';
@@ -21,7 +21,15 @@ function isNotFound(error: unknown) {
 
 export type NoteSaveStatus = 'saving' | 'saved' | 'error';
 
-export function useNoteEditor(noteId: string) {
+/** The id the editor uses for a note that has not been created yet. */
+export const NEW_NOTE_ID = 'new';
+
+// `noteId` may be NEW_NOTE_ID: the note is then created by the first save that has a body (the server
+// refuses an empty note), and every save after that updates it. `onCreated` hears about the new id.
+export function useNoteEditor(initialNoteId: string, onCreated?: (noteId: string) => void) {
+  const createdIdRef = useRef<string | null>(null);
+  const onCreatedRef = useRef(onCreated);
+  onCreatedRef.current = onCreated;
   const client = useApiClient();
   const queryClient = useQueryClient();
   const saveErrorShown = useLatch();
@@ -48,13 +56,28 @@ export function useNoteEditor(noteId: string) {
 
   const persistSave = useCallback(
     async ({ content, fileIds, title }: NoteSavePayload) => {
+      const existingId =
+        createdIdRef.current ?? (initialNoteId === NEW_NOTE_ID ? null : initialNoteId);
+      if (existingId === null) {
+        const res = await client.api.notes.$post({
+          json: {
+            content: content.trim(),
+            ...(title ? { title } : {}),
+            ...(fileIds.length > 0 ? { fileIds } : {}),
+          },
+        });
+        const created: Note = await res.json();
+        createdIdRef.current = created.id;
+        onCreatedRef.current?.(created.id);
+        return created;
+      }
       const res = await client.api.notes[':id'].$patch({
-        param: { id: noteId },
+        param: { id: existingId },
         json: { title: title || null, content, fileIds },
       });
       return res.json();
     },
-    [noteId, client],
+    [initialNoteId, client],
   );
 
   const handleSaveError = useCallback(
@@ -62,7 +85,9 @@ export function useNoteEditor(noteId: string) {
       // A note deleted somewhere else cannot be saved; the detail query refetch shows it is gone.
       if (isNotFound(error)) {
         setSaveStatus('saved');
-        void queryClient.invalidateQueries({ queryKey: noteKeys.detail(noteId) });
+        void queryClient.invalidateQueries({
+          queryKey: noteKeys.detail(createdIdRef.current ?? initialNoteId),
+        });
         return;
       }
       logger.error(
@@ -70,7 +95,9 @@ export function useNoteEditor(noteId: string) {
         error instanceof Error ? error : new Error(String(error)),
       );
       setSaveStatus('error');
-      void queryClient.invalidateQueries({ queryKey: noteKeys.detail(noteId) });
+      void queryClient.invalidateQueries({
+        queryKey: noteKeys.detail(createdIdRef.current ?? initialNoteId),
+      });
       if (saveErrorShown.isLatched()) {
         return;
       }
@@ -78,7 +105,7 @@ export function useNoteEditor(noteId: string) {
       saveErrorShown.latch();
       Alert.alert(t.notes.editor.saveErrorTitle, t.notes.editor.saveErrorMessage);
     },
-    [noteId, queryClient, saveErrorShown],
+    [initialNoteId, queryClient, saveErrorShown],
   );
 
   const saver = useMemo(
@@ -124,23 +151,25 @@ export function useNoteEditor(noteId: string) {
 
   const updateCache = useCallback(
     (patch: Partial<Note>) => {
-      queryClient.setQueryData<Note>(noteKeys.detail(noteId), (prev) =>
-        prev
-          ? (() => {
-              const nextNote = { ...prev, ...patch };
-              patchInboxEntity(
-                queryClient,
-                { kind: 'note', entityId: noteId },
-                {
-                  title: nextNote.title,
-                },
-              );
-              return nextNote;
-            })()
-          : prev,
+      queryClient.setQueryData<Note>(
+        noteKeys.detail(createdIdRef.current ?? initialNoteId),
+        (prev) =>
+          prev
+            ? (() => {
+                const nextNote = { ...prev, ...patch };
+                patchInboxEntity(
+                  queryClient,
+                  { kind: 'note', entityId: createdIdRef.current ?? initialNoteId },
+                  {
+                    title: nextNote.title,
+                  },
+                );
+                return nextNote;
+              })()
+            : prev,
       );
     },
-    [queryClient, noteId],
+    [queryClient, initialNoteId],
   );
 
   const detachFile = useCallback(

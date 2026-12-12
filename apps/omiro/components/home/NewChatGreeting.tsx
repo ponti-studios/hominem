@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
-import AppIcon from '~/components/ui/icon';
+import { fontFamilies, useStyles } from '~/components/theme';
+import { AppLogo } from '~/components/ui/app-logo';
 import t from '~/translations';
 
 function greetingFor(hour: number) {
@@ -12,9 +12,10 @@ function greetingFor(hour: number) {
   return hour >= 12 && hour < 17 ? t.chat.greeting.afternoon : t.chat.greeting.evening;
 }
 
+const LOGO_WIDTH = 72;
+
 export function NewChatGreeting() {
   const [greeting] = useState(() => greetingFor(new Date().getHours()));
-  const { primary } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     container: {
       alignItems: 'center',
@@ -33,7 +34,7 @@ export function NewChatGreeting() {
   }));
   return (
     <View style={styles.container}>
-      <AppIcon name="asterisk" size={30} tintColor={primary} />
+      <AppLogo width={LOGO_WIDTH} />
       <Text style={styles.text}>{greeting}</Text>
     </View>
   );

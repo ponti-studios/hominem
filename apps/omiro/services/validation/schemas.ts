@@ -27,6 +27,11 @@ export const UserProfileSchema = z.object({
   updatedAt: z.string(),
 });
 
+export const LastThreadSchema = z.object({
+  kind: z.enum(['chat', 'note']),
+  id: z.string().min(1),
+});
+
 export const ResumeTargetSchema = z.object({
   kind: z.enum(['chat', 'note']),
   id: z.string(),

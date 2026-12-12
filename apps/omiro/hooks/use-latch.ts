@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 
 /** A mutable on/off flag that never triggers a render, for "already did this" bookkeeping. */
 export function useLatch() {
@@ -10,5 +10,7 @@ export function useLatch() {
   const release = useCallback(() => {
     latchedRef.current = false;
   }, []);
-  return { isLatched, latch, release };
+  // One object for the life of the component, so it can sit in a dependency list without making
+  // everything that depends on it (a note editor's saver, for one) start over on every render.
+  return useMemo(() => ({ isLatched, latch, release }), [isLatched, latch, release]);
 }
