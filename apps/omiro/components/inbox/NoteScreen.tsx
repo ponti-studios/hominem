@@ -44,7 +44,7 @@ import {
   clearResumeTarget,
   writeResumeTarget,
 } from '~/services/navigation/launch-state';
-import { NEW_CHAT_ROUTE } from '~/services/navigation/routes';
+import { getContentRoute, NEW_CHAT_ROUTE } from '~/services/navigation/routes';
 import { useNoteDelete } from '~/services/notes/use-note-delete';
 import { useNoteQuery } from '~/services/notes/use-note-query';
 import { shareNoteAsPdf } from '~/services/system/note-pdf';
@@ -317,6 +317,7 @@ function NoteEditorBody({
   saveStatus,
   onDeleteNote,
 }: NoteEditorBodyProps) {
+  const router = useRouter();
   const styles = useNoteScreenStyles();
   const contentInputRef = useRef<NoteBodyInputHandle>(null);
   const contentSeedRef = useRef(note.content);
@@ -548,6 +549,8 @@ function NoteEditorBody({
       const chatId = await startChat({
         title: normalizeChatTitle(title || content),
         message: t.notes.editor.startChatMessage,
+        // Open the new chat as soon as the server accepts it; it picks up the generation in flight.
+        onAccepted: (event) => router.push(getContentRoute('chat', event.payload.chatId)),
       });
       await addChatSource({ chatId, noteId: note.id });
     } catch (error) {
@@ -556,7 +559,17 @@ function NoteEditorBody({
         : t.notes.editor.startChatErrorGeneric;
       Alert.alert(t.notes.editor.startChatErrorTitle, message, [{ text: 'OK' }]);
     }
-  }, [addChatSource, closeEnhance, fileIds, flushSave, isStartingChat, note.id, startChat, store]);
+  }, [
+    addChatSource,
+    closeEnhance,
+    fileIds,
+    flushSave,
+    isStartingChat,
+    note.id,
+    router,
+    startChat,
+    store,
+  ]);
 
   const [showActionsMenu, setShowActionsMenu] = useState(false);
   const isPinned = useIsPinned('note', note.id);
