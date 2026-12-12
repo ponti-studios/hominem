@@ -17,7 +17,7 @@ import {
 import { setSideDrawerOpen } from '~/components/navigation/side-drawer-store';
 import { NoteBodyInput, type NoteBodyInputHandle } from '~/components/notes/NoteBodyInput';
 import { NoteTitleInput, type NoteTitleInputHandle } from '~/components/notes/NoteTitleInput';
-import { NOTE_TOOLBAR_ID, NoteToolbar } from '~/components/notes/NoteToolbar';
+import { NoteToolbar } from '~/components/notes/NoteToolbar';
 import { SaveStatusDot } from '~/components/notes/SaveStatusDot';
 import { fontFamilies, useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
@@ -581,10 +581,15 @@ function NoteEditorBody({
     (value: string) => commitDraft({ title: store.get().title, content: value }),
     [commitDraft, store],
   );
-  const handleContentFocus = useCallback(
-    () => formatting.onFocus(store.get().content),
-    [formatting.onFocus, store],
-  );
+  const [isBodyFocused, setIsBodyFocused] = useState(false);
+  const handleContentFocus = useCallback(() => {
+    setIsBodyFocused(true);
+    formatting.onFocus(store.get().content);
+  }, [formatting.onFocus, store]);
+  const handleContentBlur = useCallback(() => setIsBodyFocused(false), []);
+  const [isTitleFocused, setIsTitleFocused] = useState(false);
+  const handleTitleFocus = useCallback(() => setIsTitleFocused(true), []);
+  const handleTitleBlur = useCallback(() => setIsTitleFocused(false), []);
 
   const handleDetach = (fileId: string) =>
     detachFile(fileId, note.files, store.get().title, store.get().content);
@@ -783,6 +788,8 @@ function NoteEditorBody({
           multiline
           focusBorder={false}
           initialText={titleSeed}
+          onBlur={handleTitleBlur}
+          onFocus={handleTitleFocus}
           onChangeText={handleTitleChange}
           placeholder={t.notes.editor.titlePlaceholder}
           scrollEnabled={false}
@@ -843,6 +850,7 @@ function NoteEditorBody({
             onChangeText={handleContentChange}
             onSelectionChange={formatting.onSelectionChange}
             onFocus={handleContentFocus}
+            onBlur={handleContentBlur}
             placeholder={t.notes.editor.contentPlaceholder}
             cursorColor={primaryColor}
             selectionColor={primaryColor}
@@ -850,7 +858,6 @@ function NoteEditorBody({
             textAlignVertical="top"
             scrollEnabled={false}
             accessibilityLabel={t.notes.editor.contentA11yLabel}
-            inputAccessoryViewID={NOTE_TOOLBAR_ID}
             testID="note-body-input"
           />
         )}
@@ -927,6 +934,8 @@ function NoteEditorBody({
       ) : null}
 
       <NoteToolbar
+        disabled={!isBodyFocused}
+        visible={isBodyFocused || isTitleFocused}
         onAction={(command) =>
           commitDraft(
             {

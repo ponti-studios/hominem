@@ -107,6 +107,7 @@ const t = {
       outdent: 'Outdent',
       heading: 'Heading',
       dismissKeyboard: 'Dismiss keyboard',
+      moreFormatting: 'More formatting',
     },
   },
   chat: {

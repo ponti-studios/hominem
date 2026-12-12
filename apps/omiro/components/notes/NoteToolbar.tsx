@@ -1,6 +1,7 @@
 import type { SFSymbol } from 'expo-symbols';
-import React from 'react';
-import { InputAccessoryView, Keyboard, ScrollView, View } from 'react-native';
+import { memo, useState } from 'react';
+import { Keyboard, View } from 'react-native';
+import { KeyboardStickyView } from 'react-native-keyboard-controller';
 
 import type { FormatCommand } from '~/components/notes/note-formatting';
 import { useAppTheme, useStyles } from '~/components/theme';
@@ -8,168 +9,160 @@ import { IconButton } from '~/components/ui';
 import AppIcon from '~/components/ui/icon';
 import t from '~/translations';
 
-export const NOTE_TOOLBAR_ID = 'note-editor-toolbar';
+const BAR_HEIGHT = 48;
 
 interface NoteToolbarProps {
+  /** Shown while an input of the note has the keyboard. */
+  visible: boolean;
   onAction: (action: FormatCommand) => void;
+  /** Formatting applies to the body; while the title has focus the buttons are dimmed. */
+  disabled?: boolean;
+}
+
+interface ToolbarAction {
+  command: FormatCommand;
+  icon: SFSymbol;
+  label: string;
+}
+
+// What you reach for while writing: always on the bar, no scrolling.
+const MAIN_ACTIONS: ToolbarAction[] = [
+  { command: 'bold', icon: 'bold', label: t.notes.toolbar.bold },
+  { command: 'italic', icon: 'italic', label: t.notes.toolbar.italic },
+  { command: 'heading', icon: 'textformat.size.larger', label: t.notes.toolbar.heading },
+  { command: 'bullet', icon: 'list.bullet', label: t.notes.toolbar.bulletList },
+  { command: 'checklist', icon: 'checklist', label: t.notes.toolbar.checklist },
+];
+
+// The rest sit one tap away, in a row above the bar.
+const MORE_ACTIONS: ToolbarAction[] = [
+  { command: 'strikethrough', icon: 'strikethrough', label: t.notes.toolbar.strikethrough },
+  { command: 'code', icon: 'curlybraces', label: t.notes.toolbar.inlineCode },
+  { command: 'blockquote', icon: 'text.quote', label: t.notes.toolbar.blockquote },
+  { command: 'numbered-list', icon: 'list.number', label: t.notes.toolbar.numberedList },
+  { command: 'indent', icon: 'increase.indent', label: t.notes.toolbar.indent },
+  { command: 'outdent', icon: 'decrease.indent', label: t.notes.toolbar.outdent },
+];
+
+function useNoteToolbarStyles() {
+  return useStyles((theme) => ({
+    bar: {
+      alignItems: 'center',
+      backgroundColor: theme.colors.background,
+      borderTopColor: theme.colors.border,
+      borderTopWidth: 1,
+      flexDirection: 'row',
+      gap: 2,
+      height: BAR_HEIGHT,
+      paddingHorizontal: 8,
+    },
+    moreRow: {
+      alignItems: 'center',
+      backgroundColor: theme.colors.background,
+      borderTopColor: theme.colors.border,
+      borderTopWidth: 1,
+      flexDirection: 'row',
+      gap: 2,
+      height: BAR_HEIGHT,
+      paddingHorizontal: 8,
+    },
+    container: { alignSelf: 'stretch', backgroundColor: theme.colors.background },
+    spacer: { flex: 1 },
+    divider: { backgroundColor: theme.colors.border, height: 20, marginHorizontal: 4, width: 1 },
+    active: { backgroundColor: theme.colors.primary },
+  }));
 }
 
 interface ToolbarButtonProps {
   icon: SFSymbol;
-  onPress: () => void;
-  disabled?: boolean;
   label: string;
+  onPress: () => void;
+  active?: boolean;
+  disabled?: boolean;
+  testID?: string;
 }
 
-function useNoteToolbarStyles() {
-  return useStyles((theme) => ({
-    divider: { backgroundColor: theme.colors.border, height: 20, marginHorizontal: 16, width: 1 },
-    scrollContainer: { flex: 1 },
-    inlineFormattingGroup: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-    blockFormattingGroup: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-    listFormattingGroup: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-    indentGroup: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-    toolbarCard: {
-      backgroundColor: theme.colors.card,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      borderRadius: theme.borderRadii.lg,
-      alignSelf: 'stretch',
-      flexDirection: 'row',
-      height: 48,
-      marginHorizontal: 16,
-    },
-    toolbarContent: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      flex: 1,
-      paddingHorizontal: 0,
-      paddingVertical: 0,
-    },
-  }));
-}
-
-function ToolbarButton({ icon, onPress, disabled = false, label }: ToolbarButtonProps) {
+function ToolbarButton({
+  active = false,
+  disabled = false,
+  icon,
+  label,
+  onPress,
+  testID,
+}: ToolbarButtonProps) {
+  const styles = useNoteToolbarStyles();
+  const { primaryForeground } = useAppTheme().colors;
   return (
-    <IconButton accessibilityLabel={label} disabled={disabled} onPress={onPress}>
-      <AppIcon name={icon} size={20} />
+    <IconButton
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      size="md"
+      style={active ? styles.active : undefined}
+      testID={testID}
+      variant="plain"
+    >
+      <AppIcon name={icon} size={20} {...(active ? { tintColor: primaryForeground } : {})} />
     </IconButton>
   );
 }
 
-function ToolbarDivider() {
+// A flat strip that rides on top of the keyboard (not an iOS input accessory, which loses its bar when
+// the editor is swapped in during navigation): five formatting buttons, a "more" button, and dismiss-keyboard.
+export const NoteToolbar = memo(function NoteToolbar({
+  disabled = false,
+  onAction,
+  visible,
+}: NoteToolbarProps) {
   const styles = useNoteToolbarStyles();
-  return <View style={styles.divider} />;
-}
+  const [showMore, setShowMore] = useState(false);
 
-function ToolbarButtons({ onAction }: NoteToolbarProps) {
-  const styles = useNoteToolbarStyles();
+  if (!visible) {
+    return null;
+  }
+
   return (
-    <>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="always"
-        contentContainerStyle={{ alignItems: 'center', flexDirection: 'row', gap: 8 }}
-        style={styles.scrollContainer}
-      >
-        <View style={styles.inlineFormattingGroup}>
+    <KeyboardStickyView>
+      <View style={[styles.container, { height: showMore ? BAR_HEIGHT * 2 : BAR_HEIGHT }]}>
+        {showMore ? (
+          <View style={styles.moreRow} testID="note-toolbar-more-row">
+            {MORE_ACTIONS.map((action) => (
+              <ToolbarButton
+                key={action.command}
+                icon={action.icon}
+                label={action.label}
+                onPress={() => onAction(action.command)}
+              />
+            ))}
+          </View>
+        ) : null}
+        <View style={styles.bar} testID="note-toolbar">
+          {MAIN_ACTIONS.map((action) => (
+            <ToolbarButton
+              key={action.command}
+              disabled={disabled}
+              icon={action.icon}
+              label={action.label}
+              onPress={() => onAction(action.command)}
+            />
+          ))}
+          <View style={styles.spacer} />
           <ToolbarButton
-            icon="bold"
-            label={t.notes.toolbar.bold}
-            onPress={() => onAction('bold')}
+            active={showMore}
+            disabled={disabled}
+            icon="ellipsis"
+            label={t.notes.toolbar.moreFormatting}
+            onPress={() => setShowMore((current) => !current)}
+            testID="note-toolbar-more"
           />
+          <View style={styles.divider} />
           <ToolbarButton
-            icon="italic"
-            label={t.notes.toolbar.italic}
-            onPress={() => onAction('italic')}
+            icon="keyboard.chevron.compact.down"
+            label={t.notes.toolbar.dismissKeyboard}
+            onPress={Keyboard.dismiss}
           />
-          <ToolbarButton
-            icon="strikethrough"
-            label={t.notes.toolbar.strikethrough}
-            onPress={() => onAction('strikethrough')}
-          />
-          <ToolbarButton
-            icon="curlybraces"
-            label={t.notes.toolbar.inlineCode}
-            onPress={() => onAction('code')}
-          />
-        </View>
-
-        <ToolbarDivider />
-
-        <View style={styles.blockFormattingGroup}>
-          <ToolbarButton
-            icon="textformat.size.larger"
-            label={t.notes.toolbar.heading}
-            onPress={() => onAction('heading')}
-          />
-          <ToolbarButton
-            icon="text.quote"
-            label={t.notes.toolbar.blockquote}
-            onPress={() => onAction('blockquote')}
-          />
-        </View>
-
-        <ToolbarDivider />
-
-        <View style={styles.listFormattingGroup}>
-          <ToolbarButton
-            icon="checklist"
-            label={t.notes.toolbar.checklist}
-            onPress={() => onAction('checklist')}
-          />
-          <ToolbarButton
-            icon="list.bullet"
-            label={t.notes.toolbar.bulletList}
-            onPress={() => onAction('bullet')}
-          />
-          <ToolbarButton
-            icon="list.number"
-            label={t.notes.toolbar.numberedList}
-            onPress={() => onAction('numbered-list')}
-          />
-        </View>
-
-        <ToolbarDivider />
-
-        <View style={styles.indentGroup}>
-          <ToolbarButton
-            icon="increase.indent"
-            label={t.notes.toolbar.indent}
-            onPress={() => onAction('indent')}
-          />
-          <ToolbarButton
-            icon="decrease.indent"
-            label={t.notes.toolbar.outdent}
-            onPress={() => onAction('outdent')}
-          />
-        </View>
-      </ScrollView>
-
-      <ToolbarDivider />
-
-      <ToolbarButton
-        icon="keyboard.chevron.compact.down"
-        label={t.notes.toolbar.dismissKeyboard}
-        onPress={Keyboard.dismiss}
-      />
-    </>
-  );
-}
-
-export function NoteToolbar(props: NoteToolbarProps) {
-  const theme = useAppTheme();
-  const styles = useNoteToolbarStyles();
-  return (
-    <InputAccessoryView nativeID={NOTE_TOOLBAR_ID} backgroundColor="transparent">
-      <View
-        style={[styles.toolbarCard, { borderCurve: 'continuous', boxShadow: theme.shadows.md }]}
-      >
-        <View style={styles.toolbarContent}>
-          <ToolbarButtons {...props} />
         </View>
       </View>
-    </InputAccessoryView>
+    </KeyboardStickyView>
   );
-}
+});
