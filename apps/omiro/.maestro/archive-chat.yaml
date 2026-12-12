@@ -1,22 +1,21 @@
 appId: com.pontistudios.hakumi.dev
 ---
-# Archives the inbox chat whose title is ${CHAT_TITLE}. Rows archive with a
-# left swipe that reveals the archive button (InboxStreamItem.tsx); there is
-# no long-press menu anymore. Archive is immediate, no confirmation, and a
-# long swipe (past COMMIT_DISTANCE) commits on its own, so the button tap
-# only matters when the swipe stopped at the revealed state.
-- assertVisible: ".*${CHAT_TITLE}.*"
-- swipe:
-    from:
-      text: ".*${CHAT_TITLE}.*"
-    direction: LEFT
-    duration: 120
-- waitForAnimationToEnd:
+# Archives the chat that is open. Archive is in the chat's "..." menu and
+# fires with no confirmation, then the app leaves for a new chat. Then checks
+# the drawer no longer lists ${CHAT_TITLE}.
+- assertVisible:
+    id: chat-composer-input
+- tapOn:
+    id: chat-more-button
+- extendedWaitUntil:
+    visible: Archive chat
     timeout: 3000
-- tapOn:
-    id: inbox-item-chat-archive
-    optional: true
-- tapOn:
-    id: inbox-item-chat-archive
-    optional: true
+- tapOn: Archive chat
+- extendedWaitUntil:
+    visible:
+      id: new-chat-screen
+    timeout: 10000
+- runFlow: open-drawer.yaml
 - assertNotVisible: ".*${CHAT_TITLE}.*"
+- tapOn:
+    id: side-drawer-new-chat

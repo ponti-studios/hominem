@@ -1,0 +1,25 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Deletes the open note from its "..." menu and confirms the alert, then
+# checks ${NOTE_TITLE} is gone from the drawer. Delete lands on a new chat.
+- tapOn:
+    id: note-actions-button
+- extendedWaitUntil:
+    visible: Delete note
+    timeout: 3000
+- tapOn: Delete note
+- extendedWaitUntil:
+    visible: '^Delete$'
+    timeout: 8000
+- tapOn:
+    text: '^Delete$'
+    retryTapIfNoChange: true
+    waitToSettleTimeoutMs: 2000
+- extendedWaitUntil:
+    visible:
+      id: new-chat-screen
+    timeout: 10000
+- runFlow: open-drawer.yaml
+- assertNotVisible: ".*${NOTE_TITLE}.*"
+- tapOn:
+    id: side-drawer-new-chat

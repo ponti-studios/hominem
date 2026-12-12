@@ -1,62 +1,32 @@
 appId: com.pontistudios.hakumi.dev
 ---
-# Creates a throwaway note (self-contained -- no longer assumes seed data:
-# the original "assumes at least one note exists" was a real fragility,
-# since which note ends up at index 0 depends on run order relative to every
-# other flow that creates/deletes notes), edits its title, and confirms the
-# change round-trips back to the inbox list after navigating back. Deletes
-# the note afterward instead of restoring the original title -- simpler and
-# equally clean once the note is self-created rather than shared/seeded.
+# Starts a throwaway note, edits its title, and checks the new title shows in
+# the drawer. Deletes the note afterward.
 - runFlow: startup.yaml
-- tapOn:
-    id: inbox-composer-input
-- inputText: Note before Maestro edit
-- tapOn:
-    id: composer-kind-note
-- assertVisible:
-    id: composer-submit-note
-- tapOn:
-    id: composer-submit-note
-- assertVisible:
-    id: inbox-item-note
-    index: 0
-- waitForAnimationToEnd:
-    timeout: 2000
-- tapOn:
-    id: inbox-item-note
-    index: 0
-- assertVisible:
-    id: note-title-input
+- evalScript: ${output.noteTitle = 'Note before Maestro edit ' + new Date().getTime()}
+- runFlow:
+    file: start-note.yaml
+    env:
+      NOTE_TITLE: ${output.noteTitle}
 - tapOn:
     id: note-title-input
 - eraseText: 100
 - inputText: Edited note title from Maestro
-- assertVisible:
-    id: note-title-input
-- tapOn:
-    id: BackButton
-# The updated note is now the first item in the list. It may sit behind
-# the nav bar, but its testID is detectable in the accessibility tree.
-- assertVisible:
-    id: inbox-item-note
-    index: 0
-# Retries the long-press if the Alert doesn't open on the first attempt --
-# see the identical repeat/while block in notes-delete.yaml for why.
-- repeat:
-    while:
-      notVisible: Delete
-    times: 3
-    commands:
-      - longPressOn: Edited note title from Maestro
-      - extendedWaitUntil:
-          visible: Delete
-          timeout: 2000
-          optional: true
-- assertVisible: Delete
-- tapOn: Delete
+- hideKeyboard
+# Autosave is debounced; the drawer refetches when it opens, so give the
+# save a moment first.
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow: open-drawer.yaml
 - extendedWaitUntil:
-    visible: Delete note
-    timeout: 8000
-- tapOn:
-    text: '^Delete$'
-- assertNotVisible: Edited note title from Maestro
+    visible: ".*Edited note title from Maestro.*"
+    timeout: 10000
+- tapOn: ".*Edited note title from Maestro.*"
+- extendedWaitUntil:
+    visible:
+      id: note-title-input
+    timeout: 10000
+- runFlow:
+    file: delete-note.yaml
+    env:
+      NOTE_TITLE: Edited note title from Maestro

@@ -1,8 +1,14 @@
 # Maestro workspace for the exploratory .maestro suite.
 # Run from this directory:  maestro test .
-# startup.yaml is a helper (launch + resume-target handling), not a test.
+# The helpers below are building blocks other flows call, not tests.
 appId: com.pontistudios.hakumi.dev
 flows:
   - '*.yaml'
   - '!startup.yaml'
+  - '!open-drawer.yaml'
+  - '!new-chat.yaml'
+  - '!start-chat.yaml'
+  - '!archive-chat.yaml'
+  - '!start-note.yaml'
+  - '!delete-note.yaml'
 testOutputDir: /tmp/omiro-maestro

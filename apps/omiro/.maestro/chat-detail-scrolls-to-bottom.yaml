@@ -1,66 +1,42 @@
 appId: com.pontistudios.hakumi.dev
 ---
-# Opens a chat, creates enough history to require scrolling, leaves the chat,
-# and verifies that navigation back into the detail screen restores the newest
-# message into view.
+# Starts a chat, adds enough history to require scrolling, leaves for a new
+# chat, then reopens the chat from the drawer and verifies the newest message
+# is back in view.
+- runFlow: startup.yaml
 - openLink: 'hakumi-dev://enable-test-mode'
 - waitForAnimationToEnd:
     timeout: 3000
-- assertVisible:
-    id: inbox-composer-input
-- tapOn:
-    id: inbox-item-chat
-    index: 0
-- waitForAnimationToEnd:
-    timeout: 3000
-- assertVisible:
-    id: chat-composer-input
-
-- tapOn:
-    id: chat-composer-input
-- inputText: 'Scroll probe one with enough text to add vertical history.'
-- tapOn:
-    id: composer-submit-message
-- waitForAnimationToEnd:
-    timeout: 8000
-
-- tapOn:
-    id: chat-composer-input
-- inputText: 'Scroll probe two with enough text to add vertical history.'
-- tapOn:
-    id: composer-submit-message
-- waitForAnimationToEnd:
-    timeout: 8000
-
-- tapOn:
-    id: chat-composer-input
-- inputText: 'Scroll probe three with enough text to add vertical history.'
-- tapOn:
-    id: composer-submit-message
-- waitForAnimationToEnd:
-    timeout: 8000
-
-- tapOn:
-    id: chat-composer-input
-- inputText: 'Scroll probe four with enough text to add vertical history.'
-- tapOn:
-    id: composer-submit-message
-- waitForAnimationToEnd:
-    timeout: 8000
-
-- tapOn:
-    id: chat-back-button
-- waitForAnimationToEnd:
-    timeout: 3000
-- assertVisible:
-    id: inbox-composer-input
-- tapOn:
-    id: inbox-item-chat
-    index: 0
-- waitForAnimationToEnd:
-    timeout: 3000
-- assertVisible:
-    id: chat-composer-input
+- runFlow:
+    file: start-chat.yaml
+    env:
+      CHAT_TITLE: Maestro scroll probe chat
+- extendedWaitUntil:
+    notVisible:
+      id: chat-assistant-activity
+    timeout: 45000
+    optional: true
+- repeat:
+    times: 4
+    commands:
+      - tapOn:
+          id: chat-composer-input
+      - inputText: 'Scroll probe with enough text to add vertical history.'
+      - tapOn:
+          id: composer-submit-message
+      - waitForAnimationToEnd:
+          timeout: 8000
+- runFlow: new-chat.yaml
+- runFlow: open-drawer.yaml
+- tapOn: ".*Maestro scroll probe chat.*"
+- extendedWaitUntil:
+    visible:
+      id: chat-composer-input
+    timeout: 10000
 - assertVisible:
     id: chat-message-list-bottom-sentinel
 - takeScreenshot: /tmp/omiro_chat_detail_scrolls_to_bottom
+- runFlow:
+    file: archive-chat.yaml
+    env:
+      CHAT_TITLE: Maestro scroll probe chat

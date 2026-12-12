@@ -1,6 +1,6 @@
 import { deriveSessionSource } from '@hominem/chat/ui';
 import { isObject } from '@hominem/utils';
-import { useNavigation, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
@@ -19,6 +19,7 @@ import {
   FloatingTitleButton,
   useFloatingHeaderHeight,
 } from '~/components/navigation/floating-header';
+import { setSideDrawerOpen } from '~/components/navigation/side-drawer-store';
 import { PerfProfiler } from '~/components/perf/perf-profiler';
 import { useStyles } from '~/components/theme';
 import { ActionMenu } from '~/components/ui/action-menu';
@@ -27,12 +28,14 @@ import { useChatSearch } from '~/hooks/use-chat-search';
 import { useNetworkStatus } from '~/hooks/use-network-status';
 import { getChatTitle, useActiveChat, useEditChatMessage } from '~/services/chat';
 import { useChatScreenGeneration } from '~/services/chat/use-chat-screen-generation';
+import { useIsPinned, usePin } from '~/services/inbox/use-sidebar';
 import {
+  clearLastThread,
   clearResumeTarget,
   writeChatDraft,
   writeResumeTarget,
 } from '~/services/navigation/launch-state';
-import { NEW_CHAT_ROUTE, CHAT_ROUTE } from '~/services/navigation/routes';
+import { NEW_CHAT_ROUTE } from '~/services/navigation/routes';
 import { useStreamBenchTrigger } from '~/services/perf/use-stream-bench-trigger';
 import t from '~/translations';
 
@@ -72,9 +75,12 @@ export function ChatScreen({ id }: { id: string }) {
   const chatGeneration = useChatScreenGeneration(chatId);
   useStreamBenchTrigger(chatId);
 
-  const handleChatArchive = useCallback(() => {
-    router.dismissTo(CHAT_ROUTE);
-  }, [router]);
+  // An archived or missing chat can't be the main screen: forget it and start a new chat.
+  const leaveChat = useCallback(() => {
+    clearLastThread(id);
+    router.replace(NEW_CHAT_ROUTE);
+  }, [id, router]);
+  const handleChatArchive = leaveChat;
 
   const { messages, messagesError, isMessagesLoading, isMessagesRefreshing, refetchMessages } =
     useChatData({ chatId });
@@ -176,8 +182,8 @@ export function ChatScreen({ id }: { id: string }) {
   const [showChatSources, setShowChatSources] = useState(false);
 
   const [showActionsMenu, setShowActionsMenu] = useState(false);
-  const navigation = useNavigation();
-  const canGoBack = navigation.canGoBack();
+  const isPinned = useIsPinned('chat', chatId);
+  const { mutate: pin } = usePin();
 
   const chatMenuSections = useChatActionsMenu({
     chatId,
@@ -192,15 +198,32 @@ export function ChatScreen({ id }: { id: string }) {
     showDebug,
   });
 
+  const menuSections = isConversationGone
+    ? chatMenuSections
+    : [
+        {
+          key: 'pin',
+          items: [
+            {
+              key: 'pin',
+              label: isPinned ? t.sidebar.unpin : t.sidebar.pin,
+              icon: isPinned ? ('pin.slash' as const) : ('pin' as const),
+              onPress: () => pin({ kind: 'chat', id: chatId, pinned: !isPinned }),
+            },
+          ],
+        },
+        ...chatMenuSections,
+      ];
+
   return (
     <>
       <FloatingHeader
         overlay
         left=<FloatingCircleButton
-          accessibilityLabel="BackButton"
-          icon={canGoBack ? 'chevron.left' : 'xmark'}
-          onPress={() => (canGoBack ? router.back() : router.dismissTo(CHAT_ROUTE))}
-          testID="chat-back-button"
+          accessibilityLabel="Open menu"
+          icon="line.3.horizontal"
+          onPress={() => setSideDrawerOpen(true)}
+          testID="chat-menu-button"
         />
         center=<FloatingTitleButton
           accessibilityLabel={t.chat.conversationActionsLabel}
@@ -209,15 +232,15 @@ export function ChatScreen({ id }: { id: string }) {
           testID="chat-actions-button"
         />
         right=<FloatingCircleButton
-          accessibilityLabel="New chat"
-          icon="square.and.pencil"
-          onPress={() => router.push(NEW_CHAT_ROUTE)}
-          testID="chat-new-button"
+          accessibilityLabel={t.chat.conversationActionsLabel}
+          icon="ellipsis"
+          onPress={() => setShowActionsMenu(true)}
+          testID="chat-more-button"
         />
       />
       <ActionMenu
         onClose={() => setShowActionsMenu(false)}
-        sections={chatMenuSections}
+        sections={menuSections}
         testID="chat-actions-menu"
         visible={showActionsMenu}
       />
@@ -269,7 +292,7 @@ export function ChatScreen({ id }: { id: string }) {
                   error: isConversationGone ? 'missing' : messagesError ? 'load' : null,
                 }}
                 refetchMessages={refetchMessages}
-                onGoBack={() => router.dismissTo(CHAT_ROUTE)}
+                onGoBack={leaveChat}
                 search={search}
                 showDebug={showDebug}
                 onEdit={handleEditMessage}

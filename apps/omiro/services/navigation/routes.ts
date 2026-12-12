@@ -7,8 +7,14 @@ export interface ResumeTarget {
   updatedAt: string | null;
 }
 
+export interface LastThread {
+  kind: ContentKind;
+  id: string;
+}
+
 export const HOME_ROUTE = '/(protected)';
 export const NEW_CHAT_ROUTE = '/(protected)/new-chat';
+export const NEW_NOTE_ROUTE = '/(protected)/new-note';
 export const CHAT_ROUTE = '/(protected)/(tabs)/chat';
 export const NOTES_ROUTE = '/(protected)/(tabs)/notes';
 export const TASKS_ROUTE = '/(protected)/(tabs)/tasks';

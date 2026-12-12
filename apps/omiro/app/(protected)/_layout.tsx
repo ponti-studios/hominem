@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 
 import { FeatureErrorBoundary } from '~/components/error-boundary/FeatureErrorBoundary';
 import { useNativeHeaderOptions } from '~/components/navigation/native-header';
+import { SideDrawer } from '~/components/navigation/side-drawer';
 import { ProtectedRouteFallback } from '~/components/protected/protected-route-fallback';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { Button } from '~/components/ui/button';
@@ -104,73 +105,90 @@ function ProtectedShell() {
         <TaskSyncProvider>
           <SystemLinks />
           <View style={styles.container}>
-            <View style={styles.stackContainer}>
-              <Stack
-                screenOptions={{ ...screenOptions, ...headerOptions, headerLargeTitle: false }}
-              >
-                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen name="index" options={{ headerShown: false }} />
-                <Stack.Screen name="new-chat" options={{ headerShown: false }} />
-                <Stack.Screen name="chats" options={{ headerShown: false }} />
-                <Stack.Screen name="notes" options={{ headerShown: false }} />
-                <Stack.Screen
-                  name="time/[source]/[id]"
-                  options={{
-                    contentStyle: { backgroundColor: background },
-                    presentation: 'formSheet',
-                    sheetGrabberVisible: true,
-                    // Was previously presented from a nested Stack navigator owned
-                    // by time/_layout.tsx; that also lost its content on drag and
-                    // was fixed by registering the route here instead (see git
-                    // history). Single (default) detent, not [0.6, 0.95], because
-                    // react-native-screens' iOS formSheet implementation (still
-                    // present as of 4.27.0, the latest stable release) reacts to
-                    // sheet-frame changes by finding this screen's
-                    // ScrollView and force-correcting its frame via a KVO observer
-                    // on `bounds` (RNSScreen.mm, applyFrameCorrectionForDescendant
-                    // ScrollView) -- a workaround for a separate flicker bug
-                    // (github.com/software-mansion/react-native-screens/pull/1852).
-                    // With multiple detents, that correction races the sheet's own
-                    // live detent-resize animation and can pin the ScrollView to a
-                    // transient/invalid frame, blanking its content permanently.
-                    // A single full-height detent removes the interactive-resize
-                    // path entirely, matching settings/index (ScrollView, one
-                    // detent) rather than chat-to-note-sheet (multiple detents, no
-                    // ScrollView) -- both safe combinations already used above.
-                    title: 'Time block',
-                  }}
-                />
-                <Stack.Screen
-                  name="settings/index"
-                  options={{
-                    presentation: 'formSheet',
-                    sheetGrabberVisible: true,
-                    title: 'Settings',
-                  }}
-                />
-                <Stack.Screen
-                  name="enhance-sheet"
-                  options={{
-                    contentStyle: clearSheetContent,
-                    headerShown: false,
-                    presentation: 'formSheet',
-                    sheetAllowedDetents: 'fitToContents',
-                    sheetGrabberVisible: true,
-                  }}
-                />
-                <Stack.Screen
-                  name="chat-to-note-sheet"
-                  options={{
-                    contentStyle: clearSheetContent,
-                    headerShown: false,
-                    presentation: 'formSheet',
-                    sheetGrabberVisible: true,
-                    sheetAllowedDetents: [0.6, 0.95],
-                    sheetInitialDetentIndex: 0,
-                  }}
-                />
-              </Stack>
-            </View>
+            <SideDrawer>
+              <View style={styles.stackContainer}>
+                <Stack
+                  screenOptions={{ ...screenOptions, ...headerOptions, headerLargeTitle: false }}
+                >
+                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                  <Stack.Screen name="index" options={{ headerShown: false }} />
+                  {/* The open chat or note is the main screen: the edge pull opens the sidebar,
+                    so these screens have no swipe back. */}
+                  <Stack.Screen
+                    name="new-chat"
+                    options={{ headerShown: false, gestureEnabled: false }}
+                  />
+                  <Stack.Screen
+                    name="new-note"
+                    options={{ headerShown: false, gestureEnabled: false }}
+                  />
+                  <Stack.Screen
+                    name="chats"
+                    options={{ headerShown: false, gestureEnabled: false }}
+                  />
+                  <Stack.Screen
+                    name="notes"
+                    options={{ headerShown: false, gestureEnabled: false }}
+                  />
+                  <Stack.Screen
+                    name="time/[source]/[id]"
+                    options={{
+                      contentStyle: { backgroundColor: background },
+                      presentation: 'formSheet',
+                      sheetGrabberVisible: true,
+                      // Was previously presented from a nested Stack navigator owned
+                      // by time/_layout.tsx; that also lost its content on drag and
+                      // was fixed by registering the route here instead (see git
+                      // history). Single (default) detent, not [0.6, 0.95], because
+                      // react-native-screens' iOS formSheet implementation (still
+                      // present as of 4.27.0, the latest stable release) reacts to
+                      // sheet-frame changes by finding this screen's
+                      // ScrollView and force-correcting its frame via a KVO observer
+                      // on `bounds` (RNSScreen.mm, applyFrameCorrectionForDescendant
+                      // ScrollView) -- a workaround for a separate flicker bug
+                      // (github.com/software-mansion/react-native-screens/pull/1852).
+                      // With multiple detents, that correction races the sheet's own
+                      // live detent-resize animation and can pin the ScrollView to a
+                      // transient/invalid frame, blanking its content permanently.
+                      // A single full-height detent removes the interactive-resize
+                      // path entirely, matching settings/index (ScrollView, one
+                      // detent) rather than chat-to-note-sheet (multiple detents, no
+                      // ScrollView) -- both safe combinations already used above.
+                      title: 'Time block',
+                    }}
+                  />
+                  <Stack.Screen
+                    name="settings/index"
+                    options={{
+                      presentation: 'formSheet',
+                      sheetGrabberVisible: true,
+                      title: 'Settings',
+                    }}
+                  />
+                  <Stack.Screen
+                    name="enhance-sheet"
+                    options={{
+                      contentStyle: clearSheetContent,
+                      headerShown: false,
+                      presentation: 'formSheet',
+                      sheetAllowedDetents: 'fitToContents',
+                      sheetGrabberVisible: true,
+                    }}
+                  />
+                  <Stack.Screen
+                    name="chat-to-note-sheet"
+                    options={{
+                      contentStyle: clearSheetContent,
+                      headerShown: false,
+                      presentation: 'formSheet',
+                      sheetGrabberVisible: true,
+                      sheetAllowedDetents: [0.6, 0.95],
+                      sheetInitialDetentIndex: 0,
+                    }}
+                  />
+                </Stack>
+              </View>
+            </SideDrawer>
           </View>
         </TaskSyncProvider>
       </ApiProvider>
@@ -184,7 +202,5 @@ function SystemLinks() {
   useSystemLinks();
   return null;
 }
-
-export const unstable_settings = { anchor: '(tabs)' };
 
 export default ProtectedShell;

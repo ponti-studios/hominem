@@ -1,0 +1,10 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Opens the side drawer from whichever thread screen is showing. The four
+# screens each own a menu button with its own testID.
+- tapOn:
+    id: '(new-chat|chat|new-note|note)-menu-button'
+- extendedWaitUntil:
+    visible:
+      id: side-drawer-list
+    timeout: 5000
