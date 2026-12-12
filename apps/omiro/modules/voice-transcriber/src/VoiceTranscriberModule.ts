@@ -23,6 +23,8 @@ type SpeechModelStatus = 'notDownloaded' | 'downloading' | 'ready';
 
 type VoiceTranscriberModuleType = {
   getSpeechModelStatus(): Promise<SpeechModelStatus>;
+  /** Loads the speech model ahead of a recording. Does nothing when it isn't downloaded. */
+  warmSpeechModel(): Promise<void>;
   downloadSpeechModel(): Promise<void>;
   deleteSpeechModel(): Promise<void>;
   /** Emits `onPartialTranscript` while recording. Does nothing without the speech model. */

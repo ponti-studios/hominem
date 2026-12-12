@@ -42,6 +42,13 @@ actor SpeechModel {
     try FileManager.default.removeItem(at: TranscriptionEngine.shared.installPath(model))
   }
 
+  /// Loads the model into memory ahead of time, so the first words of a recording don't wait for
+  /// it. Does nothing when the model isn't downloaded.
+  func warmUp() async {
+    guard status == .ready else { return }
+    try? await TranscriptionEngine.shared.preload(model: model)
+  }
+
   func canTranscribe(_ locale: Locale) -> Bool {
     status == .ready && model.covers(locale)
   }

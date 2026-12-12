@@ -31,6 +31,10 @@ public class VoiceTranscriberModule: Module {
       await SpeechModel.shared.status.rawValue
     }
 
+    AsyncFunction("warmSpeechModel") { () async in
+      await SpeechModel.shared.warmUp()
+    }
+
     AsyncFunction("downloadSpeechModel") { () async throws in
       try await SpeechModel.shared.fetch()
     }

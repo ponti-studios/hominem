@@ -7,6 +7,11 @@ import VoiceTranscriberModule from '~/modules/voice-transcriber';
 export function useLiveTranscript(startedAt: number | null) {
   const [live, setLive] = useState({ startedAt: 0, text: '' });
 
+  // Load the model while the composer is on screen, so the first words don't wait for it.
+  useEffect(() => {
+    void VoiceTranscriberModule.warmSpeechModel().catch(() => undefined);
+  }, []);
+
   useEffect(() => {
     if (startedAt === null) {
       return;
