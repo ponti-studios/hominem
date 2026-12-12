@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useAppTheme } from '~/components/theme';
+import { AppLogo } from '~/components/ui/app-logo';
 import AppIcon from '~/components/ui/icon';
 import t from '~/translations';
 
@@ -31,7 +32,7 @@ export function MessageReasoning({ message }: { message: ChatMessageItem }) {
         style={styles.step}
         testID="message-reasoning"
       >
-        <AppIcon name="sparkles" size={13} tintColor={mutedForeground} />
+        <AppLogo width={16} />
         {message.isStreaming ? (
           <ShimmerText label={t.chat.reasoning.thinking} style={styles.stepText} />
         ) : (

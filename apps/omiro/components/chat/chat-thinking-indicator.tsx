@@ -14,6 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppLogo } from '~/components/ui/app-logo';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { nativeMotionContracts } from '~/services/motion/native-motion';
 import t from '~/translations';
@@ -33,60 +34,31 @@ export function ShimmerText({
   return <KitShimmerText fadeColor={fade ?? background} label={label} style={style} />;
 }
 
-const SPARK_SIZE = 18;
-const SPARK_RAYS = 4;
-const SPIN_MS = 3200;
-const PULSE_MS = 1600;
+const LOGO_WIDTH = 24;
+const BOB_MS = 900;
 
-// A small spark: four hairline rays through one point. It turns slowly and
-// breathes, both off shared values, so it runs entirely on the UI thread.
-function Spark({ color, reduced }: { color: string; reduced: boolean }) {
-  const spin = useSharedValue(0);
-  const pulse = useSharedValue(0);
+// The logo, bobbing gently while the reply is on its way. Off a shared value, so it runs on the UI
+// thread; under Reduce Motion it just sits there.
+function ThinkingLogo({ reduced }: { reduced: boolean }) {
+  const bob = useSharedValue(0);
 
   useEffect(() => {
     if (reduced) {
       return;
     }
-    spin.set(withRepeat(withTiming(1, { duration: SPIN_MS, easing: Easing.linear }), -1, false));
-    pulse.set(
-      withRepeat(
-        withTiming(1, { duration: PULSE_MS, easing: Easing.inOut(Easing.ease) }),
-        -1,
-        true,
-      ),
+    bob.set(
+      withRepeat(withTiming(1, { duration: BOB_MS, easing: Easing.inOut(Easing.ease) }), -1, true),
     );
-    return () => {
-      cancelAnimation(spin);
-      cancelAnimation(pulse);
-    };
-  }, [pulse, reduced, spin]);
+    return () => cancelAnimation(bob);
+  }, [bob, reduced]);
 
   const style = useAnimatedStyle(() => ({
-    opacity: interpolate(pulse.value, [0, 1], [0.55, 1]),
-    transform: [
-      { rotate: `${spin.value * 90}deg` },
-      { scale: interpolate(pulse.value, [0, 1], [0.82, 1]) },
-    ],
+    transform: [{ translateY: interpolate(bob.value, [0, 1], [1.5, -1.5]) }],
   }));
 
   return (
-    <Animated.View style={[{ height: SPARK_SIZE, width: SPARK_SIZE }, reduced ? undefined : style]}>
-      {Array.from({ length: SPARK_RAYS }, (_, index) => (
-        <View
-          key={index}
-          style={{
-            backgroundColor: color,
-            borderRadius: 1,
-            height: 2,
-            left: 0,
-            position: 'absolute',
-            top: SPARK_SIZE / 2 - 1,
-            transform: [{ rotate: `${(index * 180) / SPARK_RAYS}deg` }],
-            width: SPARK_SIZE,
-          }}
-        />
-      ))}
+    <Animated.View style={reduced ? undefined : style}>
+      <AppLogo width={LOGO_WIDTH} />
     </Animated.View>
   );
 }
@@ -98,7 +70,7 @@ export function ChatThinkingIndicator() {
     label: { color: theme.colors.mutedForeground, fontSize: 15 },
   }));
   const reducedMotion = useReducedMotion();
-  const { background, primary } = useAppTheme().colors;
+  const { background } = useAppTheme().colors;
 
   return (
     <Animated.View
@@ -113,7 +85,7 @@ export function ChatThinkingIndicator() {
       testID="chat-assistant-activity"
     >
       <View style={styles.row}>
-        <Spark color={primary} reduced={reducedMotion} />
+        <ThinkingLogo reduced={reducedMotion} />
         <KitShimmerText
           fadeColor={background}
           label={t.chat.generation.thinking}

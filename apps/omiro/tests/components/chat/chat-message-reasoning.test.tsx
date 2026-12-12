@@ -14,6 +14,9 @@ vi.mock('~/components/chat/chat-card.styles', () => ({
 vi.mock('~/components/ui/icon', () => ({
   default: ({ name }: { name: string }) => <span data-testid={`icon-${name}`} />,
 }));
+vi.mock('~/components/ui/app-logo', () => ({
+  AppLogo: () => <span data-testid="app-logo" />,
+}));
 vi.mock('~/components/chat/chat-thinking-indicator', () => ({
   ShimmerText: ({ label }: { label: string }) => <span data-testid="shimmer">{label}</span>,
 }));
