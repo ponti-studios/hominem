@@ -1,0 +1,35 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Starts a throwaway chat, pins it from its "..." menu, and checks the drawer
+# lists it under Pinned. Unpins and archives it afterward.
+- runFlow: startup.yaml
+- runFlow:
+    file: start-chat.yaml
+    env:
+      CHAT_TITLE: Maestro pin test chat
+- tapOn:
+    id: chat-more-button
+- extendedWaitUntil:
+    visible: Pin
+    timeout: 3000
+- tapOn: Pin
+- runFlow: open-drawer.yaml
+- extendedWaitUntil:
+    visible: Pinned
+    timeout: 10000
+- assertVisible: ".*Maestro pin test chat.*"
+- tapOn: ".*Maestro pin test chat.*"
+- extendedWaitUntil:
+    visible:
+      id: chat-composer-input
+    timeout: 10000
+- tapOn:
+    id: chat-more-button
+- extendedWaitUntil:
+    visible: Unpin
+    timeout: 3000
+- tapOn: Unpin
+- runFlow:
+    file: archive-chat.yaml
+    env:
+      CHAT_TITLE: Maestro pin test chat

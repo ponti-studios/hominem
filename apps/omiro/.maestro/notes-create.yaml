@@ -2,64 +2,33 @@ appId: com.pontistudios.hakumi.dev
 tags:
   - smoke
 ---
-# Creates a note from the inbox composer. Typing text, selecting the
-# Document kind, and tapping composer-submit-note saves it as a note.
+# Starts a note from the drawer, types a title and body, and waits for the
+# app to save it and swap to the real note screen. Then checks the drawer
+# lists it under Notes. Deletes it afterward so repeated runs don't pile up.
 #
-# The note title carries a per-run timestamp suffix so a re-run never matches
-# a previous run's leftover row.
-#
-# The kind selection isn't optional: inferComposerEntryKind
-# (composerInference.ts) infers 'chat' by default for any non-empty
-# single-line, unstructured message -- only empty input or multi-line/
-# structured text (headings, lists) infers 'note'. Without the explicit
-# composer-kind-note tap, composer-submit-note never renders for plain text
-# like this and the flow fails to find it.
-#
-# Deletes the note afterward (long-press -> Delete -> confirm) so repeated
-# runs don't accumulate notes -- see notes-delete.yaml for why this needs
-# extendedWaitUntil guards around the native Alert transitions.
+# The title carries a per-run timestamp so a re-run never matches a previous
+# run's leftover row.
 - runFlow: startup.yaml
 - evalScript: ${output.noteTitle = 'Pack for the weekend trip ' + new Date().getTime()}
+- runFlow:
+    file: start-note.yaml
+    env:
+      NOTE_TITLE: ${output.noteTitle}
+- runFlow: open-drawer.yaml
+- assertVisible: ".*${output.noteTitle}.*"
 - tapOn:
-    id: inbox-composer-input
-- inputText: ${output.noteTitle}
-- tapOn:
-    id: composer-kind-note
-- assertVisible:
-    id: composer-submit-note
-- tapOn:
-    id: composer-submit-note
-    retryTapIfNoChange: true
-    waitToSettleTimeoutMs: 2000
-- assertVisible:
-    id: inbox-item-note
-    index: 0
-# Note: the note's title text is behind the nav bar after creation;
-# the testID-based assertion above confirms the item exists in the hierarchy.
-- waitForAnimationToEnd:
-    timeout: 2000
-# Retries the long-press if the Alert doesn't open on the first attempt --
-# see the identical repeat/while block in notes-delete.yaml for why.
-- repeat:
-    while:
-      notVisible: Delete
-    times: 3
-    commands:
-      - longPressOn: ${output.noteTitle}
-      - extendedWaitUntil:
-          visible: Delete
-          timeout: 2000
-          optional: true
-- assertVisible: Delete
-- tapOn:
-    text: Delete
-    retryTapIfNoChange: true
-    waitToSettleTimeoutMs: 2000
+    id: side-drawer-new-chat
 - extendedWaitUntil:
-    visible: Delete note
-    timeout: 8000
-- tapOn:
-    text: '^Delete$'
-    retryTapIfNoChange: true
-    waitToSettleTimeoutMs: 2000
-- assertNotVisible: ${output.noteTitle}
+    visible:
+      id: new-chat-screen
+    timeout: 10000
+- runFlow: open-drawer.yaml
+- tapOn: ".*${output.noteTitle}.*"
+- extendedWaitUntil:
+    visible:
+      id: note-title-input
+    timeout: 10000
+- runFlow:
+    file: delete-note.yaml
+    env:
+      NOTE_TITLE: ${output.noteTitle}

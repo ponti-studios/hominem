@@ -1,38 +1,16 @@
 appId: com.pontistudios.hakumi.dev
 ---
-# Creates a throwaway note (self-contained -- no seed data assumption),
-# opens it, taps "Start chat" from the note's overflow menu, and confirms a
-# new chat is created, seeded with the note reference, and navigated to.
-#
-# Teardown archives the chat from its own in-chat "Conversation actions"
-# menu (ChatScreen.tsx) rather than long-pressing its row in the inbox
-# list: a note-seeded chat with no user-typed message defaults to the
-# generic "New conversation" title, which is not a safe/unique text
-# matcher to long-press on in the inbox list (other unrelated chats can
-# share that exact default title). Archiving in-chat calls
-# router.dismissTo(HOME_ROUTE), landing back on the inbox directly. The
-# note itself is deleted afterward via the usual long-press flow.
+# Starts a throwaway note, taps "Start chat" from its "..." menu, and
+# confirms a chat seeded with the note opens. Archives the chat from its own
+# menu, then deletes the note.
 - runFlow: startup.yaml
+- evalScript: ${output.noteTitle = 'Maestro start-chat test note ' + new Date().getTime()}
+- runFlow:
+    file: start-note.yaml
+    env:
+      NOTE_TITLE: ${output.noteTitle}
 - tapOn:
-    id: inbox-composer-input
-- inputText: Maestro start-chat test note
-- tapOn:
-    id: composer-kind-note
-- assertVisible:
-    id: composer-submit-note
-- tapOn:
-    id: composer-submit-note
-- assertVisible:
-    id: inbox-item-note
-    index: 0
-- waitForAnimationToEnd:
-    timeout: 2000
-- tapOn:
-    id: inbox-item-note
-    index: 0
-- assertVisible:
-    id: note-title-input
-- tapOn: 'Note actions'
+    id: note-actions-button
 - assertVisible: 'Start chat'
 - tapOn: 'Start chat'
 - assertVisible:
@@ -41,30 +19,25 @@ appId: com.pontistudios.hakumi.dev
     visible:
       text: '.*talk about this note.*'
     timeout: 20000
-- tapOn: 'Conversation actions'
+# A note-seeded chat with no typed message has a generic title, so archive
+# it from inside the chat instead of hunting for its drawer row.
+- tapOn:
+    id: chat-more-button
 - extendedWaitUntil:
     visible: Archive chat
     timeout: 3000
 - tapOn: Archive chat
-- assertVisible:
-    id: inbox-composer-input
-# Retries the long-press if the Alert doesn't open on the first attempt --
-# see the identical repeat/while block in notes-delete.yaml for why.
-- repeat:
-    while:
-      notVisible: Delete
-    times: 3
-    commands:
-      - longPressOn: Maestro start-chat test note
-      - extendedWaitUntil:
-          visible: Delete
-          timeout: 2000
-          optional: true
-- assertVisible: Delete
-- tapOn: Delete
 - extendedWaitUntil:
-    visible: Delete note
-    timeout: 8000
-- tapOn:
-    text: '^Delete$'
-- assertNotVisible: Maestro start-chat test note
+    visible:
+      id: new-chat-screen
+    timeout: 10000
+- runFlow: open-drawer.yaml
+- tapOn: ".*${output.noteTitle}.*"
+- extendedWaitUntil:
+    visible:
+      id: note-title-input
+    timeout: 10000
+- runFlow:
+    file: delete-note.yaml
+    env:
+      NOTE_TITLE: ${output.noteTitle}

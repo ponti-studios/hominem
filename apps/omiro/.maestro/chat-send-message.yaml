@@ -1,41 +1,23 @@
 appId: com.pontistudios.hakumi.dev
 ---
-# Creates a throwaway chat from the inbox composer (self-contained, no seed
-# data assumption -- there's no "Chats" tab-strip to find a pre-seeded chat
-# in anymore), sends a message inside it, and verifies the message text
+# Starts a throwaway chat from the new-chat screen (self-contained, no seed
+# data), sends a second message inside it, and verifies the message text
 # appears in the conversation. Archives the chat afterward.
 #
 # Chat messages do not carry stable testIDs (they are rendered as Pressable
-# rows inside a FlashList), so we assert by text content after the message
-# round-trips through the server and back.
+# rows inside a FlashList), so we assert by text content.
 - runFlow: startup.yaml
-- tapOn:
-    id: inbox-composer-input
-- inputText: Maestro send-message test chat
-- tapOn:
-    id: composer-kind-chat
-- assertVisible:
-    id: composer-submit-chat
-- tapOn:
-    id: composer-submit-chat
-- assertVisible:
-    id: chat-composer-input
+- runFlow:
+    file: start-chat.yaml
+    env:
+      CHAT_TITLE: Maestro send-message test chat
 - tapOn:
     id: chat-composer-input
 - inputText: Hello from Maestro
 - tapOn:
     id: composer-submit-message
 - assertVisible: Hello from Maestro
-- tapOn:
-    id: chat-back-button
-    optional: true
-- tapOn:
-    text: Inbox
-    optional: true
-- assertVisible: ".*Maestro send-message test chat.*"
 - runFlow:
     file: archive-chat.yaml
     env:
       CHAT_TITLE: Maestro send-message test chat
-- assertVisible:
-    id: inbox-composer-input

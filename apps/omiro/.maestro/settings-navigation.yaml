@@ -1,20 +1,21 @@
 appId: com.pontistudios.hakumi.dev
 ---
-# Navigates from a tab to Settings via the header's profile button, then back.
-# Asserted by settings-usage-section's testID rather than the screen's title.
+# Opens Settings from the drawer footer, then dismisses it.
 #
-# Settings is presented as an iOS form sheet (presentation: 'formSheet' in
-# app/(protected)/_layout.tsx), not a stack push -- there's no BackButton or
-# header "Inbox" button to tap. It dismisses like any native sheet: swipe
-# down. (There's also no in-screen close button to fall back on.)
+# Settings is an iOS form sheet (presentation: 'formSheet' in
+# app/(protected)/_layout.tsx), so there is no back button; it dismisses like
+# any native sheet: swipe down.
 - runFlow: startup.yaml
+- runFlow: open-drawer.yaml
 - tapOn:
-    id: settings-button
+    id: side-drawer-settings
 - assertVisible:
     id: settings-usage-section
 - swipe:
     direction: DOWN
     startPoint: '50%,10%'
     endPoint: '50%,90%'
-- assertVisible:
-    id: inbox-composer-input
+- extendedWaitUntil:
+    visible:
+      id: new-chat-screen
+    timeout: 10000

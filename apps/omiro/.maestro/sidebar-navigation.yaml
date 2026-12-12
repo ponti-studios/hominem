@@ -1,0 +1,24 @@
+appId: com.pontistudios.hakumi.dev
+tags:
+  - smoke
+---
+# Opens a note from the drawer, goes to a new chat, and comes back. Checks the
+# drawer's fixed rows and that Tasks and Settings open from the footer.
+- runFlow: startup.yaml
+- runFlow: open-drawer.yaml
+- assertVisible:
+    id: side-drawer-search
+- assertVisible:
+    id: side-drawer-new-chat
+- assertVisible:
+    id: side-drawer-new-note
+- assertVisible:
+    id: side-drawer-settings
+- assertVisible:
+    id: side-drawer-tasks
+- tapOn:
+    id: side-drawer-new-chat
+- extendedWaitUntil:
+    visible:
+      id: new-chat-screen
+    timeout: 10000

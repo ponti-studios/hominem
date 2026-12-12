@@ -1,0 +1,22 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Starts a note from the drawer and types ${NOTE_TITLE}. Notes can't be
+# created empty, so the app creates the note on the first typing pause and
+# swaps new-note-screen for the real note screen. Ends on note-title-input.
+- runFlow: open-drawer.yaml
+- tapOn:
+    id: side-drawer-new-note
+- extendedWaitUntil:
+    visible:
+      id: new-note-screen
+    timeout: 10000
+- tapOn:
+    id: new-note-title
+- inputText: ${NOTE_TITLE}
+- tapOn:
+    id: new-note-body
+- inputText: Body written by Maestro
+- extendedWaitUntil:
+    visible:
+      id: note-title-input
+    timeout: 20000

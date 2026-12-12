@@ -1,0 +1,16 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Goes to a blank new chat through the drawer's "New chat" row. Skips the
+# tap when new-chat-screen is already showing.
+- runFlow:
+    when:
+      notVisible:
+        id: new-chat-screen
+    commands:
+      - runFlow: open-drawer.yaml
+      - tapOn:
+          id: side-drawer-new-chat
+- extendedWaitUntil:
+    visible:
+      id: new-chat-screen
+    timeout: 10000

@@ -19,25 +19,15 @@ tags:
 - openLink: 'hakumi-dev://enable-test-mode'
 - waitForAnimationToEnd:
     timeout: 3000
-- assertVisible:
-    id: inbox-composer-input
-- tapOn:
-    id: inbox-composer-input
-- inputText: Maestro reduce-motion test chat
-- tapOn:
-    id: composer-kind-chat
-- assertVisible:
-    id: composer-submit-chat
-- tapOn:
-    id: composer-submit-chat
-- assertVisible:
-    id: chat-composer-input
+- runFlow:
+    file: start-chat.yaml
+    env:
+      CHAT_TITLE: Maestro reduce-motion test chat
 
-# The classification/start-chat send (use-start-chat.ts) hits the real
-# backend, not the test-mode mock -- its response can resolve after this
-# flow's own mocked message if the real network happens to be slow,
-# reflowing the list out from under the completion checks below. Let it
-# settle first.
+# The start-chat send hits the real backend, not the test-mode mock -- its
+# response can resolve after this flow's own mocked message if the real
+# network happens to be slow, reflowing the list out from under the
+# completion checks below. Let it settle first.
 - extendedWaitUntil:
     notVisible:
       id: chat-assistant-activity
@@ -66,9 +56,7 @@ tags:
       id: chat-message-list-bottom-sentinel
     timeout: 5000
 - takeScreenshot: /tmp/omiro_chat_reduce_motion
-- tapOn:
-    id: chat-back-button
-    optional: true
-- tapOn:
-    text: Inbox
-    optional: true
+- runFlow:
+    file: archive-chat.yaml
+    env:
+      CHAT_TITLE: Maestro reduce-motion test chat
