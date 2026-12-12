@@ -1,3 +1,4 @@
+import { replyModelPriceLine } from '@hominem/ai/reply-model-prices';
 import { REPLY_MODELS } from '@hominem/ai/reply-models';
 import { REPLY_LENGTHS, REPLY_STYLES } from '@hominem/ai/reply-profile';
 import { ChoicePickerView, FormGroup } from '@ponti-studios/ui/native';
@@ -18,6 +19,7 @@ import {
   setChatResponseLength,
   useChatResponseLength,
 } from '~/hooks/use-chat-response-length';
+import { useReplyModelPrices } from '~/hooks/use-reply-model-prices';
 import t from '~/translations';
 
 export type ChatReplyPickerKind = 'length' | 'style' | 'model';
@@ -90,6 +92,7 @@ export function ChatReplyPicker({
   const responseLength = useChatResponseLength();
   const replyStyle = useChatReplyStyle();
   const replyModel = useChatReplyModel();
+  const prices = useReplyModelPrices(kind === 'model');
   const renderClose = ({ onPress, label }: { onPress: () => void; label: string }) => (
     <ChatSheetCloseButton onPress={onPress} label={label} />
   );
@@ -141,11 +144,15 @@ export function ChatReplyPicker({
     <ChoicePickerView
       title={t.chat.settings.replyModelLabel}
       closeLabel={closeLabel}
-      choices={REPLY_MODELS.map((model) => ({
-        id: model.id,
-        name: model.name,
-        note: model.note,
-      }))}
+      choices={REPLY_MODELS.map((model) => {
+        const price = prices[model.id];
+        return {
+          id: model.id,
+          name: model.name,
+          note: model.note,
+          detail: price ? replyModelPriceLine(price) : undefined,
+        };
+      })}
       selected={replyModel}
       onSelect={setChatReplyModel}
       onClose={onClose}

@@ -243,7 +243,8 @@ const t = {
       replyStyleLabel: 'Reply style',
       replyStyleDescription: 'Pick who the assistant sounds like.',
       replyModelLabel: 'Reply model',
-      replyModelDescription: 'Pick the model that writes the replies.',
+      replyModelDescription:
+        'Pick the model that writes the replies. Prices are OpenRouter’s, per million tokens.',
       close: 'Close',
     },
     sources: {
