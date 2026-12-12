@@ -8,19 +8,23 @@ export type SidebarItem = InboxSidebarItem;
 
 const EMPTY: InboxSidebarOutput = { pinned: [], chats: [], notes: [] };
 
-// What the sidebar lists: pinned chats and notes, then the newest unpinned chats and notes.
-// Opening the sidebar refetches it, so it is never older than the last time you looked.
-export function useSidebar({ enabled = true }: { enabled?: boolean } = {}) {
+function useSidebarQuery({ enabled, staleTime }: { enabled: boolean; staleTime: number }) {
   const client = useApiClient();
-  const query = useQuery({
+  return useQuery({
     queryKey: inboxKeys.sidebar(),
     enabled,
-    staleTime: 0,
+    staleTime,
     queryFn: async (): Promise<InboxSidebarOutput> => {
       const res = await client.api.inbox.sidebar.$get();
       return res.json();
     },
   });
+}
+
+// What the sidebar lists: pinned chats and notes, then the newest unpinned chats and notes.
+// Opening the sidebar refetches it, so it is never older than the last time you looked.
+export function useSidebar({ enabled = true }: { enabled?: boolean } = {}) {
+  const query = useSidebarQuery({ enabled, staleTime: 0 });
   return { ...(query.data ?? EMPTY), isLoading: query.isPending, refetch: query.refetch };
 }
 
@@ -65,9 +69,10 @@ export function usePin() {
   });
 }
 
-// Whether this chat or note is pinned, from the sidebar's last read.
+// Whether this chat or note is pinned. A detail screen can open before the sidebar was ever read, or
+// for an item outside its ten recent entries' reach, so this reads the sidebar itself (sharing the
+// drawer's cache) and follows it when a pin changes.
 export function useIsPinned(kind: 'chat' | 'note', id: string): boolean {
-  const queryClient = useQueryClient();
-  const data = queryClient.getQueryData<InboxSidebarOutput>(inboxKeys.sidebar());
+  const { data } = useSidebarQuery({ enabled: id !== '', staleTime: 30_000 });
   return data?.pinned.some((entry) => entry.kind === kind && entry.id === id) ?? false;
 }

@@ -57,6 +57,10 @@ function DrawerMenu() {
   const sidebar = useSidebar({ enabled: open });
   const { mutate: pin } = usePin();
   const openThread = getOpenThread(pathname);
+  // Pinned items leave the recent lists, so with everything pinned a list is empty but its full page
+  // (and its search) must stay reachable.
+  const hasPinnedChats = sidebar.pinned.some((item) => item.kind === 'chat');
+  const hasPinnedNotes = sidebar.pinned.some((item) => item.kind === 'note');
   const styles = useStyles((theme) => ({
     menu: { flex: 1, paddingTop: insets.top + 12 },
     top: { gap: 10, paddingHorizontal: 16 },
@@ -259,14 +263,14 @@ function DrawerMenu() {
             {renderRows(sidebar.pinned, true)}
           </View>
         ) : null}
-        {sidebar.chats.length > 0 ? (
+        {sidebar.chats.length > 0 || hasPinnedChats ? (
           <View>
             <Text style={styles.label}>{t.sidebar.chats}</Text>
             {renderRows(sidebar.chats, false)}
             {seeAll(t.sidebar.seeAllChats, CHAT_ROUTE, 'side-drawer-see-all-chats')}
           </View>
         ) : null}
-        {sidebar.notes.length > 0 ? (
+        {sidebar.notes.length > 0 || hasPinnedNotes ? (
           <View>
             <Text style={styles.label}>{t.sidebar.notes}</Text>
             {renderRows(sidebar.notes, false)}
