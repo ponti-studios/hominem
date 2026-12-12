@@ -53,7 +53,7 @@ tags:
     visible:
       id: chat-message-list-bottom-sentinel
     timeout: 5000
-- takeScreenshot: /tmp/omiro_chat_dynamic_type
+- takeScreenshot: omiro_chat_dynamic_type
 - runFlow:
     file: archive-chat.yaml
     env:

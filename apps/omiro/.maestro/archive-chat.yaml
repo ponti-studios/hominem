@@ -16,6 +16,9 @@ appId: com.pontistudios.hakumi.dev
       id: new-chat-screen
     timeout: 10000
 - runFlow: open-drawer.yaml
-- assertNotVisible: ".*${CHAT_TITLE}.*"
+# The drawer refetches on open, so the archived row can linger briefly.
+- extendedWaitUntil:
+    notVisible: ".*${CHAT_TITLE}.*"
+    timeout: 10000
 - tapOn:
     id: side-drawer-new-chat

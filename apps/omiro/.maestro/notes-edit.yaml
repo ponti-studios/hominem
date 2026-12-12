@@ -4,6 +4,7 @@ appId: com.pontistudios.hakumi.dev
 # the drawer. Deletes the note afterward.
 - runFlow: startup.yaml
 - evalScript: ${output.noteTitle = 'Note before Maestro edit ' + new Date().getTime()}
+- evalScript: ${output.editedTitle = 'Edited by Maestro ' + new Date().getTime()}
 - runFlow:
     file: start-note.yaml
     env:
@@ -11,17 +12,16 @@ appId: com.pontistudios.hakumi.dev
 - tapOn:
     id: note-title-input
 - eraseText: 100
-- inputText: Edited note title from Maestro
+- inputText: ${output.editedTitle}
 - hideKeyboard
 # Autosave is debounced; the drawer refetches when it opens, so give the
 # save a moment first.
 - waitForAnimationToEnd:
     timeout: 3000
-- runFlow: open-drawer.yaml
-- extendedWaitUntil:
-    visible: ".*Edited note title from Maestro.*"
-    timeout: 10000
-- tapOn: ".*Edited note title from Maestro.*"
+- runFlow:
+    file: open-from-drawer.yaml
+    env:
+      ROW_TEXT: ${output.editedTitle}
 - extendedWaitUntil:
     visible:
       id: note-title-input
@@ -29,4 +29,4 @@ appId: com.pontistudios.hakumi.dev
 - runFlow:
     file: delete-note.yaml
     env:
-      NOTE_TITLE: Edited note title from Maestro
+      NOTE_TITLE: ${output.editedTitle}

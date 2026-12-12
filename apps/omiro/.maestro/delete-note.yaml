@@ -5,21 +5,23 @@ appId: com.pontistudios.hakumi.dev
 - tapOn:
     id: note-actions-button
 - extendedWaitUntil:
-    visible: Delete note
+    visible: Delete
     timeout: 3000
-- tapOn: Delete note
+- tapOn: Delete
 - extendedWaitUntil:
-    visible: '^Delete$'
+    visible: This cannot be undone.
     timeout: 8000
+# The alert's title is also "Delete", so take the second match: the button.
 - tapOn:
     text: '^Delete$'
-    retryTapIfNoChange: true
-    waitToSettleTimeoutMs: 2000
+    index: 1
 - extendedWaitUntil:
     visible:
       id: new-chat-screen
     timeout: 10000
 - runFlow: open-drawer.yaml
-- assertNotVisible: ".*${NOTE_TITLE}.*"
+- extendedWaitUntil:
+    notVisible: ".*${NOTE_TITLE}.*"
+    timeout: 10000
 - tapOn:
     id: side-drawer-new-chat

@@ -22,8 +22,10 @@ tags:
     visible:
       id: new-chat-screen
     timeout: 10000
-- runFlow: open-drawer.yaml
-- tapOn: ".*${output.noteTitle}.*"
+- runFlow:
+    file: open-from-drawer.yaml
+    env:
+      ROW_TEXT: ${output.noteTitle}
 - extendedWaitUntil:
     visible:
       id: note-title-input

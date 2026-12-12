@@ -11,4 +11,5 @@ flows:
   - '!archive-chat.yaml'
   - '!start-note.yaml'
   - '!delete-note.yaml'
+  - '!open-from-drawer.yaml'
 testOutputDir: /tmp/omiro-maestro

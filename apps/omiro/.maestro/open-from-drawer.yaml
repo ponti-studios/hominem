@@ -1,0 +1,14 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Opens the drawer and taps the row whose text matches ${ROW_TEXT}. The Notes
+# section sits below the pinned and recent chats, so it can be off screen:
+# scroll the drawer list until the row is visible before tapping it.
+- runFlow: open-drawer.yaml
+- scrollUntilVisible:
+    element:
+      text: ".*${ROW_TEXT}.*"
+    direction: DOWN
+    timeout: 20000
+    # Centre it so the row clears the drawer footer before the tap.
+    centerElement: true
+- tapOn: ".*${ROW_TEXT}.*"

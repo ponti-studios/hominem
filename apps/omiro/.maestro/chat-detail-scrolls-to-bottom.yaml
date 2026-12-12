@@ -35,7 +35,7 @@ appId: com.pontistudios.hakumi.dev
     timeout: 10000
 - assertVisible:
     id: chat-message-list-bottom-sentinel
-- takeScreenshot: /tmp/omiro_chat_detail_scrolls_to_bottom
+- takeScreenshot: omiro_chat_detail_scrolls_to_bottom
 - runFlow:
     file: archive-chat.yaml
     env:

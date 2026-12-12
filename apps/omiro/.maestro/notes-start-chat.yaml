@@ -13,8 +13,11 @@ appId: com.pontistudios.hakumi.dev
     id: note-actions-button
 - assertVisible: 'Start chat'
 - tapOn: 'Start chat'
-- assertVisible:
-    id: chat-composer-input
+# Creating the chat is a network round trip.
+- extendedWaitUntil:
+    visible:
+      id: chat-composer-input
+    timeout: 30000
 - extendedWaitUntil:
     visible:
       text: '.*talk about this note.*'
@@ -31,8 +34,10 @@ appId: com.pontistudios.hakumi.dev
     visible:
       id: new-chat-screen
     timeout: 10000
-- runFlow: open-drawer.yaml
-- tapOn: ".*${output.noteTitle}.*"
+- runFlow:
+    file: open-from-drawer.yaml
+    env:
+      ROW_TEXT: ${output.noteTitle}
 - extendedWaitUntil:
     visible:
       id: note-title-input
