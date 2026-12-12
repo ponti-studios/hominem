@@ -1,10 +1,9 @@
-import { replyModelPriceLine } from '@hominem/ai/reply-model-prices';
+import { REPLY_MODEL_PRICE_LABEL, replyModelPriceValue } from '@hominem/ai/reply-model-prices';
 import { REPLY_MODELS } from '@hominem/ai/reply-models';
 import { REPLY_LENGTHS, REPLY_STYLES } from '@hominem/ai/reply-profile';
-import { ChoicePickerView, FormGroup } from '@ponti-studios/ui/native';
+import { ChoicePicker, FormGroup } from '@ponti-studios/ui/native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { ChatSheetCloseButton } from '~/components/chat/chat-sheet-close-button';
 import { SettingsRow } from '~/components/settings/SettingsRow';
 import { useAppTheme } from '~/components/theme';
 import {
@@ -25,8 +24,8 @@ import t from '~/translations';
 export type ChatReplyPickerKind = 'length' | 'style' | 'model';
 
 function useChatReplyColors() {
-  const { card, mutedForeground, primary, border, background, foreground } = useAppTheme().colors;
-  return { background, foreground, mutedForeground, primary, card, border };
+  const { mutedForeground, primary, border, background, foreground } = useAppTheme().colors;
+  return { background, foreground, mutedForeground, primary, border };
 }
 
 /** The three rows. Tapping one asks the settings sheet to show its picker in place. */
@@ -77,15 +76,17 @@ export function ChatReplyPrefsSection({ onOpen }: { onOpen: (kind: ChatReplyPick
 }
 
 /**
- * One of the three pickers, drawn inside the settings sheet. The options and wording come from
+ * One of the three pickers, in the studio's shared picker sheet, the same one Thames opens. The options and wording come from
  * @hominem/ai and the picker layout from @ponti-studios/ui/native, the same as Thames; this file only wires
  * them to omiro's theme and storage.
  */
 export function ChatReplyPicker({
   kind,
+  visible,
   onClose,
 }: {
   kind: ChatReplyPickerKind;
+  visible: boolean;
   onClose: () => void;
 }) {
   const colors = useChatReplyColors();
@@ -93,15 +94,13 @@ export function ChatReplyPicker({
   const replyStyle = useChatReplyStyle();
   const replyModel = useChatReplyModel();
   const prices = useReplyModelPrices(kind === 'model');
-  const renderClose = ({ onPress, label }: { onPress: () => void; label: string }) => (
-    <ChatSheetCloseButton onPress={onPress} label={label} />
-  );
   const closeLabel = t.chat.settings.close;
 
   if (kind === 'length') {
     return (
-      <ChoicePickerView
+      <ChoicePicker
         title={t.chat.settings.responseLengthLabel}
+        visible={visible}
         closeLabel={closeLabel}
         choices={CHAT_RESPONSE_LENGTHS.map((id) => ({
           id,
@@ -111,9 +110,7 @@ export function ChatReplyPicker({
         selected={responseLength}
         onSelect={setChatResponseLength}
         onClose={onClose}
-        footer={t.chat.settings.responseLengthDescription}
         colors={colors}
-        renderClose={renderClose}
         testIDPrefix="chat-response-length"
       />
     );
@@ -121,8 +118,9 @@ export function ChatReplyPicker({
 
   if (kind === 'style') {
     return (
-      <ChoicePickerView
+      <ChoicePicker
         title={t.chat.settings.replyStyleLabel}
+        visible={visible}
         closeLabel={closeLabel}
         choices={CHAT_REPLY_STYLES.map((id) => ({
           id,
@@ -132,17 +130,16 @@ export function ChatReplyPicker({
         selected={replyStyle}
         onSelect={setChatReplyStyle}
         onClose={onClose}
-        footer={t.chat.settings.replyStyleDescription}
         colors={colors}
-        renderClose={renderClose}
         testIDPrefix="chat-reply-style"
       />
     );
   }
 
   return (
-    <ChoicePickerView
+    <ChoicePicker
       title={t.chat.settings.replyModelLabel}
+      visible={visible}
       closeLabel={closeLabel}
       choices={REPLY_MODELS.map((model) => {
         const price = prices[model.id];
@@ -150,15 +147,14 @@ export function ChatReplyPicker({
           id: model.id,
           name: model.name,
           note: model.note,
-          detail: price ? replyModelPriceLine(price) : undefined,
+          value: price ? replyModelPriceValue(price) : undefined,
         };
       })}
       selected={replyModel}
       onSelect={setChatReplyModel}
       onClose={onClose}
-      footer={t.chat.settings.replyModelDescription}
+      valueLabel={REPLY_MODEL_PRICE_LABEL}
       colors={colors}
-      renderClose={renderClose}
       testIDPrefix="chat-reply-model"
     />
   );

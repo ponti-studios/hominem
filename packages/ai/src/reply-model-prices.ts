@@ -57,10 +57,10 @@ export async function fetchReplyModelPrices(signal?: AbortSignal): Promise<Reply
   return parseReplyModelPrices(await response.json());
 }
 
-/** The line every app shows under a model: "$1 in · $5 out per 1M tokens". */
-export function replyModelPriceLine(price: ReplyModelPrice): string {
-  return `${formatPrice(price.inputPerMillion)} in · ${formatPrice(price.outputPerMillion)} out per 1M tokens`;
+/** The figure every app shows on a model's line: "$1 · $5" (input, then output). */
+export function replyModelPriceValue(price: ReplyModelPrice): string {
+  return `${formatPrice(price.inputPerMillion)} · ${formatPrice(price.outputPerMillion)}`;
 }
 
-/** Shown under the model list, so the figures have a source. */
-export const REPLY_MODEL_PRICE_FOOTNOTE = 'Prices are OpenRouter’s, per million tokens.';
+/** The one caption above the price column. */
+export const REPLY_MODEL_PRICE_LABEL = 'in · out /1M';

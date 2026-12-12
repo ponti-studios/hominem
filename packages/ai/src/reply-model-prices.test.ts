@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseReplyModelPrices, replyModelPriceLine } from './reply-model-prices';
+import { parseReplyModelPrices, replyModelPriceValue } from './reply-model-prices';
 
 describe('parseReplyModelPrices', () => {
   it('converts per-token prices to per-million for listed models only', () => {
@@ -29,10 +29,10 @@ describe('parseReplyModelPrices', () => {
   });
 });
 
-describe('replyModelPriceLine', () => {
-  it('says input and output per million tokens', () => {
-    expect(replyModelPriceLine({ inputPerMillion: 1, outputPerMillion: 12.5 })).toBe(
-      '$1 in · $12.50 out per 1M tokens',
+describe('replyModelPriceValue', () => {
+  it('shows input then output', () => {
+    expect(replyModelPriceValue({ inputPerMillion: 1, outputPerMillion: 12.5 })).toBe(
+      '$1 · $12.50',
     );
   });
 });

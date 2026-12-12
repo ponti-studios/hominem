@@ -1,7 +1,7 @@
 import { BottomSheetModal, BottomSheetScrollView } from '@expo/ui/community/bottom-sheet';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import Animated, { FadeIn, SlideInRight } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -9,7 +9,6 @@ import {
   ChatReplyPrefsSection,
   type ChatReplyPickerKind,
 } from '~/components/chat/chat-reply-prefs-section';
-import { ChatSheetCloseButton } from '~/components/chat/chat-sheet-close-button';
 import { useAppTheme, useStyles } from '~/components/theme';
 import t from '~/translations';
 
@@ -18,10 +17,9 @@ interface ChatSettingsSheetProps {
   onClose: () => void;
 }
 
-type SheetView = 'settings' | ChatReplyPickerKind;
-
-// One sheet for the chat settings and its pickers. Choosing a row swaps the sheet's content to that
-// picker in place, so there is never a second sheet stacked on top.
+// The chat settings sheet. Choosing a row opens that picker in the studio's shared picker sheet, the
+// same one Thames opens. iOS can't show that sheet on top of this native one, so this one steps aside
+// while the picker is up and comes back when it closes.
 export function ChatSettingsSheet({ visible, onClose }: ChatSettingsSheetProps) {
   const insets = useSafeAreaInsets();
   const { border: borderDefault, background, foreground: textPrimary } = useAppTheme().colors;
@@ -32,12 +30,32 @@ export function ChatSettingsSheet({ visible, onClose }: ChatSettingsSheetProps) 
     sheetTitle: { fontSize: 24, fontWeight: '600' },
   }));
   const modalRef = useRef<BottomSheetModal>(null);
-  const [view, setView] = useState<SheetView>('settings');
+  const [kind, setKind] = useState<ChatReplyPickerKind>('model');
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  // True while this sheet is out of the way for a picker, so its dismissal is not a close.
+  const steppedAside = useRef(false);
 
   const handleDismiss = useCallback(() => {
-    setView('settings');
+    if (steppedAside.current) return;
+    setPickerOpen(false);
     onClose();
   }, [onClose]);
+
+  const openPicker = useCallback((next: ChatReplyPickerKind) => {
+    steppedAside.current = true;
+    setKind(next);
+    modalRef.current?.dismiss();
+    setTimeout(() => setPickerOpen(true), 350);
+  }, []);
+
+  const closePicker = useCallback(() => {
+    setPickerOpen(false);
+    setTimeout(() => {
+      steppedAside.current = false;
+      modalRef.current?.present();
+    }, 350);
+  }, []);
 
   useEffect(() => {
     if (visible) {
@@ -55,33 +73,29 @@ export function ChatSettingsSheet({ visible, onClose }: ChatSettingsSheetProps) 
   }, [visible]);
 
   return (
-    <BottomSheetModal
-      ref={modalRef}
-      enableDynamicSizing
-      enablePanDownToClose
-      handleIndicatorStyle={{ backgroundColor: borderDefault, width: 40, height: 4 }}
-      backgroundStyle={{ backgroundColor: background }}
-      onDismiss={handleDismiss}
-    >
-      <BottomSheetScrollView
-        contentContainerStyle={[styles.sheetContent, { paddingBottom: insets.bottom + 24 }]}
+    <>
+      <BottomSheetModal
+        ref={modalRef}
+        enableDynamicSizing
+        enablePanDownToClose
+        handleIndicatorStyle={{ backgroundColor: borderDefault, width: 40, height: 4 }}
+        backgroundStyle={{ backgroundColor: background }}
+        onDismiss={handleDismiss}
       >
-        {view === 'settings' ? (
-          <Animated.View key="settings" entering={FadeIn.duration(180)} style={styles.stack}>
+        <BottomSheetScrollView
+          contentContainerStyle={[styles.sheetContent, { paddingBottom: insets.bottom + 24 }]}
+        >
+          <Animated.View entering={FadeIn.duration(180)} style={styles.stack}>
             <View style={styles.titleRow}>
               <Text style={[styles.sheetTitle, { color: textPrimary }]}>
                 {t.chat.settings.title}
               </Text>
-              <ChatSheetCloseButton onPress={handleDismiss} label={t.chat.settings.close} />
             </View>
-            <ChatReplyPrefsSection onOpen={setView} />
+            <ChatReplyPrefsSection onOpen={openPicker} />
           </Animated.View>
-        ) : (
-          <Animated.View key={view} entering={SlideInRight.duration(240)}>
-            <ChatReplyPicker kind={view} onClose={handleDismiss} />
-          </Animated.View>
-        )}
-      </BottomSheetScrollView>
-    </BottomSheetModal>
+        </BottomSheetScrollView>
+      </BottomSheetModal>
+      <ChatReplyPicker kind={kind} visible={pickerOpen} onClose={closePicker} />
+    </>
   );
 }
