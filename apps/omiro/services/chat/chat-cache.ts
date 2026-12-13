@@ -345,7 +345,7 @@ export function handleChatGenerationEvent({
     return;
   }
   if (event.payload.type === 'speech-chunk') {
-    playSpeechChunk({ generationId: event.generationId, ...event.payload });
+    playSpeechChunk({ generationId: event.generationId, chatId, ...event.payload });
     return;
   }
   if (event.type === 'generation.retry_scheduled') {
@@ -381,7 +381,10 @@ export function handleChatGenerationEvent({
     return;
   }
   if (event.type === 'generation.cancelled' || event.type === 'generation.failed') {
-    stopSpeechForGeneration(event.generationId);
+    stopSpeechForGeneration(
+      event.generationId,
+      event.type === 'generation.cancelled' ? 'cancelled' : 'failed',
+    );
     discardPacedText(event.generationId);
     clearStreamingMessageText(streamingIdFor(event.generationId));
     dropLiveReply(chatId, event.generationId);

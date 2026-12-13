@@ -8,10 +8,12 @@ import {
   chatGenerationService,
 } from '../../chat/chat-generation.service';
 import type { ChatGenerationService } from '../../chat/chat-generation.service';
+import { recordSpeechHeard } from '../../chat/chat-speech-heard.service';
 import {
   ChatsRegenerateMessageSchema,
   ChatsRetryGenerationSchema,
   ChatsSendSchema,
+  ChatsSpeechHeardSchema,
   ChatsStartStreamSchema,
   ChatsToolCallRespondSchema,
 } from '../../schemas/chats.schema';
@@ -178,6 +180,31 @@ function createGenerationRoutes(service: ChatGenerationService) {
           }),
         ),
       ),
+    )
+    .post(
+      '/generations/:generationId/speech-heard',
+      zValidator('json', ChatsSpeechHeardSchema),
+      (c) =>
+        handleRoute(c, async () => {
+          const outcome = await recordSpeechHeard({
+            userId: c.get('auth')!.userId,
+            chatId: c.req.param('id')!,
+            generationId: c.req.param('generationId'),
+            report: c.req.valid('json'),
+          });
+          if (outcome === 'not_found') {
+            return Response.json(
+              {
+                error: 'not_found',
+                code: 'NOT_FOUND',
+                failureType: 'chat.generation.not_found',
+                message: 'Generation run not found',
+              },
+              { status: 404 },
+            );
+          }
+          return Response.json({ outcome }, { status: outcome === 'recorded' ? 200 : 202 });
+        }),
     )
     .post(
       '/generations/:generationId/regenerate',

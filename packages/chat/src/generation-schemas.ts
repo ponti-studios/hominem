@@ -416,3 +416,16 @@ export function getGenerationFailureMessage(event: GenerationEvent): string | nu
 
 // The only part of a generation run the client reads when it restores an interrupted stream.
 export const generationRunStatusSchema = z.object({ status: z.string().optional() });
+
+// What the phone heard of a spoken reply, sent when it stops talking. `generatedClips` is how many
+// clips it received and `heardClips` how many it played to their end; `heardToEnd` means the whole
+// reply, up to its closing clip. The server stores the reply's audio only if all of it was heard.
+export const speechHeardReportSchema = z
+  .object({
+    generatedClips: z.number().int().min(0).max(10_000),
+    heardClips: z.number().int().min(0).max(10_000),
+    heardToEnd: z.boolean(),
+    reason: z.enum(['finished', 'stopped', 'replaced', 'failed', 'cancelled', 'interrupted']),
+  })
+  .strict();
+export type SpeechHeardReport = z.infer<typeof speechHeardReportSchema>;

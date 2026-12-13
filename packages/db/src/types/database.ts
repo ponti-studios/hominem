@@ -462,8 +462,12 @@ export interface AppChatSources {
 }
 
 export interface AppChatSpeechRuns {
+  audioStored: Generated<boolean>;
   characterCount: number;
   createdAt: Generated<ColumnType<string, Date | string, Date | string>>;
+  generatedClipCount: number | null;
+  heardClipCount: number | null;
+  heardStatus: Generated<string>;
   id: Generated<string>;
   lastReconciliationError: string | null;
   messageId: string;
@@ -473,6 +477,7 @@ export interface AppChatSpeechRuns {
   reconciliationAttempts: Generated<number>;
   reconciliationStatus: Generated<string>;
   status: Generated<string>;
+  unheardReason: string | null;
   updatedAt: Generated<ColumnType<string, Date | string, Date | string>>;
   usageEventId: string;
 }

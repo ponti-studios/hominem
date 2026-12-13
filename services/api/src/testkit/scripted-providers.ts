@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { resendMock } from '@hominem/services/email';
 import { Dispatcher, getGlobalDispatcher, MockAgent, setGlobalDispatcher } from 'undici';
 import { z } from 'zod';
@@ -523,7 +525,9 @@ async function openRouterSpeechResponder(rawBody: string): Promise<ScriptedRespo
     status: 200,
     headers: {
       'content-type': 'audio/mpeg',
-      'x-generation-id': `scripted-speech-${++requestNumber}`,
+      // Unique across test files too: they run in parallel against one database, and speech runs
+      // are unique on this id.
+      'x-generation-id': `scripted-speech-${randomUUID()}`,
     },
     frames: [{ data: body.input }],
   };

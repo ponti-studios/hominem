@@ -15,6 +15,7 @@ migrate profile='':
     #!/usr/bin/env bash
     set -euo pipefail
     if [[ "{{ profile }}" == test ]]; then DATABASE_URL="$(just db test-url)"; export DATABASE_URL; fi
+    if [[ "{{ profile }}" == local ]]; then DATABASE_URL="${DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:5434/hominem}"; export DATABASE_URL; fi
     [[ -n "${DATABASE_URL:-}" ]] || { echo 'error: DATABASE_URL must be set' >&2; exit 1; }
     goose_bin="$("{{ justfile_directory() }}/just/goose-install.sh")"
     # Allow locally applied draft versions that are absent from the checked-in migration sequence.
@@ -36,6 +37,7 @@ status profile='':
     #!/usr/bin/env bash
     set -euo pipefail
     if [[ "{{ profile }}" == test ]]; then DATABASE_URL="$(just db test-url)"; export DATABASE_URL; fi
+    if [[ "{{ profile }}" == local ]]; then DATABASE_URL="${DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:5434/hominem}"; export DATABASE_URL; fi
     [[ -n "${DATABASE_URL:-}" ]] || { echo 'error: DATABASE_URL must be set' >&2; exit 1; }
     goose_bin="$("{{ justfile_directory() }}/just/goose-install.sh")"
     "$goose_bin" -dir "{{ justfile_directory() }}/packages/db/migrations" postgres "$DATABASE_URL" status

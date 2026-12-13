@@ -218,7 +218,7 @@ describe('useChatGeneration', () => {
     expect(storage.getString(key)).toBeUndefined();
     expect(onGenerationTerminal).toHaveBeenCalledOnce();
     // A cancelled run's stream ends with no terminal event, so the voice is silenced here.
-    expect(stopSpeechForGeneration).toHaveBeenCalledExactlyOnceWith('generation-1');
+    expect(stopSpeechForGeneration).toHaveBeenCalledExactlyOnceWith('generation-1', 'cancelled');
     finishStream?.();
   });
 

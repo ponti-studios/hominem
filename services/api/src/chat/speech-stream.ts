@@ -15,7 +15,13 @@ export type SpeechChunkPayload = {
   final: boolean;
 };
 
-export type SpokenAudio = { buffer: Buffer; mimeType: string; generationId: string | null };
+export type SpokenAudio = {
+  buffer: Buffer;
+  mimeType: string;
+  generationId: string | null;
+  // How many clips the reply was made of, so what the listener heard can be compared with it.
+  clipCount: number;
+};
 
 type Clip = { buffer: Buffer; mimeType: string; generationId: string | null };
 
@@ -110,6 +116,7 @@ export class StreamedReplySpeech {
       buffer: Buffer.concat(good.map((clip) => clip.buffer)),
       mimeType: first.mimeType,
       generationId: first.generationId,
+      clipCount: good.length,
     };
   }
 

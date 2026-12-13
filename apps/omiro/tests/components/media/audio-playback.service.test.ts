@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const order: string[] = [];
 const players: FakePlayer[] = [];
@@ -67,6 +67,7 @@ const {
   playAudioReply,
   playSpeechChunk,
   restartSpeechForGeneration,
+  setSpeechEndedHandler,
   stopAudioReply,
   stopSpeechForGeneration,
 } = await import('~/components/media/audio-playback.service');
@@ -362,7 +363,7 @@ describe('streamed speech', () => {
       await flush();
       expect(getPlaybackSnapshot().playing).toBe(true);
 
-      stopSpeechForGeneration('run-fails');
+      stopSpeechForGeneration('run-fails', 'failed');
 
       expect(players.every((player) => !player.playing)).toBe(true);
       expect(getPlaybackSnapshot()).toEqual({ activeMessageId: null, playing: false, auto: false });
@@ -377,7 +378,7 @@ describe('streamed speech', () => {
       speak('keeps-going');
       await flush();
 
-      stopSpeechForGeneration('some-other-run');
+      stopSpeechForGeneration('some-other-run', 'failed');
 
       expect(getPlaybackSnapshot()).toMatchObject({ playing: true });
       expect(players[0]?.playing).toBe(true);
@@ -401,6 +402,194 @@ describe('streamed speech', () => {
         activeMessageId: 'speech:retried',
         playing: true,
       });
+    });
+  });
+
+  describe('telling the server what was heard', () => {
+    type EndedEvent = {
+      generationId: string;
+      chatId: string;
+      report: { generatedClips: number; heardClips: number; heardToEnd: boolean; reason: string };
+    };
+    const ended: EndedEvent[] = [];
+    let removeHandler: () => void = () => undefined;
+
+    beforeEach(() => {
+      ended.length = 0;
+      removeHandler = setSpeechEndedHandler((event) => ended.push(event));
+    });
+    afterEach(() => removeHandler());
+
+    const clipOf = (generationId: string, index: number, final = false) => ({
+      generationId,
+      chatId: 'chat-1',
+      index,
+      mimeType: final ? '' : 'audio/mpeg',
+      data: final ? '' : 'AAAA',
+      final,
+    });
+    // The clip that is playing reports that it reached its end.
+    const finishCurrent = () =>
+      players
+        .filter((player) => player.playing)
+        .at(-1)
+        ?.emit({ didJustFinish: true });
+
+    it('says the whole reply was heard once every clip played and the closing clip came', async () => {
+      playSpeechChunk(clipOf('heard-all', 0));
+      playSpeechChunk(clipOf('heard-all', 1));
+      playSpeechChunk(clipOf('heard-all', 2, true));
+      await flush();
+      finishCurrent();
+      await flush();
+      finishCurrent();
+      await flush();
+
+      expect(ended).toEqual([
+        {
+          generationId: 'heard-all',
+          chatId: 'chat-1',
+          report: { generatedClips: 2, heardClips: 2, heardToEnd: true, reason: 'finished' },
+        },
+      ]);
+    });
+
+    it('says how much was heard when the listener stops partway', async () => {
+      playSpeechChunk(clipOf('stopped-early', 0));
+      playSpeechChunk(clipOf('stopped-early', 1));
+      playSpeechChunk(clipOf('stopped-early', 2));
+      await flush();
+      finishCurrent();
+      await flush();
+
+      stopAudioReply();
+
+      expect(ended).toEqual([
+        {
+          generationId: 'stopped-early',
+          chatId: 'chat-1',
+          report: { generatedClips: 3, heardClips: 1, heardToEnd: false, reason: 'stopped' },
+        },
+      ]);
+    });
+
+    it('never says the whole reply was heard when the closing clip has not come', async () => {
+      playSpeechChunk(clipOf('still-writing', 0));
+      await flush();
+      finishCurrent();
+      await flush();
+
+      stopAudioReply();
+
+      expect(ended[0]?.report).toMatchObject({ heardClips: 1, heardToEnd: false });
+    });
+
+    it('does not count a clip that failed to play as heard', async () => {
+      playSpeechChunk(clipOf('one-failed', 0));
+      playSpeechChunk(clipOf('one-failed', 1));
+      playSpeechChunk(clipOf('one-failed', 2, true));
+      await flush();
+      players
+        .filter((player) => player.playing)
+        .at(-1)
+        ?.emit({ error: 'decode failed' });
+      await flush();
+      finishCurrent();
+      await flush();
+
+      expect(ended[0]?.report).toMatchObject({
+        generatedClips: 2,
+        heardClips: 1,
+        heardToEnd: false,
+        reason: 'finished',
+      });
+    });
+
+    it('reports a reply that was replaced by a stored message, and one replaced by a newer reply', async () => {
+      playSpeechChunk(clipOf('replaced-a', 0));
+      await flush();
+      playAudioReply('m-stored', 'http://x/stored.mp3');
+      await flush();
+
+      playSpeechChunk(clipOf('replaced-b', 0));
+      await flush();
+      playSpeechChunk(clipOf('replaced-c', 0));
+      await flush();
+
+      expect(ended.map((event) => [event.generationId, event.report.reason])).toEqual([
+        ['replaced-a', 'replaced'],
+        ['replaced-b', 'replaced'],
+      ]);
+      expect(ended.every((event) => !event.report.heardToEnd)).toBe(true);
+    });
+
+    it('reports a run that failed or was cancelled', async () => {
+      playSpeechChunk(clipOf('run-failed', 0));
+      await flush();
+      stopSpeechForGeneration('run-failed', 'failed');
+
+      playSpeechChunk(clipOf('run-cancelled', 0));
+      await flush();
+      stopSpeechForGeneration('run-cancelled', 'cancelled');
+
+      expect(ended.map((event) => [event.generationId, event.report.reason])).toEqual([
+        ['run-failed', 'failed'],
+        ['run-cancelled', 'cancelled'],
+      ]);
+    });
+
+    it('does not report the attempt that was dropped when the provider retried', async () => {
+      playSpeechChunk(clipOf('retry-me', 0));
+      await flush();
+
+      restartSpeechForGeneration('retry-me');
+
+      expect(ended).toEqual([]);
+      // The retry is a fresh count: its own clips, its own ending.
+      playSpeechChunk(clipOf('retry-me', 0));
+      playSpeechChunk(clipOf('retry-me', 1, true));
+      await flush();
+      finishCurrent();
+      await flush();
+      expect(ended).toEqual([
+        {
+          generationId: 'retry-me',
+          chatId: 'chat-1',
+          report: { generatedClips: 1, heardClips: 1, heardToEnd: true, reason: 'finished' },
+        },
+      ]);
+    });
+
+    it('reports a reply once, not again when it is stopped after it ended', async () => {
+      playSpeechChunk(clipOf('only-once', 0));
+      playSpeechChunk(clipOf('only-once', 1, true));
+      await flush();
+      finishCurrent();
+      await flush();
+
+      stopAudioReply();
+      stopSpeechForGeneration('only-once', 'cancelled');
+
+      expect(ended).toHaveLength(1);
+    });
+
+    it('stays quiet about a reply whose chat is not known, rather than guess', async () => {
+      playSpeechChunk({ ...clipOf('no-chat', 0), chatId: undefined });
+      await flush();
+      stopAudioReply();
+      expect(ended).toEqual([]);
+    });
+
+    it('does not break playback when the report handler throws', async () => {
+      removeHandler();
+      removeHandler = setSpeechEndedHandler(() => {
+        throw new Error('network is down');
+      });
+      playSpeechChunk(clipOf('handler-throws', 0));
+      await flush();
+
+      expect(() => stopAudioReply()).not.toThrow();
+      expect(getPlaybackSnapshot()).toEqual({ activeMessageId: null, playing: false, auto: false });
     });
   });
 });

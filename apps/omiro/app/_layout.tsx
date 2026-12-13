@@ -32,6 +32,7 @@ import { E2E_TESTING } from '~/constants';
 import { useScreenCapture } from '~/hooks/use-screen-capture';
 import { AuthProvider, useAuth } from '~/services/auth/auth-provider';
 import { useSignInHold } from '~/services/auth/sign-in-hold';
+import { useSpeechHeardReporter } from '~/services/chat/use-speech-heard-reporter';
 import { resolveAuthRedirect } from '~/services/navigation/auth-route-guard';
 import { consumeRestoreAttempt, consumeResumeTarget } from '~/services/navigation/launch-state';
 import { getContentRoute } from '~/services/navigation/routes';
@@ -62,6 +63,7 @@ function InnerRootLayout() {
   const segmentKey = segments.join('/');
   const { isPending, isSignedIn, isSigningOut, currentUser, resetAuthForE2E, signOut } = useAuth();
   const isRestoring = useIsRestoring();
+  useSpeechHeardReporter();
   const lastRedirectSignatureRef = React.useRef<string | null>(null);
   const isHoldingSignIn = useSignInHold();
   const hasHiddenSplashRef = useRef(false);

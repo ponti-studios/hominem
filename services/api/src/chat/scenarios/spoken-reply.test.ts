@@ -35,18 +35,17 @@ describe('a spoken reply', () => {
     expect(spoken).toBe(REPLY);
   });
 
-  it('commits the message with one stored audio file that holds the whole reply', async () => {
+  it('commits the reply without storing audio, since nobody has heard it yet', async () => {
     const { chat } = await app.seedChat();
     const result = await app.stream(`/${chat.id}/stream`, {
       message: `Tell me about sleep SCRIPT:SAY=${REPLY}`,
       responseModality: 'audio',
     });
     const committed = result.durable.find((event) => event.payload.type === 'generation.committed');
-    expect(committed).toBeDefined();
     const assistant =
       committed?.payload.type === 'generation.committed' ? committed.payload.message : null;
     expect(assistant?.content).toBe(REPLY);
-    expect(assistant?.files?.some((file) => file.type === 'audio')).toBe(true);
+    expect(assistant?.files?.some((file) => file.type === 'audio') ?? false).toBe(false);
   });
 
   it('sends no clips for a text-only turn', async () => {
