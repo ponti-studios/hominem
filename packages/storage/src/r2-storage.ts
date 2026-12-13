@@ -65,7 +65,10 @@ import { isSupportedUploadMimeType } from './upload-policy';
 
 export type StorageCategory = 'csvs' | 'chats' | 'places' | 'images' | 'documents' | 'imports';
 
-const IS_TEST_MODE = process.env.NODE_ENV === 'test';
+// Tests get an in-memory store by default so the suite needs no object storage. A test file that
+// exercises the real upload path (presigned PUT, verification, signed reads) sets
+// STORAGE_BACKEND=real before importing this package and talks to the local MinIO instead.
+const IS_TEST_MODE = process.env.NODE_ENV === 'test' && process.env.STORAGE_BACKEND !== 'real';
 
 function resolveFileExtension(filename: string, mimetype: string): string {
   const ext = getFileExtension(filename);
