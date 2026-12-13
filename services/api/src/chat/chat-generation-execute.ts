@@ -233,6 +233,8 @@ async function executeGenerationRun(
       },
       durableEvents: {
         accept: (record) => {
+          // A retried provider turn starts the reply over, so what was spoken so far is dropped.
+          if (record.type === 'generation.retry_scheduled') speech?.reset();
           queue.push(toHistoryEvent(record));
         },
       },

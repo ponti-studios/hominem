@@ -69,6 +69,8 @@ vi.mock('~/components/media/audio-playback.service', () => ({
   playAudioReply: mockPlayAudioReply,
   playSpeechChunk: mockPlaySpeechChunk,
   hasStreamedSpeech: mockHasStreamedSpeech,
+  restartSpeechForGeneration: vi.fn(),
+  stopSpeechForGeneration: vi.fn(),
 }));
 vi.mock('~/services/auth/auth-provider', () => ({
   useAuth: () => ({ getAuthHeaders: mockGetAuthHeaders }),

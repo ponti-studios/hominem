@@ -121,6 +121,27 @@ function createPlaybackController() {
     store.setSnapshot({ activeMessageId: null, playing: false, auto: false });
   };
 
+  // The reply this speech belongs to failed or was cancelled: go quiet now, and ignore any clip
+  // still on its way. No closing marker ever comes for such a reply, so nothing else would end it.
+  const stopSpeechFor = (generationId: string) => {
+    stoppedGenerations.add(generationId);
+    if (speech?.generationId !== generationId) {
+      return;
+    }
+    endSpeech();
+    store.setSnapshot({ activeMessageId: null, playing: false, auto: false });
+  };
+
+  // The provider turn started over, so what was spoken belongs to text that is no longer the
+  // reply. Drop it, but keep listening: the retry's clips arrive under the same generation id.
+  const restartSpeechFor = (generationId: string) => {
+    if (speech?.generationId !== generationId) {
+      return;
+    }
+    endSpeech();
+    store.setSnapshot({ activeMessageId: null, playing: false, auto: false });
+  };
+
   const play = async (messageId: string, url: string, auto: boolean) => {
     const current = store.getSnapshot();
     if (current.activeMessageId === messageId && current.playing) {
@@ -132,6 +153,12 @@ function createPlaybackController() {
       return;
     }
 
+    // A reply being spoken live must not keep talking under the one that was just chosen, and its
+    // closing clip must not cut the new one off when it ends.
+    if (speech) {
+      stoppedGenerations.add(speech.generationId);
+      endSpeech();
+    }
     teardownPlayer();
     generation += 1;
     const mine = generation;
@@ -313,6 +340,8 @@ function createPlaybackController() {
     subscribe: store.subscribe,
     play,
     stop,
+    stopSpeechFor,
+    restartSpeechFor,
     playSpeechChunk,
     hasStreamedSpeech: (generationId: string) => spokenGenerations.has(generationId),
   };
@@ -334,6 +363,14 @@ export function playAudioReply(messageId: string, url: string, auto = false) {
 
 export function stopAudioReply() {
   playback.stop();
+}
+
+export function stopSpeechForGeneration(generationId: string) {
+  playback.stopSpeechFor(generationId);
+}
+
+export function restartSpeechForGeneration(generationId: string) {
+  playback.restartSpeechFor(generationId);
 }
 
 export function playSpeechChunk(chunk: SpeechChunk) {

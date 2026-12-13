@@ -93,6 +93,65 @@ describe('StreamedReplySpeech', () => {
   });
 });
 
+describe('StreamedReplySpeech retries', () => {
+  it('drops what was spoken when the provider turn is retried', async () => {
+    const { speech, sent } = setup();
+    speech.push('First try says this very thing. And this');
+    await vi.waitFor(() => expect(sent).toHaveLength(1));
+
+    speech.reset();
+    speech.push('Second try says that very much. ');
+    const spoken = await speech.finish();
+
+    const heard = sent.map((clip) => Buffer.from(clip.data, 'base64').toString());
+    expect(heard).toEqual([
+      'audio:First try says this very thing.',
+      'audio:Second try says that very much.',
+      '',
+    ]);
+    // The closing marker comes after only the new attempt's single clip, and numbering starts over.
+    expect(sent.map((clip) => clip.index)).toEqual([0, 0, 1]);
+    expect(sent.at(-1)?.final).toBe(true);
+    expect(spoken?.buffer.toString()).toBe('audio:Second try says that very much.');
+  });
+
+  it('never sends a clip from the abandoned attempt that finishes late', async () => {
+    let release: () => void = () => undefined;
+    const slow = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { speech, sent } = setup(async (text) => {
+      if (text.startsWith('Abandoned')) await slow;
+      return clipFor(text);
+    });
+    speech.push('Abandoned sentence goes right here. ');
+    speech.reset();
+    speech.push('Kept sentence goes right here. ');
+    release();
+    const spoken = await speech.finish();
+
+    const heard = sent
+      .filter((clip) => !clip.final)
+      .map((clip) => Buffer.from(clip.data, 'base64').toString());
+    expect(heard).toEqual(['audio:Kept sentence goes right here.']);
+    expect(spoken?.buffer.toString()).toBe('audio:Kept sentence goes right here.');
+  });
+
+  it('forgets a failed clip from the abandoned attempt', async () => {
+    const { speech } = setup(async (text) => {
+      if (text.startsWith('Bad')) throw new Error('speech down');
+      return clipFor(text);
+    });
+    speech.push('Bad sentence goes first for sure. ');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    speech.reset();
+    speech.push('Good sentence goes second for sure. ');
+    const spoken = await speech.finish();
+
+    expect(spoken?.buffer.toString()).toBe('audio:Good sentence goes second for sure.');
+  });
+});
+
 describe('toSpeakable', () => {
   it('turns markdown into plain words', () => {
     expect(

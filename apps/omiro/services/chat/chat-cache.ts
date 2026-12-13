@@ -7,6 +7,8 @@ import {
   hasStreamedSpeech,
   playAudioReply,
   playSpeechChunk,
+  restartSpeechForGeneration,
+  stopSpeechForGeneration,
 } from '~/components/media/audio-playback.service';
 import { chatKeys, inboxKeys } from '~/services/notes/query-keys';
 import { syncAfterChatTasks } from '~/services/tasks/sync-chat-tasks';
@@ -346,6 +348,9 @@ export function handleChatGenerationEvent({
     playSpeechChunk({ generationId: event.generationId, ...event.payload });
     return;
   }
+  if (event.type === 'generation.retry_scheduled') {
+    restartSpeechForGeneration(event.generationId);
+  }
   if (event.payload.type === 'text-delta') {
     markVoiceTiming('first-words');
     paceStreamingText({
@@ -376,6 +381,7 @@ export function handleChatGenerationEvent({
     return;
   }
   if (event.type === 'generation.cancelled' || event.type === 'generation.failed') {
+    stopSpeechForGeneration(event.generationId);
     discardPacedText(event.generationId);
     clearStreamingMessageText(streamingIdFor(event.generationId));
     dropLiveReply(chatId, event.generationId);

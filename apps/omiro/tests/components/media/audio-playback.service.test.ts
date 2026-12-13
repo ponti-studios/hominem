@@ -61,8 +61,15 @@ vi.mock('@hominem/telemetry', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
-const { getPlaybackSnapshot, hasStreamedSpeech, playAudioReply, playSpeechChunk, stopAudioReply } =
-  await import('~/components/media/audio-playback.service');
+const {
+  getPlaybackSnapshot,
+  hasStreamedSpeech,
+  playAudioReply,
+  playSpeechChunk,
+  restartSpeechForGeneration,
+  stopAudioReply,
+  stopSpeechForGeneration,
+} = await import('~/components/media/audio-playback.service');
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -303,6 +310,97 @@ describe('streamed speech', () => {
       await flush();
 
       expect(old?.playing).toBe(false);
+    });
+  });
+
+  describe('when the reply being spoken ends or changes', () => {
+    const speak = (generationId: string, index = 0) =>
+      playSpeechChunk({
+        generationId,
+        index,
+        mimeType: 'audio/mpeg',
+        data: 'AAAA',
+        final: false,
+      });
+
+    it('stops a live reply when a stored message is chosen, and its last clip does not cut that one off', async () => {
+      speak('live-a');
+      await flush();
+      const liveClip = players[0];
+      expect(liveClip?.playing).toBe(true);
+
+      playAudioReply('m-stored', 'http://x/stored.mp3');
+      await flush();
+
+      expect(liveClip?.playing).toBe(false);
+      expect(liveClip?.removed).toBe(true);
+      const stored = players.at(-1);
+      expect(stored?.source.uri).toBe('http://x/stored.mp3');
+      expect(stored?.playing).toBe(true);
+
+      // The old reply's clip reporting that it finished must not end the new one.
+      liveClip?.emit({ didJustFinish: true });
+      expect(getPlaybackSnapshot()).toMatchObject({ activeMessageId: 'm-stored', playing: true });
+      expect(stored?.playing).toBe(true);
+    });
+
+    it('drops the rest of a live reply once the stored message took over', async () => {
+      speak('live-b');
+      await flush();
+      playAudioReply('m-stored-2', 'http://x/stored2.mp3');
+      await flush();
+      const before = players.length;
+
+      speak('live-b', 1);
+      await flush();
+
+      expect(players.length).toBe(before);
+    });
+
+    it('goes quiet and idle when the run fails or is cancelled, even though no closing clip comes', async () => {
+      speak('run-fails');
+      await flush();
+      expect(getPlaybackSnapshot().playing).toBe(true);
+
+      stopSpeechForGeneration('run-fails');
+
+      expect(players.every((player) => !player.playing)).toBe(true);
+      expect(getPlaybackSnapshot()).toEqual({ activeMessageId: null, playing: false, auto: false });
+      // A clip still on its way for that run is ignored.
+      const before = players.length;
+      speak('run-fails', 1);
+      await flush();
+      expect(players.length).toBe(before);
+    });
+
+    it('leaves another reply alone when a different run is cancelled', async () => {
+      speak('keeps-going');
+      await flush();
+
+      stopSpeechForGeneration('some-other-run');
+
+      expect(getPlaybackSnapshot()).toMatchObject({ playing: true });
+      expect(players[0]?.playing).toBe(true);
+    });
+
+    it('drops what was spoken when the provider turn is retried, then speaks the retry', async () => {
+      speak('retried');
+      await flush();
+      const abandoned = players[0];
+
+      restartSpeechForGeneration('retried');
+      expect(abandoned?.playing).toBe(false);
+      expect(getPlaybackSnapshot().playing).toBe(false);
+
+      speak('retried');
+      await flush();
+      const retry = players.at(-1);
+      expect(retry).not.toBe(abandoned);
+      expect(retry?.playing).toBe(true);
+      expect(getPlaybackSnapshot()).toMatchObject({
+        activeMessageId: 'speech:retried',
+        playing: true,
+      });
     });
   });
 });
