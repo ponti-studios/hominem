@@ -10,6 +10,7 @@ interface StartChatSubmissionInput {
   clearComposer: () => void;
   fileIds: string[];
   message: string;
+  responseModality?: 'text' | 'audio';
   onComplete?: () => void;
   onStartChatAccepted?: (chatId: string) => void;
 }
@@ -23,6 +24,7 @@ export function useStartChatSubmission() {
       clearComposer,
       fileIds,
       message,
+      responseModality,
       onComplete,
       onStartChatAccepted,
     }: StartChatSubmissionInput) => {
@@ -35,6 +37,7 @@ export function useStartChatSubmission() {
           title: normalizeChatTitle(message),
           message: message.trim(),
           fileIds,
+          ...(responseModality ? { responseModality } : {}),
           onAccepted: (event) => {
             clearComposer();
             onComplete?.();

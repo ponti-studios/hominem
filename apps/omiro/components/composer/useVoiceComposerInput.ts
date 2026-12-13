@@ -10,14 +10,19 @@ import {
   type VoiceComposerError,
 } from '~/components/composer/voiceComposerInput.helpers';
 import { getNativeErrorCode, useVoiceRecorder } from '~/hooks/useVoiceRecorder';
-import VoiceTranscriberModule, { VoiceTranscriberErrorCode } from '~/modules/voice-transcriber';
+import { VoiceTranscriberErrorCode } from '~/modules/voice-transcriber';
 import { useVoiceCleanup } from '~/services/ai';
 import { toError } from '~/services/to-error';
+import { markVoiceTiming } from '~/services/voice-timing';
+import { transcribeRecording } from '~/services/voice/transcribe-recording';
 
 interface UseVoiceComposerInputOptions {
   getMessage: () => string;
   setMessage: (message: string) => void;
   onError?: (error: VoiceComposerError) => void;
+  // Hands the transcript over to be sent as it is, instead of leaving it in the draft to edit.
+  // The cleanup pass is skipped: the words are already on their way.
+  onTranscribed?: (message: string) => void;
 }
 
 // Drives the voice pipeline end to end: useVoiceRecorder owns record/stop and
@@ -29,6 +34,7 @@ export function useVoiceComposerInput({
   getMessage,
   setMessage,
   onError,
+  onTranscribed,
 }: UseVoiceComposerInputOptions) {
   const { cleanup, isCleaningVoice } = useVoiceCleanup();
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -41,26 +47,52 @@ export function useVoiceComposerInput({
   const processStoppedRecording = useCallback(
     async (fileUri: string) => {
       logger.info('[voice-transcriber] processStoppedRecording: start', { fileUri });
+      markVoiceTiming('stop');
       setIsTranscribing(true);
       setTranscriptionError(null);
 
       try {
+        try {
+          const recorded = new File(fileUri);
+          logger.info('[voice-transcriber] recorded file', {
+            exists: recorded.exists,
+            size: recorded.exists ? recorded.size : null,
+          });
+        } catch (statError) {
+          logger.warn('[voice-transcriber] could not stat recorded file', {
+            error: statError instanceof Error ? statError.message : 'Unknown error',
+          });
+        }
         logger.info('[voice-transcriber] processStoppedRecording: calling transcribeFile');
-        const result = await VoiceTranscriberModule.transcribeFile(fileUri);
+        const result = await transcribeRecording(fileUri);
         logger.info('[voice-transcriber] processStoppedRecording: transcribeFile resolved', {
           rawTextLength: result.rawText.length,
           locale: result.locale,
           isOnDevice: result.isOnDevice,
         });
+        markVoiceTiming('transcribed');
         const rawText = result.rawText.trim();
         if (!rawText) {
           logger.warn('[voice-transcriber] processStoppedRecording: empty rawText, aborting');
+          // Say so: a recording that quietly turns into nothing looks like a broken button.
+          const silent = createVoiceComposerError('no-speech');
+          setTranscriptionError(silent);
+          onError?.(silent);
+          try {
+            new File(fileUri).delete();
+          } catch {
+            // The temporary file is already gone or unreadable; nothing left to clean up.
+          }
           return;
         }
 
         const insertedDraft = mergeTranscriptIntoDraft(getMessage(), rawText);
         setMessage(insertedDraft);
         setIsTranscribing(false);
+        if (onTranscribed) {
+          onTranscribed(insertedDraft);
+          return;
+        }
         logger.info('[voice-transcriber] processStoppedRecording: draft updated, starting cleanup');
         void cleanup({
           rawText,
@@ -117,7 +149,7 @@ export function useVoiceComposerInput({
         logger.info('[voice-transcriber] processStoppedRecording: finished');
       }
     },
-    [cleanup, getMessage, setMessage, onError],
+    [cleanup, getMessage, setMessage, onError, onTranscribed],
   );
 
   const {

@@ -1,16 +1,23 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 import Animated from 'react-native-reanimated';
 
+import {
+  getPlaybackSnapshot,
+  stopAudioReply,
+  subscribePlayback,
+} from '~/components/media/audio-playback.service';
 import { useAppTheme, useStyles } from '~/components/theme';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
 import { InlineErrorBanner } from '~/components/ui/InlineErrorBanner';
 import { Surface } from '~/components/ui/surface';
+import { VoiceDock } from '~/components/voice/VoiceDock';
 import { VoiceRecordingPanel } from '~/components/voice/VoiceRecordingPanel';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { nativeMotionAnimations } from '~/services/motion/native-motion';
+import { markVoiceTiming } from '~/services/voice-timing';
 
 import type { ComposerProps, ComposerSubmitKind } from './composer.types';
 import { ComposerAttachmentRow } from './ComposerAttachmentRow';
@@ -44,11 +51,19 @@ export function Composer(props: ComposerProps) {
 
 function ComposerContent(props: ComposerProps) {
   const submission = useComposerSubmission(props);
+  // Voice mode: in a chat (or a new one) the words you say are sent as they are heard,
+  // so the transcript lands in the conversation. Notes keep it as a draft to edit.
+  const sendsVoice = props.mode === 'chat' || props.entryMode === 'chat';
+  const sendVoiceRef = useRef<(message: string) => void>(undefined);
+  const handleVoiceTranscribed = useCallback((message: string) => {
+    sendVoiceRef.current?.(message);
+  }, []);
   const controller = useComposerController({
     initialMessage: submission.initialMessage,
     isSubmitting: submission.isSubmitting,
     onDraftChange: submission.onDraftChange,
     onClearDraft: submission.onClearDraft,
+    onVoiceTranscribed: sendsVoice ? handleVoiceTranscribed : undefined,
   });
   const presentation = getComposerSubmissionConfig(props);
 
@@ -67,7 +82,12 @@ function ComposerContent(props: ComposerProps) {
   );
 
   const handleActiveAreaSubmit = useCallback(
-    (kind: ComposerSubmitKind, message: string, canSubmit: boolean) => {
+    (
+      kind: ComposerSubmitKind,
+      message: string,
+      canSubmit: boolean,
+      responseModality?: 'text' | 'audio',
+    ) => {
       if (canSubmit) {
         controller.markAttachmentsSubmitted(controller.uploadedAttachmentIds);
       }
@@ -81,6 +101,7 @@ function ComposerContent(props: ComposerProps) {
           fileIds: controller.uploadedAttachmentIds,
           images: controller.attachedImages,
           message,
+          responseModality,
           restoreMessage: controller.setMessage,
         },
         kind,
@@ -96,6 +117,18 @@ function ComposerContent(props: ComposerProps) {
       submission,
     ],
   );
+
+  const { primarySubmitKind } = presentation;
+  useEffect(() => {
+    sendVoiceRef.current = (message: string) => {
+      const canSubmit = message.trim().length > 0;
+      markVoiceTiming('sent');
+      // A spoken question gets a spoken answer.
+      handleActiveAreaSubmit(primarySubmitKind, message, canSubmit, 'audio');
+    };
+  }, [handleActiveAreaSubmit, primarySubmitKind]);
+
+  const playback = useSyncExternalStore(subscribePlayback, getPlaybackSnapshot);
 
   const styles = useStyles(() => ({
     composer: { width: '100%' },
@@ -127,6 +160,16 @@ function ComposerContent(props: ComposerProps) {
   const prefersReducedMotion = useReducedMotion();
 
   const isRecording = controller.voice.isRecording;
+  const voiceState = controller.voice.voiceState;
+  const dockState = !sendsVoice
+    ? null
+    : isRecording
+      ? ('listening' as const)
+      : voiceState === 'transcribing' || voiceState === 'cleaning'
+        ? ('thinking' as const)
+        : playback.auto && playback.playing
+          ? ('speaking' as const)
+          : null;
 
   const errorBanner =
     controller.voice.voiceState === 'failed' && controller.voice.error ? (
@@ -212,7 +255,27 @@ function ComposerContent(props: ComposerProps) {
             </Animated.View>
           ) : undefined}
 
-          {isRecording ? (
+          {dockState ? (
+            <Animated.View
+              entering={nativeMotionAnimations.fadeInQuick}
+              exiting={nativeMotionAnimations.fadeOutQuick}
+              key="voice-dock"
+            >
+              <VoiceDock
+                state={dockState}
+                onStop={() => {
+                  if (dockState === 'speaking') {
+                    stopAudioReply();
+                    return;
+                  }
+                  void controller.voice.handleVoicePress();
+                }}
+                onCancel={() => {
+                  void controller.voice.cancelVoiceRecording();
+                }}
+              />
+            </Animated.View>
+          ) : isRecording ? (
             <Animated.View
               entering={nativeMotionAnimations.fadeInQuick}
               exiting={nativeMotionAnimations.fadeOutQuick}

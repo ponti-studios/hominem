@@ -1,0 +1,308 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const order: string[] = [];
+const players: FakePlayer[] = [];
+
+class FakePlayer {
+  volume = 0;
+  removed = false;
+  // Like the native player: only pause() silences it. remove() just drops the handle, and the
+  // sound carries on until the handle is garbage collected.
+  playing = false;
+  pausedBeforeRemove = false;
+  listener: ((status: Record<string, unknown>) => void) | null = null;
+  constructor(readonly source: { uri: string }) {
+    order.push('createAudioPlayer');
+    players.push(this);
+  }
+  addListener(_event: string, listener: (status: Record<string, unknown>) => void) {
+    this.listener = listener;
+  }
+  play() {
+    order.push('play');
+    this.playing = true;
+  }
+  pause() {
+    this.playing = false;
+  }
+  remove() {
+    this.pausedBeforeRemove = !this.playing;
+    this.removed = true;
+  }
+  emit(status: Record<string, unknown>) {
+    this.listener?.(status);
+  }
+}
+
+const setAudioModeAsync = vi.fn(async () => {
+  order.push('setAudioModeAsync');
+});
+
+vi.mock('expo-audio', () => ({
+  setAudioModeAsync,
+  createAudioPlayer: (source: { uri: string }) => new FakePlayer(source),
+}));
+const deletedFiles: string[] = [];
+vi.mock('expo-file-system', () => ({
+  Paths: { cache: 'file:///cache' },
+  File: class {
+    uri: string;
+    constructor(...parts: string[]) {
+      this.uri = parts.join('/');
+    }
+    create() {}
+    async write() {}
+    delete() {
+      deletedFiles.push(this.uri);
+    }
+  },
+}));
+vi.mock('@hominem/telemetry', () => ({
+  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+}));
+
+const { getPlaybackSnapshot, hasStreamedSpeech, playAudioReply, playSpeechChunk, stopAudioReply } =
+  await import('~/components/media/audio-playback.service');
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe('audio playback', () => {
+  beforeEach(() => {
+    stopAudioReply();
+    order.length = 0;
+    players.length = 0;
+    setAudioModeAsync.mockClear();
+  });
+
+  it('sets the session for playback, and waits for it, before the player starts', async () => {
+    playAudioReply('m1', 'http://x/a.mp3', true);
+    await flush();
+
+    expect(setAudioModeAsync).toHaveBeenCalledWith({
+      allowsRecording: false,
+      playsInSilentMode: true,
+    });
+    expect(order).toEqual(['setAudioModeAsync', 'createAudioPlayer', 'play']);
+    expect(players[0]?.source.uri).toBe('http://x/a.mp3');
+    expect(players[0]?.volume).toBe(1);
+  });
+
+  it('sets the session again for every reply, since recording changes it in between', async () => {
+    playAudioReply('m1', 'http://x/a.mp3', true);
+    await flush();
+    stopAudioReply();
+    playAudioReply('m2', 'http://x/b.mp3', true);
+    await flush();
+
+    expect(setAudioModeAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not stop a reply that starts by itself when it is asked for a second time', async () => {
+    playAudioReply('m1', 'http://x/a.mp3', true);
+    await flush();
+    playAudioReply('m1', 'http://x/a.mp3', true);
+    await flush();
+
+    expect(players).toHaveLength(1);
+    expect(players[0]?.removed).toBe(false);
+    expect(getPlaybackSnapshot()).toMatchObject({ activeMessageId: 'm1', playing: true });
+  });
+
+  it('stops a playing reply when its speaker button is tapped', async () => {
+    playAudioReply('m1', 'http://x/a.mp3', true);
+    await flush();
+    playAudioReply('m1', 'http://x/a.mp3');
+    await flush();
+
+    expect(players[0]?.removed).toBe(true);
+    expect(getPlaybackSnapshot()).toMatchObject({ activeMessageId: null, playing: false });
+  });
+
+  it('gives up on a reply that was stopped while the session was being set', async () => {
+    playAudioReply('m1', 'http://x/a.mp3', true);
+    stopAudioReply();
+    await flush();
+
+    expect(players).toHaveLength(0);
+  });
+
+  it('ends playback when the audio finishes or the player reports an error', async () => {
+    playAudioReply('m1', 'http://x/a.mp3', true);
+    await flush();
+    players[0]?.emit({ playing: true, duration: 4 });
+    expect(getPlaybackSnapshot().playing).toBe(true);
+    players[0]?.emit({ didJustFinish: true });
+    expect(getPlaybackSnapshot()).toMatchObject({ activeMessageId: null, playing: false });
+
+    playAudioReply('m2', 'http://x/b.mp3', true);
+    await flush();
+    players[1]?.emit({ error: 'could not load' });
+    expect(getPlaybackSnapshot()).toMatchObject({ activeMessageId: null, playing: false });
+  });
+});
+
+// Each test speaks a reply of its own: a stopped reply's id stays stopped, as it should.
+let currentGeneration = 'g0';
+let generationCount = 0;
+const clip = (index: number, generationId = currentGeneration) => ({
+  generationId,
+  index,
+  mimeType: 'audio/mpeg',
+  data: 'AAEC',
+  final: false,
+});
+const closing = (index: number, generationId = currentGeneration) => ({
+  generationId,
+  index,
+  mimeType: '',
+  data: '',
+  final: true,
+});
+
+describe('streamed speech', () => {
+  beforeEach(() => {
+    stopAudioReply();
+    currentGeneration = `g${(generationCount += 1)}`;
+    order.length = 0;
+    players.length = 0;
+    deletedFiles.length = 0;
+    setAudioModeAsync.mockClear();
+  });
+
+  it('starts speaking at the first clip, with the session set for playback', async () => {
+    playSpeechChunk(clip(0));
+    await flush();
+
+    expect(setAudioModeAsync).toHaveBeenCalledOnce();
+    expect(order).toEqual(['setAudioModeAsync', 'createAudioPlayer', 'play']);
+    expect(getPlaybackSnapshot()).toEqual({
+      activeMessageId: `speech:${currentGeneration}`,
+      playing: true,
+      auto: true,
+    });
+    expect(hasStreamedSpeech(currentGeneration)).toBe(true);
+  });
+
+  it('loads the next clip while the current one plays, then plays it the moment that ends', async () => {
+    playSpeechChunk(clip(0));
+    playSpeechChunk(clip(1));
+    await flush();
+
+    // Both players exist already; only the first is playing.
+    expect(players).toHaveLength(2);
+    expect(order.filter((step) => step === 'play')).toHaveLength(1);
+
+    players[0]?.emit({ didJustFinish: true });
+    expect(order.filter((step) => step === 'play')).toHaveLength(2);
+    expect(players[0]?.removed).toBe(true);
+    expect(deletedFiles).toHaveLength(1);
+  });
+
+  it('keeps saying it is speaking while it waits for the next clip, and ends after the last', async () => {
+    playSpeechChunk(clip(0));
+    await flush();
+    players[0]?.emit({ didJustFinish: true });
+    // Nothing left but more may come, so it has not ended.
+    expect(getPlaybackSnapshot().playing).toBe(true);
+
+    playSpeechChunk(clip(1));
+    await flush();
+    expect(order.filter((step) => step === 'play')).toHaveLength(2);
+
+    playSpeechChunk(closing(2));
+    await flush();
+    players[1]?.emit({ didJustFinish: true });
+    expect(getPlaybackSnapshot()).toEqual({ activeMessageId: null, playing: false, auto: false });
+  });
+
+  it('ends right away when the closing event comes after everything has already played', async () => {
+    playSpeechChunk(clip(0));
+    await flush();
+    players[0]?.emit({ didJustFinish: true });
+    playSpeechChunk(closing(1));
+    await flush();
+
+    expect(getPlaybackSnapshot().playing).toBe(false);
+  });
+
+  it('skips a clip that fails and carries on with the next', async () => {
+    playSpeechChunk(clip(0));
+    playSpeechChunk(clip(1));
+    await flush();
+    players[0]?.emit({ error: 'bad audio' });
+
+    expect(order.filter((step) => step === 'play')).toHaveLength(2);
+    expect(getPlaybackSnapshot().playing).toBe(true);
+  });
+
+  it('stops everything when the listener stops, and drops clips that arrive after', async () => {
+    playSpeechChunk(clip(0));
+    playSpeechChunk(clip(1));
+    await flush();
+    stopAudioReply();
+
+    expect(players.every((player) => player.removed)).toBe(true);
+    expect(getPlaybackSnapshot().playing).toBe(false);
+
+    const created = players.length;
+    playSpeechChunk(clip(2));
+    await flush();
+    expect(players).toHaveLength(created);
+    expect(getPlaybackSnapshot().playing).toBe(false);
+  });
+
+  it('a new spoken reply replaces the one playing', async () => {
+    playSpeechChunk(clip(0));
+    await flush();
+    playSpeechChunk(clip(0, 'another-reply'));
+    await flush();
+
+    expect(players[0]?.removed).toBe(true);
+    expect(getPlaybackSnapshot().activeMessageId).toBe('speech:another-reply');
+  });
+
+  describe('stopping', () => {
+    const clip = (index: number, final = false) => ({
+      generationId: 'stop-gen',
+      index,
+      mimeType: 'audio/mpeg',
+      data: 'AAAA',
+      final,
+    });
+    const silent = () => players.every((player) => !player.playing);
+
+    it('silences the clip that is playing right away, not whenever the handle is collected', async () => {
+      playSpeechChunk(clip(0));
+      playSpeechChunk(clip(1));
+      await flush();
+      expect(players.some((player) => player.playing)).toBe(true);
+
+      stopAudioReply();
+
+      expect(silent()).toBe(true);
+      expect(players.every((player) => player.removed && player.pausedBeforeRemove)).toBe(true);
+    });
+
+    it('silences a reply played from its stored file, too', async () => {
+      playAudioReply('m-stop', 'http://x/a.mp3', true);
+      await flush();
+      expect(players[0]?.playing).toBe(true);
+
+      stopAudioReply();
+
+      expect(silent()).toBe(true);
+      expect(players[0]?.pausedBeforeRemove).toBe(true);
+    });
+
+    it('silences the old reply when a new one replaces it', async () => {
+      playAudioReply('m-old', 'http://x/old.mp3', true);
+      await flush();
+      const old = players[0];
+
+      playAudioReply('m-new', 'http://x/new.mp3', true);
+      await flush();
+
+      expect(old?.playing).toBe(false);
+    });
+  });
+});

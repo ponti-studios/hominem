@@ -1,9 +1,6 @@
 import { memo } from 'react';
 import { View } from 'react-native';
 
-import { useAppTheme } from '~/components/theme';
-import { IconButton } from '~/components/ui';
-import AppIcon from '~/components/ui/icon';
 import t from '~/translations';
 
 import type { ComposerProps, ComposerSubmitKind } from './composer.types';
@@ -32,8 +29,8 @@ interface ComposerTrailingActionProps {
   onSubmit: (kind: ComposerSubmitKind, message: string, canSubmit: boolean) => void;
 }
 
-// The composer's trailing controls: the mic, plus the send button once there is
-// something to send. Subscribes to the message store separately from
+// The composer's trailing control: the green voice button when the box is empty,
+// the send button once there is something to send. Subscribes to the message store separately from
 // ComposerInput, so typing re-renders each independently instead of the whole
 // composer (see useComposerMessageStore.ts).
 function ComposerTrailingActionComponent({
@@ -46,7 +43,6 @@ function ComposerTrailingActionComponent({
   onChangeMessage,
   onSubmit,
 }: ComposerTrailingActionProps) {
-  const { foreground } = useAppTheme().colors;
   const { canSubmit, hasContent, presentation } = useComposerActions({
     composerProps,
     messageStore,
@@ -72,22 +68,6 @@ function ComposerTrailingActionComponent({
 
   return (
     <View style={{ flexDirection: 'row', gap: 6 }}>
-      <IconButton
-        accessibilityLabel={
-          voice.isRecordingElsewhere
-            ? t.inboxComposer.composer.recordingElsewhereA11y
-            : t.inboxComposer.composer.startVoiceInputA11y
-        }
-        disabled={!canToggleVoice}
-        style={{ width: ACTION_SIZE, height: ACTION_SIZE }}
-        testID="composer-mic-button"
-        variant="plain"
-        onPress={() => {
-          void voice.handleVoicePress();
-        }}
-      >
-        <AppIcon name="mic.fill" size={20} tintColor={foreground} />
-      </IconButton>
       {hasContent ? (
         <ComposerSendButton
           accessibilityLabel={
@@ -105,7 +85,23 @@ function ComposerTrailingActionComponent({
             onSubmit(presentation.primarySubmitKind, messageStore.getMessage(), canSubmit)
           }
         />
-      ) : null}
+      ) : (
+        // One button for voice: press, talk, and the words are sent when you stop.
+        <ComposerSendButton
+          accessibilityLabel={
+            voice.isRecordingElsewhere
+              ? t.inboxComposer.composer.recordingElsewhereA11y
+              : t.inboxComposer.composer.startVoiceInputA11y
+          }
+          disabled={!canToggleVoice}
+          icon="waveform"
+          size={ACTION_SIZE}
+          testID="composer-mic-button"
+          onPress={() => {
+            void voice.handleVoicePress();
+          }}
+        />
+      )}
     </View>
   );
 }

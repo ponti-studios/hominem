@@ -71,6 +71,7 @@ export function useComposerSubmission(props: ComposerProps) {
           clearComposer,
           fileIds,
           message,
+          responseModality,
           onComplete,
           onStartChatAccepted,
         });

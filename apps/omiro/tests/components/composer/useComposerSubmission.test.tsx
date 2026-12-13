@@ -257,3 +257,78 @@ describe('useComposerSubmission', () => {
     });
   });
 });
+
+describe('a spoken message', () => {
+  it('asks for a spoken reply when sent into a chat', async () => {
+    const sendChatMessage = vi.fn().mockResolvedValue(undefined);
+    const props = chatProps({ chatSend: { sendChatMessage, isChatSending: false } });
+    const { result } = renderHookWithQueryClient(() => useComposerSubmission(props));
+
+    await act(async () => {
+      await result.current.submit(
+        {
+          canSubmit: true,
+          clearComposer: vi.fn(),
+          fileIds: [],
+          message: 'what is the weather like',
+          restoreMessage: vi.fn(),
+          responseModality: 'audio',
+        },
+        'message',
+      );
+    });
+
+    expect(sendChatMessage).toHaveBeenCalledWith({
+      message: 'what is the weather like',
+      fileIds: [],
+      responseModality: 'audio',
+    });
+  });
+
+  it('asks for a spoken reply when it starts a new chat', async () => {
+    const props = inboxProps();
+    const { result } = renderHookWithQueryClient(() => useComposerSubmission(props));
+
+    await act(async () => {
+      await result.current.submit(
+        {
+          canSubmit: true,
+          clearComposer: vi.fn(),
+          fileIds: [],
+          message: 'start with this',
+          restoreMessage: vi.fn(),
+          responseModality: 'audio',
+        },
+        'start-chat',
+      );
+    });
+
+    expect(mockSubmitStartChat).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'start with this', responseModality: 'audio' }),
+    );
+  });
+
+  it('is left in the draft, not cleared or lost, when a message is already sending', async () => {
+    const sendChatMessage = vi.fn().mockResolvedValue(undefined);
+    const props = chatProps({ chatSend: { sendChatMessage, isChatSending: true } });
+    const { result } = renderHookWithQueryClient(() => useComposerSubmission(props));
+    const clearComposer = vi.fn();
+
+    await act(async () => {
+      await result.current.submit(
+        {
+          canSubmit: true,
+          clearComposer,
+          fileIds: [],
+          message: 'second thought',
+          restoreMessage: vi.fn(),
+          responseModality: 'audio',
+        },
+        'message',
+      );
+    });
+
+    expect(sendChatMessage).not.toHaveBeenCalled();
+    expect(clearComposer).not.toHaveBeenCalled();
+  });
+});

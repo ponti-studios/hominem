@@ -2,6 +2,7 @@ import type { VoiceDiscardReason } from '@hominem/rpc/voice-events';
 import { isObject } from '@hominem/utils';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 
 import {
   discardRecording,
@@ -192,6 +193,17 @@ export function useVoiceRecorder<TError>({
       };
     }, [ownerId]),
   );
+
+  // Leaving the app mid-recording (home, app switcher, a call taking over) ends it without sending:
+  // the person is no longer talking to the app, and a half-heard sentence is worse than none.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'background') {
+        discardIfOwned(ownerId, 'backgrounded');
+      }
+    });
+    return () => subscription.remove();
+  }, [ownerId]);
 
   const isRecording = isOwnedByThis && isRecorderActive(recordingSnapshot.state);
 

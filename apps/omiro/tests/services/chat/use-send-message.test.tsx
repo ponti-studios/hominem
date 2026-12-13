@@ -34,7 +34,11 @@ vi.mock('expo-crypto', () => ({ randomUUID: mockRandomUUID }));
 vi.mock('~/services/auth/auth-provider', () => ({
   useAuth: () => ({ getAuthHeaders: mockGetAuthHeaders }),
 }));
-vi.mock('~/components/media/audio-playback.service', () => ({ playAudioReply: vi.fn() }));
+vi.mock('~/components/media/audio-playback.service', () => ({
+  playAudioReply: vi.fn(),
+  playSpeechChunk: vi.fn(),
+  hasStreamedSpeech: vi.fn(() => false),
+}));
 vi.mock('@react-native-community/netinfo', () => ({ default: { fetch: mockNetInfoFetch } }));
 vi.mock('@hominem/chat/transport/xhr', () => ({
   xhrChatTransport: () => ({

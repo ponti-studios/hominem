@@ -27,7 +27,12 @@ export const VOICE_EVENTS = [
 
 export type VoiceEventName = (typeof VOICE_EVENTS)[number];
 
-export const VOICE_DISCARD_REASONS = ['user-cancelled', 'unmounted', 'navigated-away'] as const;
+export const VOICE_DISCARD_REASONS = [
+  'user-cancelled',
+  'unmounted',
+  'navigated-away',
+  'backgrounded',
+] as const;
 
 export type VoiceDiscardReason = (typeof VOICE_DISCARD_REASONS)[number];
 
