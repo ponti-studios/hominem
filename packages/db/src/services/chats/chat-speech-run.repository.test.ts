@@ -145,4 +145,134 @@ describe('ChatSpeechRunRepository', () => {
     await db.deleteFrom('app.chatMessages').where('id', '=', fixture.messageId).execute();
     expect(await ChatSpeechRunRepository.getById(db, run.id)).toBeNull();
   });
+
+  describe('what was heard', () => {
+    async function livePendingRun() {
+      const fixture = await createFixture();
+      const run = await ChatSpeechRunRepository.create(db, {
+        id: randomUUID(),
+        messageId: fixture.messageId,
+        ownerUserId: fixture.userId,
+        usageEventId: randomUUID(),
+        provider: 'openrouter',
+        characterCount: 120,
+        heard: { heardStatus: 'pending', generatedClipCount: 4 },
+      });
+      return { fixture, run };
+    }
+
+    it('is not tracked for on-demand speech and runs made before it was recorded', async () => {
+      const fixture = await createFixture();
+      const run = await ChatSpeechRunRepository.create(db, {
+        id: randomUUID(),
+        messageId: fixture.messageId,
+        ownerUserId: fixture.userId,
+        usageEventId: randomUUID(),
+        provider: 'openrouter',
+        characterCount: 10,
+      });
+
+      expect(run).toMatchObject({
+        heardStatus: 'not_tracked',
+        generatedClipCount: null,
+        heardClipCount: null,
+        unheardReason: null,
+        audioStored: false,
+      });
+    });
+
+    it('starts a live run as pending, with how many clips were generated', async () => {
+      const { run } = await livePendingRun();
+      expect(run).toMatchObject({
+        heardStatus: 'pending',
+        generatedClipCount: 4,
+        heardClipCount: null,
+        audioStored: false,
+      });
+    });
+
+    it('records what the phone reported, once', async () => {
+      const { run } = await livePendingRun();
+
+      const recorded = await ChatSpeechRunRepository.recordHeard(db, {
+        id: run.id,
+        heardStatus: 'partial',
+        generatedClipCount: 4,
+        heardClipCount: 2,
+        unheardReason: 'stopped',
+      });
+      expect(recorded).toMatchObject({
+        heardStatus: 'partial',
+        heardClipCount: 2,
+        unheardReason: 'stopped',
+        audioStored: false,
+      });
+
+      // A second report, or a late sweep, does not rewrite what was recorded.
+      const again = await ChatSpeechRunRepository.recordHeard(db, {
+        id: run.id,
+        heardStatus: 'heard',
+        generatedClipCount: 4,
+        heardClipCount: 4,
+        audioStored: true,
+      });
+      expect(again).toBeNull();
+      expect(await ChatSpeechRunRepository.getById(db, run.id)).toMatchObject({
+        heardStatus: 'partial',
+        heardClipCount: 2,
+      });
+    });
+
+    it('keeps the audio only for a reply that was heard to the end', async () => {
+      const { run } = await livePendingRun();
+      const recorded = await ChatSpeechRunRepository.recordHeard(db, {
+        id: run.id,
+        heardStatus: 'heard',
+        generatedClipCount: 4,
+        heardClipCount: 4,
+        audioStored: true,
+      });
+      expect(recorded).toMatchObject({ heardStatus: 'heard', audioStored: true });
+    });
+
+    it('finds the newest run for a message, for its owner only', async () => {
+      const { fixture, run } = await livePendingRun();
+      const newer = await ChatSpeechRunRepository.create(db, {
+        id: randomUUID(),
+        messageId: fixture.messageId,
+        ownerUserId: fixture.userId,
+        usageEventId: randomUUID(),
+        provider: 'openrouter',
+        characterCount: 5,
+      });
+
+      const found = await ChatSpeechRunRepository.getLatestByMessageId(
+        db,
+        fixture.messageId,
+        fixture.userId,
+      );
+      expect(found?.id).toBe(newer.id);
+      expect(found?.id).not.toBe(run.id);
+      expect(
+        await ChatSpeechRunRepository.getLatestByMessageId(db, fixture.messageId, randomUUID()),
+      ).toBeNull();
+    });
+
+    it('rejects a heard status it does not know', async () => {
+      const fixture = await createFixture();
+      await expect(
+        db
+          .insertInto('app.chatSpeechRuns')
+          .values({
+            messageId: fixture.messageId,
+            ownerUserId: fixture.userId,
+            usageEventId: randomUUID(),
+            provider: 'openrouter',
+            characterCount: 1,
+            heardStatus: 'maybe',
+          })
+          .execute(),
+      ).rejects.toThrow();
+    });
+  });
 });

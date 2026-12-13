@@ -4,6 +4,7 @@ import {
   normalizeReplyLength,
   REPLY_LENGTH_IDS,
 } from '@hominem/ai/reply-profile';
+import { speechHeardReportSchema } from '@hominem/chat/schemas';
 import { z } from 'zod';
 
 // Current ids, plus the legacy short/medium/long that older apps still send. Always resolves to a
@@ -81,6 +82,8 @@ export const ChatsRetryGenerationSchema = z.object({
   replyStyle: z.enum(['partner', 'friend', 'straight']).optional(),
   replyModel: z.string().refine(isReplyModelId, 'Unknown reply model').optional(),
 });
+
+export const ChatsSpeechHeardSchema = speechHeardReportSchema;
 
 export const ChatsToolCallRespondSchema = z
   .object({

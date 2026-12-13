@@ -6,7 +6,11 @@ import type {
 } from './generation-client';
 import { createGenerationClientState, reduceGenerationClientEvent } from './generation-client';
 import type { GenerationEvent } from './generation-machine';
-import { createGenerationEventDeduplicator, generationRunStatusSchema } from './generation-schemas';
+import {
+  createGenerationEventDeduplicator,
+  generationRunStatusSchema,
+  type SpeechHeardReport,
+} from './generation-schemas';
 import { GENERATION_TIMING } from './generation-timing';
 import { createSseDecoder, finishSse, pushSseChunk } from './sse';
 
@@ -196,6 +200,21 @@ export class ChatClient {
     return this.options.transport.request({
       url: `${this.options.baseUrl}/api/chats/${input.chatId}/generations/${input.generationId}/cancel`,
       init: { method: 'POST', headers },
+    });
+  }
+
+  // Tells the server how much of a spoken reply was heard, so it can keep the audio of one that
+  // was heard to the end and only note the rest.
+  async reportSpeechHeard(input: {
+    chatId: string;
+    generationId: string;
+    report: SpeechHeardReport;
+  }): Promise<Response> {
+    const headers = new Headers(await this.options.headers?.());
+    headers.set('content-type', 'application/json');
+    return this.options.transport.request({
+      url: `${this.options.baseUrl}/api/chats/${input.chatId}/generations/${input.generationId}/speech-heard`,
+      init: { method: 'POST', headers, body: JSON.stringify(input.report) },
     });
   }
 

@@ -17,6 +17,8 @@ export type {
 } from './services/chats/chat-generation-effects.repository';
 export { ChatSpeechRunRepository } from './services/chats/chat-speech-run.repository';
 export type {
+  ChatSpeechHeardInput,
+  ChatSpeechHeardStatus,
   ChatSpeechReconciliationStatus,
   ChatSpeechRunRecord,
   ChatSpeechRunStatus,

@@ -42,8 +42,8 @@ import type {
   SendGenerationInput,
   StartGenerationInput,
 } from './chat-generation-types';
-import { synthesizeReplyAudioFile } from './chat-speech.service';
-import { StreamedReplySpeech } from './speech-stream';
+import { recordLiveReplyAudio, synthesizeReplyAudioFile } from './chat-speech.service';
+import { StreamedReplySpeech, type SpokenAudio } from './speech-stream';
 
 export function send(
   dependencies: ChatGenerationDependencies,
@@ -385,7 +385,7 @@ async function commitGeneration(
     responseModality?: 'text' | 'audio';
     // Reply audio made while streaming: the file's bytes, null if that failed, or undefined when
     // the turn wasn't spoken live (the whole reply is then synthesized here instead).
-    spoken?: { buffer: Buffer; mimeType: string; generationId: string | null } | null;
+    spoken?: SpokenAudio | null;
   },
 ): Promise<{
   message: ChatMessageSnapshot;
@@ -396,9 +396,18 @@ async function commitGeneration(
   const content = result.assistantText.trim()
     ? result.assistantText
     : `I'd like to run "${result.pendingToolCall?.toolName ?? 'a tool'}", which needs your approval first.`;
+  // Audio that was spoken live is not stored yet: only the phone knows whether it was heard.
   const audio =
     result.responseModality === 'audio' && result.assistantText.trim()
-      ? await synthesizeReplyAudioFile(input.userId, result.assistantText, result.spoken)
+      ? result.spoken
+        ? await recordLiveReplyAudio({
+            userId: input.userId,
+            chatId: input.chatId,
+            generationId: input.generationId,
+            assistantText: result.assistantText,
+            spoken: result.spoken,
+          })
+        : await synthesizeReplyAudioFile(input.userId, result.assistantText, result.spoken)
       : null;
   const toolCalls =
     input.confirmation?.approved === false
@@ -534,6 +543,17 @@ async function commitGeneration(
                 characterCount: result.assistantText.length,
                 status: audio.status,
                 usageAvailable: audio.usageAvailable,
+                ...(audio.heard
+                  ? {
+                      heard: {
+                        heardStatus: audio.heard.heardStatus,
+                        generatedClipCount: audio.heard.generatedClipCount ?? null,
+                        heardClipCount: audio.heard.heardClipCount ?? null,
+                        unheardReason: audio.heard.unheardReason ?? null,
+                        audioStored: audio.heard.audioStored ?? false,
+                      },
+                    }
+                  : {}),
               },
             },
           ]

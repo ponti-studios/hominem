@@ -8,7 +8,7 @@ import {
 } from '@hominem/ai';
 import { ChatSpeechRunRepository } from '@hominem/db/chats';
 import { ChatRepository } from '@hominem/db/chats';
-import type { ChatMessageFileRecord } from '@hominem/db/chats';
+import type { ChatMessageFileRecord, ChatSpeechHeardInput } from '@hominem/db/chats';
 import { db } from '@hominem/db/core';
 import { fileStorageService } from '@hominem/storage';
 import { getTelemetryTracer, logger } from '@hominem/telemetry';
@@ -19,6 +19,9 @@ import {
   recordAIUsageEvent,
   startAIUsageTimer,
 } from '../application/ai-usage.service';
+import type { SpokenAudio } from './speech-stream';
+import { holdSpokenAudio, takeEarlyReport } from './spoken-audio-ledger';
+import { startSpokenAudioSweeper } from './spoken-audio-sweeper';
 
 export class ChatSpeechUnavailableError extends Error {
   constructor() {
@@ -50,6 +53,9 @@ export type SynthesizedChatAudio = {
   generationId: string | null;
   usageAvailable: boolean;
   status: 'succeeded' | 'failed';
+  // Whether the audio was heard, for a reply that was spoken live. Absent for speech that is not
+  // tracked this way.
+  heard?: ChatSpeechHeardInput;
 };
 
 export async function streamMessageSpeech(input: {
@@ -244,7 +250,9 @@ export async function synthesizeReplyAudioFile(
   userId: string,
   assistantText: string,
   prepared?: { buffer: Buffer; mimeType: string; generationId: string | null } | null,
+  options: { store?: boolean; heard?: ChatSpeechHeardInput } = {},
 ): Promise<SynthesizedChatAudio> {
+  const store = options.store ?? true;
   const eventId = randomUUID();
   const speechRunId = randomUUID();
   const duration = startAIUsageTimer();
@@ -269,9 +277,12 @@ export async function synthesizeReplyAudioFile(
     if (!text) throw new Error('No text to synthesize');
     if (prepared === null) throw new Error('Streaming speech failed');
     const result = prepared ?? (await synthesizeSpeech({ text }));
-    const stored = await fileStorageService.storeFile(result.buffer, result.mimeType, userId, {
-      originalName: 'reply.mp3',
-    });
+    // Audio nobody has heard is not stored: the caller keeps it back until it knows.
+    const stored = store
+      ? await fileStorageService.storeFile(result.buffer, result.mimeType, userId, {
+          originalName: 'reply.mp3',
+        })
+      : null;
     const usage = await usagePromise;
     await recordAIUsageEvent({
       eventId,
@@ -291,19 +302,22 @@ export async function synthesizeReplyAudioFile(
     span.setAttribute('speech.audio_bytes', result.buffer.byteLength);
     span.end();
     return {
-      file: {
-        type: 'audio',
-        fileId: stored.id,
-        url: stored.url,
-        filename: stored.originalName,
-        mimeType: result.mimeType,
-        size: result.buffer.byteLength,
-      },
+      file: stored
+        ? {
+            type: 'audio',
+            fileId: stored.id,
+            url: stored.url,
+            filename: stored.originalName,
+            mimeType: result.mimeType,
+            size: result.buffer.byteLength,
+          }
+        : null,
       eventId,
       speechRunId,
       generationId: result.generationId ?? null,
       usageAvailable: usage !== null,
       status: 'succeeded',
+      ...(options.heard ? { heard: options.heard } : {}),
     };
   } catch (error) {
     span.recordException(error instanceof Error ? error : new Error('Speech synthesis failed'));
@@ -331,6 +345,47 @@ export async function synthesizeReplyAudioFile(
   }
 }
 
+// A reply spoken live, while it was being written. It is paid for either way, so its cost is
+// recorded now, but the audio is only stored once the phone says it was heard to the end. If that
+// report already came (someone stopped it before the reply finished), the answer is known here.
+export async function recordLiveReplyAudio(input: {
+  userId: string;
+  chatId: string;
+  generationId: string;
+  assistantText: string;
+  spoken: SpokenAudio;
+}): Promise<SynthesizedChatAudio> {
+  const report = takeEarlyReport(input.generationId, input.userId);
+  const characterCount = input.assistantText.trim().slice(0, MAX_CHARS).length;
+  if (report) {
+    const heardToEnd = report.heardToEnd;
+    return synthesizeReplyAudioFile(input.userId, input.assistantText, input.spoken, {
+      store: heardToEnd,
+      heard: {
+        heardStatus: heardToEnd ? 'heard' : report.heardClips > 0 ? 'partial' : 'unheard',
+        generatedClipCount: report.generatedClips,
+        heardClipCount: report.heardClips,
+        unheardReason: heardToEnd ? null : report.reason,
+        audioStored: heardToEnd,
+      },
+    });
+  }
+  const audio = await synthesizeReplyAudioFile(input.userId, input.assistantText, input.spoken, {
+    store: false,
+    heard: { heardStatus: 'pending', generatedClipCount: input.spoken.clipCount },
+  });
+  if (audio.status === 'succeeded') {
+    const lost = holdSpokenAudio(input.generationId, {
+      userId: input.userId,
+      chatId: input.chatId,
+      characterCount,
+      audio: input.spoken,
+    });
+    startSpokenAudioSweeper(lost);
+  }
+  return audio;
+}
+
 export async function persistSpeechRun(
   messageId: string,
   ownerUserId: string,
@@ -345,6 +400,7 @@ export async function persistSpeechRun(
     usageEventId: audio.eventId,
     provider: 'openrouter',
     characterCount,
+    ...(audio.heard ? { heard: audio.heard } : {}),
   });
   if (audio.generationId) {
     await ChatSpeechRunRepository.setProviderGenerationId(db, {

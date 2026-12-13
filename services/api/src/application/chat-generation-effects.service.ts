@@ -1,10 +1,12 @@
 import {
   ChatGenerationEffectsRepository,
   type ChatGenerationEffectRecord,
+  type ChatSpeechHeardInput,
 } from '@hominem/db/chats';
 import { db, runInTransaction } from '@hominem/db/core';
 import { embeddingQueue } from '@hominem/queues';
 import { logger } from '@hominem/telemetry';
+import { z } from 'zod';
 
 import { persistSpeechRun, type SynthesizedChatAudio } from '../chat/chat-speech.service';
 
@@ -30,6 +32,22 @@ function payloadString(payload: Record<string, unknown>, field: string): string 
     throw new Error('InvalidChatGenerationEffectPayload');
   }
   return value;
+}
+
+const heardPayloadSchema = z.object({
+  heardStatus: z.enum(['pending', 'heard', 'partial', 'unheard', 'unreported']),
+  generatedClipCount: z.number().int().min(0).nullish(),
+  heardClipCount: z.number().int().min(0).nullish(),
+  unheardReason: z.string().nullish(),
+  audioStored: z.boolean().optional(),
+});
+
+// Effects written before this was recorded have no `heard`, and stay untracked.
+function parseHeard(value: unknown): ChatSpeechHeardInput | null {
+  if (value === undefined || value === null) return null;
+  const parsed = heardPayloadSchema.safeParse(value);
+  if (!parsed.success) throw new Error('InvalidChatGenerationEffectPayload');
+  return parsed.data;
 }
 
 async function executeEffect(
@@ -69,6 +87,7 @@ async function executeEffect(
   ) {
     throw new Error('InvalidChatGenerationEffectPayload');
   }
+  const heard = parseHeard(payload.heard);
   const audio: SynthesizedChatAudio = {
     file: null,
     eventId,
@@ -76,6 +95,7 @@ async function executeEffect(
     generationId,
     usageAvailable,
     status,
+    ...(heard ? { heard } : {}),
   };
   await persistSpeechRun(messageId, effect.ownerUserId, characterCount, audio, speechRunId);
 }

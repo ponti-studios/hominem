@@ -76,12 +76,40 @@ describe('chat cache and the spoken reply', () => {
 
   it('goes quiet when the run fails', () => {
     send(failed);
-    expect(speech.stopSpeechForGeneration).toHaveBeenCalledExactlyOnceWith(GENERATION_ID);
+    expect(speech.stopSpeechForGeneration).toHaveBeenCalledExactlyOnceWith(GENERATION_ID, 'failed');
   });
 
   it('goes quiet when the run is cancelled', () => {
     send(cancelled);
-    expect(speech.stopSpeechForGeneration).toHaveBeenCalledExactlyOnceWith(GENERATION_ID);
+    expect(speech.stopSpeechForGeneration).toHaveBeenCalledExactlyOnceWith(
+      GENERATION_ID,
+      'cancelled',
+    );
+  });
+
+  it('tells the player which chat a clip belongs to, so what was heard can be reported', () => {
+    send({
+      version: 1,
+      type: 'speech-chunk',
+      generationId: GENERATION_ID,
+      sequence: null,
+      payload: {
+        type: 'speech-chunk',
+        index: 0,
+        mimeType: 'audio/mpeg',
+        data: 'AAAA',
+        final: false,
+      },
+    });
+    expect(speech.playSpeechChunk).toHaveBeenCalledExactlyOnceWith({
+      generationId: GENERATION_ID,
+      chatId: CHAT_ID,
+      type: 'speech-chunk',
+      index: 0,
+      mimeType: 'audio/mpeg',
+      data: 'AAAA',
+      final: false,
+    });
   });
 
   it('drops what was spoken when the provider turn is retried, without stopping the run for good', () => {

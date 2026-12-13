@@ -708,6 +708,32 @@ export const ChatRepository = {
     return toChatMessageRecord(updated);
   },
 
+  // Adds a file (the audio of a spoken reply, once it is known to have been heard) to a message
+  // that already exists. A message gets at most one audio file, so a repeat does nothing.
+  // Returns false when the message is not there.
+  async attachAudioFile(
+    handle: DbHandle,
+    input: { chatId: string; messageId: string; file: ChatMessageFileRecord },
+  ): Promise<boolean> {
+    const row = await handle
+      .selectFrom('app.chatMessages')
+      .select(['id', 'files'])
+      .where('id', '=', input.messageId)
+      .where('chatId', '=', input.chatId)
+      .forUpdate()
+      .executeTakeFirst();
+    if (!row) return false;
+    const existing = parseChatMessageFiles(row.files, row.id) ?? [];
+    if (existing.some((file) => file.type === 'audio')) return true;
+    await handle
+      .updateTable('app.chatMessages')
+      .set({ files: toJsonColumnValue([...existing, input.file]) })
+      .where('id', '=', input.messageId)
+      .where('chatId', '=', input.chatId)
+      .execute();
+    return true;
+  },
+
   async touchLastMessage(handle: DbHandle, chatId: string): Promise<void> {
     await handle
       .updateTable('app.chats')

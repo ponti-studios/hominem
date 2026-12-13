@@ -291,6 +291,49 @@ describe('ChatRepository message deletion', () => {
     expect(chat.archivedAt).not.toBeNull();
   });
 
+  it('attaches the audio of a reply once, and only to a message that exists', async () => {
+    const fixture = await createFixture();
+    const file = {
+      type: 'audio' as const,
+      fileId: randomUUID(),
+      url: 'https://storage.test/reply.mp3',
+      filename: 'reply.mp3',
+      mimeType: 'audio/mpeg',
+      size: 10,
+    };
+
+    expect(
+      await ChatRepository.attachAudioFile(db, {
+        chatId: fixture.chatId,
+        messageId: fixture.messageIds.later,
+        file,
+      }),
+    ).toBe(true);
+    // A second attach is a no-op rather than a second audio file.
+    expect(
+      await ChatRepository.attachAudioFile(db, {
+        chatId: fixture.chatId,
+        messageId: fixture.messageIds.later,
+        file: { ...file, fileId: randomUUID() },
+      }),
+    ).toBe(true);
+
+    const message = await ChatRepository.getMessageById(
+      db,
+      fixture.chatId,
+      fixture.messageIds.later,
+    );
+    expect(message?.files).toEqual([file]);
+
+    expect(
+      await ChatRepository.attachAudioFile(db, {
+        chatId: fixture.chatId,
+        messageId: randomUUID(),
+        file,
+      }),
+    ).toBe(false);
+  });
+
   it('raises a safe validation error for invalid persisted message JSON', async () => {
     const fixture = await createFixture();
 

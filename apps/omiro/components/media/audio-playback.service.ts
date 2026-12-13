@@ -1,3 +1,4 @@
+import type { SpeechHeardReport } from '@hominem/chat/schemas';
 import { logger } from '@hominem/telemetry';
 import * as Audio from 'expo-audio';
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
@@ -10,11 +11,22 @@ import { createStore, type Listener } from './create-store';
 
 export type SpeechChunk = {
   generationId: string;
+  // The chat the reply belongs to, which the report of what was heard is addressed to.
+  chatId?: string;
   index: number;
   mimeType: string;
   data: string;
   final: boolean;
 };
+
+// A spoken reply that has stopped, for whatever reason, and how much of it was heard.
+export type SpeechEnded = {
+  generationId: string;
+  chatId: string;
+  report: SpeechHeardReport;
+};
+
+type SpeechEndedHandler = (ended: SpeechEnded) => void;
 
 type PlaybackSnapshot = {
   activeMessageId: string | null;
@@ -45,6 +57,10 @@ function createPlaybackController() {
   type SpeechClip = { player: AudioPlayer; file: File };
   type SpeechStream = {
     generationId: string;
+    chatId: string | null;
+    // Clips received, and clips played to their end. What the listener heard is the difference.
+    generated: number;
+    heard: number;
     pending: File[];
     current: SpeechClip | null;
     next: SpeechClip | null;
@@ -86,6 +102,35 @@ function createPlaybackController() {
     }
   };
 
+  let speechEndedHandler: SpeechEndedHandler | null = null;
+
+  // Says how much of the reply was heard, once, as the reply stops. Whatever the listener did not
+  // hear to the end is audio that was made for nothing, which is worth knowing about later.
+  const concludeSpeech = (reason: SpeechHeardReport['reason']) => {
+    const ending = speech;
+    if (!ending) {
+      return;
+    }
+    if (ending.chatId && speechEndedHandler) {
+      const heardToEnd = reason === 'finished' && ending.final && ending.heard === ending.generated;
+      try {
+        speechEndedHandler({
+          generationId: ending.generationId,
+          chatId: ending.chatId,
+          report: {
+            generatedClips: ending.generated,
+            heardClips: ending.heard,
+            heardToEnd,
+            reason,
+          },
+        });
+      } catch (error) {
+        logger.error('[audio-playback] could not report what was heard', toError(error));
+      }
+    }
+    endSpeech();
+  };
+
   const endSpeech = () => {
     if (!speech) {
       return;
@@ -111,24 +156,24 @@ function createPlaybackController() {
     player = null;
   };
 
-  const stop = () => {
+  const stop = (reason: SpeechHeardReport['reason'] = 'stopped') => {
     generation += 1;
     if (speech) {
       stoppedGenerations.add(speech.generationId);
+      concludeSpeech(reason);
     }
-    endSpeech();
     teardownPlayer();
     store.setSnapshot({ activeMessageId: null, playing: false, auto: false });
   };
 
   // The reply this speech belongs to failed or was cancelled: go quiet now, and ignore any clip
   // still on its way. No closing marker ever comes for such a reply, so nothing else would end it.
-  const stopSpeechFor = (generationId: string) => {
+  const stopSpeechFor = (generationId: string, reason: 'failed' | 'cancelled') => {
     stoppedGenerations.add(generationId);
     if (speech?.generationId !== generationId) {
       return;
     }
-    endSpeech();
+    concludeSpeech(reason);
     store.setSnapshot({ activeMessageId: null, playing: false, auto: false });
   };
 
@@ -157,7 +202,7 @@ function createPlaybackController() {
     // closing clip must not cut the new one off when it ends.
     if (speech) {
       stoppedGenerations.add(speech.generationId);
-      endSpeech();
+      concludeSpeech('replaced');
     }
     teardownPlayer();
     generation += 1;
@@ -216,6 +261,9 @@ function createPlaybackController() {
         return;
       }
       if (status.error || status.didJustFinish) {
+        if (!status.error) {
+          owner.heard += 1;
+        }
         if (status.error) {
           logger.error(
             '[audio-playback] clip error',
@@ -261,7 +309,7 @@ function createPlaybackController() {
     }
     if (!clip) {
       if (owner.final) {
-        stop();
+        stop('finished');
       }
       return;
     }
@@ -277,13 +325,16 @@ function createPlaybackController() {
     if (!speech || speech.generationId !== chunk.generationId) {
       // A new spoken reply replaces whatever was playing.
       if (speech) {
-        endSpeech();
+        concludeSpeech('replaced');
       }
       teardownPlayer();
       generation += 1;
       spokenGenerations.add(chunk.generationId);
       const owner: SpeechStream = {
         generationId: chunk.generationId,
+        chatId: chunk.chatId ?? null,
+        generated: 0,
+        heard: 0,
         pending: [],
         current: null,
         next: null,
@@ -306,11 +357,16 @@ function createPlaybackController() {
     if (!owner || owner.generationId !== chunk.generationId) {
       return;
     }
+    if (chunk.chatId && !owner.chatId) {
+      owner.chatId = chunk.chatId;
+    }
     if (chunk.final) {
       owner.final = true;
       advanceSpeech(owner);
       return;
     }
+    // Received, whether or not it can be played: what the listener heard is measured against it.
+    owner.generated += 1;
     try {
       const file = new File(Paths.cache, `speech-${chunk.generationId}-${chunk.index}.mp3`);
       file.create({ overwrite: true });
@@ -340,6 +396,14 @@ function createPlaybackController() {
     subscribe: store.subscribe,
     play,
     stop,
+    setSpeechEndedHandler: (handler: SpeechEndedHandler | null) => {
+      speechEndedHandler = handler;
+      return () => {
+        if (speechEndedHandler === handler) {
+          speechEndedHandler = null;
+        }
+      };
+    },
     stopSpeechFor,
     restartSpeechFor,
     playSpeechChunk,
@@ -365,8 +429,13 @@ export function stopAudioReply() {
   playback.stop();
 }
 
-export function stopSpeechForGeneration(generationId: string) {
-  playback.stopSpeechFor(generationId);
+export function stopSpeechForGeneration(generationId: string, reason: 'failed' | 'cancelled') {
+  playback.stopSpeechFor(generationId, reason);
+}
+
+// Where the report of how much of a spoken reply was heard goes. Returns a function that removes it.
+export function setSpeechEndedHandler(handler: ((ended: SpeechEnded) => void) | null) {
+  return playback.setSpeechEndedHandler(handler);
 }
 
 export function restartSpeechForGeneration(generationId: string) {

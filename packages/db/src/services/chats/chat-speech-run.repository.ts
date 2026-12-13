@@ -8,6 +8,16 @@ type ChatSpeechRunRow = Selectable<AppChatSpeechRuns>;
 
 export type ChatSpeechRunStatus = 'pending' | 'succeeded' | 'failed';
 export type ChatSpeechReconciliationStatus = 'pending' | 'succeeded' | 'failed';
+// Whether anyone listened to the audio a run made. `not_tracked` is on-demand speech and runs from
+// before this was recorded. `pending` is live audio still waiting for the phone's report, and
+// `unreported` is a report that never came.
+export type ChatSpeechHeardStatus =
+  | 'not_tracked'
+  | 'pending'
+  | 'heard'
+  | 'partial'
+  | 'unheard'
+  | 'unreported';
 
 export interface ChatSpeechRunRecord {
   id: string;
@@ -21,8 +31,21 @@ export interface ChatSpeechRunRecord {
   reconciliationStatus: ChatSpeechReconciliationStatus;
   reconciliationAttempts: number;
   lastReconciliationError: string | null;
+  heardStatus: ChatSpeechHeardStatus;
+  generatedClipCount: number | null;
+  heardClipCount: number | null;
+  unheardReason: string | null;
+  audioStored: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ChatSpeechHeardInput {
+  heardStatus: Exclude<ChatSpeechHeardStatus, 'not_tracked'>;
+  generatedClipCount?: number | null;
+  heardClipCount?: number | null;
+  unheardReason?: string | null;
+  audioStored?: boolean;
 }
 
 export interface CreateChatSpeechRunInput {
@@ -32,6 +55,8 @@ export interface CreateChatSpeechRunInput {
   usageEventId: string;
   provider: string;
   characterCount: number;
+  // Live audio that is still waiting to find out whether it was heard.
+  heard?: ChatSpeechHeardInput;
 }
 
 export interface ChatSpeechUsageHealthRecord {
@@ -52,6 +77,32 @@ function parseReconciliationStatus(value: string): ChatSpeechReconciliationStatu
   throw new Error('Invalid chat speech reconciliation status');
 }
 
+function parseHeardStatus(value: string): ChatSpeechHeardStatus {
+  if (
+    value === 'not_tracked' ||
+    value === 'pending' ||
+    value === 'heard' ||
+    value === 'partial' ||
+    value === 'unheard' ||
+    value === 'unreported'
+  ) {
+    return value;
+  }
+  throw new Error('Invalid chat speech heard status');
+}
+
+function heardValues(heard: ChatSpeechHeardInput | undefined) {
+  return heard
+    ? {
+        heardStatus: heard.heardStatus,
+        generatedClipCount: heard.generatedClipCount ?? null,
+        heardClipCount: heard.heardClipCount ?? null,
+        unheardReason: heard.unheardReason ?? null,
+        audioStored: heard.audioStored ?? false,
+      }
+    : {};
+}
+
 function toRecord(row: ChatSpeechRunRow): ChatSpeechRunRecord {
   return {
     id: row.id,
@@ -65,6 +116,11 @@ function toRecord(row: ChatSpeechRunRow): ChatSpeechRunRecord {
     reconciliationStatus: parseReconciliationStatus(row.reconciliationStatus),
     reconciliationAttempts: row.reconciliationAttempts,
     lastReconciliationError: row.lastReconciliationError,
+    heardStatus: parseHeardStatus(row.heardStatus),
+    generatedClipCount: row.generatedClipCount,
+    heardClipCount: row.heardClipCount,
+    unheardReason: row.unheardReason,
+    audioStored: row.audioStored,
     createdAt: new Date(row.createdAt).toISOString(),
     updatedAt: new Date(row.updatedAt).toISOString(),
   };
@@ -81,6 +137,7 @@ export const ChatSpeechRunRepository = {
         usageEventId: input.usageEventId,
         provider: input.provider,
         characterCount: input.characterCount,
+        ...heardValues(input.heard),
       })
       .returningAll()
       .executeTakeFirstOrThrow();
@@ -101,6 +158,7 @@ export const ChatSpeechRunRepository = {
         usageEventId: input.usageEventId,
         provider: input.provider,
         characterCount: input.characterCount,
+        ...heardValues(input.heard),
       })
       .onConflict((conflict) => conflict.column('id').doNothing())
       .returningAll()
@@ -135,6 +193,39 @@ export const ChatSpeechRunRepository = {
       query = query.where('ownerUserId', '=', ownerUserId);
     }
     const row = await query.executeTakeFirst();
+    return row ? toRecord(row) : null;
+  },
+
+  // The newest run for a message, which is the one a heard report is about.
+  async getLatestByMessageId(
+    handle: DbHandle,
+    messageId: string,
+    ownerUserId: string,
+  ): Promise<ChatSpeechRunRecord | null> {
+    const row = await handle
+      .selectFrom('app.chatSpeechRuns')
+      .selectAll()
+      .where('messageId', '=', messageId)
+      .where('ownerUserId', '=', ownerUserId)
+      .orderBy('createdAt', 'desc')
+      .limit(1)
+      .executeTakeFirst();
+    return row ? toRecord(row) : null;
+  },
+
+  // Records what the phone reported. Only a run still `pending` can change, so a report that
+  // arrives twice, or after the sweep gave up on it, does not rewrite the record.
+  async recordHeard(
+    handle: DbHandle,
+    input: { id: string } & ChatSpeechHeardInput,
+  ): Promise<ChatSpeechRunRecord | null> {
+    const row = await handle
+      .updateTable('app.chatSpeechRuns')
+      .set(heardValues(input))
+      .where('id', '=', input.id)
+      .where('heardStatus', '=', 'pending')
+      .returningAll()
+      .executeTakeFirst();
     return row ? toRecord(row) : null;
   },
 

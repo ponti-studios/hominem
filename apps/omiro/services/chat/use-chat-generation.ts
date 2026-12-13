@@ -361,7 +361,7 @@ export function useChatGeneration({
     controller.cancel();
     // The cancelled run's own stream just ends, with no terminal event, so the voice has to be
     // silenced here.
-    stopSpeechForGeneration(current.id);
+    stopSpeechForGeneration(current.id, 'cancelled');
     // Nothing is left to show once a stop lands -- clear the generation so the
     // composer comes back, and refresh to drop the partial reply.
     setGeneration(null);
