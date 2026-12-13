@@ -29,7 +29,13 @@ vi.mock('expo-haptics', () => ({
   impactAsync: vi.fn().mockResolvedValue(undefined),
   ImpactFeedbackStyle: { Light: 'light' },
 }));
-vi.mock('~/components/media/audio-playback.service', () => ({ playAudioReply: vi.fn() }));
+vi.mock('~/components/media/audio-playback.service', () => ({
+  playAudioReply: vi.fn(),
+  playSpeechChunk: vi.fn(),
+  hasStreamedSpeech: vi.fn(() => false),
+  restartSpeechForGeneration: vi.fn(),
+  stopSpeechForGeneration: vi.fn(),
+}));
 vi.mock('~/services/chat/use-chat-messages', () => ({
   toMessageOutput: (message: { id: string; role: 'user' | 'assistant'; content: string }) => ({
     id: message.id,

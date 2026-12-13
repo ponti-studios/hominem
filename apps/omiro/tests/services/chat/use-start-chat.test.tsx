@@ -13,6 +13,8 @@ import { renderHookWithQueryClient } from '../../utils/render-hook';
 
 const mockImpactAsync = vi.fn().mockResolvedValue(undefined);
 const mockPlayAudioReply = vi.fn();
+const mockPlaySpeechChunk = vi.fn();
+const mockHasStreamedSpeech = vi.fn(() => false);
 const mockRandomUUID = vi.fn();
 const mockGetAuthHeaders = vi.fn().mockResolvedValue({});
 const mockTransportRequest = vi.fn();
@@ -65,6 +67,10 @@ vi.mock('expo-haptics', () => ({
 }));
 vi.mock('~/components/media/audio-playback.service', () => ({
   playAudioReply: mockPlayAudioReply,
+  playSpeechChunk: mockPlaySpeechChunk,
+  hasStreamedSpeech: mockHasStreamedSpeech,
+  restartSpeechForGeneration: vi.fn(),
+  stopSpeechForGeneration: vi.fn(),
 }));
 vi.mock('~/services/auth/auth-provider', () => ({
   useAuth: () => ({ getAuthHeaders: mockGetAuthHeaders }),
@@ -103,6 +109,7 @@ const { takeGenerationHandoff } = await import('~/services/chat/generation-hando
 
 describe('useStartChat', () => {
   beforeEach(() => {
+    mockHasStreamedSpeech.mockReturnValue(false);
     resetChatCacheState();
     mockRandomUUID.mockReturnValue('generation-1');
     mockTransportRequest.mockImplementation(async () => {
@@ -139,6 +146,82 @@ describe('useStartChat', () => {
     expect(queryClient.getQueryData(chatKeys.messages('chat-1'))).toEqual([
       expect.objectContaining({ id: 'user-1', message: 'Hello' }),
     ]);
+  });
+
+  it('asks for a spoken reply when the chat is started by voice, at the length chosen in settings', async () => {
+    const { result } = renderHookWithQueryClient(() => useStartChat());
+
+    await act(async () => {
+      await result.current.startChat({
+        title: 'Test',
+        message: 'Hello',
+        responseModality: 'audio',
+      });
+    });
+
+    const request = mockTransportRequest.mock.calls[0]?.[0];
+    expect(JSON.parse(request.init.body)).toMatchObject({
+      responseModality: 'audio',
+      // A spoken reply is as long as the user asked for; speech streams, so length isn't a cost.
+      responseLength: 'standard',
+    });
+  });
+
+  it('plays speech clips as they arrive and does not replay the stored file after', async () => {
+    mockHasStreamedSpeech.mockReturnValue(true);
+    mockTransportRequest.mockImplementationOnce(async () => {
+      const accepted: GenerationEvent = {
+        version: 1,
+        type: 'generation.accepted',
+        generationId: 'generation-1',
+        sequence: 1,
+        payload: { type: 'generation.accepted', chatId: 'chat-1', chat, userMessage },
+      };
+      const clip: GenerationEvent = {
+        version: 1,
+        type: 'speech-chunk',
+        generationId: 'generation-1',
+        sequence: null,
+        payload: {
+          type: 'speech-chunk',
+          index: 0,
+          mimeType: 'audio/mpeg',
+          data: 'AAEC',
+          final: false,
+        },
+      };
+      const committed: GenerationEvent = {
+        version: 1,
+        type: 'generation.committed',
+        generationId: 'generation-1',
+        sequence: 2,
+        payload: { type: 'generation.committed', message: committedMessageWithAudio },
+      };
+      const body = [accepted, clip, committed]
+        .map((event) => `data: ${JSON.stringify(event)}\n\n`)
+        .join('');
+      return new Response(body);
+    });
+
+    const { result } = renderHookWithQueryClient(() => useStartChat());
+
+    await act(async () => {
+      await result.current.startChat({
+        title: 'Test',
+        message: 'Hello',
+        responseModality: 'audio',
+      });
+    });
+
+    expect(mockPlaySpeechChunk).toHaveBeenCalledWith({
+      generationId: 'generation-1',
+      type: 'speech-chunk',
+      index: 0,
+      mimeType: 'audio/mpeg',
+      data: 'AAEC',
+      final: false,
+    });
+    expect(mockPlayAudioReply).not.toHaveBeenCalled();
   });
 
   it('hands off the live controller when the accepted callback navigates to its chat', async () => {
@@ -202,7 +285,11 @@ describe('useStartChat', () => {
       expect.objectContaining({ id: 'assistant-1', message: 'A durable reply.' }),
     ]);
     expect(mockImpactAsync).toHaveBeenCalledOnce();
-    expect(mockPlayAudioReply).toHaveBeenCalledWith('assistant-1', 'https://example.com/reply.m4a');
+    expect(mockPlayAudioReply).toHaveBeenCalledWith(
+      'assistant-1',
+      'https://example.com/reply.m4a',
+      true,
+    );
   });
 
   it('does not duplicate the assistant reply if commit is delivered more than once', async () => {

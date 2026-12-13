@@ -5,7 +5,9 @@ export type VoiceComposerState = 'idle' | 'recording' | 'transcribing' | 'cleani
 export type VoiceComposerErrorCode =
   | 'permission-denied'
   | 'recording-failed'
-  | 'transcription-failed';
+  | 'transcription-failed'
+  // The recording had nothing in it that could be turned into words.
+  | 'no-speech';
 
 export interface VoiceComposerError {
   code: VoiceComposerErrorCode;
@@ -94,5 +96,7 @@ export function getVoiceComposerErrorPresentation(
       return { message: voiceErrors.recordingFailed };
     case 'transcription-failed':
       return { message: voiceErrors.transcriptionFailed };
+    case 'no-speech':
+      return { message: voiceErrors.noSpeech };
   }
 }

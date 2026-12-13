@@ -43,6 +43,7 @@ import type {
   StartGenerationInput,
 } from './chat-generation-types';
 import { synthesizeReplyAudioFile } from './chat-speech.service';
+import { StreamedReplySpeech } from './speech-stream';
 
 export function send(
   dependencies: ChatGenerationDependencies,
@@ -90,6 +91,14 @@ async function executeGenerationRun(
   let streamError: unknown = null;
   let failureDeliveryError: unknown = null;
   let eventOrdinal = 0;
+  // A voice turn speaks the reply while the model is still writing it, so the listener hears the
+  // first sentence about a second in instead of waiting for the whole reply and then for speech.
+  const speech =
+    input.responseModality === 'audio'
+      ? new StreamedReplySpeech({
+          emit: (payload) => queue.push(toLiveEvent(input.generationId, payload)),
+        })
+      : null;
 
   const append = async (event: GenerationHistoryEventPayload): Promise<void> => {
     await appendMany([event]);
@@ -224,6 +233,8 @@ async function executeGenerationRun(
       },
       durableEvents: {
         accept: (record) => {
+          // A retried provider turn starts the reply over, so what was spoken so far is dropped.
+          if (record.type === 'generation.retry_scheduled') speech?.reset();
           queue.push(toHistoryEvent(record));
         },
       },
@@ -234,7 +245,10 @@ async function executeGenerationRun(
       },
       liveEvents: {
         accept: (event) => {
-          if (event.type === 'text-delta') metrics.firstToken();
+          if (event.type === 'text-delta') {
+            metrics.firstToken();
+            speech?.push(event.text);
+          }
           queue.push(toLiveEvent(input.generationId, event));
         },
       },
@@ -248,6 +262,7 @@ async function executeGenerationRun(
       input.userId,
     );
     if (currentRun?.status === 'cancelled') {
+      speech?.cancel();
       metrics.outcome('cancelled');
       return;
     }
@@ -256,7 +271,10 @@ async function executeGenerationRun(
       throw new Error('No reply was generated');
     }
     await append({ type: 'generation.phase_changed', phase: 'saving' });
+    // Everything already spoken is joined into one file stored on the message, for replay.
+    const spoken = speech ? await speech.finish() : undefined;
     const committed = await commitGeneration(dependencies, input, {
+      spoken,
       assistantText: result.assistantText,
       reasoningText: result.reasoningText,
       toolCallRecords: result.toolCallRecords,
@@ -281,9 +299,11 @@ async function executeGenerationRun(
       input.userId,
     ).catch(() => null);
     if (run?.status === 'cancelled') {
+      speech?.cancel();
       metrics.outcome('cancelled');
       return;
     }
+    speech?.cancel();
     metrics.outcome('failed');
     streamError = error;
     logger.error('chat_generation_failed', {
@@ -363,6 +383,9 @@ async function commitGeneration(
     toolCallRecords: Awaited<ReturnType<typeof executeGenerationTurn>>['toolCallRecords'];
     pendingToolCall: Awaited<ReturnType<typeof executeGenerationTurn>>['pendingToolCall'];
     responseModality?: 'text' | 'audio';
+    // Reply audio made while streaming: the file's bytes, null if that failed, or undefined when
+    // the turn wasn't spoken live (the whole reply is then synthesized here instead).
+    spoken?: { buffer: Buffer; mimeType: string; generationId: string | null } | null;
   },
 ): Promise<{
   message: ChatMessageSnapshot;
@@ -375,7 +398,7 @@ async function commitGeneration(
     : `I'd like to run "${result.pendingToolCall?.toolName ?? 'a tool'}", which needs your approval first.`;
   const audio =
     result.responseModality === 'audio' && result.assistantText.trim()
-      ? await synthesizeReplyAudioFile(input.userId, result.assistantText)
+      ? await synthesizeReplyAudioFile(input.userId, result.assistantText, result.spoken)
       : null;
   const toolCalls =
     input.confirmation?.approved === false

@@ -71,14 +71,14 @@ vi.mock('expo-file-system', () => ({
 
 const { useVoiceComposerInput } = await import('~/components/composer/useVoiceComposerInput');
 
-function setup() {
+function setup(onTranscribed?: (message: string) => void) {
   let message = '';
   const getMessage = vi.fn(() => message);
   const setMessage = vi.fn((next: string) => {
     message = next;
   });
   const rendered = renderHookWithQueryClient(() =>
-    useVoiceComposerInput({ getMessage, setMessage, onError: mockOnError }),
+    useVoiceComposerInput({ getMessage, setMessage, onError: mockOnError, onTranscribed }),
   );
   return { ...rendered, getMessage, setMessage };
 }
@@ -94,6 +94,41 @@ describe('useVoiceComposerInput', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+  });
+
+  it('hands the transcript over to be sent and skips cleanup when asked to', async () => {
+    mockTranscribeFile.mockResolvedValue({
+      rawText: 'send these words',
+      locale: 'en-US',
+      isOnDevice: true,
+    });
+    const onTranscribed = vi.fn();
+    const { setMessage } = setup(onTranscribed);
+
+    await act(async () => {
+      await fakeRecorder.lastOptions?.onRecordingStopped('file://recording.m4a');
+    });
+
+    expect(setMessage).toHaveBeenCalledWith('send these words');
+    expect(onTranscribed).toHaveBeenCalledWith('send these words');
+    expect(mockCleanup).not.toHaveBeenCalled();
+  });
+
+  it('tells the person when the recording had no words in it, and sends nothing', async () => {
+    mockTranscribeFile.mockResolvedValue({ rawText: '   ', locale: 'en-US', isOnDevice: true });
+    const onTranscribed = vi.fn();
+    const { result, setMessage } = setup(onTranscribed);
+
+    await act(async () => {
+      await fakeRecorder.lastOptions?.onRecordingStopped('file://silence.m4a');
+    });
+
+    expect(onTranscribed).not.toHaveBeenCalled();
+    expect(setMessage).not.toHaveBeenCalled();
+    expect(mockOnError).toHaveBeenCalledWith({ code: 'no-speech' });
+    expect(result.current.error).toEqual({ code: 'no-speech' });
+    expect(result.current.voiceState).toBe('failed');
+    expect(mockFileDelete).toHaveBeenCalledWith('file://silence.m4a');
   });
 
   it('merges the transcript into the draft and applies the cleaned result once cleanup resolves', async () => {

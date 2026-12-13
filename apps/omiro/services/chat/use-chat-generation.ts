@@ -3,6 +3,7 @@ import type { ChatGenerationController, GenerationClientInputEvent } from '@homi
 import { xhrChatTransport } from '@hominem/chat/transport/xhr';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { stopSpeechForGeneration } from '~/components/media/audio-playback.service';
 import { API_BASE_URL } from '~/constants';
 
 import { toGenerationStage, type ChatGenerationState } from './chat-generation';
@@ -358,6 +359,9 @@ export function useChatGeneration({
       return;
     }
     controller.cancel();
+    // The cancelled run's own stream just ends, with no terminal event, so the voice has to be
+    // silenced here.
+    stopSpeechForGeneration(current.id);
     // Nothing is left to show once a stop lands -- clear the generation so the
     // composer comes back, and refresh to drop the partial reply.
     setGeneration(null);

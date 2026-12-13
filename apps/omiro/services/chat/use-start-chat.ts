@@ -7,6 +7,7 @@ import { randomUUID } from 'expo-crypto';
 import { useCallback, useRef, useState } from 'react';
 
 import type { ChatMessageItem } from '~/components/chat';
+import { playSpeechChunk } from '~/components/media/audio-playback.service';
 import { API_BASE_URL } from '~/constants';
 import { getChatReplyPrefs } from '~/hooks/use-chat-reply-prefs';
 import { getChatResponseLength } from '~/hooks/use-chat-response-length';
@@ -19,8 +20,13 @@ import {
 import { toMessageOutput } from '~/services/chat/use-chat-messages';
 import { invalidateInboxQueries } from '~/services/inbox/inbox-refresh';
 import { chatKeys } from '~/services/notes/query-keys';
+import { markVoiceTiming } from '~/services/voice-timing';
 
-import { applyGenerationCommitted, invalidateChatQueries } from './chat-cache';
+import {
+  applyGenerationCommitted,
+  invalidateChatQueries,
+  playCommittedReplyAudio,
+} from './chat-cache';
 
 interface StartChatOptions {
   onAccepted?: (event: Extract<GenerationDomainEvent, { type: 'generation.accepted' }>) => void;
@@ -30,6 +36,7 @@ type StartChatInput = {
   title: string;
   message: string;
   fileIds?: string[];
+  responseModality?: 'text' | 'audio';
 };
 
 export function useStartChat() {
@@ -77,6 +84,13 @@ export function useStartChat() {
         if (!('payload' in event)) {
           return;
         }
+        if (event.payload.type === 'speech-chunk') {
+          playSpeechChunk({ generationId: event.generationId, ...event.payload });
+          return;
+        }
+        if (event.payload.type === 'text-delta') {
+          markVoiceTiming('first-words');
+        }
         if (event.type === 'generation.accepted') {
           startedChatIdRef.current = event.payload.chatId;
           const userMessage = event.payload.userMessage
@@ -105,6 +119,10 @@ export function useStartChat() {
             });
           }
           onAccepted?.(event);
+        }
+        if (event.type === 'generation.committed') {
+          markVoiceTiming('reply-committed');
+          playCommittedReplyAudio(event.payload.message, event.generationId);
         }
         if (event.type === 'generation.committed' && startedChatIdRef.current) {
           applyGenerationCommitted({

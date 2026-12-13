@@ -1,231 +1,282 @@
+import { randomUUID } from 'node:crypto';
+
+import { authDb, db } from '@hominem/db/core';
+import { FileRepository } from '@hominem/db/files';
 import { Hono } from 'hono';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { AppContext, RpcUser } from '../middleware/auth';
 import { requestIdMiddleware } from '../middleware/auth';
 import { apiErrorHandler } from '../middleware/error';
 import { validationErrorMiddleware } from '../middleware/validation';
-
-const service = vi.hoisted(() => ({
-  upsertPossession: vi.fn(),
-  bulkUpsertPossessions: vi.fn(),
-  upsertContainer: vi.fn(),
-  getPossessionHistory: vi.fn(),
-  vesselWeightReport: vi.fn(),
-  validatePossessions: vi.fn(),
-  listPossessionImages: vi.fn(),
-  attachPossessionImage: vi.fn(),
-  reorderPossessionImages: vi.fn(),
-  removePossessionImage: vi.fn(),
-}));
-
-vi.mock('../../application/possessions.service', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../application/possessions.service')>()),
-  upsertPossession: service.upsertPossession,
-  bulkUpsertPossessions: service.bulkUpsertPossessions,
-  upsertContainer: service.upsertContainer,
-  getPossessionHistory: service.getPossessionHistory,
-  vesselWeightReport: service.vesselWeightReport,
-  validatePossessions: service.validatePossessions,
-  listPossessionImages: service.listPossessionImages,
-  attachPossessionImage: service.attachPossessionImage,
-  reorderPossessionImages: service.reorderPossessionImages,
-  removePossessionImage: service.removePossessionImage,
-}));
-
 import { possessionsRoutes } from './possessions';
 
-const testUser: RpcUser = {
-  id: '11111111-1111-4111-8111-111111111111',
-  email: 'possessions@example.com',
-  name: 'Possessions Test User',
-  emailVerified: true,
-  image: null,
-  isAdmin: false,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
-};
+// Real routes, service and database. Only the signed-in user is set up by hand.
 
-function createApp(authenticated: boolean) {
+function rpcUser(id: string): RpcUser {
+  return {
+    id,
+    email: `${id}@possessions-routes.test`,
+    name: 'Possessions Routes Test User',
+    emailVerified: true,
+    image: null,
+    isAdmin: false,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+}
+
+function appFor(userId: string | null) {
   const app = new Hono<AppContext>()
     .onError(apiErrorHandler)
     .use(requestIdMiddleware)
     .use(validationErrorMiddleware);
-
-  if (authenticated) {
+  if (userId) {
+    const user = rpcUser(userId);
     app.use('*', async (c, next) => {
-      c.set('auth', {
-        user: testUser,
-        userId: testUser.id,
-        credential: 'session',
-        scopes: [],
-      });
+      c.set('auth', { user, userId, credential: 'session', scopes: [] });
       await next();
     });
   }
-
   return app.route('/api/possessions', possessionsRoutes);
 }
 
-const post = async (app: Hono<AppContext>, path: string, body: unknown) =>
-  (
-    await app.request(path, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    })
-  ).json();
+const json = (method: string, body?: unknown): RequestInit => ({
+  method,
+  headers: { 'content-type': 'application/json' },
+  ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+});
 
 describe('possessions routes', () => {
+  const aliceId = randomUUID();
+  const bobId = randomUUID();
+  const alice = appFor(aliceId);
+  const bob = appFor(bobId);
+
+  beforeAll(async () => {
+    for (const id of [aliceId, bobId]) {
+      await authDb
+        .insertInto('user')
+        .values({ id, name: 'Possessions Routes', email: `${id}@possessions-routes.test` })
+        .execute();
+    }
+  });
+  afterAll(async () => {
+    for (const id of [aliceId, bobId]) {
+      await authDb.deleteFrom('user').where('id', '=', id).execute();
+    }
+  });
+
   it('requires authentication', async () => {
-    const response = await createApp(false).request('/api/possessions/upsert', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ externalId: 'ITM-1', name: 'Lamp' }),
-    });
+    const response = await appFor(null).request(
+      '/api/possessions/upsert',
+      json('POST', { externalId: 'ITM-1', name: 'Lamp' }),
+    );
     expect(response.status).toBe(401);
-    expect(service.upsertPossession).not.toHaveBeenCalled();
   });
 
-  it('validates upsert input before calling the service', async () => {
-    service.upsertPossession.mockClear();
-    const response = await createApp(true).request('/api/possessions/upsert', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: 'No key' }),
-    });
+  it('rejects an upsert with no external id, and stores nothing', async () => {
+    const response = await alice.request(
+      '/api/possessions/upsert',
+      json('POST', { name: 'No key' }),
+    );
     expect(response.status).toBe(400);
-    expect(service.upsertPossession).not.toHaveBeenCalled();
+    const listed = await (await alice.request('/api/possessions')).json();
+    expect(JSON.stringify(listed)).not.toContain('No key');
   });
 
-  it('delegates upsert, bulk-upsert, and container upsert to the service', async () => {
-    const app = createApp(true);
-    service.upsertPossession.mockResolvedValue({ id: 'id-1', created: true });
-    service.bulkUpsertPossessions.mockResolvedValue([
-      { externalId: 'ITM-1', id: 'id-1', created: true, error: null },
+  it('creates on the first upsert and updates the same item on the second', async () => {
+    const first = await (
+      await alice.request(
+        '/api/possessions/upsert',
+        json('POST', { externalId: 'ITM-1', name: 'Lamp' }),
+      )
+    ).json();
+    const second = await (
+      await alice.request(
+        '/api/possessions/upsert',
+        json('POST', { externalId: 'ITM-1', name: 'Brass lamp' }),
+      )
+    ).json();
+
+    expect(first.created).toBe(true);
+    expect(second).toEqual({ id: first.id, created: false });
+    const listed = JSON.stringify(await (await alice.request('/api/possessions')).json());
+    expect(listed).toContain('Brass lamp');
+    expect(listed).not.toContain('"Lamp"');
+  });
+
+  it('keeps one user’s items out of another user’s account, even with the same external id', async () => {
+    const mine = await (
+      await alice.request(
+        '/api/possessions/upsert',
+        json('POST', { externalId: 'SHARED', name: 'Alice' }),
+      )
+    ).json();
+    const theirs = await (
+      await bob.request(
+        '/api/possessions/upsert',
+        json('POST', { externalId: 'SHARED', name: 'Bob' }),
+      )
+    ).json();
+
+    expect(theirs.created).toBe(true);
+    expect(theirs.id).not.toBe(mine.id);
+    expect(JSON.stringify(await (await bob.request('/api/possessions')).json())).not.toContain(
+      'Alice',
+    );
+  });
+
+  it('bulk-upserts a batch and reports each item', async () => {
+    const response = await alice.request(
+      '/api/possessions/bulk-upsert',
+      json('POST', {
+        items: [
+          { externalId: 'BULK-1', name: 'One' },
+          { externalId: 'BULK-2', name: 'Two' },
+        ],
+      }),
+    );
+    expect(response.status).toBe(200);
+    const { results } = await response.json();
+    expect(results.map((item: { externalId: string }) => item.externalId)).toEqual([
+      'BULK-1',
+      'BULK-2',
     ]);
-    service.upsertContainer.mockResolvedValue({ id: 'id-2', created: false });
-
-    await expect(
-      post(app, '/api/possessions/upsert', { externalId: 'ITM-1', name: 'Lamp' }),
-    ).resolves.toEqual({ id: 'id-1', created: true });
-    await expect(
-      post(app, '/api/possessions/bulk-upsert', {
-        items: [{ externalId: 'ITM-1', name: 'Lamp' }],
-      }),
-    ).resolves.toEqual({
-      results: [{ externalId: 'ITM-1', id: 'id-1', created: true, error: null }],
-    });
-    await expect(
-      post(app, '/api/possessions/containers/upsert', {
-        externalId: 'CON-1',
-        name: 'Crate',
-      }),
-    ).resolves.toEqual({ id: 'id-2', created: false });
+    expect(results.every((item: { created: boolean }) => item.created)).toBe(true);
   });
 
-  it('rejects bulk payloads over 100 items', async () => {
-    service.bulkUpsertPossessions.mockClear();
-    const response = await createApp(true).request('/api/possessions/bulk-upsert', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        items: Array.from({ length: 101 }, (_, i) => ({ externalId: `ITM-${i}`, name: 'x' })),
+  it('rejects a bulk batch over 100 items and stores none of it', async () => {
+    const response = await alice.request(
+      '/api/possessions/bulk-upsert',
+      json('POST', {
+        items: Array.from({ length: 101 }, (_, i) => ({ externalId: `OVER-${i}`, name: 'x' })),
       }),
-    });
+    );
     expect(response.status).toBe(400);
-    expect(service.bulkUpsertPossessions).not.toHaveBeenCalled();
+    expect(JSON.stringify(await (await alice.request('/api/possessions')).json())).not.toContain(
+      'OVER-0',
+    );
   });
 
-  it('serves history, weight-report, and validate reads', async () => {
-    const app = createApp(true);
-    service.getPossessionHistory.mockResolvedValue([]);
-    service.vesselWeightReport.mockResolvedValue({
-      vessels: [],
-      groups: [],
-      unassigned: { count: 0, weightKg: 0 },
-      truncated: false,
-    });
-    service.validatePossessions.mockResolvedValue({ findings: [], total: 0 });
-    const get = async (path: string) => (await app.request(path)).json();
-
-    const id = '22222222-2222-4222-8222-222222222222';
-    await expect(get(`/api/possessions/${id}/history`)).resolves.toEqual({ events: [] });
-    expect(service.getPossessionHistory).toHaveBeenCalledWith(testUser.id, id, 50);
-    await expect(get('/api/possessions/weight-report')).resolves.toHaveProperty('report');
-    await expect(get('/api/possessions/validate')).resolves.toEqual({
-      findings: [],
-      total: 0,
-    });
+  it('upserts a container by external id', async () => {
+    const first = await (
+      await alice.request(
+        '/api/possessions/containers/upsert',
+        json('POST', { externalId: 'CON-1', name: 'Crate' }),
+      )
+    ).json();
+    const again = await (
+      await alice.request(
+        '/api/possessions/containers/upsert',
+        json('POST', { externalId: 'CON-1', name: 'Big crate' }),
+      )
+    ).json();
+    expect(first.created).toBe(true);
+    expect(again).toEqual({ id: first.id, created: false });
   });
+
+  it('serves an item’s history, the weight report and validation', async () => {
+    const { id } = await (
+      await alice.request(
+        '/api/possessions/upsert',
+        json('POST', { externalId: 'HIST-1', name: 'Chair' }),
+      )
+    ).json();
+
+    const history = await (await alice.request(`/api/possessions/${id}/history`)).json();
+    expect(Array.isArray(history.events)).toBe(true);
+    expect(await (await alice.request('/api/possessions/weight-report')).json()).toHaveProperty(
+      'report',
+    );
+    const validation = await alice.request('/api/possessions/validate');
+    expect(validation.status).toBe(200);
+    expect(await validation.json()).toHaveProperty('findings');
+  });
+
   describe('photos', () => {
-    const id = '22222222-2222-4222-8222-222222222222';
-    const imageId = '33333333-3333-4333-8333-333333333333';
-    const fileId = '44444444-4444-4444-8444-444444444444';
-    const json = (method: string, body?: unknown) => ({
-      method,
-      headers: { 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    async function newItemAndFile() {
+      const { id } = await (
+        await alice.request(
+          '/api/possessions/upsert',
+          json('POST', { externalId: `PHOTO-${randomUUID()}`, name: 'Photographed' }),
+        )
+      ).json();
+      const fileId = randomUUID();
+      await FileRepository.upsert(db, {
+        id: fileId,
+        userId: aliceId,
+        storageKey: `test/${fileId}.jpg`,
+        originalName: 'front.jpg',
+        mimetype: 'image/jpeg',
+        size: 10,
+        url: `http://localhost:9000/test/${fileId}.jpg`,
+      });
+      return { id, fileId };
+    }
 
     it('requires authentication', async () => {
-      const response = await createApp(false).request(`/api/possessions/${id}/images`);
+      const response = await appFor(null).request(`/api/possessions/${randomUUID()}/images`);
       expect(response.status).toBe(401);
     });
 
-    it('lists photos', async () => {
-      service.listPossessionImages.mockResolvedValue([]);
-      const response = await createApp(true).request(`/api/possessions/${id}/images`);
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ images: [] });
-      expect(service.listPossessionImages).toHaveBeenCalledWith(testUser.id, id);
-    });
+    it('attaches, lists, reorders and removes a photo', async () => {
+      const { id, fileId } = await newItemAndFile();
 
-    it('attaches a photo and answers 201', async () => {
-      service.attachPossessionImage.mockResolvedValue({ id: imageId, fileId });
-      const response = await createApp(true).request(
+      const attached = await alice.request(
         `/api/possessions/${id}/images`,
         json('POST', { fileId, altText: '  front  ' }),
       );
-      expect(response.status).toBe(201);
-      expect(await response.json()).toEqual({ image: { id: imageId, fileId } });
-      expect(service.attachPossessionImage).toHaveBeenCalledWith(testUser.id, id, {
-        fileId,
-        altText: 'front',
-      });
+      expect(attached.status).toBe(201);
+      const { image } = await attached.json();
+      expect(image.fileId).toBe(fileId);
+
+      const listed = await (await alice.request(`/api/possessions/${id}/images`)).json();
+      expect(listed.images).toHaveLength(1);
+      expect(listed.images[0].altText).toBe('front');
+
+      const reordered = await alice.request(
+        `/api/possessions/${id}/images/order`,
+        json('PUT', { imageIds: [image.id] }),
+      );
+      expect(reordered.status).toBe(200);
+
+      const removed = await alice.request(
+        `/api/possessions/${id}/images/${image.id}`,
+        json('DELETE'),
+      );
+      expect(await removed.json()).toEqual({ removed: true });
+      expect((await (await alice.request(`/api/possessions/${id}/images`)).json()).images).toEqual(
+        [],
+      );
     });
 
-    it('rejects a bad file id before calling the service', async () => {
-      service.attachPossessionImage.mockClear();
-      const response = await createApp(true).request(
+    it('rejects a malformed file id', async () => {
+      const { id } = await newItemAndFile();
+      const response = await alice.request(
         `/api/possessions/${id}/images`,
         json('POST', { fileId: 'nope' }),
       );
       expect(response.status).toBe(400);
-      expect(service.attachPossessionImage).not.toHaveBeenCalled();
     });
 
-    it('reorders photos and returns the new list', async () => {
-      service.reorderPossessionImages.mockResolvedValue(undefined);
-      service.listPossessionImages.mockResolvedValue([{ id: imageId }]);
-      const response = await createApp(true).request(
-        `/api/possessions/${id}/images/order`,
-        json('PUT', { imageIds: [imageId] }),
+    it('will not attach a file the user does not own', async () => {
+      const { id } = await newItemAndFile();
+      const bobsFile = randomUUID();
+      await FileRepository.upsert(db, {
+        id: bobsFile,
+        userId: bobId,
+        storageKey: `test/${bobsFile}.jpg`,
+        originalName: 'bob.jpg',
+        mimetype: 'image/jpeg',
+        size: 10,
+        url: `http://localhost:9000/test/${bobsFile}.jpg`,
+      });
+      const response = await alice.request(
+        `/api/possessions/${id}/images`,
+        json('POST', { fileId: bobsFile }),
       );
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ images: [{ id: imageId }] });
-      expect(service.reorderPossessionImages).toHaveBeenCalledWith(testUser.id, id, [imageId]);
-    });
-
-    it('removes a photo', async () => {
-      service.removePossessionImage.mockResolvedValue(undefined);
-      const response = await createApp(true).request(
-        `/api/possessions/${id}/images/${imageId}`,
-        json('DELETE'),
-      );
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ removed: true });
-      expect(service.removePossessionImage).toHaveBeenCalledWith(testUser.id, id, imageId);
+      expect(response.status).toBeGreaterThanOrEqual(400);
     });
   });
 });

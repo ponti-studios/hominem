@@ -12,6 +12,8 @@ import { mockMmkvModule } from '../../mocks/mmkv';
 
 vi.mock('~/services/storage/mmkv', () => mockMmkvModule());
 vi.mock('~/constants', () => ({ API_BASE_URL: 'http://localhost:4040' }));
+const { stopSpeechForGeneration } = vi.hoisted(() => ({ stopSpeechForGeneration: vi.fn() }));
+vi.mock('~/components/media/audio-playback.service', () => ({ stopSpeechForGeneration }));
 
 const { storage } = await import('~/services/storage/mmkv');
 const { useChatGeneration } = await import('~/services/chat/use-chat-generation');
@@ -215,6 +217,8 @@ describe('useChatGeneration', () => {
     expect(result.current.generation).toBeNull();
     expect(storage.getString(key)).toBeUndefined();
     expect(onGenerationTerminal).toHaveBeenCalledOnce();
+    // A cancelled run's stream ends with no terminal event, so the voice is silenced here.
+    expect(stopSpeechForGeneration).toHaveBeenCalledExactlyOnceWith('generation-1');
     finishStream?.();
   });
 

@@ -23,7 +23,11 @@ import { authDb, db } from '@hominem/db/core';
 import { Hono } from 'hono';
 
 import type { CapabilityDefinition } from '../application/capability';
-import type { ChatGenerationFailureHooks, ChatToolRuntime } from '../chat/chat-generation-types';
+import type {
+  ChatGenerationDependencies,
+  ChatGenerationFailureHooks,
+  ChatToolRuntime,
+} from '../chat/chat-generation-types';
 import { createChatGenerationService } from '../chat/chat-generation.service';
 import type { ChatToolPlan } from '../mcp/chat-tool-adapter';
 import type { McpToolResult } from '../mcp/tool-registry';
@@ -33,6 +37,10 @@ import {
   createChatGenerationRoutes,
   createChatStartGenerationRoute,
 } from '../rpc/routes/chats.$chatId.generation';
+import {
+  acquireGenerationEventListener,
+  releaseGenerationEventListener,
+} from './generation-events-listener';
 
 // Scripted turns speak OpenRouter, not the generation machine: each turn is
 // SSE-style stream chunks (content deltas, tool-call deltas, or a thrown
@@ -51,6 +59,9 @@ type ScriptedChunk = {
   reasoning?: string | null;
   toolCalls?: readonly ScriptedToolCallDelta[];
   error?: { message: string; status?: number };
+  // Held until the test resolves it, so a scenario can act (cancel, read, fail) at an exact point
+  // in the stream instead of racing a timer.
+  gate?: Promise<void>;
 };
 
 export type ScriptedProviderTurn = readonly ScriptedChunk[];
@@ -63,6 +74,8 @@ export type ScriptedProvider = {
   readonly usage: readonly (AIUsageMetrics | null)[];
   // The model id each provider turn was requested with, in call order.
   readonly models: string[];
+  // The tool names offered to the model on each turn, in call order.
+  readonly offered: string[][];
 };
 
 const DEFAULT_TEST_USAGE: AIUsageMetrics = {
@@ -95,6 +108,7 @@ export function scriptedProvider(
     cursor: 0,
     usage,
     models: [],
+    offered: [],
   };
 }
 
@@ -199,6 +213,9 @@ function toStreamChunk(
 function createScriptedStreamChat(script: ScriptedProvider): typeof streamChatCompletion {
   return (options) => {
     script.models.push(options.model ?? '');
+    script.offered.push(
+      (options.tools ?? []).flatMap((tool) => ('function' in tool ? [tool.function.name] : [])),
+    );
     return scriptedStream(script);
   };
 }
@@ -209,6 +226,7 @@ async function* scriptedStream(script: ScriptedProvider): AsyncGenerator<ChatStr
   script.cursor += 1;
   script.calls += 1;
   for (const [index, chunk] of turn.entries()) {
+    if (chunk.gate) await chunk.gate;
     if (chunk.error) {
       throw new OpenRouterRequestError(chunk.error.message, { status: chunk.error.status });
     }
@@ -355,7 +373,7 @@ async function parseSse(response: Response, generationId: string): Promise<ChatR
 export class ChatGenerationHarness {
   readonly userId: string;
   readonly tools = {
-    add: (tool: TestTool) => {
+    add: (tool: TestTool, options: { dependsOn?: readonly string[] } = {}) => {
       this.testTools.set(tool.definition.name, tool);
       this.provider.plan = {
         ...(this.provider.plan ?? {
@@ -382,13 +400,27 @@ export class ChatGenerationHarness {
           {
             tool: tool.definition.name,
             purpose: tool.definition.description,
-            dependsOn: [],
+            dependsOn: [...(options.dependsOn ?? [])],
           },
         ],
       };
     },
   };
   readonly chat = {
+    /** The unconsumed response, so a test can read events as they arrive. */
+    startLive: (input: ChatGenerationInput & { title: string }) =>
+      Promise.resolve(
+        this.app.request('/api/chats/start-stream', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            generationId: input.generationId ?? randomUUID(),
+            title: input.title,
+            message: input.message,
+            responseLength: input.responseLength,
+          }),
+        }),
+      ),
     start: (input: ChatGenerationInput & { title: string }) =>
       this.request('/api/chats/start-stream', {
         generationId: input.generationId ?? randomUUID(),
@@ -465,7 +497,12 @@ export class ChatGenerationHarness {
   private readonly failureController = new FailureController();
   private readonly app: Hono<AppContext>;
 
-  private constructor(private readonly provider: ScriptedProvider) {
+  private constructor(
+    private readonly provider: ScriptedProvider,
+    embeddingQueue: NonNullable<ChatGenerationDependencies['embeddingQueue']> = {
+      add: async () => undefined,
+    },
+  ) {
     this.userId = randomUUID();
     const currentUser = user(this.userId);
     const failureHooks: ChatGenerationFailureHooks = {
@@ -485,7 +522,7 @@ export class ChatGenerationHarness {
         },
       toolRuntime: createToolRuntime(this.userId, this.testTools),
       failureHooks,
-      embeddingQueue: { add: async () => undefined },
+      embeddingQueue,
     });
     this.app = new Hono<AppContext>()
       .onError(apiErrorHandler)
@@ -502,8 +539,11 @@ export class ChatGenerationHarness {
       .route('/api/chats/:id', createChatGenerationRoutes(service));
   }
 
-  static async create(options: { provider: ScriptedProvider }): Promise<ChatGenerationHarness> {
-    const test = new ChatGenerationHarness(options.provider);
+  static async create(options: {
+    provider: ScriptedProvider;
+    embeddingQueue?: NonNullable<ChatGenerationDependencies['embeddingQueue']>;
+  }): Promise<ChatGenerationHarness> {
+    const test = new ChatGenerationHarness(options.provider, options.embeddingQueue);
     await authDb
       .insertInto('user')
       .values({
@@ -512,6 +552,7 @@ export class ChatGenerationHarness {
         email: `${test.userId}@chat-generation-harness.test`,
       })
       .execute();
+    await acquireGenerationEventListener();
     return test;
   }
 
@@ -611,6 +652,7 @@ export class ChatGenerationHarness {
 
   async close(): Promise<TestCleanupReceipt> {
     await authDb.deleteFrom('user').where('id', '=', this.userId).execute();
+    await releaseGenerationEventListener();
     return {
       userId: this.userId,
       remainingChats: (await ChatRepository.listForUser(db, this.userId)).chats.length,

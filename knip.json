@@ -45,7 +45,7 @@
     "es-toolkit",
     "@shopify/react-native-skia"
   ],
-  "ignoreBinaries": ["eas", "just"],
+  "ignoreBinaries": ["eas", "ffprobe", "just"],
   "ignore": ["packages/*/build/**", "packages/youtube-music/src/vendor/**"],
   "ignoreUnresolved": ["^\\./\\+types/", "^@hominem/(finance-services/rulings|db/types)$"]
 }

@@ -84,6 +84,8 @@ function delta(payload: GenerationDeltaEventPayload): GenerationEvent {
       return { ...envelope, type: 'text-delta', payload };
     case 'reasoning-delta':
       return { ...envelope, type: 'reasoning-delta', payload };
+    case 'speech-chunk':
+      return { ...envelope, type: 'speech-chunk', payload };
   }
 }
 

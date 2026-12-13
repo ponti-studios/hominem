@@ -208,17 +208,27 @@ export async function runGeneration(input: RunGenerationInput): Promise<Generati
     },
   ];
 
-  let inputIndex = 0;
-  while (inputIndex < inputs.length) {
-    const nextInput = inputs[inputIndex++]!;
+  // Runs one input through the reducer, then the commands it asks for. A command that streams
+  // (the model's reply) has each of its inputs handled the moment it arrives, so the text deltas
+  // go out while the model is still writing. Waiting for the whole stream first would hold every
+  // word back until the reply was finished.
+  const handle = async (nextInput: GenerationInput): Promise<void> => {
     const step = reduceGeneration(state, nextInput);
     state = step.state;
 
     for (const command of step.commands) {
-      for await (const effectInput of asInputs(await input.effects.execute(command, state))) {
-        inputs.push(effectInput);
+      const result = await input.effects.execute(command, state);
+      if (result !== undefined && isAsyncInputs(result)) {
+        for await (const streamed of result) await handle(streamed);
+      } else {
+        for await (const effectInput of asInputs(result)) inputs.push(effectInput);
       }
     }
+  };
+
+  let inputIndex = 0;
+  while (inputIndex < inputs.length) {
+    await handle(inputs[inputIndex++]!);
   }
 
   return state;

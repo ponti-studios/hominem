@@ -3,9 +3,16 @@ import type { QueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 
 import type { ChatMessageItem } from '~/components/chat';
-import { playAudioReply } from '~/components/media/audio-playback.service';
+import {
+  hasStreamedSpeech,
+  playAudioReply,
+  playSpeechChunk,
+  restartSpeechForGeneration,
+  stopSpeechForGeneration,
+} from '~/components/media/audio-playback.service';
 import { chatKeys, inboxKeys } from '~/services/notes/query-keys';
 import { syncAfterChatTasks } from '~/services/tasks/sync-chat-tasks';
+import { markVoiceTiming } from '~/services/voice-timing';
 
 import type { ChatGenerationState } from './chat-generation';
 import {
@@ -277,6 +284,19 @@ export function resetChatCacheState() {
   pacedByGeneration.clear();
 }
 
+// Starts a spoken reply the moment its audio is known, without waiting for the text to
+// finish revealing. Safe to call again for the same reply. A reply that was already spoken
+// live, clip by clip while it streamed, is not played again from its stored file.
+export function playCommittedReplyAudio(
+  message: Parameters<typeof toMessageOutput>[0],
+  generationId: string,
+) {
+  const committed = toMessageOutput(message);
+  if (committed?.audio?.url && !hasStreamedSpeech(generationId)) {
+    playAudioReply(committed.id, committed.audio.url, true);
+  }
+}
+
 export function applyGenerationCommitted({
   queryClient,
   chatId,
@@ -299,8 +319,8 @@ export function applyGenerationCommitted({
     upsertMessage(queryClient, chatId, committed, targetMessageId);
     finishLiveReply(chatId, generationId, committed);
     clearStreamingMessageText(streamingIdFor(generationId));
-    if (committed.audio?.url) {
-      playAudioReply(committed.id, committed.audio.url);
+    if (committed.audio?.url && !hasStreamedSpeech(generationId)) {
+      playAudioReply(committed.id, committed.audio.url, true);
     }
   }
   triggerAssistantCompletionHaptic();
@@ -324,7 +344,15 @@ export function handleChatGenerationEvent({
   if (!('payload' in event)) {
     return;
   }
+  if (event.payload.type === 'speech-chunk') {
+    playSpeechChunk({ generationId: event.generationId, ...event.payload });
+    return;
+  }
+  if (event.type === 'generation.retry_scheduled') {
+    restartSpeechForGeneration(event.generationId);
+  }
   if (event.payload.type === 'text-delta') {
+    markVoiceTiming('first-words');
     paceStreamingText({
       queryClient,
       chatId,
@@ -334,6 +362,8 @@ export function handleChatGenerationEvent({
     return;
   }
   if (event.type === 'generation.committed') {
+    markVoiceTiming('reply-committed');
+    playCommittedReplyAudio(event.payload.message, event.generationId);
     // A fast model hands over the whole reply in one burst; let the paced
     // reveal catch up before the committed message replaces it.
     const { generationId } = event;
@@ -351,6 +381,7 @@ export function handleChatGenerationEvent({
     return;
   }
   if (event.type === 'generation.cancelled' || event.type === 'generation.failed') {
+    stopSpeechForGeneration(event.generationId);
     discardPacedText(event.generationId);
     clearStreamingMessageText(streamingIdFor(event.generationId));
     dropLiveReply(chatId, event.generationId);

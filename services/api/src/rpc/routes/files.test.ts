@@ -1,201 +1,158 @@
+import { randomUUID } from 'node:crypto';
+
+import { authDb, db } from '@hominem/db/core';
+import { FileRepository } from '@hominem/db/files';
 import { Hono } from 'hono';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { AppContext, RpcUser } from '../middleware/auth';
 import { requestIdMiddleware } from '../middleware/auth';
 import { apiErrorHandler } from '../middleware/error';
 import { validationErrorMiddleware } from '../middleware/validation';
-
-const mocks = vi.hoisted(() => ({
-  createPending: vi.fn(),
-  getPending: vi.fn(),
-  markReady: vi.fn(),
-  deletePending: vi.fn(),
-  getOwned: vi.fn(),
-  createUploadIntent: vi.fn(),
-  finalizeUpload: vi.fn(),
-  getPublicUrl: vi.fn((key: string) => `https://files.test/${key}`),
-  signStoredUrl: vi.fn(async (url: string) => `${url}?sig=1`),
-  enqueue: vi.fn(),
-}));
-
-vi.mock('@hominem/db/core', () => ({ db: {} }));
-vi.mock('@hominem/db/files', () => ({
-  FileRepository: {
-    createPending: mocks.createPending,
-    getPending: mocks.getPending,
-    markReady: mocks.markReady,
-    deletePending: mocks.deletePending,
-    getOwned: mocks.getOwned,
-  },
-}));
-vi.mock('@hominem/queues', () => ({ fileProcessingQueue: { add: mocks.enqueue } }));
-vi.mock('@hominem/storage', () => ({
-  fileStorageService: {
-    createUploadIntent: mocks.createUploadIntent,
-    finalizeUpload: mocks.finalizeUpload,
-    getPublicUrl: mocks.getPublicUrl,
-    signStoredUrl: mocks.signStoredUrl,
-  },
-  isStorageServiceError: () => false,
-  sniffContent: vi.fn(),
-}));
-vi.mock('@hominem/telemetry', () => ({
-  logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
-  recordTelemetryException: vi.fn(),
-}));
-vi.mock('../middleware/rate-limit', () => ({
-  rateLimitMiddleware: () => async (_c: unknown, next: () => Promise<void>) => next(),
-}));
-
 import { filesRoutes } from './files';
 
-const testUser: RpcUser = {
-  id: 'user-1',
-  email: 'u@test.hominem.dev',
-  name: 'U',
-  image: null,
-  emailVerified: true,
-  isAdmin: false,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
-};
+// Real routes, database, rate limiter and queue. Storage is the package's in-memory backend under
+// NODE_ENV=test (see r2-storage.ts), so this covers everything around the bytes: reservation
+// rules, ownership, listing, signed reads and deletion. Moving real bytes through MinIO needs the
+// local object store set up to match the API's storage credentials, which a test cannot assume.
 
-function createApp() {
-  const app = new Hono<AppContext>()
-    .onError(apiErrorHandler)
-    .use(requestIdMiddleware)
-    .use(validationErrorMiddleware);
-  app.use('*', async (c, next) => {
-    c.set('auth', { user: testUser, userId: testUser.id, credential: 'session', scopes: [] });
-    await next();
-  });
-  return app.route('/api/files', filesRoutes);
+function rpcUser(id: string): RpcUser {
+  return {
+    id,
+    email: `${id}@files-routes.test`,
+    name: 'Files Routes Test User',
+    image: null,
+    emailVerified: true,
+    isAdmin: false,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
 }
 
-const fileRecord = {
-  id: 'f1',
-  originalName: 'a.png',
-  type: 'image',
-  mimetype: 'image/png',
-  size: 16,
-  url: 'https://files.test/users/user-1/chats/f1',
-  uploadedAt: '2026-01-01T00:00:00.000Z',
-};
+function appFor(userId: string) {
+  const user = rpcUser(userId);
+  return new Hono<AppContext>()
+    .onError(apiErrorHandler)
+    .use(requestIdMiddleware)
+    .use(validationErrorMiddleware)
+    .use('*', async (c, next) => {
+      c.set('auth', { user, userId, credential: 'session', scopes: [] });
+      await next();
+    })
+    .route('/api/files', filesRoutes);
+}
 
-const post = (path: string, body?: unknown) =>
-  createApp().request(`/api/files${path}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+describe('files', () => {
+  const aliceId = randomUUID();
+  const bobId = randomUUID();
+  const alice = appFor(aliceId);
+  const bob = appFor(bobId);
+
+  beforeAll(async () => {
+    for (const id of [aliceId, bobId]) {
+      await authDb
+        .insertInto('user')
+        .values({ id, name: 'Files Routes', email: `${id}@files-routes.test` })
+        .execute();
+    }
+  });
+  afterAll(async () => {
+    for (const id of [aliceId, bobId]) {
+      await authDb.deleteFrom('user').where('id', '=', id).execute();
+    }
   });
 
-describe('direct file uploads', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.signStoredUrl.mockImplementation(async (url: string) => `${url}?sig=1`);
-  });
-
-  it('reserves a pending row and returns a presigned PUT', async () => {
-    mocks.createUploadIntent.mockResolvedValue({
-      id: 'f1',
-      quarantineKey: 'quarantine/users/user-1/f1',
-      uploadUrl: 'https://r2.test/put',
-      headers: { 'content-type': 'image/png' },
-      expiresAt: new Date('2026-01-01T00:05:00.000Z'),
+  const post = (app: Hono<AppContext>, path: string, body?: unknown) =>
+    app.request(`/api/files${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
 
-    const res = await post('/uploads', { originalName: 'a.png', mimetype: 'image/png', size: 16 });
-    expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({
-      id: 'f1',
-      method: 'PUT',
-      uploadUrl: 'https://r2.test/put',
-      headers: { 'content-type': 'image/png' },
-    });
-    expect(mocks.createPending).toHaveBeenCalledWith(
-      {},
-      expect.objectContaining({
-        id: 'f1',
-        userId: 'user-1',
-        storageKey: 'quarantine/users/user-1/f1',
-      }),
-    );
-  });
+  const reserve = (app: Hono<AppContext>) =>
+    post(app, '/uploads', { originalName: 'a.png', mimetype: 'image/png', size: 16 });
 
-  it('rejects unsupported types and oversized files before touching storage', async () => {
-    const svg = await post('/uploads', {
-      originalName: 'a.svg',
-      mimetype: 'image/svg+xml',
-      size: 10,
-    });
-    expect(svg.status).toBe(400);
-    const big = await post('/uploads', {
-      originalName: 'a.png',
-      mimetype: 'image/png',
-      size: 50 * 1024 * 1024,
-    });
-    expect(big.status).toBe(400);
-    expect(mocks.createUploadIntent).not.toHaveBeenCalled();
-    expect(mocks.createPending).not.toHaveBeenCalled();
-  });
-
-  it('promotes a verified upload, marks it ready, and queues processing', async () => {
-    mocks.getPending.mockResolvedValue({
-      id: 'f1',
-      userId: 'user-1',
-      storageKey: 'quarantine/users/user-1/f1',
-      originalName: 'a.png',
+  async function readyFile(userId: string) {
+    const id = randomUUID();
+    await FileRepository.upsert(db, {
+      id,
+      userId,
+      storageKey: `users/${userId}/chats/${id}`,
+      originalName: 'pixel.png',
       mimetype: 'image/png',
       size: 16,
+      url: `http://localhost:9000/files/users/${userId}/chats/${id}`,
     });
-    mocks.finalizeUpload.mockResolvedValue({ ok: true, key: 'users/user-1/chats/f1', size: 16 });
-    mocks.markReady.mockResolvedValue(fileRecord);
+    return id;
+  }
 
-    const res = await post('/uploads/f1/complete');
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.file.url).toBe(`${fileRecord.url}?sig=1`);
-    expect(mocks.markReady).toHaveBeenCalledWith({}, 'f1', 'user-1', {
-      storageKey: 'users/user-1/chats/f1',
-      url: 'https://files.test/users/user-1/chats/f1',
+  describe('starting an upload', () => {
+    it('reserves a row and hands back a presigned PUT for exactly that file', async () => {
+      const response = await reserve(alice);
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body).toMatchObject({ method: 'PUT', headers: { 'content-type': 'image/png' } });
+      expect(typeof body.uploadUrl).toBe('string');
+      expect(body.id).toMatch(/^[0-9a-f-]{36}$/);
     });
-    expect(mocks.enqueue).toHaveBeenCalledTimes(1);
+
+    it('rejects unsupported types and oversized files', async () => {
+      const svg = await post(alice, '/uploads', {
+        originalName: 'a.svg',
+        mimetype: 'image/svg+xml',
+        size: 10,
+      });
+      const big = await post(alice, '/uploads', {
+        originalName: 'a.png',
+        mimetype: 'image/png',
+        size: 50 * 1024 * 1024,
+      });
+      expect(svg.status).toBe(400);
+      expect(big.status).toBe(400);
+    });
   });
 
-  it('drops the pending row when verification fails', async () => {
-    mocks.getPending.mockResolvedValue({
-      id: 'f1',
-      userId: 'user-1',
-      storageKey: 'quarantine/users/user-1/f1',
-      originalName: 'a.png',
-      mimetype: 'image/png',
-      size: 16,
+  describe('completing an upload', () => {
+    it('refuses an upload whose bytes never arrived, and drops the reservation', async () => {
+      const { id } = await (await reserve(alice)).json();
+      expect((await post(alice, `/uploads/${id}/complete`)).status).toBe(400);
+      expect((await post(alice, `/uploads/${id}/complete`)).status).toBe(404);
     });
-    mocks.finalizeUpload.mockResolvedValue({ ok: false, reason: 'content_rejected' });
 
-    const res = await post('/uploads/f1/complete');
-    expect(res.status).toBe(400);
-    expect(mocks.deletePending).toHaveBeenCalledWith({}, 'f1', 'user-1');
-    expect(mocks.markReady).not.toHaveBeenCalled();
-    expect(mocks.enqueue).not.toHaveBeenCalled();
+    it('does not know an upload that was never reserved', async () => {
+      expect((await post(alice, `/uploads/${randomUUID()}/complete`)).status).toBe(404);
+    });
+
+    it("will not let another user complete someone's reservation", async () => {
+      const { id } = await (await reserve(alice)).json();
+      expect((await post(bob, `/uploads/${id}/complete`)).status).toBe(404);
+    });
   });
 
-  it('404s completing an upload that is not yours or not pending', async () => {
-    mocks.getPending.mockResolvedValue(null);
-    const res = await post('/uploads/nope/complete');
-    expect(res.status).toBe(404);
-    expect(mocks.finalizeUpload).not.toHaveBeenCalled();
-  });
+  describe('a ready file', () => {
+    it('hands the owner a signed url and lists the file', async () => {
+      const id = await readyFile(aliceId);
 
-  it('hands back a fresh signed url for an owned file and 404s otherwise', async () => {
-    mocks.getOwned.mockResolvedValueOnce(fileRecord);
-    const ok = await createApp().request('/api/files/f1/url');
-    expect(ok.status).toBe(200);
-    expect(await ok.json()).toEqual({ url: `${fileRecord.url}?sig=1` });
+      const url = await alice.request(`/api/files/${id}/url`);
+      expect(url.status).toBe(200);
+      expect(typeof (await url.json()).url).toBe('string');
+      expect(JSON.stringify(await (await alice.request('/api/files')).json())).toContain(id);
+    });
 
-    mocks.getOwned.mockResolvedValueOnce(null);
-    const missing = await createApp().request('/api/files/f2/url');
-    expect(missing.status).toBe(404);
+    it("keeps one user's files from another, for reading, listing and deleting", async () => {
+      const id = await readyFile(aliceId);
+
+      expect((await bob.request(`/api/files/${id}/url`)).status).toBe(404);
+      expect(JSON.stringify(await (await bob.request('/api/files')).json())).not.toContain(id);
+      const stolen = await bob.request(`/api/files/${id}`, { method: 'DELETE' });
+      expect(stolen.status).toBeGreaterThanOrEqual(400);
+      expect((await alice.request(`/api/files/${id}/url`)).status).toBe(200);
+    });
+
+    it('lets the owner delete it', async () => {
+      const id = await readyFile(aliceId);
+      expect((await alice.request(`/api/files/${id}`, { method: 'DELETE' })).status).toBe(200);
+      expect((await alice.request(`/api/files/${id}/url`)).status).toBe(404);
+    });
   });
 });

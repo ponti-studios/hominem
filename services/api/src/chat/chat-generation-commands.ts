@@ -5,6 +5,7 @@ import { restoreGenerationState } from '@hominem/chat/server';
 import { ChatGenerationRepository, ChatRepository } from '@hominem/db/chats';
 import { db } from '@hominem/db/core';
 import { runInTransaction } from '@hominem/db/transaction';
+import { logger } from '@hominem/telemetry';
 
 import { assertChatAllowed } from '../application/ai-usage.service';
 import { planChatTools } from '../mcp/chat-tool-adapter';
@@ -35,7 +36,13 @@ function planTools(
   dependencies: ChatGenerationDependencies,
   messages: ChatMessages[],
 ): ReturnType<typeof planChatTools> {
-  return (dependencies.planChatTools ?? planChatTools)({ model: CHAT_MODEL, messages });
+  const startedAt = Date.now();
+  const plan = (dependencies.planChatTools ?? planChatTools)({ model: CHAT_MODEL, messages });
+  void plan.then(
+    () => logger.info('chat_tool_plan_timing', { planToolsMs: Date.now() - startedAt }),
+    () => undefined,
+  );
+  return plan;
 }
 
 // Redo the most recent attempt at a turn. `messageId` targeting an
@@ -219,6 +226,7 @@ export async function startMessage(
     maxTokens: getMaxOutputTokens(input.replyModel ?? CHAT_MODEL),
     reasoning: getReasoningConfig(input.replyModel ?? CHAT_MODEL),
     userMessageId: created.userMessageId,
+    responseModality: input.responseModality,
   });
 }
 

@@ -33,6 +33,8 @@
     "typecheck": "rm -rf .cache && tsc --noEmit && tsc -p tsconfig.auth-ui.json --noEmit",
     "e2e:setup": "tsx scripts/e2e-setup.ts",
     "live-chat-smoke": "tsx scripts/live-chat-smoke.ts",
+    "bench-voice": "tsx --env-file=.env scripts/bench-voice.ts",
+    "bench-voice-api": "tsx scripts/bench-voice-api.ts",
     "live-chat-flows": "tsx scripts/live-chat-flows.ts",
     "export-user": "tsx scripts/export-user.ts",
     "invite-user": "tsx scripts/invite-user.ts",

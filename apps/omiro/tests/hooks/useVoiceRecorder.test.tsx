@@ -15,6 +15,17 @@ const mockGetPermissions = vi.fn();
 const mockRequestPermissions = vi.fn();
 
 let focusCleanup: (() => void) | undefined;
+let appStateListener: ((state: string) => void) | undefined;
+const removeAppStateListener = vi.fn();
+
+vi.mock('react-native', () => ({
+  AppState: {
+    addEventListener: (_event: string, listener: (state: string) => void) => {
+      appStateListener = listener;
+      return { remove: removeAppStateListener };
+    },
+  },
+}));
 
 vi.mock('expo-router', () => ({
   useFocusEffect: (callback: () => (() => void) | void) => {
@@ -319,5 +330,58 @@ describe('useVoiceRecorder', () => {
     });
 
     expect(mockDiscardRecording).toHaveBeenCalledWith(ownerId, 'navigated-away');
+  });
+
+  it('discards an owned active recording when the app goes to the background', async () => {
+    const { result } = renderHook(() => useVoiceRecorder(options()));
+
+    await act(async () => {
+      await result.current.handleMicPress();
+    });
+    const ownerId = mockStartRecording.mock.calls[0]?.[0];
+    mockGetRecordingSnapshot.mockReturnValue({
+      ownerId,
+      state: 'RECORDING' as const,
+      startedAt: 1,
+    });
+
+    act(() => {
+      appStateListener?.('background');
+    });
+
+    expect(mockDiscardRecording).toHaveBeenCalledWith(ownerId, 'backgrounded');
+  });
+
+  it('keeps recording through a brief interruption like the control centre (inactive)', async () => {
+    const { result } = renderHook(() => useVoiceRecorder(options()));
+
+    await act(async () => {
+      await result.current.handleMicPress();
+    });
+    const ownerId = mockStartRecording.mock.calls[0]?.[0];
+    mockGetRecordingSnapshot.mockReturnValue({
+      ownerId,
+      state: 'RECORDING' as const,
+      startedAt: 1,
+    });
+
+    act(() => {
+      appStateListener?.('inactive');
+      appStateListener?.('active');
+    });
+
+    expect(mockDiscardRecording).not.toHaveBeenCalled();
+  });
+
+  it('does not discard on background when nothing is recording, and stops listening on unmount', () => {
+    const { unmount } = renderHook(() => useVoiceRecorder(options()));
+
+    act(() => {
+      appStateListener?.('background');
+    });
+    expect(mockDiscardRecording).not.toHaveBeenCalled();
+
+    unmount();
+    expect(removeAppStateListener).toHaveBeenCalled();
   });
 });

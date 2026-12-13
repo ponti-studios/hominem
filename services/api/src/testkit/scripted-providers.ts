@@ -248,7 +248,15 @@ const toolNameRules: readonly ScriptedRule<string | null>[] = [
   { matches: () => true, resolve: () => null },
 ];
 
+// `SCRIPT:SAY=<text>` on the latest user turn makes the scripted model reply with exactly that
+// text (to the end of the line), so a scenario can pick its own reply without a new rule.
+const SAY_PATTERN = /SCRIPT:SAY=([^\n]*)/;
+
 const contentRules: readonly ScriptedRule<string>[] = [
+  {
+    matches: ({ hasToolResult, userText }) => !hasToolResult && SAY_PATTERN.test(userText),
+    resolve: ({ userText }) => userText.match(SAY_PATTERN)?.[1]?.trim() ?? '',
+  },
   {
     matches: ({ hasToolResult, toolNames, userText }) =>
       hasToolResult && toolNames.has('task_create') && ADD_TASK_PATTERN.test(userText),
@@ -394,8 +402,24 @@ function openRouterResponseBody(request: OpenRouterRequest) {
   })}data: [DONE]\n\n`;
 }
 
+// What the API actually sent to the model, for scenarios that assert on the prompt. Only chat turns
+// (not the structured planner calls) are recorded, in the order they arrived.
+const recordedChatRequests: Record<string, unknown>[] = [];
+
+export function recordedProviderRequests(): readonly Record<string, unknown>[] {
+  return recordedChatRequests.map((request) => ({ ...request }));
+}
+
+export function clearRecordedProviderRequests(): void {
+  recordedChatRequests.length = 0;
+}
+
 async function openRouterResponder(rawBody: string): Promise<ScriptedResponse> {
-  const body = openRouterRequestSchema.parse(rawBody ? JSON.parse(rawBody) : {});
+  const rawRequest: unknown = rawBody ? JSON.parse(rawBody) : {};
+  const body = openRouterRequestSchema.parse(rawRequest);
+  if (!body.response_format) {
+    recordedChatRequests.push(z.record(z.string(), z.unknown()).parse(rawRequest));
+  }
   const userMessages = (body.messages ?? [])
     .filter((message) => message.role === 'user')
     .map((message) => (typeof message.content === 'string' ? message.content : ''));
@@ -479,6 +503,37 @@ const OPENROUTER_ROUTE: Route = {
   path: '/api/v1/chat/completions',
   method: 'POST',
   responder: openRouterResponder,
+};
+
+// Text-to-speech: the "audio" is the request's own input text, so a test can decode a clip and
+// know exactly which sentence it voices. Not a real mp3, and nothing in the API parses one.
+async function openRouterSpeechResponder(rawBody: string): Promise<ScriptedResponse> {
+  const body = z.object({ input: z.string() }).parse(rawBody ? JSON.parse(rawBody) : {});
+  // A reply that contains this marker makes its clip fail, to exercise the text-only fallback.
+  if (body.input.includes('SCRIPT:TTS_FAIL')) {
+    return {
+      status: 500,
+      headers: { 'content-type': 'application/json' },
+      frames: [
+        { data: JSON.stringify({ error: { code: 500, message: 'Scripted speech failure' } }) },
+      ],
+    };
+  }
+  return {
+    status: 200,
+    headers: {
+      'content-type': 'audio/mpeg',
+      'x-generation-id': `scripted-speech-${++requestNumber}`,
+    },
+    frames: [{ data: body.input }],
+  };
+}
+
+const OPENROUTER_SPEECH_ROUTE: Route = {
+  origin: 'https://openrouter.ai',
+  path: '/api/v1/audio/speech',
+  method: 'POST',
+  responder: openRouterSpeechResponder,
 };
 
 function isAsyncIterable(value: unknown): value is AsyncIterable<unknown> {
@@ -599,7 +654,7 @@ export function installScriptedProviders(
   const routes: Route[] = [];
   if (options.ai) {
     failedProviderRequests.clear();
-    routes.push(OPENROUTER_ROUTE);
+    routes.push(OPENROUTER_ROUTE, OPENROUTER_SPEECH_ROUTE);
   }
   if (options.email) {
     resendMock.resetResendMock(options.mailboxFile ?? null);
