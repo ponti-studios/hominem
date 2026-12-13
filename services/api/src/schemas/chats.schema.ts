@@ -46,6 +46,7 @@ export const ChatsStartStreamSchema = ChatsCreateSchema.extend({
   generationId: z.uuid(),
   message: z.string(),
   fileIds: z.array(z.uuid()).max(5).optional(),
+  responseModality: z.enum(['text', 'audio']).optional(),
   responseLength: replyLengthSchema.optional(),
   replyStyle: z.enum(['partner', 'friend', 'straight']).optional(),
   replyModel: z.string().refine(isReplyModelId, 'Unknown reply model').optional(),

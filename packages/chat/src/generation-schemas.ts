@@ -348,16 +348,25 @@ export const GenerationHistoryEventSchema = z.discriminatedUnion('type', [
 const deltaSchemas = {
   'text-delta': z.object({ type: z.literal('text-delta'), text: z.string() }),
   'reasoning-delta': z.object({ type: z.literal('reasoning-delta'), text: z.string() }),
+  'speech-chunk': z.object({
+    type: z.literal('speech-chunk'),
+    index: z.number().int().nonnegative(),
+    mimeType: z.string(),
+    data: z.string(),
+    final: z.boolean(),
+  }),
 } satisfies { [T in DeltaEventType]: z.ZodType<Extract<GenerationDeltaEventPayload, { type: T }>> };
 
 export const GenerationDeltaEventPayloadSchema = z.discriminatedUnion('type', [
   deltaSchemas['text-delta'],
   deltaSchemas['reasoning-delta'],
+  deltaSchemas['speech-chunk'],
 ]) satisfies z.ZodType<GenerationDeltaEventPayload>;
 
 const GenerationDeltaEventSchema = z.discriminatedUnion('type', [
   deltaEventEnvelope('text-delta', deltaSchemas['text-delta']),
   deltaEventEnvelope('reasoning-delta', deltaSchemas['reasoning-delta']),
+  deltaEventEnvelope('speech-chunk', deltaSchemas['speech-chunk']),
 ]);
 
 // The single canonical wire schema — every event this system can send,

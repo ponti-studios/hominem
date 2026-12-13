@@ -134,9 +134,13 @@ type GenerationEventPayload =
   | { type: 'generation.cancelled'; metadata?: GenerationTerminalMetadata }
   | { type: 'generation.failed'; message: string; metadata?: GenerationTerminalMetadata }
   | { type: 'text-delta'; text: string }
-  | { type: 'reasoning-delta'; text: string };
+  | { type: 'reasoning-delta'; text: string }
+  // One clip of the spoken reply, sent while the model is still writing it. `data` is base64 audio
+  // of `mimeType`; clips arrive in `index` order. A closing event with `final: true` and no data
+  // says there are no more.
+  | { type: 'speech-chunk'; index: number; mimeType: string; data: string; final: boolean };
 
-const DELTA_EVENT_TYPES = ['text-delta', 'reasoning-delta'] as const;
+const DELTA_EVENT_TYPES = ['text-delta', 'reasoning-delta', 'speech-chunk'] as const;
 export type DeltaEventType = (typeof DELTA_EVENT_TYPES)[number];
 
 // Persistable facts — everything the DB event log and the `persist` command

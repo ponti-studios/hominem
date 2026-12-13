@@ -237,9 +237,13 @@ export async function streamMessageSpeech(input: {
   return { stream, mimeType: result.mimeType, providerReadyDurationMs };
 }
 
+// `prepared` is audio that was already made while the reply was streaming (see StreamedReplySpeech);
+// without it, the whole reply is synthesized here in one request. Pass `null` when streaming
+// speech was tried and failed, to record the failure without trying again.
 export async function synthesizeReplyAudioFile(
   userId: string,
   assistantText: string,
+  prepared?: { buffer: Buffer; mimeType: string; generationId: string | null } | null,
 ): Promise<SynthesizedChatAudio> {
   const eventId = randomUUID();
   const speechRunId = randomUUID();
@@ -263,7 +267,8 @@ export async function synthesizeReplyAudioFile(
   try {
     const text = assistantText.trim().slice(0, MAX_CHARS);
     if (!text) throw new Error('No text to synthesize');
-    const result = await synthesizeSpeech({ text });
+    if (prepared === null) throw new Error('Streaming speech failed');
+    const result = prepared ?? (await synthesizeSpeech({ text }));
     const stored = await fileStorageService.storeFile(result.buffer, result.mimeType, userId, {
       originalName: 'reply.mp3',
     });

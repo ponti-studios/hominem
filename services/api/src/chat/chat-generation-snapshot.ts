@@ -47,6 +47,8 @@ export function toLiveEvent(
       return { version: 1, generationId, sequence: null, type: 'text-delta', payload };
     case 'reasoning-delta':
       return { version: 1, generationId, sequence: null, type: 'reasoning-delta', payload };
+    case 'speech-chunk':
+      return { version: 1, generationId, sequence: null, type: 'speech-chunk', payload };
   }
 }
 

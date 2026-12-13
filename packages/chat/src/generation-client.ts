@@ -87,6 +87,9 @@ export function reduceGenerationClientEvent(
       return { ...state, text: state.text + event.payload.text };
     case 'reasoning-delta':
       return { ...state, reasoning: state.reasoning + event.payload.text };
+    // Audio is for the player, not part of the conversation state.
+    case 'speech-chunk':
+      return state;
     case 'generation.phase_changed':
       return { ...state, phase: event.payload.phase };
     case 'generation.cancel_requested':

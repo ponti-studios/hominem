@@ -127,6 +127,7 @@ export class ChatClient {
     responseLength?: 'brief' | 'standard' | 'deep';
     replyStyle?: 'partner' | 'friend' | 'straight';
     replyModel?: string;
+    responseModality?: 'text' | 'audio';
   }): ChatGenerationController {
     return this.createGenerationWith({
       generationId: input.generationId,
