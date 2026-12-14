@@ -38,6 +38,9 @@ type RecordingSnapshot = {
 };
 
 // The fields anything other than the level meter actually cares about.
+// How many level readings are kept: one for each column of the recording meter.
+export const METER_HISTORY = 24;
+
 // `meterings` changes on every 100ms poll tick, so a `useSyncExternalStore`
 // selector reading the full snapshot would re-render at that rate -- this
 // excludes it and keeps a stable object reference across polls where
@@ -79,7 +82,7 @@ function createRecordingController() {
       ...current,
       meterings:
         typeof metering === 'number'
-          ? [...current.meterings, metering].slice(-12)
+          ? [...current.meterings, metering].slice(-METER_HISTORY)
           : current.meterings,
     }));
   };

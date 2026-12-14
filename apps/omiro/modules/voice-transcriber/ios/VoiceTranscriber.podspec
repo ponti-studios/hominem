@@ -16,6 +16,7 @@ Pod::Spec.new do |s|
 
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
+    'SWIFT_INCLUDE_PATHS' => '$(inherited) $(PODS_CONFIGURATION_BUILD_DIR)',
   }
 
   s.source_files = "**/*.{h,m,mm,swift,hpp,cpp}"

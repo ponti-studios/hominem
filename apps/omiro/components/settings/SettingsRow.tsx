@@ -8,7 +8,13 @@ import { PressableScale } from '~/components/ui/pressable-scale';
 
 function useSettingsRowStyles() {
   return useStyles((theme) => ({
-    row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
+      paddingVertical: 6,
+    },
     rowContent: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
     // Fixed-width slot so every row's label starts at the same x; SF Symbol
     // glyphs render at their own widths and would otherwise jitter the text.

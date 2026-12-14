@@ -52,7 +52,10 @@ vi.mock('~/hooks/useVoiceRecorder', () => ({
 }));
 
 vi.mock('~/modules/voice-transcriber', () => ({
-  default: { transcribeFile: mockTranscribeFile },
+  default: {
+    transcribeFile: mockTranscribeFile,
+    warmSpeechModel: () => Promise.resolve(),
+  },
   VoiceTranscriberErrorCode: { MISSING_PERMISSION: 'MISSING_PERMISSION' },
 }));
 

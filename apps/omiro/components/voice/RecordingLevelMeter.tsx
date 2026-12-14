@@ -1,14 +1,17 @@
-import React, { useEffect, useSyncExternalStore } from 'react';
+import React, { memo, useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { getRecordingSnapshot, subscribeRecording } from '~/components/media/audio.service';
-import { useAppTheme, useStyles } from '~/components/theme';
-import { useReducedMotion } from '~/hooks/use-reduced-motion';
+import {
+  getRecordingSnapshot,
+  METER_HISTORY,
+  subscribeRecording,
+} from '~/components/media/audio.service';
+import { useAppTheme } from '~/components/theme';
 
-const BAR_COUNT = 16;
-const BAR_MAX_HEIGHT = 28;
-const BAR_MIN_HEIGHT = 3;
+// Five dots a column, counted out from the middle one.
+const ROW_OFFSETS = [-2, -1, 0, 1, 2];
+const MAX_REACH = 2;
+const UNLIT_OPACITY = 0.18;
 
 // iOS AVAudioRecorder metering is dBFS, roughly -160 (silence) to 0 (max
 // possible). These bounds are a first-pass mapping tuned for normal speaking
@@ -17,66 +20,54 @@ const BAR_MIN_HEIGHT = 3;
 const DB_FLOOR = -50;
 const DB_CEILING = -5;
 
-function normalizeDb(db: number): number {
+// How many dots light up above and below the middle one.
+function reachForDb(db: number): number {
   const clamped = Math.min(DB_CEILING, Math.max(DB_FLOOR, db));
-  return (clamped - DB_FLOOR) / (DB_CEILING - DB_FLOOR);
+  return Math.round(((clamped - DB_FLOOR) / (DB_CEILING - DB_FLOOR)) * MAX_REACH);
 }
 
-interface LevelBarProps {
-  db: number;
-  tintColor: string;
-}
-
-function LevelBar({ db, tintColor }: LevelBarProps) {
-  const level = useSharedValue(0);
-  const reducedMotion = useReducedMotion();
-
-  useEffect(() => {
-    level.set(withTiming(normalizeDb(db), { duration: reducedMotion ? 0 : 120 }));
-  }, [db, level, reducedMotion]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    height: BAR_MIN_HEIGHT + level.value * (BAR_MAX_HEIGHT - BAR_MIN_HEIGHT),
-  }));
-
+// Memoized so a meter tick only redraws the columns whose level changed.
+const DotColumn = memo(function DotColumn({ reach, color }: { reach: number; color: string }) {
   return (
-    <Animated.View
-      style={[levelBarStyles.bar, [{ maxWidth: 4, backgroundColor: tintColor }, animatedStyle]]}
-    />
+    <View style={styles.column}>
+      {ROW_OFFSETS.map((offset) => (
+        <View
+          key={offset}
+          style={[
+            styles.dot,
+            { backgroundColor: color, opacity: Math.abs(offset) <= reach ? 1 : UNLIT_OPACITY },
+          ]}
+        />
+      ))}
+    </View>
   );
-}
-
-const levelBarStyles = StyleSheet.create({
-  bar: { flex: 1, borderRadius: 2 },
 });
 
+// The live input level as a dot matrix, newest on the right.
 export function RecordingLevelMeter() {
   const { primary } = useAppTheme().colors;
-  const styles = useStyles(() => ({
-    meter: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 3,
-      width: '100%',
-    },
-  }));
   const meterings = useSyncExternalStore(
     subscribeRecording,
     () => getRecordingSnapshot().meterings,
     () => getRecordingSnapshot().meterings,
   );
 
-  const bars = Array.from({ length: BAR_COUNT }, (_, index) => {
-    const sourceIndex = meterings.length - BAR_COUNT + index;
+  const levels = Array.from({ length: METER_HISTORY }, (_, index) => {
+    const sourceIndex = meterings.length - METER_HISTORY + index;
     return sourceIndex >= 0 ? meterings[sourceIndex] : DB_FLOOR;
   });
 
   return (
-    <View style={[styles.meter, { height: BAR_MAX_HEIGHT }]}>
-      {bars.map((db, index) => (
-        <LevelBar key={index} db={db} tintColor={primary} />
+    <View style={styles.meter}>
+      {levels.map((db, index) => (
+        <DotColumn key={index} color={primary} reach={reachForDb(db)} />
       ))}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  meter: { flexDirection: 'row', justifyContent: 'space-between', width: '100%' },
+  column: { gap: 2 },
+  dot: { borderRadius: 2, height: 4, width: 4 },
+});
