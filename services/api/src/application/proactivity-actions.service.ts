@@ -7,6 +7,7 @@ import {
   type ProactivityActionRecord,
 } from '@hominem/db/proactivity';
 import { TaskRepository } from '@hominem/db/tasks';
+import type { JsonObject } from '@hominem/db/types';
 import type { ProactivityActionView } from '@hominem/proactivity';
 
 import { postgresJournal } from './proactivity-journal';
@@ -19,12 +20,12 @@ export type ApplyProactivityActionInput = {
   kind: ProactivityActionKind;
 };
 
-function isRecord(value: ProactivityActionRecord['payload']): value is Record<string, unknown> {
+function isRecord(value: ProactivityActionRecord['payload']): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /** The stored JSON as an object, or an empty one when it is anything else. */
-function asObject(value: ProactivityActionRecord['payload']): Record<string, unknown> {
+function asObject(value: ProactivityActionRecord['payload']): JsonObject {
   return isRecord(value) ? value : {};
 }
 
