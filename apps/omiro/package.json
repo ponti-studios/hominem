@@ -32,6 +32,7 @@
     "storybook": "APP_ENV=development expo start --dev-client"
   },
   "dependencies": {
+    "@ag-ui/core": "1.0.5",
     "@expensify/react-native-live-markdown": "0.1.343",
     "@expo/ui": "~58.0.23",
     "@hominem/ai": "workspace:*",
