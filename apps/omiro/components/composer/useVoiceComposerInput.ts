@@ -2,6 +2,7 @@ import { logger } from '@hominem/telemetry';
 import { File } from 'expo-file-system';
 import { useCallback, useState } from 'react';
 
+import { useLiveTranscript } from '~/components/composer/useLiveTranscript';
 import {
   createVoiceComposerError,
   deriveVoiceComposerState,
@@ -184,6 +185,8 @@ export function useVoiceComposerInput({
     [cancelVoiceRecordingInternal],
   );
 
+  const liveTranscript = useLiveTranscript(recordingStartedAt);
+
   const voiceState = deriveVoiceComposerState({
     isRecording,
     isTranscribing,
@@ -200,6 +203,8 @@ export function useVoiceComposerInput({
     isRecording,
     isRecordingElsewhere,
     isCleaningVoice,
+    isTranscribing,
+    liveTranscript,
     voiceState,
     error,
     clearError,

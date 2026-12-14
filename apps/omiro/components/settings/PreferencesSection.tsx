@@ -7,6 +7,7 @@ import {
   SettingsRow,
   SettingsSwitchRow,
 } from '~/components/settings/SettingsRow';
+import { SpeechModelRow } from '~/components/settings/SpeechModelRow';
 import { Chip } from '~/components/ui';
 import {
   getAppearance,
@@ -69,6 +70,7 @@ export function PreferencesSection() {
           testID="settings-morning-brief"
           value={morningBrief}
         />
+        <SpeechModelRow />
       </SettingsGroup>
     </View>
   );
