@@ -1,6 +1,6 @@
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { SectionLabel, SettingsGroup, SettingsRow } from '~/components/settings/SettingsRow';
+import { SectionLabel, SettingsGroup, SettingsSwitchRow } from '~/components/settings/SettingsRow';
 import t from '~/translations';
 
 export function PrivacySection({
@@ -18,15 +18,17 @@ export function PrivacySection({
     <View style={styles.privacySection}>
       <SectionLabel>{t.settings.sections.privacy}</SectionLabel>
       <SettingsGroup>
-        <SettingsRow
+        <SettingsSwitchRow
           icon="faceid"
           label={t.settings.lockWithFaceId}
-          accessory=<Switch value={appLock} onValueChange={onAppLockChange} />
+          onValueChange={onAppLockChange}
+          value={appLock}
         />
-        <SettingsRow
+        <SettingsSwitchRow
           icon="eye.slash"
           label={t.settings.preventScreenshots}
-          accessory=<Switch value={preventScreenshots} onValueChange={onPreventScreenshotsChange} />
+          onValueChange={onPreventScreenshotsChange}
+          value={preventScreenshots}
         />
       </SettingsGroup>
     </View>
