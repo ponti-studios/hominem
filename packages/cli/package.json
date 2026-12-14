@@ -17,7 +17,7 @@
     "typecheck": "rm -rf .cache && tsc --noEmit",
     "format": "oxfmt src tests/agent --write",
     "format:check": "oxfmt src tests/agent --check",
-    "lint": "oxlint src",
+    "lint": "oxlint --deny-warnings src",
     "lint:fix": "oxlint src --fix"
   },
   "dependencies": {

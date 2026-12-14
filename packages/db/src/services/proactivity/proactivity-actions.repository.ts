@@ -21,8 +21,8 @@ export interface ProactivityActionRecord {
   goalId: string;
   kind: ProactivityActionKind;
   status: ProactivityActionStatus;
-  payload: unknown;
-  inverse: unknown;
+  payload: Json;
+  inverse: Json;
   appliedAt: string;
   undoneAt: string | null;
   createdAt: string;
@@ -33,8 +33,8 @@ export interface InsertProactivityActionInput {
   triggerId: string;
   goalId: string;
   kind: ProactivityActionKind;
-  payload: unknown;
-  inverse: unknown;
+  payload: Json;
+  inverse: Json;
 }
 
 function toActionRecord(row: ActionRow): ProactivityActionRecord {
@@ -90,8 +90,8 @@ export const ProactivityActionsRepository = {
         triggerId: input.triggerId,
         goalId: input.goalId,
         kind: input.kind,
-        payload: input.payload as Json,
-        inverse: input.inverse as Json,
+        payload: input.payload,
+        inverse: input.inverse,
       })
       .onConflict((conflict) => conflict.doNothing())
       .returningAll()

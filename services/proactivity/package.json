@@ -28,7 +28,7 @@
     "demo": "tsx src/studio/server.ts",
     "format": "oxfmt src studio --write",
     "format:check": "oxfmt src studio --check",
-    "lint": "oxlint src studio",
+    "lint": "oxlint --deny-warnings src studio",
     "studio:build": "vite build --config studio/vite.config.ts",
     "studio:serve": "NODE_ENV=production tsx src/studio/server.ts"
   },

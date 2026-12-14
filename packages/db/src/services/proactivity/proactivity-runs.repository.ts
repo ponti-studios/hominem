@@ -14,7 +14,7 @@ export interface ProactivityRunRecord {
   ownerUserId: string;
   triggerId: string;
   processedAt: string;
-  run: unknown;
+  run: Json;
   createdAt: string;
 }
 
@@ -22,7 +22,7 @@ export interface CommitProactivityRunInput {
   ownerId: string;
   triggerId: string;
   processedAt: string;
-  run: unknown;
+  run: Json;
 }
 
 function toRunRecord(row: RunRow): ProactivityRunRecord {
@@ -49,7 +49,7 @@ export const ProactivityRunsRepository = {
         ownerUserid: input.ownerId,
         triggerId: input.triggerId,
         processedAt: new Date(input.processedAt),
-        run: input.run as Json,
+        run: input.run,
       })
       .onConflict((conflict) => conflict.columns(['ownerUserid', 'triggerId']).doNothing())
       .returningAll()

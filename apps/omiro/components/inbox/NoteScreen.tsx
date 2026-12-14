@@ -31,7 +31,7 @@ import {
   type NoteDraftStore,
 } from '~/hooks/note-draft-store';
 import { useNetworkStatus } from '~/hooks/use-network-status';
-import { NEW_NOTE_ID, useNoteEditor } from '~/hooks/use-note-editor';
+import { createHolder, NEW_NOTE_ID, useNoteEditor } from '~/hooks/use-note-editor';
 import { useNoteFormatting } from '~/hooks/use-note-formatting';
 import { useSaveIndicator } from '~/hooks/use-save-indicator';
 import { useRetrySaveOnReconnect } from '~/hooks/use-save-retry';
@@ -234,22 +234,22 @@ export function NoteScreen() {
   const [session, setSession] = useState(() => startSession(noteId));
   // The id a new note got on its first save. A ref, set before the route changes: the route can change
   // before React has seen any state update, and a state flag would then look like "a different note".
-  const createdIdRef = useRef<string | null>(null);
+  const [created] = useState(() => createHolder<string | null>(null));
 
   if (session.noteId !== noteId) {
-    const isOurOwnNote = noteId !== '' && createdIdRef.current === noteId;
+    const isOurOwnNote = noteId !== '' && created.get() === noteId;
     setSession(isOurOwnNote ? { ...session, noteId } : startSession(noteId));
     if (!isOurOwnNote) {
-      createdIdRef.current = null;
+      created.set(null);
     }
   }
 
   const handleCreated = useCallback(
     (createdId: string) => {
-      createdIdRef.current = createdId;
+      created.set(createdId);
       router.setParams({ id: createdId });
     },
-    [router],
+    [created, router],
   );
 
   if (!noteId) {
@@ -388,12 +388,12 @@ function NoteEditorBody({
   const router = useRouter();
   const styles = useNoteScreenStyles();
   const contentInputRef = useRef<NoteBodyInputHandle>(null);
-  const contentSeedRef = useRef(note.content);
+  const [contentSeed, setContentSeed] = useState(note.content);
   const titleInputRef = useRef<NoteTitleInputHandle>(null);
-  const titleSeed = useRef(note.title ?? '').current;
+  const [titleSeed] = useState(note.title ?? '');
   // A note that has not been saved yet has no id, so there is nothing to pin, delete or share.
   const hasSavedNote = note.id !== '';
-  const startedEmpty = useRef(!hasSavedNote).current;
+  const [startedEmpty] = useState(!hasSavedNote);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [previewContent, setPreviewContent] = useState('');
   // What is in the inputs right now. It is not React state: typing must not re-render this screen.
@@ -554,7 +554,9 @@ function NoteEditorBody({
 
   const fileIds = note.files.map((file) => file.id);
   const fileIdsRef = useRef(fileIds);
-  fileIdsRef.current = fileIds;
+  useEffect(() => {
+    fileIdsRef.current = fileIds;
+  });
 
   const commitDraft = useCallback(
     (next: NoteDraft, options?: { pushToInput?: boolean }) => {
@@ -698,7 +700,7 @@ function NoteEditorBody({
               icon={isPreviewing ? 'pencil' : 'eye'}
               onPress={() => {
                 // The input remounts when preview closes; seed it with what is on screen.
-                contentSeedRef.current = store.get().content;
+                setContentSeed(store.get().content);
                 setPreviewContent(store.get().content);
                 setIsPreviewing((current) => !current);
               }}
@@ -844,7 +846,7 @@ function NoteEditorBody({
             ref={contentInputRef}
             markdownStyle={liveMarkdownStyle}
             multiline
-            initialText={contentSeedRef.current}
+            initialText={contentSeed}
             maxLength={NOTE_CONTENT_LIMIT}
             selection={formatting.controlledSelection}
             onChangeText={handleContentChange}

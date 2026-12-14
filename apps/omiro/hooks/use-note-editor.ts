@@ -2,7 +2,7 @@ import { useApiClient } from '@hominem/rpc/react';
 import type { Note } from '@hominem/rpc/types';
 import { logger } from '@hominem/telemetry';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 
 import { useLatch } from '~/hooks/use-latch';
@@ -24,12 +24,25 @@ export type NoteSaveStatus = 'saving' | 'saved' | 'error';
 /** The id the editor uses for a note that has not been created yet. */
 export const NEW_NOTE_ID = 'new';
 
+/** A value that outlives renders and can be changed from callbacks without re-rendering. */
+export function createHolder<T>(initial: T) {
+  let value = initial;
+  return {
+    get: () => value,
+    set: (next: T) => {
+      value = next;
+    },
+  };
+}
+
 // `noteId` may be NEW_NOTE_ID: the note is then created by the first save that has a body (the server
 // refuses an empty note), and every save after that updates it. `onCreated` hears about the new id.
 export function useNoteEditor(initialNoteId: string, onCreated?: (noteId: string) => void) {
-  const createdIdRef = useRef<string | null>(null);
-  const onCreatedRef = useRef(onCreated);
-  onCreatedRef.current = onCreated;
+  const [createdId] = useState(() => createHolder<string | null>(null));
+  const [onCreatedHolder] = useState(() => createHolder(onCreated));
+  useEffect(() => {
+    onCreatedHolder.set(onCreated);
+  });
   const client = useApiClient();
   const queryClient = useQueryClient();
   const saveErrorShown = useLatch();
@@ -56,8 +69,7 @@ export function useNoteEditor(initialNoteId: string, onCreated?: (noteId: string
 
   const persistSave = useCallback(
     async ({ content, fileIds, title }: NoteSavePayload) => {
-      const existingId =
-        createdIdRef.current ?? (initialNoteId === NEW_NOTE_ID ? null : initialNoteId);
+      const existingId = createdId.get() ?? (initialNoteId === NEW_NOTE_ID ? null : initialNoteId);
       if (existingId === null) {
         const res = await client.api.notes.$post({
           json: {
@@ -67,8 +79,8 @@ export function useNoteEditor(initialNoteId: string, onCreated?: (noteId: string
           },
         });
         const created: Note = await res.json();
-        createdIdRef.current = created.id;
-        onCreatedRef.current?.(created.id);
+        createdId.set(created.id);
+        onCreatedHolder.get()?.(created.id);
         return created;
       }
       const res = await client.api.notes[':id'].$patch({
@@ -86,7 +98,7 @@ export function useNoteEditor(initialNoteId: string, onCreated?: (noteId: string
       if (isNotFound(error)) {
         setSaveStatus('saved');
         void queryClient.invalidateQueries({
-          queryKey: noteKeys.detail(createdIdRef.current ?? initialNoteId),
+          queryKey: noteKeys.detail(createdId.get() ?? initialNoteId),
         });
         return;
       }
@@ -96,7 +108,7 @@ export function useNoteEditor(initialNoteId: string, onCreated?: (noteId: string
       );
       setSaveStatus('error');
       void queryClient.invalidateQueries({
-        queryKey: noteKeys.detail(createdIdRef.current ?? initialNoteId),
+        queryKey: noteKeys.detail(createdId.get() ?? initialNoteId),
       });
       if (saveErrorShown.isLatched()) {
         return;
@@ -151,22 +163,20 @@ export function useNoteEditor(initialNoteId: string, onCreated?: (noteId: string
 
   const updateCache = useCallback(
     (patch: Partial<Note>) => {
-      queryClient.setQueryData<Note>(
-        noteKeys.detail(createdIdRef.current ?? initialNoteId),
-        (prev) =>
-          prev
-            ? (() => {
-                const nextNote = { ...prev, ...patch };
-                patchInboxEntity(
-                  queryClient,
-                  { kind: 'note', entityId: createdIdRef.current ?? initialNoteId },
-                  {
-                    title: nextNote.title,
-                  },
-                );
-                return nextNote;
-              })()
-            : prev,
+      queryClient.setQueryData<Note>(noteKeys.detail(createdId.get() ?? initialNoteId), (prev) =>
+        prev
+          ? (() => {
+              const nextNote = { ...prev, ...patch };
+              patchInboxEntity(
+                queryClient,
+                { kind: 'note', entityId: createdId.get() ?? initialNoteId },
+                {
+                  title: nextNote.title,
+                },
+              );
+              return nextNote;
+            })()
+          : prev,
       );
     },
     [queryClient, initialNoteId],

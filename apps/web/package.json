@@ -5,7 +5,7 @@
   "scripts": {
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "lint": "oxlint app",
+    "lint": "oxlint --deny-warnings app",
     "format": "oxfmt app --write",
     "format:check": "oxfmt app --check",
     "build": "react-router build",

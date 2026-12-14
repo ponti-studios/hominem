@@ -7,6 +7,7 @@ import {
   type ProactivityActionRecord,
 } from '@hominem/db/proactivity';
 import { TaskRepository } from '@hominem/db/tasks';
+import type { JsonObject } from '@hominem/db/types';
 import type { ProactivityActionView } from '@hominem/proactivity';
 
 import { postgresJournal } from './proactivity-journal';
@@ -19,11 +20,17 @@ export type ApplyProactivityActionInput = {
   kind: ProactivityActionKind;
 };
 
+function isRecord(value: ProactivityActionRecord['payload']): value is JsonObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** The stored JSON as an object, or an empty one when it is anything else. */
+function asObject(value: ProactivityActionRecord['payload']): JsonObject {
+  return isRecord(value) ? value : {};
+}
+
 export function toActionView(record: ProactivityActionRecord): ProactivityActionView {
-  const payload =
-    record.payload && typeof record.payload === 'object'
-      ? (record.payload as Record<string, unknown>)
-      : {};
+  const payload = asObject(record.payload);
   return {
     id: record.id,
     triggerId: record.triggerId,
@@ -135,10 +142,7 @@ export async function undoProactivityAction(
   if (!action) throw new NotFoundError('Proactivity action', { actionId });
   if (action.status !== 'applied') return toActionView(action);
 
-  const inverse =
-    action.inverse && typeof action.inverse === 'object'
-      ? (action.inverse as Record<string, unknown>)
-      : {};
+  const inverse = asObject(action.inverse);
 
   if (inverse.kind === 'task.delete' && typeof inverse.taskId === 'string') {
     await TaskRepository.remove(db, inverse.taskId, userId).catch((error: unknown) => {

@@ -59,7 +59,7 @@ just db migrate
 
 ## Code style
 
-- Linter: **oxlint** — `typescript/no-explicit-any` is an **error**, not a warning
+- Linter: **oxlint**, run with `--deny-warnings` in every package, so a warning fails `lint` exactly like an error — fix it, never suppress it or leave it. `typescript/no-explicit-any` is an **error**, not a warning
 - Formatter: **oxfmt** — single quotes, imports sorted ascending case-insensitively
 - Run `pnpm format` to apply formatting before any edit is considered done
 - If a function only calls a function use `() => <function name>(<args>)` style instead of unnecessary curly braces

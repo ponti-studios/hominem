@@ -19,7 +19,7 @@
     "typecheck": "rm -rf .cache && tsc --noEmit",
     "format": "pnpm exec oxfmt ./src --write",
     "format:check": "pnpm exec oxfmt ./src --check",
-    "lint": "pnpm exec oxlint ./src",
+    "lint": "pnpm exec oxlint --deny-warnings ./src",
     "lint:fix": "pnpm exec oxlint ./src --fix",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest"
