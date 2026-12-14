@@ -14,7 +14,7 @@ const financeFiles = ['modules/finance', 'routes/finance'].flatMap((folder) =>
 
 describe('finance money formatting', () => {
   it('uses the currency it is given', () => {
-    expect(formatCurrency(1200, 'GBP')).toBe('£1,200');
+    expect(formatCurrency(1200, 'GBP')).toBe('£1,200.00');
   });
 
   it('never reaches past this wrapper to the formatter that assumes dollars', () => {
