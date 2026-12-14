@@ -19,11 +19,13 @@ export type ApplyProactivityActionInput = {
   kind: ProactivityActionKind;
 };
 
+/** The stored JSON as an object, or an empty one when it is anything else. */
+function asObject(value: ProactivityActionRecord['payload']) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value : {};
+}
+
 export function toActionView(record: ProactivityActionRecord): ProactivityActionView {
-  const payload =
-    record.payload && typeof record.payload === 'object'
-      ? (record.payload as Record<string, unknown>)
-      : {};
+  const payload = asObject(record.payload);
   return {
     id: record.id,
     triggerId: record.triggerId,
@@ -135,10 +137,7 @@ export async function undoProactivityAction(
   if (!action) throw new NotFoundError('Proactivity action', { actionId });
   if (action.status !== 'applied') return toActionView(action);
 
-  const inverse =
-    action.inverse && typeof action.inverse === 'object'
-      ? (action.inverse as Record<string, unknown>)
-      : {};
+  const inverse = asObject(action.inverse);
 
   if (inverse.kind === 'task.delete' && typeof inverse.taskId === 'string') {
     await TaskRepository.remove(db, inverse.taskId, userId).catch((error: unknown) => {

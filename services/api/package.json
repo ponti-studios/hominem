@@ -24,7 +24,7 @@
     "dev:worker": "SERVICE_NAME=api-worker tsx watch --tsconfig tsconfig.dev.json src/worker.ts",
     "format": "oxfmt src --write",
     "format:check": "oxfmt src --check",
-    "lint": "oxlint src",
+    "lint": "oxlint --deny-warnings src",
     "lint:fix": "oxlint src --fix",
     "start": "node dist/index.mjs",
     "start:worker": "node dist/worker.mjs",

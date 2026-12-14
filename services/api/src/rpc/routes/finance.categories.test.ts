@@ -1,5 +1,6 @@
 import { pool } from '@hominem/db/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { FINANCE_ROUTE_USER_ID, financeTestApp } from '../../testkit/fixtures/finance-rpc';
 import { categoriesRoutes } from './finance.categories';
@@ -60,11 +61,13 @@ async function post(path: string, body: object) {
   return response.status;
 }
 
+const categoriesBody = z.object({
+  categories: z.array(z.object({ id: z.string(), name: z.string(), transactionCount: z.number() })),
+});
+
 async function list() {
   const response = await app.request('/api/finance/categories/list');
-  const body = (await response.json()) as {
-    categories: { id: string; name: string; transactionCount: number }[];
-  };
+  const body = categoriesBody.parse(await response.json());
   return body.categories.map((category) => [category.name, category.transactionCount]);
 }
 

@@ -1,16 +1,23 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useState } from 'react';
 
-/** A mutable on/off flag that never triggers a render, for "already did this" bookkeeping. */
+function createLatch() {
+  let latched = false;
+  return {
+    isLatched: () => latched,
+    latch: () => {
+      latched = true;
+    },
+    release: () => {
+      latched = false;
+    },
+  };
+}
+
+/**
+ * A mutable on/off flag that never triggers a render, for "already did this" bookkeeping. It is one
+ * object for the life of the component, so it can sit in a dependency list without making everything
+ * that depends on it (a note editor's saver, for one) start over on every render.
+ */
 export function useLatch() {
-  const latchedRef = useRef(false);
-  const isLatched = useCallback(() => latchedRef.current, []);
-  const latch = useCallback(() => {
-    latchedRef.current = true;
-  }, []);
-  const release = useCallback(() => {
-    latchedRef.current = false;
-  }, []);
-  // One object for the life of the component, so it can sit in a dependency list without making
-  // everything that depends on it (a note editor's saver, for one) start over on every render.
-  return useMemo(() => ({ isLatched, latch, release }), [isLatched, latch, release]);
+  return useState(createLatch)[0];
 }

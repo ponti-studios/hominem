@@ -15,7 +15,7 @@
     "export:embed:ios": "pnpm --filter @ponti-studios/auth build && APP_ENV=production expo export:embed --eager --platform ios --dev false",
     "format": "oxfmt env.ts components app config constants hooks services tests types --write",
     "format:check": "oxfmt env.ts components app config constants hooks services tests types --check",
-    "lint": "oxlint --config oxlint.config.mjs env.ts app components config constants hooks services tests types",
+    "lint": "oxlint --deny-warnings --config oxlint.config.mjs env.ts app components config constants hooks services tests types",
     "lint:fix": "oxlint --config oxlint.config.mjs env.ts app components config constants hooks services tests types --fix",
     "prebuild:dev": "APP_ENV=development pnpm exec expo prebuild --platform ios --clean",
     "prebuild:prod": "APP_ENV=production pnpm exec expo prebuild --platform ios --clean",

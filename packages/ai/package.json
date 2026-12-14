@@ -42,7 +42,7 @@
     "test": "vitest run src",
     "format": "oxfmt src --write",
     "format:check": "oxfmt src --check",
-    "lint": "oxlint src",
+    "lint": "oxlint --deny-warnings src",
     "lint:fix": "oxlint src --fix"
   },
   "dependencies": {
