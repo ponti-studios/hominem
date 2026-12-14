@@ -430,6 +430,14 @@ const t = {
       chats: 'Chats',
       about: 'About',
     },
+    usage: {
+      section: 'AI usage',
+      limitOf: (limit: string) => `of ${limit} tokens`,
+      unlimited: 'Unlimited',
+      percentUsed: (percent: string) => `${percent}% used`,
+      resetsOn: (date: string) => `Resets ${date}`,
+      overLimit: (date: string) => `Allowance reached · resets ${date}`,
+    },
     about: {
       version: 'Version',
       update: 'Update',

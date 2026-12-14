@@ -56,7 +56,7 @@ export function AccountIdentitySection({
   }));
 
   return (
-    <>
+    <View style={{ gap: 8 }}>
       <View style={styles.identityRow}>
         <View style={[styles.avatar, { backgroundColor: popoverColor }]}>
           <Text style={styles.avatarText}>{getInitials(name, email ?? '?')}</Text>
@@ -96,6 +96,6 @@ export function AccountIdentitySection({
         <Text style={styles.savedMessage}>{t.settings.name.saved}</Text>
       ) : null}
       {saveError ? <Text style={styles.saveError}>{saveError}</Text> : null}
-    </>
+    </View>
   );
 }

@@ -91,7 +91,7 @@ export function TelegramSection() {
             : t.settings.telegram.disconnected;
 
   return (
-    <>
+    <View style={{ gap: 8 }}>
       <SectionLabel>{t.settings.telegram.section}</SectionLabel>
       <SettingsGroup>
         <SettingsRow
@@ -112,6 +112,6 @@ export function TelegramSection() {
       <View>
         <Text style={styles.disclosure}>{t.settings.telegram.privacyDisclosure}</Text>
       </View>
-    </>
+    </View>
   );
 }

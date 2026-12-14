@@ -1,7 +1,12 @@
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 
-import { SectionLabel, SettingsGroup, SettingsRow } from '~/components/settings/SettingsRow';
+import {
+  SectionLabel,
+  SettingsGroup,
+  SettingsRow,
+  SettingsSwitchRow,
+} from '~/components/settings/SettingsRow';
 import { Chip } from '~/components/ui';
 import {
   getAppearance,
@@ -54,17 +59,15 @@ export function PreferencesSection() {
           icon="circle.lefthalf.filled"
           label={t.settings.appearance.label}
         />
-        <SettingsRow
-          accessory=<Switch
-            onValueChange={(value) => {
-              void onMorningBriefChange(value);
-            }}
-            testID="settings-morning-brief"
-            value={morningBrief}
-          />
+        <SettingsSwitchRow
           description={t.settings.morningBrief.description}
           icon="sun.max"
           label={t.settings.morningBrief.label}
+          onValueChange={(value) => {
+            void onMorningBriefChange(value);
+          }}
+          testID="settings-morning-brief"
+          value={morningBrief}
         />
       </SettingsGroup>
     </View>
