@@ -38,7 +38,7 @@ describe('RunwayCard', () => {
     renderCard({});
     expect(screen.getByText('12')).toBeInTheDocument();
     expect(screen.getByText('months')).toBeInTheDocument();
-    expect(screen.getByText('$18,000')).toBeInTheDocument();
+    expect(screen.getByText('$18,000.00')).toBeInTheDocument();
   });
 
   it('says unknown, not zero or unlimited, until a currency is configured', () => {

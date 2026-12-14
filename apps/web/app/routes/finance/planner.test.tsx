@@ -50,7 +50,7 @@ describe('PlannerPage', () => {
   it('answers with the lowest point, and your usual income and spending as repeating rows', () => {
     render(<PlannerPage />);
     expect(screen.getByRole('heading', { name: 'Planner' })).toBeInTheDocument();
-    expect(screen.getAllByText('$21,138').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('$21,137.92').length).toBeGreaterThan(0);
     expect(screen.getByText('low on Dec 30')).toBeInTheDocument();
     expect(screen.getByText('Income')).toBeInTheDocument();
     expect(screen.getByText('Monthly')).toBeInTheDocument();

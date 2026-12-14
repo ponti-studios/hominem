@@ -31,8 +31,8 @@ describe('SpendingTrends', () => {
       <SpendingTrends data={data} currency="GBP" groupBy="month" loading={false} error={null} />,
     );
 
-    expect(screen.getByText('£3,000')).toBeInTheDocument();
-    expect(screen.getByText('£1,800')).toBeInTheDocument();
+    expect(screen.getByText('£3,000.00')).toBeInTheDocument();
+    expect(screen.getByText('£1,800.00')).toBeInTheDocument();
     expect(screen.getByText('Spent per month')).toBeInTheDocument();
     expect(screen.queryByText(/\$/)).not.toBeInTheDocument();
   });
