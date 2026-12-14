@@ -1,11 +1,13 @@
 import { ChatClient } from '@hominem/chat/client';
 import { xhrChatTransport } from '@hominem/chat/transport/xhr';
 import { logger } from '@hominem/telemetry';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { setSpeechEndedHandler, type SpeechEnded } from '~/components/media/audio-playback.service';
 import { API_BASE_URL } from '~/constants';
 import { useAuth } from '~/services/auth/auth-provider';
+import { chatKeys } from '~/services/notes/query-keys';
 import { toError } from '~/services/to-error';
 
 const RETRY_AFTER_MS = 2_000;
@@ -15,6 +17,7 @@ const RETRY_AFTER_MS = 2_000;
 // reply keeps talking after you leave the chat it came from.
 export function useSpeechHeardReporter() {
   const { getAuthHeaders } = useAuth();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     const client = new ChatClient({
@@ -32,6 +35,11 @@ export function useSpeechHeardReporter() {
       if (!response.ok && response.status !== 404) {
         throw new Error(`speech report failed: ${response.status}`);
       }
+      // The server stores the audio of a reply heard to the end before it answers 200, after the
+      // message was already on screen. Reading the chat again is what gives it a speaker button.
+      if (response.status === 200 && ended.report.heardToEnd) {
+        void queryClient.invalidateQueries({ queryKey: chatKeys.messages(ended.chatId) });
+      }
     };
     return setSpeechEndedHandler((ended) => {
       void send(ended)
@@ -44,5 +52,5 @@ export function useSpeechHeardReporter() {
           logger.warn('[speech-heard] report not delivered', { error: toError(error).message });
         });
     });
-  }, [getAuthHeaders]);
+  }, [getAuthHeaders, queryClient]);
 }

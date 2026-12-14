@@ -5,6 +5,7 @@ import { db } from '@hominem/db/core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
+import { processChatGenerationEffect } from '../../application/chat-generation-effects.service';
 import { ChatApp, speechClips } from '../../testkit/chat-app';
 import {
   heldSpokenAudioCount,
@@ -59,6 +60,65 @@ describe('audio that is spoken live and then heard, or not', () => {
 
   const runOf = (messageId: string) =>
     ChatSpeechRunRepository.getLatestByMessageId(db, messageId, app.userId);
+
+  // Puts a reply back where it stands when saving its run failed the first time: no run yet, and
+  // the effect that writes it waiting to be tried again, `age` after the reply committed.
+  async function saveRunAgain(generationId: string, messageId: string, age = 0) {
+    await db.deleteFrom('app.chatSpeechRuns').where('messageId', '=', messageId).execute();
+    const effect = await db
+      .updateTable('app.chatGenerationEffects')
+      .set({
+        status: 'pending',
+        nextAttemptAt: new Date(Date.now() - 1000),
+        createdAt: new Date(Date.now() - age),
+      })
+      .where('generationId', '=', generationId)
+      .where('effectType', '=', 'speech_run_persist')
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    return () => processChatGenerationEffect(effect.id);
+  }
+
+  it('marks a run saved after its hold ran out as never reported', async () => {
+    const { generationId, messageId, clips } = await speak();
+    const save = await saveRunAgain(generationId, messageId, HOLD_MS);
+    resetSpokenAudioLedger();
+
+    expect(await save()).toBe(true);
+    expect(await runOf(messageId)).toMatchObject({
+      heardStatus: 'unreported',
+      unheardReason: 'no_report',
+      generatedClipCount: clips.length,
+      audioStored: false,
+    });
+  });
+
+  it('leaves a run saved while its audio can still be reported on waiting', async () => {
+    const { generationId, messageId } = await speak();
+    const save = await saveRunAgain(generationId, messageId);
+
+    expect(await save()).toBe(true);
+    expect((await runOf(messageId))?.heardStatus).toBe('pending');
+    expect(heldSpokenAudioCount()).toBe(1);
+  });
+
+  it('applies a report that arrived while the run was still unsaved', async () => {
+    const { chatId, generationId, messageId, clips } = await speak();
+    const save = await saveRunAgain(generationId, messageId);
+
+    const response = await report(chatId, generationId, {
+      generatedClips: clips.length,
+      heardClips: clips.length,
+      heardToEnd: true,
+      reason: 'finished',
+    });
+    expect(outcomeSchema.parse(await response.json()).outcome).toBe('deferred');
+
+    expect(await save()).toBe(true);
+    expect(await runOf(messageId)).toMatchObject({ heardStatus: 'heard', audioStored: true });
+    expect(await audioOf(chatId, messageId)).toHaveLength(1);
+    expect(heldSpokenAudioCount()).toBe(0);
+  });
 
   it('records the reply as waiting to be heard, with how many clips were made, and stores nothing', async () => {
     const { chatId, messageId, clips } = await speak();
