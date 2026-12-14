@@ -2,6 +2,7 @@ import { QUEUE_NAMES, chatGenerationEffectsQueue, messagingInboundQueue } from '
 import { logger } from '@hominem/telemetry';
 
 import { startHoldSweeper } from '../application/credit-settle.runtime';
+import { startProactivityScheduler } from '../application/proactivity-schedule.runtime';
 import { startAirportCatalogueSyncWorker } from './airport-catalogue-sync';
 import { startChatFileCleanupWorker } from './chat-file-cleanup';
 import { startChatGenerationEffectsWorker } from './chat-generation-effects';
@@ -11,6 +12,7 @@ import { startMessagingInboundWorker } from './messaging-inbound';
 import { startProviderKeyCheck } from './provider-key-check';
 import { startResumeAnalysisWorker } from './resume-analysis';
 import { startSpeechUsageReconciliationWorker } from './speech-usage-reconciliation';
+import { startStaleUploadCleanup } from './stale-upload-cleanup';
 
 /**
  * Starts all BullMQ queue workers and periodic background sweepers, returning a
@@ -30,6 +32,8 @@ export async function startWorkers(): Promise<() => Promise<void>> {
   const messagingInboundWorker = startMessagingInboundWorker();
   const stopHoldSweeper = startHoldSweeper();
   const stopProviderKeyCheck = startProviderKeyCheck();
+  const stopStaleUploadCleanup = startStaleUploadCleanup();
+  const stopProactivityScheduler = startProactivityScheduler();
 
   logger.info('worker_started', { queue: 'file-processing' });
   logger.info('worker_started', { queue: 'embedding-generation' });
@@ -43,6 +47,8 @@ export async function startWorkers(): Promise<() => Promise<void>> {
   return async () => {
     stopHoldSweeper();
     stopProviderKeyCheck();
+    stopStaleUploadCleanup();
+    stopProactivityScheduler();
     await Promise.all([
       fileProcessingWorker.close(),
       embeddingGenerationWorker.close(),
