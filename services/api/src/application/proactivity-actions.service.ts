@@ -19,11 +19,13 @@ export type ApplyProactivityActionInput = {
   kind: ProactivityActionKind;
 };
 
+function isRecord(value: ProactivityActionRecord['payload']): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 /** The stored JSON as an object, or an empty one when it is anything else. */
 function asObject(value: ProactivityActionRecord['payload']): Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+  return isRecord(value) ? value : {};
 }
 
 export function toActionView(record: ProactivityActionRecord): ProactivityActionView {
