@@ -37,7 +37,9 @@ export function ChatSettingsSheet({ visible, onClose }: ChatSettingsSheetProps) 
   const steppedAside = useRef(false);
 
   const handleDismiss = useCallback(() => {
-    if (steppedAside.current) return;
+    if (steppedAside.current) {
+      return;
+    }
     setPickerOpen(false);
     onClose();
   }, [onClose]);
