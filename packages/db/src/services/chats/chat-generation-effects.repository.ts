@@ -18,6 +18,7 @@ export interface ChatGenerationEffectRecord {
   payload: Json;
   status: ChatGenerationEffectStatus;
   attempts: number;
+  createdAt: Date;
 }
 
 export interface CreateChatGenerationEffectInput {
@@ -55,6 +56,7 @@ function toRecord(row: ChatGenerationEffectRow): ChatGenerationEffectRecord {
     payload: row.payload,
     status: parseEffectStatus(row.status),
     attempts: row.attempts,
+    createdAt: new Date(row.createdAt),
   };
 }
 

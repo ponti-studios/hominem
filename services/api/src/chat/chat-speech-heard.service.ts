@@ -4,12 +4,23 @@ import { db } from '@hominem/db/core';
 import { fileStorageService } from '@hominem/storage';
 import { logger } from '@hominem/telemetry';
 
-import { rememberEarlyReport, takeHeldAudio, type SpeechHeardReport } from './spoken-audio-ledger';
+import {
+  HOLD_MS,
+  rememberEarlyReport,
+  takeEarlyReport,
+  takeHeldAudio,
+  type SpeechHeardReport,
+} from './spoken-audio-ledger';
+import { recordUnreported } from './spoken-audio-sweeper';
 
 // The speech run is written right after the reply commits, so a report that lands in that gap
 // waits a moment for it.
 const RUN_LOOKUP_ATTEMPTS = 8;
 const RUN_LOOKUP_DELAY_MS = 150;
+
+// A hold starts a moment before the commit is written down, and the sweep that ends it can only
+// mark a run that already exists. A run saved this close to the end of its hold can miss both.
+const LATE_SAVE_MARGIN_MS = 60 * 1000;
 
 export type SpeechHeardOutcome = 'recorded' | 'deferred' | 'not_found';
 
@@ -108,4 +119,32 @@ export async function recordSpeechHeard(input: {
     });
   }
   return 'recorded';
+}
+
+// Closes what the usual paths miss once a waiting run has been saved: a report that came while
+// there was no run to record it against, or a save so late that nothing will ever report on it.
+export async function settleSavedSpeechRun(input: {
+  userId: string;
+  generationId: string;
+  committedAt: Date;
+}): Promise<void> {
+  const report = takeEarlyReport(input.generationId, input.userId);
+  if (report) {
+    const generation = await ChatRepository.getGenerationRunById(
+      db,
+      input.generationId,
+      input.userId,
+    );
+    if (!generation) return;
+    await recordSpeechHeard({
+      userId: input.userId,
+      chatId: generation.chatId,
+      generationId: input.generationId,
+      report,
+    });
+    return;
+  }
+  if (Date.now() - input.committedAt.getTime() < HOLD_MS - LATE_SAVE_MARGIN_MS) return;
+  takeHeldAudio(input.generationId, input.userId);
+  await recordUnreported([{ generationId: input.generationId, userId: input.userId }]);
 }

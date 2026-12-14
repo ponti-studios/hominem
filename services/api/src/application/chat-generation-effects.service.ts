@@ -8,6 +8,7 @@ import { embeddingQueue } from '@hominem/queues';
 import { logger } from '@hominem/telemetry';
 import { z } from 'zod';
 
+import { settleSavedSpeechRun } from '../chat/chat-speech-heard.service';
 import { persistSpeechRun, type SynthesizedChatAudio } from '../chat/chat-speech.service';
 
 const MAX_BATCH_SIZE = 100;
@@ -98,6 +99,13 @@ async function executeEffect(
     ...(heard ? { heard } : {}),
   };
   await persistSpeechRun(messageId, effect.ownerUserId, characterCount, audio, speechRunId);
+  if (heard?.heardStatus === 'pending' && effect.generationId) {
+    await settleSavedSpeechRun({
+      userId: effect.ownerUserId,
+      generationId: effect.generationId,
+      committedAt: effect.createdAt,
+    });
+  }
 }
 
 export async function processChatGenerationEffect(
