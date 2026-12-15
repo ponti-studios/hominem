@@ -49,7 +49,7 @@ export function HealthDashboardScreen() {
   const appointmentsQuery = useHealthAppointments();
   const symptoms = symptomsQuery.data ?? [];
   const appointments = appointmentsQuery.data ?? [];
-  const styles = useStyles((theme) => ({
+  const styles = useStyles(() => ({
     stats: { flexDirection: 'row', gap: 10 },
   }));
 

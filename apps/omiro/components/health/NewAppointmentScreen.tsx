@@ -17,7 +17,7 @@ export function NewAppointmentScreen() {
   const [specialty, setSpecialty] = useState('');
   const [location, setLocation] = useState('');
   const [visitDate, setVisitDate] = useState(() => defaultVisitTime());
-  const styles = useStyles((theme) => ({
+  const styles = useStyles(() => ({
     pickerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
     pickerGroup: { gap: 6 },
   }));
