@@ -30,3 +30,14 @@ Fold the standalone Health app (`~/Developer/health`, Expo/SQLCipher/Supabase) i
 2. Omiro health section (dashboard, symptoms, visits, learn/tools, medication, kitchen) + Maestro evidence.
 3. Web `/health` domain per the registry contract.
 4. Retire standalone repo (archive), decide on kitchen/symptom data migration.
+
+## Apple Health sync (weight, workouts)
+
+Omiro reads body weight and workouts from HealthKit (read-only; it never writes to Health) and pushes them to the API.
+
+- **Storage reuses the existing tables**: weight is an `app.health_observations` row (`observation_type = 'weight'`, kg), a workout is an `app.health_activities` row (`metrics`: `duration_s`, `calories`, `distance_m`). `source = 'apple_health'`, so the MCP `health_recent_workouts` tool sees synced workouts with no extra work. A migration adds `external_id` plus a unique partial index on `(owner, source, external_id)`; the HealthKit sample UUID goes there, so re-syncing updates instead of duplicating.
+- **Client**: `modules/omiro-health` (Swift) exposes `getAuthorizationStatus`, `requestAccess`, `queryWeights`, `queryWorkouts`. `services/health/healthkit-sync.ts` pages samples oldest-first, 500 at a time, from a week before the newest synced sample (late watch syncs can start before it), and drops readings the server would reject.
+- **API**: `GET /api/health/healthkit/cursor`, `POST /api/health/healthkit/sync` (max 500 weights + 500 workouts), `GET .../weights`, `GET .../workouts`.
+- **Permissions**: HealthKit never reveals whether read access was granted, so "connected" means the permission sheet was shown; a denial looks like an empty history. Needs the `com.apple.developer.healthkit` entitlement (App ID capability) and `NSHealthShareUsageDescription`.
+- **Not in v1**: samples deleted in Health stay on the server; no background delivery (it syncs when Health or Body opens); no write-back.
+

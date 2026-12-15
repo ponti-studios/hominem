@@ -295,3 +295,16 @@ appId: com.pontistudios.hakumi.dev
       id: 'health-screen'
     timeout: 10000
 - takeScreenshot: omiro_health_settings_entry
+
+# Apple Health: the Body screen shows the Connect state or synced data. The system
+# permission sheet is not driven here.
+- openLink: 'hakumi-dev:///health/body'
+- extendedWaitUntil:
+    visible:
+      id: 'health-body-screen'
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: 'health-body-weight'
+    timeout: 10000
+- takeScreenshot: omiro_health_body

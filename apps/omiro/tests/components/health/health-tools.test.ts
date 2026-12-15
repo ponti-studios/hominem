@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   defaultVisitTime,
+  formatDelta,
+  formatDistance,
+  formatDuration,
+  formatKg,
   formatVisitDate,
   isLegacyVisit,
   isUpcomingVisit,
@@ -12,7 +16,10 @@ import {
   visitDateBlock,
   visitHeadline,
   visitQuickTimes,
+  weightSummary,
+  workoutTitle,
   slugify,
+  sparklinePoints,
   toVisitDateTime,
 } from '~/components/health/health-tools';
 
@@ -182,5 +189,65 @@ describe('visit display helpers', () => {
       expect(time.value.getHours()).toBe(9);
     }
     expect(times[0]?.value.getDate()).toBe(16);
+  });
+});
+
+describe('weightSummary', () => {
+  const sample = (kg: number, day: number) => ({
+    kg,
+    measuredAt: new Date(Date.UTC(2026, 11, day, 7)).toISOString(),
+  });
+
+  it('is null without readings', () => {
+    expect(weightSummary([])).toBeNull();
+  });
+
+  it('compares with the newest reading at least a week older', () => {
+    const summary = weightSummary([sample(80, 15), sample(80.4, 12), sample(81, 8), sample(82, 1)]);
+    expect(summary).toEqual({ kg: 80, deltaKg: -1 });
+  });
+
+  it('has no delta until a week of history exists', () => {
+    expect(weightSummary([sample(80, 15), sample(80.4, 14)])).toEqual({ kg: 80, deltaKg: null });
+  });
+});
+
+describe('weight and workout formatting', () => {
+  it('formats kg and deltas with one decimal and a real minus', () => {
+    expect(formatKg(80.14)).toBe('80.1 kg');
+    expect(formatKg(80)).toBe('80.0 kg');
+    expect(formatDelta(-0.4)).toBe('−0.4 kg');
+    expect(formatDelta(1.2)).toBe('+1.2 kg');
+    expect(formatDelta(0)).toBe('No change');
+  });
+
+  it('formats durations compactly', () => {
+    expect(formatDuration(45)).toBe('45 s');
+    expect(formatDuration(1920)).toBe('32 min');
+    expect(formatDuration(3900)).toBe('1 h 05 min');
+  });
+
+  it('formats distance in km above a kilometre', () => {
+    expect(formatDistance(5234)).toBe('5.2 km');
+    expect(formatDistance(800)).toBe('800 m');
+  });
+
+  it('titles workouts', () => {
+    expect(workoutTitle('running')).toBe('Running');
+    expect(workoutTitle('hiit')).toBe('HIIT');
+  });
+});
+
+describe('sparklinePoints', () => {
+  it('needs two points', () => {
+    expect(sparklinePoints([80], 100, 20)).toBe('');
+  });
+
+  it('maps the lowest value to the bottom and the highest to the top', () => {
+    expect(sparklinePoints([1, 2, 3], 100, 20, 0)).toBe('0,20 50,10 100,0');
+  });
+
+  it('draws flat data through the middle', () => {
+    expect(sparklinePoints([5, 5], 10, 20)).toBe('0,10 10,10');
   });
 });

@@ -57,3 +57,19 @@ export type KitchenEditRequest =
   | { kind: 'restock' | 'count'; item: string; amount: number }
   | { kind: 'meal'; name: string; ingredients: { item: string; amount: number }[] }
   | { kind: 'undo'; meal: string };
+
+export interface HealthWeight {
+  id: string;
+  kg: number;
+  measuredAt: string;
+}
+
+export interface HealthWorkout {
+  id: string;
+  activityType: string;
+  startedAt: string;
+  endedAt: string | null;
+  durationS: number | null;
+  calories: number | null;
+  distanceM: number | null;
+}

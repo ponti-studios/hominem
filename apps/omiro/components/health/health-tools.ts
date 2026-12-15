@@ -172,3 +172,79 @@ export function visitQuickTimes(now: Date = new Date()) {
     { key: 'fortnight', label: 'In 2 weeks', value: at(14, 9) },
   ];
 }
+
+const WEEK_MS = 7 * 86_400_000;
+
+/** Weight now and the change against the newest reading at least a week older. Newest first in. */
+export function weightSummary(
+  samples: { kg: number; measuredAt: string }[],
+): { kg: number; deltaKg: number | null } | null {
+  const latest = samples[0];
+  if (!latest) {
+    return null;
+  }
+  const cutoff = new Date(latest.measuredAt).getTime() - WEEK_MS;
+  const older = samples.find((sample) => new Date(sample.measuredAt).getTime() <= cutoff);
+  return {
+    kg: latest.kg,
+    deltaKg: older ? Math.round((latest.kg - older.kg) * 10) / 10 : null,
+  };
+}
+
+/** "80.1 kg", one decimal. */
+export function formatKg(kg: number) {
+  return `${(Math.round(kg * 10) / 10).toFixed(1)} kg`;
+}
+
+/** "−0.4 kg", "+1.2 kg" or "No change". Uses a real minus sign. */
+export function formatDelta(deltaKg: number) {
+  if (deltaKg === 0) {
+    return 'No change';
+  }
+  return `${deltaKg > 0 ? '+' : '−'}${Math.abs(deltaKg).toFixed(1)} kg`;
+}
+
+/** SVG polyline points for a sparkline. Values oldest first; flat data sits mid-height. */
+export function sparklinePoints(values: number[], width: number, height: number, pad = 3) {
+  if (values.length < 2) {
+    return '';
+  }
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min;
+  const step = width / (values.length - 1);
+  return values
+    .map((value, index) => {
+      const x = Math.round(index * step * 100) / 100;
+      const y = range === 0 ? height / 2 : pad + (1 - (value - min) / range) * (height - pad * 2);
+      return `${x},${Math.round(y * 100) / 100}`;
+    })
+    .join(' ');
+}
+
+/** "32 min", "1 h 05 min", "45 s". */
+export function formatDuration(seconds: number) {
+  const total = Math.max(0, Math.round(seconds));
+  if (total < 60) {
+    return `${total} s`;
+  }
+  const minutes = Math.round(total / 60);
+  if (minutes < 60) {
+    return `${minutes} min`;
+  }
+  const hours = Math.floor(minutes / 60);
+  return `${hours} h ${String(minutes % 60).padStart(2, '0')} min`;
+}
+
+/** "5.2 km" above a kilometre, "800 m" below. */
+export function formatDistance(meters: number) {
+  return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
+}
+
+/** "running" -> "Running"; "hiit" -> "HIIT". */
+export function workoutTitle(activityType: string) {
+  if (activityType === 'hiit') {
+    return 'HIIT';
+  }
+  return activityType.charAt(0).toUpperCase() + activityType.slice(1);
+}

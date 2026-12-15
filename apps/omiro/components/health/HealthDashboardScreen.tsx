@@ -1,19 +1,34 @@
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
+import { Text } from 'react-native';
 
+import { useStyles } from '~/components/theme';
 import { ActionMenu } from '~/components/ui/action-menu';
 import { useHealthAppointments } from '~/services/health/use-health-appointments';
 import { useHealthKitchen } from '~/services/health/use-health-kitchen';
 import { useHealthSymptoms } from '~/services/health/use-health-symptoms';
 import {
+  useAutoHealthKitSync,
+  useHealthKitStatus,
+  useHealthWeights,
+} from '~/services/health/use-healthkit';
+import {
   getHealthSymptomRoute,
+  HEALTH_BODY_ROUTE,
   HEALTH_KITCHEN_ROUTE,
   HEALTH_MEDICATION_ROUTE,
   HEALTH_NEW_APPOINTMENT_ROUTE,
   HEALTH_SYMPTOMS_ROUTE,
 } from '~/services/navigation/routes';
 
-import { isUpcomingVisit, painTone, sinceLabel, visitHeadline } from './health-tools';
+import {
+  formatKg,
+  isUpcomingVisit,
+  painTone,
+  sinceLabel,
+  visitHeadline,
+  weightSummary,
+} from './health-tools';
 import {
   HealthBadge,
   HealthGroup,
@@ -30,6 +45,13 @@ export function HealthDashboardScreen() {
   const symptomsQuery = useHealthSymptoms();
   const appointmentsQuery = useHealthAppointments();
   const kitchenQuery = useHealthKitchen();
+  const healthKitStatus = useHealthKitStatus();
+  const weightsQuery = useHealthWeights();
+  useAutoHealthKitSync(healthKitStatus.data);
+  const weight = weightSummary(weightsQuery.data ?? []);
+  const styles = useStyles((theme) => ({
+    weight: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
+  }));
   const symptoms = symptomsQuery.data ?? [];
   const appointments = appointmentsQuery.data ?? [];
 
@@ -155,6 +177,14 @@ export function HealthDashboardScreen() {
           trailing={
             stockCount > 0 ? <HealthBadge tone="good">{stockCount}</HealthBadge> : undefined
           }
+          trailingIcon="chevron"
+        />
+        <HealthRow
+          leading="figure.run"
+          onPress={() => router.push(HEALTH_BODY_ROUTE)}
+          testID="health-open-body"
+          title="Body"
+          trailing={weight ? <Text style={styles.weight}>{formatKg(weight.kg)}</Text> : undefined}
           trailingIcon="chevron"
         />
         <HealthRow

@@ -800,6 +800,7 @@ export interface AppHealthActivities {
   activityType: string;
   createdat: Generated<ColumnType<string, Date | string, Date | string>>;
   endsAt: ColumnType<string, Date | string, Date | string> | null;
+  externalId: string | null;
   id: Generated<string>;
   metrics: Generated<Json>;
   ownerUserid: string;
@@ -857,6 +858,7 @@ export interface AppHealthKitchenStock {
 
 export interface AppHealthObservations {
   createdat: Generated<ColumnType<string, Date | string, Date | string>>;
+  externalId: string | null;
   id: Generated<string>;
   metadata: Generated<Json>;
   observationType: string;

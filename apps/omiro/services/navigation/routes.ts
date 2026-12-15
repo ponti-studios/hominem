@@ -26,6 +26,7 @@ export const HEALTH_SYMPTOMS_ROUTE = '/(protected)/health/symptoms';
 export const HEALTH_NEW_APPOINTMENT_ROUTE = '/(protected)/health/appointments/new';
 export const HEALTH_MEDICATION_ROUTE = '/(protected)/health/medication';
 export const HEALTH_KITCHEN_ROUTE = '/(protected)/health/kitchen';
+export const HEALTH_BODY_ROUTE = '/(protected)/health/body';
 
 export function getHealthSymptomRoute(id: string) {
   return `/(protected)/health/symptoms/${encodeURIComponent(id)}`;

@@ -177,3 +177,40 @@ export const KitchenApplyInputSchema = z.object({
   id: z.uuid(),
   request: KitchenEditRequestSchema,
 });
+
+// ── Apple Health sync ───────────────────────────────────────────────
+
+const SYNC_BATCH_MAX = 500;
+const isoInstantSchema = z.iso.datetime({ offset: true });
+const externalIdSchema = z.string().trim().min(1).max(100);
+
+const HealthKitWeightSampleSchema = z.object({
+  externalId: externalIdSchema,
+  // Wide enough for any real person, tight enough to reject unit mix-ups.
+  kg: z.number().min(1).max(700),
+  measuredAt: isoInstantSchema,
+});
+
+const HealthKitWorkoutSampleSchema = z
+  .object({
+    externalId: externalIdSchema,
+    activityType: z.string().trim().min(1).max(60),
+    startedAt: isoInstantSchema,
+    endedAt: isoInstantSchema,
+    durationS: z.number().min(0).max(172_800),
+    calories: z.number().min(0).max(100_000).nullable(),
+    distanceM: z.number().min(0).max(10_000_000).nullable(),
+  })
+  .refine((sample) => new Date(sample.endedAt) >= new Date(sample.startedAt), {
+    message: 'endedAt must be on or after startedAt.',
+    path: ['endedAt'],
+  });
+
+export const HealthKitSyncInputSchema = z.object({
+  weights: z.array(HealthKitWeightSampleSchema).max(SYNC_BATCH_MAX),
+  workouts: z.array(HealthKitWorkoutSampleSchema).max(SYNC_BATCH_MAX),
+});
+
+export const HealthKitListQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(200).default(60),
+});

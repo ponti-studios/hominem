@@ -1,11 +1,19 @@
 import { db } from '@hominem/db/core';
-import { HealthRepository } from '@hominem/db/health';
+import {
+  getHealthKitCursor,
+  HealthRepository,
+  listHealthWeights,
+  listHealthWorkouts,
+  syncHealthKit,
+} from '@hominem/db/health';
 import { Hono } from 'hono';
 
 import {
   AppointmentStatusInputSchema,
   CreateAppointmentInputSchema,
   CreateSymptomInputSchema,
+  HealthKitListQuerySchema,
+  HealthKitSyncInputSchema,
   HealthParamSchema,
   KitchenApplyInputSchema,
   UpdateSymptomInputSchema,
@@ -112,4 +120,23 @@ export const healthRoutes = new Hono<AppContext>()
       request: input.request,
     });
     return c.json(snapshot);
+  })
+  .get('/healthkit/cursor', async (c) => {
+    const userId = c.get('auth')!.userId;
+    return c.json(await getHealthKitCursor(db, { userId }));
+  })
+  .post('/healthkit/sync', zValidator('json', HealthKitSyncInputSchema), async (c) => {
+    const userId = c.get('auth')!.userId;
+    const { weights, workouts } = c.req.valid('json');
+    return c.json(await syncHealthKit({ userId, weights, workouts }));
+  })
+  .get('/healthkit/weights', zValidator('query', HealthKitListQuerySchema), async (c) => {
+    const userId = c.get('auth')!.userId;
+    const { limit } = c.req.valid('query');
+    return c.json({ weights: await listHealthWeights(db, { userId, limit }) });
+  })
+  .get('/healthkit/workouts', zValidator('query', HealthKitListQuerySchema), async (c) => {
+    const userId = c.get('auth')!.userId;
+    const { limit } = c.req.valid('query');
+    return c.json({ workouts: await listHealthWorkouts(db, { userId, limit }) });
   });

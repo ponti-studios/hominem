@@ -31,6 +31,7 @@ export default function HealthLayout() {
       <Stack.Screen name="appointments/new" options={{ title: 'New visit' }} />
       <Stack.Screen name="medication" options={{ title: 'Medication' }} />
       <Stack.Screen name="kitchen" options={{ title: 'Kitchen' }} />
+      <Stack.Screen name="body" options={{ title: 'Body' }} />
     </Stack>
   );
 }
