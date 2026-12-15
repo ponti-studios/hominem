@@ -121,30 +121,32 @@ export function createHealthKitSyncer(source: HealthKitSource, remote: HealthKit
       return { state: status };
     }
     const cursor = await remote.getCursor();
-    const weights = await drain(
-      source.queryWeights,
-      (sample) => sample.measuredAtMs,
-      sinceFrom(cursor.weightAt),
-      async (page) => {
-        const payload = page.map(toWeightPayload).filter((item) => item !== null);
-        if (payload.length > 0) {
-          await remote.push({ weights: payload, workouts: [] });
-        }
-        return payload.length;
-      },
-    );
-    const workouts = await drain(
-      source.queryWorkouts,
-      (sample) => sample.startedAtMs,
-      sinceFrom(cursor.workoutAt),
-      async (page) => {
-        const payload = page.map(toWorkoutPayload).filter((item) => item !== null);
-        if (payload.length > 0) {
-          await remote.push({ weights: [], workouts: payload });
-        }
-        return payload.length;
-      },
-    );
+    const [weights, workouts] = await Promise.all([
+      drain(
+        source.queryWeights,
+        (sample) => sample.measuredAtMs,
+        sinceFrom(cursor.weightAt),
+        async (page) => {
+          const payload = page.map(toWeightPayload).filter((item) => item !== null);
+          if (payload.length > 0) {
+            await remote.push({ weights: payload, workouts: [] });
+          }
+          return payload.length;
+        },
+      ),
+      drain(
+        source.queryWorkouts,
+        (sample) => sample.startedAtMs,
+        sinceFrom(cursor.workoutAt),
+        async (page) => {
+          const payload = page.map(toWorkoutPayload).filter((item) => item !== null);
+          if (payload.length > 0) {
+            await remote.push({ weights: [], workouts: payload });
+          }
+          return payload.length;
+        },
+      ),
+    ]);
     return { state: 'synced', weights, workouts };
   }
 

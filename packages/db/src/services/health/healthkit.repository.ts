@@ -181,18 +181,20 @@ export async function getHealthKitCursor(
   db: DbHandle,
   input: { userId: string },
 ): Promise<{ weightAt: string | null; workoutAt: string | null }> {
-  const weight = await db
-    .selectFrom('app.healthObservations')
-    .select(sql<string | null>`max(observed_at)`.as('latest'))
-    .where('ownerUserid', '=', input.userId)
-    .where('source', '=', HEALTHKIT_SOURCE)
-    .executeTakeFirst();
-  const workout = await db
-    .selectFrom('app.healthActivities')
-    .select(sql<string | null>`max(starts_at)`.as('latest'))
-    .where('ownerUserid', '=', input.userId)
-    .where('source', '=', HEALTHKIT_SOURCE)
-    .executeTakeFirst();
+  const [weight, workout] = await Promise.all([
+    db
+      .selectFrom('app.healthObservations')
+      .select(sql<string | null>`max(observed_at)`.as('latest'))
+      .where('ownerUserid', '=', input.userId)
+      .where('source', '=', HEALTHKIT_SOURCE)
+      .executeTakeFirst(),
+    db
+      .selectFrom('app.healthActivities')
+      .select(sql<string | null>`max(starts_at)`.as('latest'))
+      .where('ownerUserid', '=', input.userId)
+      .where('source', '=', HEALTHKIT_SOURCE)
+      .executeTakeFirst(),
+  ]);
   return {
     weightAt: weight?.latest ? toIso(weight.latest) : null,
     workoutAt: workout?.latest ? toIso(workout.latest) : null,
