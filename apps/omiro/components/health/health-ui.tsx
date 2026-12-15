@@ -1,5 +1,12 @@
 import type { SFSymbol } from 'expo-symbols';
-import { Children, type ComponentProps, Fragment, type ReactNode, type RefObject } from 'react';
+import {
+  Children,
+  type ComponentProps,
+  Fragment,
+  isValidElement,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   Alert,
   Linking,
@@ -108,7 +115,7 @@ export function HealthGroup({
     },
     divider: { backgroundColor: theme.colors.border, height: hairline, marginLeft: 14 },
   }));
-  const rows = Children.toArray(children);
+  const rows = Children.toArray(children).filter(isValidElement);
   if (rows.length === 0) {
     return null;
   }
@@ -117,7 +124,7 @@ export function HealthGroup({
       {title ? <HealthLabel>{title}</HealthLabel> : null}
       <View style={styles.group} testID={testID}>
         {rows.map((row, index) => (
-          <Fragment key={typeof row === 'object' && 'key' in row ? String(row.key) : index}>
+          <Fragment key={row.key}>
             {index > 0 ? <View style={styles.divider} /> : null}
             {row}
           </Fragment>
