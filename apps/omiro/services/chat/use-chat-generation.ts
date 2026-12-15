@@ -333,7 +333,9 @@ export function useChatGeneration({
     if (!current || !controller || current.stage === 'stopping') {
       return;
     }
-    setGeneration({ ...current, stage: 'stopping' });
+    // A retry clears the previous stop failure, so a stale error cannot
+    // keep disarming queue/steer for the rest of this reply.
+    setGeneration({ ...current, stage: 'stopping', error: undefined });
     let response: Response;
     try {
       response = await client.cancel({ chatId, generationId: current.id });

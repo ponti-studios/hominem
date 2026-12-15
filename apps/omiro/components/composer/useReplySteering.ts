@@ -15,9 +15,12 @@ export function useReplySteering(
   const generation = chat?.generation;
   const hasText = useComposerMessageStore(store, (message) => !!message.trim());
   const blocked = !chat || chat.isAwaitingApproval || chat.generationFailed || hasAttachments;
-  const [pending, setPending] = useState<{ message: string; id?: string; steer: boolean } | null>(
-    null,
-  );
+  const [pending, setPending] = useState<{
+    message: string;
+    id?: string;
+    steer: boolean;
+    error?: string;
+  } | null>(null);
   const sent = useRef<typeof pending>(null);
   const undo = () => setPending(null);
   const invalid =
@@ -25,7 +28,9 @@ export function useReplySteering(
     !!(
       generation &&
       (generation.id !== pending?.id ||
-        generation.error ||
+        // Only a new stop failure disarms; an error already present when the
+        // person retries steering is stale and must not block the retry.
+        (generation.error && generation.error !== pending?.error) ||
         (!pending?.steer && generation.isStopping))
     );
   if (pending && invalid) {
@@ -51,7 +56,7 @@ export function useReplySteering(
     if (!generation || generation.isStopping || blocked || !hasText) {
       return;
     }
-    setPending({ id: generation.id, message: store.getMessage(), steer });
+    setPending({ id: generation.id, message: store.getMessage(), steer, error: generation.error });
     if (steer) {
       generation.onCancel();
     }

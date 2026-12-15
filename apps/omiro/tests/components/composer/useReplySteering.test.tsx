@@ -40,6 +40,18 @@ describe('reply controls', () => {
     expect(submit).toHaveBeenCalledExactlyOnceWith('message', 'Actually, start at 10.', true);
     expect(result.current.visible).toBe(false);
   });
+  it.each(['queue', 'steer'] as const)(
+    'recovers %s after a failed stop left a stale error',
+    (mode) => {
+      const { result, generation, submit, finish, props, rerender } = setup();
+      rerender({ ...props, generation: { ...generation, error: 'Unable to stop reply.' } });
+      act(() => result.current[mode]());
+      expect(result.current.visible).toBe(true);
+      finish();
+      finish();
+      expect(submit).toHaveBeenCalledExactlyOnceWith('message', 'Actually, start at 10.', true);
+    },
+  );
   it.each(['edit', 'undo', 'stop', 'approval', 'failed', 'replacement', 'cancel error'])(
     'disarms on %s',
     (reason) => {
