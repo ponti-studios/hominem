@@ -3,5 +3,19 @@ appId: com.pontistudios.hakumi.dev
 # The canonical runner clears MMKV before launch, so no resume target can
 # obscure the signed-in root state. This is the final authority for whether a
 # reused keychain session is usable; do not infer it from OTP mailbox output.
+#
+# The previous `maestro test` process's teardown can drop the simulator to
+# the home screen, backgrounding the signed-in app. Foreground it by tapping
+# its home-screen icon (skipped when the app is already in front) rather
+# than asserting against SpringBoard.
+- runFlow:
+    when:
+      visible:
+        id: 'Omiro Dev'
+    commands:
+      - tapOn:
+          id: 'Omiro Dev'
+      - waitForAnimationToEnd:
+          timeout: 3000
 - assertVisible:
     id: '(new-)?chat-composer-dock'

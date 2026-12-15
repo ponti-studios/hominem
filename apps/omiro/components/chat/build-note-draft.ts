@@ -1,20 +1,13 @@
 import type { ChatMessageItem } from '@hominem/chat';
 import { buildArtifactProposal } from '@hominem/chat/ui';
 
-import t from '~/translations';
-
 export const NOTE_TRANSCRIPT_MAX_CHARS = 20000;
 const TRUNCATION_MARKER = '[Earlier messages omitted]\n\n';
 
-type NotePreset = (typeof t.chat.noteDraft.presets)[number];
-
-// Full sentences here, not bare labels -- the backend wraps this as
-// `Instruction: <text>`, so just "Essay" would barely steer anything.
-export const PRESET_INSTRUCTIONS: Record<NotePreset, string> = {
-  Essay: 'Write this as a flowing long-form essay with clear sections.',
-  Summary: 'Write this as a short, tight summary of the key points.',
-  Outline: 'Write this as a structured outline of nested bullet points.',
-};
+// A full sentence, not a bare label -- the backend wraps this as `Instruction: <text>`, so just
+// "Summary" would barely steer anything. The first draft is a summary; the editor's Enhance tray
+// (Expand, Bullets, custom instructions) reshapes it from there.
+export const CHAT_NOTE_INSTRUCTION = 'Write this as a short, tight summary of the key points.';
 
 export interface NoteDraft {
   transcript: string;

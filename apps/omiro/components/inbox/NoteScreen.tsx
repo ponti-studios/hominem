@@ -1,20 +1,14 @@
 import { parseInboxTimestamp } from '@hominem/chat';
 import type { Note } from '@hominem/rpc/types';
 import { Image } from 'expo-image';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Keyboard, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import Markdown from 'react-native-markdown-display';
 
 import { InlineEnhanceTray } from '~/components/ai/InlineEnhanceTray';
-import {
-  FloatingActionPill,
-  FloatingCircleButton,
-  FloatingHeader,
-  FloatingPillButton,
-} from '~/components/navigation/floating-header';
-import { setSideDrawerOpen } from '~/components/navigation/side-drawer-store';
+import { NativeMenuButton } from '~/components/navigation/native-menu-button';
 import { NoteBodyInput, type NoteBodyInputHandle } from '~/components/notes/NoteBodyInput';
 import { NoteTitleInput, type NoteTitleInputHandle } from '~/components/notes/NoteTitleInput';
 import { NoteToolbar } from '~/components/notes/NoteToolbar';
@@ -24,12 +18,14 @@ import { borderRadii } from '~/components/theme/tokens';
 import { ActionMenu } from '~/components/ui/action-menu';
 import { EmptyState } from '~/components/ui/EmptyState';
 import AppIcon from '~/components/ui/icon';
+import { IconButton } from '~/components/ui/icon-button';
 import {
   createNoteDraftStore,
   useNoteDraftSummary,
   type NoteDraft,
   type NoteDraftStore,
 } from '~/hooks/note-draft-store';
+import { useChatNoteDraft } from '~/hooks/use-chat-note-draft';
 import { useNetworkStatus } from '~/hooks/use-network-status';
 import { createHolder, NEW_NOTE_ID, useNoteEditor } from '~/hooks/use-note-editor';
 import { useNoteFormatting } from '~/hooks/use-note-formatting';
@@ -45,6 +41,7 @@ import {
   writeResumeTarget,
 } from '~/services/navigation/launch-state';
 import { getContentRoute, NEW_CHAT_ROUTE } from '~/services/navigation/routes';
+import { readChatNoteSeed } from '~/services/notes/chat-note-seed';
 import { useNoteDelete } from '~/services/notes/use-note-delete';
 import { useNoteQuery } from '~/services/notes/use-note-query';
 import { shareNoteAsPdf } from '~/services/system/note-pdf';
@@ -196,13 +193,15 @@ function NoteDetailPlaceholder() {
   );
 }
 
-function NoteBackButton() {
+function NoteHeader() {
   return (
-    <FloatingCircleButton
-      accessibilityLabel="Open menu"
-      icon="line.3.horizontal"
-      onPress={() => setSideDrawerOpen(true)}
-      testID="note-menu-button"
+    <Stack.Screen
+      options={{
+        headerShown: true,
+        headerTransparent: false,
+        title: '',
+        headerLeft: () => <NativeMenuButton testID="note-menu-button" />,
+      }}
     />
   );
 }
@@ -314,7 +313,7 @@ function NoteDetailEditor({
   if (isInitialLoading) {
     return (
       <>
-        <FloatingHeader left=<NoteBackButton /> />
+        <NoteHeader />
         <NoteDetailPlaceholder />
       </>
     );
@@ -323,7 +322,7 @@ function NoteDetailEditor({
   if (!note) {
     return (
       <>
-        <FloatingHeader left=<NoteBackButton /> />
+        <NoteHeader />
         <ScrollView
           style={styles.errorContainer}
           contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 16 }}
@@ -390,7 +389,10 @@ function NoteEditorBody({
   const contentInputRef = useRef<NoteBodyInputHandle>(null);
   const [contentSeed, setContentSeed] = useState(note.content);
   const titleInputRef = useRef<NoteTitleInputHandle>(null);
-  const [titleSeed] = useState(note.title ?? '');
+  // "Create note" in a chat opens a new note that is written from that chat: its title is there at once and
+  // the body fills in when the draft lands.
+  const [chatSeed] = useState(() => (note.id === '' ? readChatNoteSeed() : null));
+  const [titleSeed] = useState(chatSeed?.title ?? note.title ?? '');
   // A note that has not been saved yet has no id, so there is nothing to pin, delete or share.
   const hasSavedNote = note.id !== '';
   const [startedEmpty] = useState(!hasSavedNote);
@@ -398,9 +400,7 @@ function NoteEditorBody({
   const [previewContent, setPreviewContent] = useState('');
   // What is in the inputs right now. It is not React state: typing must not re-render this screen.
   // Everything that needs the text reads it from here when it runs.
-  const [store] = useState(() =>
-    createNoteDraftStore({ title: note.title ?? '', content: note.content }),
-  );
+  const [store] = useState(() => createNoteDraftStore({ title: titleSeed, content: note.content }));
   useEffect(() => () => store.dispose(), [store]);
 
   const [undoContent, setUndoContent] = useState<string | null>(null);
@@ -427,12 +427,12 @@ function NoteEditorBody({
   // A new note opens with the title focused. Done after mount, so the keyboard's formatting bar is
   // already registered when the keyboard comes up.
   useEffect(() => {
-    if (!startedEmpty) {
+    if (!startedEmpty || chatSeed) {
       return undefined;
     }
     const frame = requestAnimationFrame(() => titleInputRef.current?.focus());
     return () => cancelAnimationFrame(frame);
-  }, [startedEmpty]);
+  }, [chatSeed, startedEmpty]);
 
   useEffect(() => {
     if (adoptedServerRev > 0) {
@@ -573,6 +573,16 @@ function NoteEditorBody({
     [save, scheduleResumeTarget, store],
   );
 
+  const handleChatDraft = useCallback(
+    (text: string) => {
+      const content = text.slice(0, NOTE_CONTENT_LIMIT);
+      setContentSeed(content);
+      commitDraft({ title: store.get().title, content });
+    },
+    [commitDraft, store],
+  );
+  const chatDraft = useChatNoteDraft(chatSeed, handleChatDraft);
+
   const handleTitleChange = useCallback(
     (value: string) => commitDraft({ title: value, content: store.get().content }),
     [commitDraft, store],
@@ -688,34 +698,43 @@ function NoteEditorBody({
 
   return (
     <>
-      <FloatingHeader
-        left=<NoteBackButton />
-        right={
-          <FloatingActionPill>
-            <SaveStatusDot accessibilityLabel={saveIndicatorLabel} indicator={saveIndicator} />
-            <FloatingPillButton
-              accessibilityLabel={
-                isPreviewing ? t.notes.editor.editMode : t.notes.editor.previewMode
-              }
-              icon={isPreviewing ? 'pencil' : 'eye'}
-              onPress={() => {
-                // The input remounts when preview closes; seed it with what is on screen.
-                setContentSeed(store.get().content);
-                setPreviewContent(store.get().content);
-                setIsPreviewing((current) => !current);
-              }}
-              testID="note-preview-toggle"
-            />
-            {hasSavedNote ? (
-              <FloatingPillButton
-                accessibilityLabel={t.notes.editor.actionsLabel}
-                icon="ellipsis.circle"
-                onPress={() => setShowActionsMenu(true)}
-                testID="note-actions-button"
-              />
-            ) : null}
-          </FloatingActionPill>
-        }
+      <Stack.Screen
+        options={{
+          headerShown: true,
+          headerTransparent: false,
+          title: '',
+          headerLeft: () => <NativeMenuButton testID="note-menu-button" />,
+          headerRight: () => (
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <SaveStatusDot accessibilityLabel={saveIndicatorLabel} indicator={saveIndicator} />
+              <IconButton
+                accessibilityLabel={
+                  isPreviewing ? t.notes.editor.editMode : t.notes.editor.previewMode
+                }
+                onPress={() => {
+                  // The input remounts when preview closes; seed it with what is on screen.
+                  setContentSeed(store.get().content);
+                  setPreviewContent(store.get().content);
+                  setIsPreviewing((current) => !current);
+                }}
+                testID="note-preview-toggle"
+                variant="plain"
+              >
+                <AppIcon name={isPreviewing ? 'pencil' : 'eye'} size={20} />
+              </IconButton>
+              {hasSavedNote ? (
+                <IconButton
+                  accessibilityLabel={t.notes.editor.actionsLabel}
+                  onPress={() => setShowActionsMenu(true)}
+                  testID="note-actions-button"
+                  variant="plain"
+                >
+                  <AppIcon name="ellipsis.circle" size={20} />
+                </IconButton>
+              ) : null}
+            </View>
+          ),
+        }}
       />
       <ActionMenu
         onClose={() => setShowActionsMenu(false)}
@@ -835,7 +854,41 @@ function NoteEditorBody({
           </View>
         ) : null}
 
-        {isPreviewing ? (
+        {chatDraft.phase === 'error' ? (
+          <View style={styles.undoRow}>
+            <Text style={styles.saveMessageError}>{chatDraft.error}</Text>
+            <Pressable
+              accessibilityLabel={t.chat.noteDraft.retry}
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() => {
+                void chatDraft.retry();
+              }}
+              testID="note-draft-retry"
+            >
+              <Text style={styles.undoText}>{t.chat.noteDraft.retry}</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {chatDraft.phase === 'writing' ? (
+          <View
+            accessibilityLabel={t.notes.editor.writing}
+            accessibilityLiveRegion="polite"
+            style={styles.placeholderLines}
+            testID="note-writing-placeholder"
+          >
+            {Array.from({ length: 6 }, (_, index) => (
+              <View
+                key={`note-writing-line-${index.toString()}`}
+                style={[
+                  styles.placeholderLine,
+                  index === 5 ? styles.placeholderShort : styles.placeholderFull,
+                ]}
+              />
+            ))}
+          </View>
+        ) : isPreviewing ? (
           previewContent.trim().length > 0 ? (
             <Markdown style={markdownStyles(mdColors, borderRadii.lg)}>{previewContent}</Markdown>
           ) : (

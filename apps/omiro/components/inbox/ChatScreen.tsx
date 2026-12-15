@@ -1,28 +1,26 @@
 import { deriveSessionSource } from '@hominem/chat/ui';
 import { isObject } from '@hominem/utils';
-import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Stack, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { ChatGenerationFailedBar, getToolCallPhase, ToolApprovalContext } from '~/components/chat';
 import { useChatActionsMenu } from '~/components/chat/chat-actions-menu';
-import { ChatSettingsSheet } from '~/components/chat/chat-settings-sheet';
-import { ChatSourcesSheet } from '~/components/chat/chat-sources-sheet';
+import {
+  ChatActionsSheet,
+  type ChatActionsSheetHandle,
+} from '~/components/chat/chat-actions-sheet';
 import { useComposerDockMetrics } from '~/components/composer/ComposerDock';
 import { getDockKeyboardOffset } from '~/components/composer/composerDock.helpers';
 import { ChatScreenDock } from '~/components/inbox/ChatScreenDock';
 import { ChatScreenMessageList } from '~/components/inbox/ChatScreenMessageList';
-import {
-  FloatingCircleButton,
-  FloatingHeader,
-  FloatingTitleButton,
-  useFloatingHeaderHeight,
-} from '~/components/navigation/floating-header';
-import { setSideDrawerOpen } from '~/components/navigation/side-drawer-store';
+import { useFloatingHeaderHeight } from '~/components/navigation/floating-header';
+import { NativeMenuButton } from '~/components/navigation/native-menu-button';
 import { PerfProfiler } from '~/components/perf/perf-profiler';
 import { useStyles } from '~/components/theme';
-import { ActionMenu } from '~/components/ui/action-menu';
+import AppIcon from '~/components/ui/icon';
+import { IconButton } from '~/components/ui/icon-button';
 import { useChatData } from '~/hooks/use-chat-data';
 import { useChatSearch } from '~/hooks/use-chat-search';
 import { useNetworkStatus } from '~/hooks/use-network-status';
@@ -178,10 +176,7 @@ export function ChatScreen({ id }: { id: string }) {
     };
   }, []);
 
-  const [showChatSettings, setShowChatSettings] = useState(false);
-  const [showChatSources, setShowChatSources] = useState(false);
-
-  const [showActionsMenu, setShowActionsMenu] = useState(false);
+  const actionsSheetRef = useRef<ChatActionsSheetHandle>(null);
   const isPinned = useIsPinned('chat', chatId);
   const { mutate: pin } = usePin();
 
@@ -192,8 +187,6 @@ export function ChatScreen({ id }: { id: string }) {
     messages,
     onChatArchive: handleChatArchive,
     onOpenSearch: search.handleOpenSearch,
-    onOpenSettings: () => setShowChatSettings(true),
-    onOpenSources: () => setShowChatSources(true),
     onToggleDebug: handleToggleDebug,
     showDebug,
   });
@@ -217,33 +210,25 @@ export function ChatScreen({ id }: { id: string }) {
 
   return (
     <>
-      <FloatingHeader
-        overlay
-        left=<FloatingCircleButton
-          accessibilityLabel="Open menu"
-          icon="line.3.horizontal"
-          onPress={() => setSideDrawerOpen(true)}
-          testID="chat-menu-button"
-        />
-        center=<FloatingTitleButton
-          accessibilityLabel={t.chat.conversationActionsLabel}
-          title={displayTitle}
-          onPress={() => setShowActionsMenu(true)}
-          testID="chat-actions-button"
-        />
-        right=<FloatingCircleButton
-          accessibilityLabel={t.chat.conversationActionsLabel}
-          icon="ellipsis"
-          onPress={() => setShowActionsMenu(true)}
-          testID="chat-more-button"
-        />
+      <Stack.Screen
+        options={{
+          headerShown: true,
+          headerTransparent: true,
+          headerLeft: () => <NativeMenuButton testID="chat-menu-button" />,
+          title: displayTitle,
+          headerRight: () => (
+            <IconButton
+              accessibilityLabel={t.chat.conversationActionsLabel}
+              onPress={() => actionsSheetRef.current?.present()}
+              testID="chat-more-button"
+              variant="plain"
+            >
+              <AppIcon name="ellipsis" size={22} />
+            </IconButton>
+          ),
+        }}
       />
-      <ActionMenu
-        onClose={() => setShowActionsMenu(false)}
-        sections={menuSections}
-        testID="chat-actions-menu"
-        visible={showActionsMenu}
-      />
+      <ChatActionsSheet ref={actionsSheetRef} chatId={chatId} sections={menuSections} />
 
       {/* The column shrinks with the keyboard, so the list always ends where the composer begins.
           KeyboardAvoidingView pads by keyboard height + offset, and the dock already carries
@@ -253,12 +238,6 @@ export function ChatScreen({ id }: { id: string }) {
         keyboardVerticalOffset={-getDockKeyboardOffset(restingInset)}
         style={styles.container}
       >
-        <ChatSettingsSheet visible={showChatSettings} onClose={() => setShowChatSettings(false)} />
-        <ChatSourcesSheet
-          chatId={chatId}
-          visible={showChatSources}
-          onClose={() => setShowChatSources(false)}
-        />
         {!isOnline ? (
           <View
             accessibilityLiveRegion="polite"

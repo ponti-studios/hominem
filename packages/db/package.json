@@ -40,6 +40,10 @@
       "types": "./build/notes.d.ts",
       "default": "./src/notes.ts"
     },
+    "./health": {
+      "types": "./build/health.d.ts",
+      "default": "./src/health.ts"
+    },
     "./messaging": {
       "types": "./build/messaging.d.ts",
       "default": "./src/messaging.ts"

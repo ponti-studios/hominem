@@ -9,8 +9,43 @@ appId: com.pontistudios.hakumi.dev
 #
 # OTP arrives via `-e OTP=...` and is label-masked so the code never appears
 # in console output or test reports.
+#
+# Phase 1 ran as its own `maestro test` process, and its XCTest teardown can
+# drop the simulator to the home screen between invocations, backgrounding
+# the app with the OTP step still on screen. Bring the app forward by
+# tapping its home-screen icon: that foregrounds the suspended process with
+# the code step intact, where `launchApp` would terminate and relaunch it
+# back to the email step. When the app is already in front the icon is not
+# visible and this is skipped. Never re-send the code from here.
+- runFlow:
+    when:
+      visible:
+        id: 'Omiro Dev'
+    commands:
+      - tapOn:
+          id: 'Omiro Dev'
+      - waitForAnimationToEnd:
+          timeout: 3000
+- repeat:
+    times: 10
+    while:
+      notVisible:
+        id: auth-brand
+    commands:
+      - runFlow:
+          when:
+            visible: 'Apple[\s\u00A0]+Account Verification'
+          commands:
+            - tapOn: 'Not Now'
+      - extendedWaitUntil:
+          visible:
+            id: auth-brand
+          optional: true
+          timeout: 5000
 - assertVisible:
     id: auth-brand
+- assertVisible:
+    id: auth-otp-input-container
 - takeScreenshot: omiro-auth-code
 - tapOn:
     id: auth-otp-input-container

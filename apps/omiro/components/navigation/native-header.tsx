@@ -23,6 +23,7 @@ export function useNativeHeaderOptions(): StackScreenOptions {
         fontWeight: '600',
       },
       headerShadowVisible: false,
+      headerStyle: { backgroundColor: background },
       headerTintColor: foreground,
       headerTitleStyle: { color: foreground, fontFamily: fontFamilies.sans, fontWeight: '600' },
       headerTransparent: true,

@@ -3,12 +3,14 @@ import { useRouter } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { buildNoteDraft } from '~/components/chat/build-note-draft';
+import type { ChatActionsItem, ChatActionsSection } from '~/components/chat/chat-actions-sheet';
 import { buildConversationActionsModel } from '~/components/chat/conversation-actions.model';
-import type { ActionMenuItem, ActionMenuSection } from '~/components/ui/action-menu';
 import { useChatArchiveAction } from '~/hooks/use-chat-archive-action';
+import { NEW_NOTE_ROUTE } from '~/services/navigation/routes';
+import { setChatNoteSeed } from '~/services/notes/chat-note-seed';
 import t from '~/translations';
 
-function getConversationActionIcon(kind: string, type?: string): ActionMenuItem['icon'] {
+function getConversationActionIcon(kind: string, type?: string): ChatActionsItem['icon'] {
   if (kind === 'search') {
     return 'magnifyingglass';
   }
@@ -42,8 +44,6 @@ interface ChatActionsMenuInput {
   onChatArchive: () => void;
   onOpenSearch: () => void;
   onToggleDebug: () => void;
-  onOpenSettings: () => void;
-  onOpenSources: () => void;
 }
 
 // Builds the sections the designed `ActionMenu` renders from the shared
@@ -57,9 +57,7 @@ export function useChatActionsMenu({
   onChatArchive,
   onOpenSearch,
   onToggleDebug,
-  onOpenSettings,
-  onOpenSources,
-}: ChatActionsMenuInput): ActionMenuSection[] {
+}: ChatActionsMenuInput): ChatActionsSection[] {
   const router = useRouter();
   const { handleArchiveChat, isArchiving } = useChatArchiveAction({ chatId, onChatArchive });
   const conversationActions = buildConversationActionsModel({
@@ -74,22 +72,16 @@ export function useChatActionsMenu({
       Alert.alert(t.chat.noteDraft.emptyChat);
       return;
     }
-    router.push({
-      pathname: '/chat-to-note-sheet',
-      params: {
-        transcript: draft.transcript,
-        title: draft.title,
-        isTruncated: draft.isTruncated.toString(),
-        chatId,
-      },
-    });
+    // The note editor writes the note from this chat; see use-chat-note-draft.
+    setChatNoteSeed({ transcript: draft.transcript, title: draft.title });
+    router.push(NEW_NOTE_ROUTE);
   };
 
   const sections = isConversationGone ? [] : conversationActions;
   return sections.map((section) => ({
     key: section.title,
     title: section.title,
-    items: section.items.map((item): ActionMenuItem => {
+    items: section.items.map((item): ChatActionsItem => {
       const key = item.type ? `${item.kind}:${item.type}` : item.kind;
       const icon = getConversationActionIcon(item.kind, item.type);
       const base = { key, label: item.label, icon };
@@ -99,9 +91,9 @@ export function useChatActionsMenu({
         case 'toggle-debug':
           return { ...base, isOn: showDebug, onPress: onToggleDebug };
         case 'settings':
-          return { ...base, onPress: onOpenSettings };
+          return { ...base, opens: 'settings', onPress: () => {} };
         case 'sources':
-          return { ...base, onPress: onOpenSources };
+          return { ...base, opens: 'sources', onPress: () => {} };
         case 'transform':
           return {
             ...base,

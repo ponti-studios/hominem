@@ -41,6 +41,7 @@
       // (see tsconfig.base.json).
       "@hominem/api/types": ["../../services/api/build/rpc/app.d.ts"],
       "@hominem/db": ["../../packages/db/build/index.d.ts"],
+      "@hominem/db/health": ["../../packages/db/build/health.d.ts"],
       "@hominem/career-services": ["../../packages/career/build/index.d.ts"],
       "@hominem/ai": ["../../packages/ai/build/index.d.ts"],
       "@hominem/finance-services": ["../../packages/finance/build/index.d.ts"]

@@ -12,6 +12,7 @@ import { usePin, useSidebar, type SidebarItem } from '~/services/inbox/use-sideb
 import {
   CHAT_ROUTE,
   getContentRoute,
+  HEALTH_ROUTE,
   NEW_CHAT_ROUTE,
   NEW_NOTE_ROUTE,
   NOTES_ROUTE,
@@ -291,6 +292,18 @@ function DrawerMenu() {
         >
           <AppIcon name="gearshape" size={20} tintColor={foreground} />
           <Text style={styles.settingsText}>{t.sidebar.settings}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityLabel="Health"
+          accessibilityRole="button"
+          onPress={() => {
+            setSideDrawerOpen(false);
+            router.push(HEALTH_ROUTE);
+          }}
+          style={styles.tasks}
+          testID="side-drawer-health"
+        >
+          <AppIcon name="heart" size={22} tintColor={foreground} />
         </Pressable>
         <Pressable
           accessibilityLabel={t.sidebar.tasks}

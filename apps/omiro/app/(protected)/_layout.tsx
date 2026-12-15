@@ -127,6 +127,10 @@ function ProtectedShell() {
                     options={{ headerShown: false, gestureEnabled: false }}
                   />
                   <Stack.Screen
+                    name="health"
+                    options={{ headerShown: false, gestureEnabled: false }}
+                  />
+                  <Stack.Screen
                     name="time/[source]/[id]"
                     options={{
                       contentStyle: { backgroundColor: background },
@@ -148,8 +152,7 @@ function ProtectedShell() {
                       // transient/invalid frame, blanking its content permanently.
                       // A single full-height detent removes the interactive-resize
                       // path entirely, matching settings/index (ScrollView, one
-                      // detent) rather than chat-to-note-sheet (multiple detents, no
-                      // ScrollView) -- both safe combinations already used above.
+                      // detent).
                       title: 'Time block',
                     }}
                   />
@@ -169,17 +172,6 @@ function ProtectedShell() {
                       presentation: 'formSheet',
                       sheetAllowedDetents: 'fitToContents',
                       sheetGrabberVisible: true,
-                    }}
-                  />
-                  <Stack.Screen
-                    name="chat-to-note-sheet"
-                    options={{
-                      contentStyle: clearSheetContent,
-                      headerShown: false,
-                      presentation: 'formSheet',
-                      sheetGrabberVisible: true,
-                      sheetAllowedDetents: [0.6, 0.95],
-                      sheetInitialDetentIndex: 0,
                     }}
                   />
                 </Stack>

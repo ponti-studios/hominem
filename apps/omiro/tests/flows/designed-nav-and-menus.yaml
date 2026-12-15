@@ -21,12 +21,12 @@ tags:
     timeout: 45000
 - extendedWaitUntil:
     visible:
-      id: 'chat-actions-button'
+      id: 'chat-more-button'
     timeout: 15000
 
 # Actions menu
 - tapOn:
-    id: 'chat-actions-button'
+    id: 'chat-more-button'
 - extendedWaitUntil:
     visible:
       id: 'chat-actions-menu'
@@ -42,18 +42,23 @@ tags:
       id: 'chat-actions-menu'
     timeout: 5000
 
-# A menu item closes the menu, then runs: Create note opens the transform sheet.
+# A menu item closes the menu, then runs: Create note opens a new note in the editor, already writing.
+# Swiping back before it finishes leaves nothing behind.
 - tapOn:
-    id: 'chat-actions-button'
+    id: 'chat-more-button'
 - tapOn:
     id: 'chat-actions-menu-transform:note'
 - extendedWaitUntil:
-    visible: 'Transform chat'
+    visible:
+      id: 'note-title-input'
     timeout: 8000
-- takeScreenshot: omiro-nav-transform-sheet
-- tapOn: 'Cancel'
+- takeScreenshot: omiro-nav-create-note
+- swipe:
+    start: 1%, 50%
+    end: 70%, 50%
 - extendedWaitUntil:
-    notVisible: 'Transform chat'
+    visible:
+      id: 'chat-composer-input'
     timeout: 5000
 
 # The + menu: attachments, and reply style in a chat.
@@ -91,7 +96,7 @@ tags:
     id: 'new-chat-close-button'
 - extendedWaitUntil:
     visible:
-      id: 'chat-actions-button'
+      id: 'chat-more-button'
     timeout: 8000
 
 # Back returns to the list.

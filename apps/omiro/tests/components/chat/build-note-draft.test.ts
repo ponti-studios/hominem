@@ -4,9 +4,8 @@ import { describe, expect, it } from 'vitest';
 import {
   buildNoteDraft,
   NOTE_TRANSCRIPT_MAX_CHARS,
-  PRESET_INSTRUCTIONS,
+  CHAT_NOTE_INSTRUCTION,
 } from '~/components/chat/build-note-draft';
-import t from '~/translations';
 
 function makeMessage(overrides: Partial<ChatMessageItem>): ChatMessageItem {
   return {
@@ -88,11 +87,8 @@ describe('buildNoteDraft', () => {
   });
 });
 
-describe('PRESET_INSTRUCTIONS', () => {
-  it('has a full-sentence instruction for every note-draft preset', () => {
-    for (const preset of t.chat.noteDraft.presets) {
-      expect(PRESET_INSTRUCTIONS[preset]).toBeTruthy();
-      expect(PRESET_INSTRUCTIONS[preset].length).toBeGreaterThan(10);
-    }
+describe('CHAT_NOTE_INSTRUCTION', () => {
+  it('is a full-sentence instruction', () => {
+    expect(CHAT_NOTE_INSTRUCTION.length).toBeGreaterThan(10);
   });
 });

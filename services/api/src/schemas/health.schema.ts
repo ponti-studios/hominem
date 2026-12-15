@@ -112,3 +112,68 @@ export const healthSleepSummaryOutputSchema = z.object({
 export type HealthDailySummaryOutput = z.output<typeof healthDailySummaryOutputSchema>;
 export type HealthRecentWorkoutsOutput = z.output<typeof healthRecentWorkoutsOutputSchema>;
 export type HealthSleepSummaryOutput = z.output<typeof healthSleepSummaryOutputSchema>;
+
+// ── Symptoms, visits, kitchen (docs/tasks/health-domain.md) ──────────
+// The wearable-metrics schemas above are a separate concern (observations/
+// activities); these cover the personal record-keeping side.
+
+export const HealthParamSchema = z.object({ id: z.uuid() });
+
+export const CreateSymptomInputSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  description: z.string().max(2000).nullable().optional(),
+});
+
+export const UpdateSymptomInputSchema = z
+  .object({
+    painLevel: z.number().int().min(1).max(10).nullable().optional(),
+    notes: z.string().max(5000).nullable().optional(),
+  })
+  .refine((data) => data.painLevel !== undefined || data.notes !== undefined, {
+    message: 'Provide a pain level or notes to update',
+  });
+
+export const CreateAppointmentInputSchema = z.object({
+  doctorName: z.string().trim().min(1).max(200),
+  specialty: z.string().trim().max(200).optional(),
+  location: z.string().trim().max(300).optional(),
+  date: isoDateSchema,
+  time: z.string().regex(/^\d{2}:\d{2}$/),
+  notes: z.string().max(5000).nullable().optional(),
+});
+
+export const AppointmentStatusInputSchema = z.object({
+  status: z.enum(['upcoming', 'completed', 'cancelled']),
+});
+
+const kitchenUnitSchema = z.enum(['g', 'ml', 'each', 'packs']);
+const kitchenAmountSchema = z.number().nonnegative().max(1_000_000_000);
+const kitchenItemIdSchema = z.string().regex(/^\d{1,9}$/);
+
+export const KitchenEditRequestSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('new'),
+    name: z.string().trim().min(1).max(100),
+    unit: kitchenUnitSchema,
+    amount: kitchenAmountSchema,
+  }),
+  z.object({
+    kind: z.enum(['restock', 'count']),
+    item: kitchenItemIdSchema,
+    amount: kitchenAmountSchema,
+  }),
+  z.object({
+    kind: z.literal('meal'),
+    name: z.string().trim().min(1).max(100),
+    ingredients: z
+      .array(z.object({ item: kitchenItemIdSchema, amount: kitchenAmountSchema }))
+      .min(1)
+      .max(20),
+  }),
+  z.object({ kind: z.literal('undo'), meal: z.string().min(1) }),
+]);
+
+export const KitchenApplyInputSchema = z.object({
+  id: z.uuid(),
+  request: KitchenEditRequestSchema,
+});
