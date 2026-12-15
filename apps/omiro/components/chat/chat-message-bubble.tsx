@@ -1,5 +1,6 @@
 import type { ChatMessageItem } from '@hominem/chat';
 import { Image } from 'expo-image';
+import { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -12,6 +13,7 @@ import { MessageContent } from './chat-message-content';
 import { MessageDebug } from './chat-message-debug';
 import type { ChatMessageStyles } from './chat-message.styles';
 import { ChatThinkingIndicator } from './chat-thinking-indicator';
+import { parseReplySchedule } from './reply-schedule';
 
 type ChatMessageBubbleProps = {
   message: ChatMessageItem;
@@ -38,6 +40,11 @@ export function ChatMessageBubble({
   onRetry,
 }: ChatMessageBubbleProps) {
   const isStreaming = Boolean(message.isStreaming);
+  const enableMarkdown = !isUser && !isStreaming;
+  const schedule = useMemo(
+    () => (enableMarkdown ? parseReplySchedule(message.message) : null),
+    [enableMarkdown, message.message],
+  );
   const bannerEntering = isNewlyFailed
     ? reducedMotion
       ? nativeMotionAnimations.fadeInQuick
@@ -50,6 +57,8 @@ export function ChatMessageBubble({
 
   return (
     <Pressable
+      // Keep the disclosure separately reachable by VoiceOver.
+      accessible={!schedule?.reason}
       accessibilityHint={isUser ? t.chat.youLabel : t.chat.assistantLabel}
       onPress={isStreaming ? undefined : () => onActivate?.(message.id)}
       style={[isUser ? styles.userBubble : styles.assistantBubble, isUser && styles.continuous]}
@@ -75,7 +84,8 @@ export function ChatMessageBubble({
         {isUser && !message.message.trim() ? null : (
           <MessageContent
             content={message.message}
-            enableMarkdown={!isUser && !isStreaming}
+            enableMarkdown={enableMarkdown}
+            schedule={schedule}
             streamingId={!isUser && isStreaming ? message.id : undefined}
             textStyle={textStyle}
           >

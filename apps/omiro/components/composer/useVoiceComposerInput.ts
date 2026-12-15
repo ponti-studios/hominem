@@ -159,6 +159,9 @@ export function useVoiceComposerInput({
     handleMicPress: handleVoicePress,
     cancelVoiceRecording: cancelVoiceRecordingInternal,
     isRecording,
+    isStopping,
+    isPaused,
+    togglePause,
     isRecordingElsewhere,
     recordingStartedAt,
   } = useVoiceRecorder<VoiceComposerError>({
@@ -185,7 +188,7 @@ export function useVoiceComposerInput({
     [cancelVoiceRecordingInternal],
   );
 
-  const liveTranscript = useLiveTranscript(recordingStartedAt);
+  const liveTranscript = useLiveTranscript(recordingStartedAt, isPaused || isStopping);
 
   const voiceState = deriveVoiceComposerState({
     isRecording,
@@ -201,6 +204,9 @@ export function useVoiceComposerInput({
     cancelVoiceRecording,
     isBusy,
     isRecording,
+    isStopping,
+    isPaused,
+    togglePause,
     isRecordingElsewhere,
     isCleaningVoice,
     isTranscribing,

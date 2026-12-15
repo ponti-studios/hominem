@@ -23,6 +23,12 @@ describe('chat assistant personality', () => {
     expect(CHAT_ASSISTANT_PROMPT).toContain('Never mock, shame, patronize, or use sarcasm');
   });
 
+  it('formats timed plans as trailing time blocks the chat app can render natively', () => {
+    expect(CHAT_ASSISTANT_PROMPT).toContain('H:MM–H:MM');
+    expect(CHAT_ASSISTANT_PROMPT).toContain('**Why this time:** <one sentence>');
+    expect(CHAT_ASSISTANT_PROMPT).toContain('Put nothing after the blocks except that line.');
+  });
+
   it('does not instruct the assistant to be sarcastic or imitate familiarity', () => {
     expect(CHAT_ASSISTANT_PROMPT).not.toContain('slightly sarcastic');
     expect(CHAT_ASSISTANT_PROMPT).not.toContain('best friend of 30 years');

@@ -72,6 +72,25 @@ describe('useElapsedTimer', () => {
     expect(result.current).toBe('0:00');
   });
 
+  it('freezes through a pause and resumes at the same fractional second', () => {
+    const start = Date.now();
+    const { result, rerender } = renderHook((paused: boolean) => useElapsedTimer(start, paused), {
+      initialProps: false,
+    });
+    act(() => {
+      vi.advanceTimersByTime(1750);
+    });
+    rerender(true);
+    act(() => {
+      vi.advanceTimersByTime(9000);
+    });
+    expect(result.current).toBe('0:01');
+    rerender(false);
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+    expect(result.current).toBe('0:02');
+  });
   it('clears the interval on unmount', () => {
     const clearSpy = vi.spyOn(globalThis, 'clearInterval');
     const { unmount } = renderHook(() => useElapsedTimer(Date.now()));

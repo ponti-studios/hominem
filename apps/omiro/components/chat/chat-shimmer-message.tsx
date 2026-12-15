@@ -16,18 +16,16 @@ const STATIC_OPACITY = 0.7;
 
 function usePulse() {
   const reducedMotion = useReducedMotion();
-  const opacity = useDerivedValue(
-    () =>
-      reducedMotion
-        ? STATIC_OPACITY
-        : withRepeat(
-            withSequence(
-              withTiming(1, { duration: SHIMMER_DURATION }),
-              withTiming(0.4, { duration: SHIMMER_DURATION }),
-            ),
-            -1,
+  const opacity = useDerivedValue(() =>
+    reducedMotion
+      ? STATIC_OPACITY
+      : withRepeat(
+          withSequence(
+            withTiming(1, { duration: SHIMMER_DURATION }),
+            withTiming(0.4, { duration: SHIMMER_DURATION }),
           ),
-    [reducedMotion],
+          -1,
+        ),
   );
 
   return useAnimatedStyle(() => ({ opacity: opacity.value }));

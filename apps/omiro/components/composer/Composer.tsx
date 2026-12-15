@@ -26,9 +26,11 @@ import { ComposerInput } from './ComposerInput';
 import { ComposerPlusButton } from './ComposerPlusButton';
 import { getComposerSubmissionConfig } from './composerSubmission.helpers';
 import { ComposerTrailingAction } from './ComposerTrailingAction';
+import { ReplyStatus, ReplyActions } from './ReplyControls';
 import { useComposerController } from './useComposerController';
 import { useComposerSubmission } from './useComposerSubmission';
 import { useComposerWrap } from './useComposerWrap';
+import { useReplySteering } from './useReplySteering';
 import { getVoiceComposerErrorPresentation } from './voiceComposerInput.helpers';
 
 export type { ComposerProps } from './composer.types';
@@ -148,7 +150,13 @@ function ComposerContent(props: ComposerProps) {
     surfaceContent: { gap: 8, minHeight: 48, padding: 4 },
   }));
   const wrap = useComposerWrap(controller.messageStore);
-  const isStacked = wrap.hasWrapped || controller.showAttachments;
+  const steering = useReplySteering(
+    props,
+    controller.messageStore,
+    controller.showAttachments,
+    handleActiveAreaSubmit,
+  );
+  const isStacked = steering.visible || wrap.hasWrapped || controller.showAttachments;
   const showExpand = wrap.isTall || wrap.isExpanded;
   const { mutedForeground } = useAppTheme().colors;
   const { height: windowHeight } = useWindowDimensions();
@@ -160,12 +168,11 @@ function ComposerContent(props: ComposerProps) {
   const prefersReducedMotion = useReducedMotion();
 
   const isRecording = controller.voice.isRecording;
-  const isTranscribing = controller.voice.isTranscribing;
+  const isTranscribing = controller.voice.isTranscribing || controller.voice.isStopping;
   const voiceState = controller.voice.voiceState;
-  const dockState = !sendsVoice
-    ? null
-    : isRecording
-      ? ('listening' as const)
+  const dockState =
+    !sendsVoice || isRecording
+      ? null
       : voiceState === 'transcribing' || voiceState === 'cleaning'
         ? ('thinking' as const)
         : playback.auto && playback.playing
@@ -239,6 +246,9 @@ function ComposerContent(props: ComposerProps) {
 
   return (
     <Animated.View style={styles.composer} layout={bannerLayout} testID={presentation.shellTestID}>
+      {steering.visible && props.mode === 'chat' ? (
+        <ReplyStatus chatId={props.chatId} state={steering} />
+      ) : null}
       {/* Its margin comes from ComposerDock. */}
       <Surface
         collapsable={false}
@@ -283,6 +293,14 @@ function ComposerContent(props: ComposerProps) {
               key="voice-panel"
             >
               <VoiceRecordingPanel
+                capture={
+                  sendsVoice
+                    ? {
+                        paused: controller.voice.isPaused,
+                        togglePause: controller.voice.togglePause,
+                      }
+                    : undefined
+                }
                 isTranscribing={isTranscribing}
                 liveTranscript={controller.voice.liveTranscript}
                 startedAt={controller.voice.recordingStartedAt}
@@ -316,8 +334,14 @@ function ComposerContent(props: ComposerProps) {
                   pointerEvents="box-none"
                   style={[styles.toolbar, !isStacked && styles.toolbarBeside]}
                 >
-                  {plusButton}
-                  {trailingAction}
+                  {steering.visible ? (
+                    <ReplyActions state={steering} />
+                  ) : (
+                    <>
+                      {plusButton}
+                      {trailingAction}
+                    </>
+                  )}
                 </View>
                 {showExpand ? (
                   <IconButton

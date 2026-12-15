@@ -44,7 +44,7 @@ const DotColumn = memo(function DotColumn({ reach, color }: { reach: number; col
 });
 
 // The live input level as a dot matrix, newest on the right.
-export function RecordingLevelMeter() {
+export function RecordingLevelMeter({ bars = false }: { bars?: boolean } = {}) {
   const { primary } = useAppTheme().colors;
   const meterings = useSyncExternalStore(
     subscribeRecording,
@@ -57,6 +57,26 @@ export function RecordingLevelMeter() {
     return sourceIndex >= 0 ? meterings[sourceIndex] : DB_FLOOR;
   });
 
+  if (bars) {
+    return (
+      <View style={[styles.meter, { alignItems: 'center', height: 40 }]}>
+        {levels.map((db, index) => {
+          const level = Math.max(0, Math.min(1, (db - DB_FLOOR) / (DB_CEILING - DB_FLOOR)));
+          return (
+            <View
+              key={index}
+              style={{
+                backgroundColor: primary,
+                width: 4,
+                borderRadius: 2,
+                height: 4 + level * 36,
+              }}
+            />
+          );
+        })}
+      </View>
+    );
+  }
   return (
     <View style={styles.meter}>
       {levels.map((db, index) => (
