@@ -75,9 +75,12 @@ export function ChatScreenDock({
             chatId={chatId}
             chatSend={chatSend}
             isAwaitingApproval={isAwaitingApproval}
+            generationFailed={generation?.stage === 'failed'}
             generation={
               isReplying
                 ? {
+                    id: generation.id,
+                    error: generation.error,
                     isStopping: generation.stage === 'stopping' || generation.stage === 'cancelled',
                     onCancel: onCancelGeneration,
                   }

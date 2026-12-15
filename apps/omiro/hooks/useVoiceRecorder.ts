@@ -12,6 +12,7 @@ import {
   startRecording,
   stopRecording,
   subscribeRecording,
+  toggleRecordingPause,
 } from '~/components/media/audio.service';
 import VoiceTranscriberModule from '~/modules/voice-transcriber';
 
@@ -214,6 +215,9 @@ export function useVoiceRecorder<TError>({
     cancelVoiceRecording,
     isRecording,
     isRecordingElsewhere,
+    isStopping: isOwnedByThis && recordingSnapshot.state === 'STOPPING',
+    isPaused: isOwnedByThis && recordingSnapshot.state === 'PAUSED',
+    togglePause: () => toggleRecordingPause(ownerId),
     recordingStartedAt: isRecording ? recordingSnapshot.startedAt : null,
   };
 }

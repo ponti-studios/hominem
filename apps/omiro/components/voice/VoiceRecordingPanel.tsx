@@ -1,5 +1,6 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
+  AccessibilityInfo,
   ActivityIndicator,
   Pressable,
   ScrollView,
@@ -14,6 +15,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { ComposerSendButton } from '~/components/composer/ComposerSendButton';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
@@ -23,6 +25,7 @@ import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import t from '~/translations';
 
 interface VoiceRecordingPanelProps {
+  capture?: { paused: boolean; togglePause: () => void };
   startedAt: number | null;
   onCancel: () => void;
   onDone: () => void;
@@ -33,11 +36,10 @@ interface VoiceRecordingPanelProps {
   isTranscribing?: boolean;
 }
 
-// Recording, as the composer flattened into one 44px row: cancel on the left,
-// a dot, the timer and the live waveform in the middle, a done button on the
-// right. Live words sit above it, and while the final transcript is being made
-// the row turns into a spinner.
+// Keep the transcript mounted while capture gives way to transcription.
+// Chat sends directly. Dictation returns the words to the editable draft.
 export function VoiceRecordingPanel({
+  capture,
   startedAt,
   onCancel,
   onDone,
@@ -48,6 +50,7 @@ export function VoiceRecordingPanel({
   const { foreground, mutedForeground, primaryForeground } = useAppTheme().colors;
   const transcriptRef = useRef<ScrollViewInstance>(null);
   const styles = useStyles((theme) => ({
+    capture: { padding: 8, gap: 12 },
     panel: { gap: 8, width: '100%' },
     // About four lines, then it scrolls to keep the newest words in view.
     transcript: { maxHeight: 96, paddingHorizontal: 12, paddingTop: 8 },
@@ -71,7 +74,7 @@ export function VoiceRecordingPanel({
     },
     status: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: 10 },
     dot: {
-      backgroundColor: theme.colors.primary,
+      backgroundColor: theme.colors.destructive,
       borderRadius: borderRadii.md,
       height: 10,
       width: 10,
@@ -93,17 +96,38 @@ export function VoiceRecordingPanel({
       width: 44,
     },
   }));
-  const elapsed = useElapsedTimer(startedAt);
+  const elapsed = useElapsedTimer(startedAt, capture?.paused);
   const reducedMotion = useReducedMotion();
+  const paused = capture?.paused;
+  useEffect(() => {
+    if (paused !== undefined && !isTranscribing) {
+      AccessibilityInfo.announceForAccessibility(
+        paused ? t.inboxComposer.composer.voicePaused : t.inboxComposer.composer.voiceListening,
+      );
+    }
+  }, [paused, isTranscribing]);
   const dotOpacity = useAnimatedStyle(() => ({
     // Reduced Motion: the recording dot stays solid instead of pulsing.
-    opacity: reducedMotion
-      ? 1
-      : withRepeat(withTiming(0.3, { duration: 700, easing: Easing.inOut(Easing.ease) }), -1, true),
+    opacity: paused
+      ? 0.4
+      : reducedMotion
+        ? 1
+        : withRepeat(
+            withTiming(0.3, { duration: 700, easing: Easing.inOut(Easing.ease) }),
+            -1,
+            true,
+          ),
   }));
 
   return (
     <View style={styles.panel}>
+      {capture && !liveTranscript && !isTranscribing ? (
+        <Text style={[styles.transcript, styles.transcribingText]}>
+          {capture.paused
+            ? t.inboxComposer.composer.voicePaused
+            : t.inboxComposer.composer.voiceListening}
+        </Text>
+      ) : null}
       {liveTranscript ? (
         <ScrollView
           onContentSizeChange={() => transcriptRef.current?.scrollToEnd({ animated: false })}
@@ -118,6 +142,43 @@ export function VoiceRecordingPanel({
         <View style={styles.transcribing} testID="composer-transcribing">
           <ActivityIndicator color={mutedForeground} />
           <Text style={styles.transcribingText}>{t.inboxComposer.composer.transcribing}</Text>
+        </View>
+      ) : capture ? (
+        <View style={styles.capture} testID="voice-dock">
+          <RecordingLevelMeter bars />
+          <View style={styles.row}>
+            <View style={styles.status}>
+              <Animated.View style={[styles.dot, dotOpacity]} />
+              <Text style={styles.timer}>{elapsed}</Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.inboxComposer.composer.cancelRecordingA11y}
+              onPress={onCancel}
+              style={[styles.cancel, { borderRadius: 22 }]}
+              testID="voice-dock-cancel"
+            >
+              <AppIcon name="trash" size={18} tintColor={foreground} />
+            </Pressable>
+            <ComposerSendButton
+              size={44}
+              icon={capture.paused ? 'play.fill' : 'pause.fill'}
+              accessibilityLabel={
+                capture.paused
+                  ? t.inboxComposer.composer.resumeRecordingA11y
+                  : t.inboxComposer.composer.pauseRecordingA11y
+              }
+              onPress={capture.togglePause}
+              testID="voice-dock-pause"
+            />
+            <ComposerSendButton
+              size={44}
+              icon="arrow.up"
+              accessibilityLabel={t.inboxComposer.composer.sendVoiceA11y}
+              onPress={onDone}
+              testID="voice-dock-stop"
+            />
+          </View>
         </View>
       ) : (
         <View style={styles.row}>

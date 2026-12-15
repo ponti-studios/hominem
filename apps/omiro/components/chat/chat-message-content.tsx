@@ -1,19 +1,13 @@
 import { logger } from '@hominem/telemetry';
-import {
-  createElement,
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { createElement, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { fontFamilies, useAppTheme } from '~/components/theme';
-import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { useStreamingMessageText } from '~/services/chat/streaming-text-store';
 import { countRender } from '~/services/perf/stream-perf';
+
+import type { parseReplySchedule } from './reply-schedule';
+import { ReplySchedule } from './ReplySchedule';
 
 type MarkdownComponent = typeof import('react-native-markdown-display').default;
 
@@ -59,100 +53,31 @@ function useMarkdownComponent(): MarkdownComponent | null {
   return Markdown;
 }
 
-const MARK_HOLD_MS = 160;
-const MARK_FADE_MS = 640;
-const MARK_TICK_MS = 80;
-
-type Mark = { from: number; to: number; at: number };
-
-// A colour at `alpha`, as an 8-digit hex so it composes over either theme surface.
-function withAlpha(hex: string, alpha: number) {
-  return `${hex}${Math.round(alpha * 255)
-    .toString(16)
-    .padStart(2, '0')}`;
-}
-
-// The marker: whatever just arrived is highlighted, held a beat, then the
-// highlight wipes away. The text is one <Text> with nested spans, so the reply
-// stays a single bubble and nothing reflows as the highlight changes.
+// Keep the cursor inline. New tokens do not restart a layout animation or
+// recolor already readable text, even with Reduce Motion enabled.
 function StreamingMessageText({ id, textStyle }: { id: string; textStyle: object }) {
   const text = useStreamingMessageText(id);
-  const { primary, primaryForeground } = useAppTheme().colors;
-  const reducedMotion = useReducedMotion();
-  const [marks, setMarks] = useState<Mark[]>([]);
-  const seen = useRef(0);
-  const [now, setNow] = useState(0);
+  const { primary } = useAppTheme().colors;
   countRender('StreamingMessageText');
-
-  // Layout effect: the new word is marked before the frame it first shows in.
-  useLayoutEffect(() => {
-    const at = Date.now();
-    if (text.length > seen.current) {
-      const mark = { from: seen.current, to: text.length, at };
-      setMarks((current) => [...current, mark]);
-      setNow(at);
-    } else if (text.length < seen.current) {
-      setMarks([]);
-    }
-    seen.current = text.length;
-  }, [text]);
-
-  useEffect(() => {
-    if (reducedMotion) {
-      return;
-    }
-    const timer = setInterval(() => {
-      const at = Date.now();
-      setNow(at);
-      setMarks((current) => {
-        const next = current.filter((mark) => at - mark.at < MARK_HOLD_MS + MARK_FADE_MS);
-        return next.length === current.length ? current : next;
-      });
-    }, MARK_TICK_MS);
-    return () => clearInterval(timer);
-  }, [reducedMotion]);
-
-  const live = reducedMotion ? [] : marks;
-
-  const spans: ReactNode[] = [];
-  let cursor = 0;
-  for (const mark of live) {
-    if (mark.from > cursor) {
-      spans.push(text.slice(cursor, mark.from));
-    }
-    const age = Math.max(0, now - mark.at);
-    const alpha = age <= MARK_HOLD_MS ? 1 : 1 - (age - MARK_HOLD_MS) / MARK_FADE_MS;
-    spans.push(
-      <Text
-        key={mark.at + ':' + mark.from}
-        style={{
-          backgroundColor: withAlpha(primary, alpha),
-          color: alpha > 0.35 ? primaryForeground : undefined,
-        }}
-      >
-        {text.slice(mark.from, mark.to)}
-      </Text>,
-    );
-    cursor = mark.to;
-  }
-  spans.push(text.slice(cursor));
-
-  // Nothing yet: render no empty line, so the thinking indicator sits flush in the bubble.
-  if (!text) {
-    return null;
-  }
-  return <Text style={textStyle}>{spans}</Text>;
+  return text ? (
+    <Text style={textStyle}>
+      {text}
+      <Text style={{ color: primary }}> •</Text>
+    </Text>
+  ) : null;
 }
 
 export function MessageContent({
   content,
   enableMarkdown,
+  schedule,
   streamingId,
   textStyle,
   children,
 }: {
   content: string;
   enableMarkdown: boolean;
+  schedule?: ReturnType<typeof parseReplySchedule>;
   /** An assistant reply still arriving: its text is read live from the streaming store. */
   streamingId?: string;
   textStyle: object;
@@ -271,7 +196,10 @@ export function MessageContent({
     }),
     [textPrimary, popover, primary, border, textStyle, borderRadii.lg],
   );
-  const markdownChildren = { children: content };
+  const markdown = (value: string) => {
+    const markdownChildren = { children: value };
+    return Markdown ? createElement(Markdown, { style: markdownStyle, ...markdownChildren }) : null;
+  };
 
   return (
     <View style={styles.content}>
@@ -280,8 +208,8 @@ export function MessageContent({
       ) : isStreaming || !Markdown ? (
         <Text style={textStyle}>{content}</Text>
       ) : (
-        <View style={styles.markdown}>
-          {createElement(Markdown, { style: markdownStyle, ...markdownChildren })}
+        <View style={schedule ? undefined : styles.markdown}>
+          {schedule ? <ReplySchedule schedule={schedule} markdown={markdown} /> : markdown(content)}
         </View>
       )}
       {children}

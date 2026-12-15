@@ -143,6 +143,7 @@ function createRecordingController() {
       }
 
       recorder?.pause();
+      stopPolling();
       setState('PAUSED');
     },
     resumeRecording: () => {
@@ -151,6 +152,7 @@ function createRecordingController() {
       }
 
       recorder?.record();
+      startPolling();
       setState('RECORDING');
     },
     startRecording: async (ownerId: string) => {
@@ -319,6 +321,18 @@ export function getRecordingCoreSnapshot(): RecordingCoreSnapshot {
 
 export function subscribeRecording(listener: Listener<RecordingSnapshot>) {
   return recording.subscribe(listener);
+}
+
+export function toggleRecordingPause(ownerId: string) {
+  const snapshot = recording.getSnapshot();
+  if (snapshot.ownerId !== ownerId) {
+    return;
+  }
+  if (snapshot.state === 'PAUSED') {
+    recording.resumeRecording();
+  } else {
+    recording.pauseRecording();
+  }
 }
 
 export async function startRecording(ownerId: string) {

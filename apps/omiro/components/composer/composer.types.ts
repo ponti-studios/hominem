@@ -40,7 +40,8 @@ interface ComposerChatProps {
   chatSend: ComposerChatSend;
   // Set while a reply is generating: the trailing send/mic action becomes a
   // stop button (disabled once the stop is in flight).
-  generation?: { isStopping: boolean; onCancel: () => void };
+  generationFailed?: boolean;
+  generation?: { id?: string; error?: string; isStopping: boolean; onCancel: () => void };
   // A tool call is waiting on a yes/no, so nothing new can be sent yet.
   isAwaitingApproval?: boolean;
   // Called as a message is sent, so the screen can fold the composer away.
