@@ -22,7 +22,6 @@ import {
   HealthNotice,
   HealthRow,
   HealthScreen,
-  openExternalUrl,
 } from './health-ui';
 
 export function HealthDashboardScreen() {
@@ -164,46 +163,6 @@ export function HealthDashboardScreen() {
           testID="health-open-medication"
           title="Medication"
           trailingIcon="chevron"
-        />
-        <HealthRow
-          leading="cross.case"
-          onPress={() =>
-            openExternalUrl(
-              'https://maps.apple.com/?q=hospitals',
-              'Couldn’t open Apple Maps',
-              'Open Apple Maps and search for hospitals.',
-            )
-          }
-          subtitle="In an emergency, call your local number"
-          testID="health-open-hospitals"
-          title="Hospitals"
-          trailingIcon="external"
-        />
-        <HealthRow
-          leading="info.circle"
-          onPress={() =>
-            openExternalUrl(
-              'https://www.nhs.uk/symptoms/',
-              'Couldn’t open the NHS guide',
-              'Visit nhs.uk/symptoms in your browser.',
-            )
-          }
-          testID="health-open-info"
-          title="Health information"
-          trailingIcon="external"
-        />
-        <HealthRow
-          leading="building.columns"
-          onPress={() =>
-            openExternalUrl(
-              'https://www.medicare.gov/plan-compare/',
-              'Couldn’t open Medicare',
-              'Visit medicare.gov to compare plans.',
-            )
-          }
-          testID="health-open-medicare"
-          title="Medicare plans"
-          trailingIcon="external"
         />
       </HealthGroup>
     </HealthScreen>

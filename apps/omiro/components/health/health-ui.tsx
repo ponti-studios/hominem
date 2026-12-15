@@ -8,8 +8,6 @@ import {
   type RefObject,
 } from 'react';
 import {
-  Alert,
-  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -23,12 +21,6 @@ import { IconButton, TextField } from '~/components/ui';
 import AppIcon from '~/components/ui/icon';
 
 export type HealthTone = 'good' | 'warn' | 'bad';
-
-export function openExternalUrl(url: string, alertTitle: string, alertMessage: string) {
-  void Linking.openURL(url).catch(() => {
-    Alert.alert(alertTitle, alertMessage);
-  });
-}
 
 export function HealthScreen({
   children,
