@@ -1,9 +1,13 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
-import { useStyles } from '~/components/theme';
+import { SaveStatusDot } from '~/components/notes/SaveStatusDot';
+import { useAppTheme, useStyles } from '~/components/theme';
+import { ActionMenu } from '~/components/ui/action-menu';
 import { Button } from '~/components/ui/button';
+import { useNetworkStatus } from '~/hooks/use-network-status';
+import { useSaveIndicator } from '~/hooks/use-save-indicator';
 import type { HealthSymptom } from '~/services/health/health-types';
 import {
   useHealthSymptoms,
@@ -12,77 +16,115 @@ import {
   useUpdateHealthSymptom,
 } from '~/services/health/use-health-symptoms';
 
-import { parsePainLevel } from './health-tools';
+import { painTone, sinceLabel } from './health-tools';
 import {
-  HealthCard,
-  HealthCopy,
-  HealthField,
-  HealthHeading,
-  HealthItemTitle,
+  HealthGroup,
+  HealthHeaderAction,
+  HealthHero,
+  HealthInputRow,
+  HealthLabel,
   HealthNotice,
   HealthScreen,
+  type HealthTone,
 } from './health-ui';
+
+const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+function messageOf(error: unknown, fallback: string) {
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
+/** The 1-10 pain scale. Tapping the level you have again clears it. */
+function PainScale({
+  onChange,
+  value,
+}: {
+  onChange: (next: number | null) => void;
+  value: number | null;
+}) {
+  const { destructive, primary, secondary, warning } = useAppTheme().colors;
+  const styles = useStyles((theme) => ({
+    row: { flexDirection: 'row', gap: 4 },
+    cell: {
+      alignItems: 'center',
+      borderCurve: 'continuous',
+      borderRadius: theme.borderRadii.sm,
+      flex: 1,
+      height: 40,
+      justifyContent: 'center',
+    },
+    label: { ...theme.textVariants.chip, color: theme.colors.mutedForeground },
+    labelOn: { color: theme.colors.primaryForeground },
+  }));
+  const tone = painTone(value);
+  const fill: Record<HealthTone, string> = {
+    good: primary,
+    warn: warning,
+    bad: destructive,
+  };
+  return (
+    <View style={styles.row}>
+      {LEVELS.map((level) => {
+        const selected = level === value;
+        return (
+          <Pressable
+            accessibilityLabel={`Pain ${level}`}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            key={level}
+            onPress={() => onChange(selected ? null : level)}
+            style={[
+              styles.cell,
+              {
+                backgroundColor: selected && tone ? fill[tone] : secondary,
+              },
+            ]}
+            testID={`health-symptom-pain-${level}`}
+          >
+            <Text style={[styles.label, selected ? styles.labelOn : null]}>{level}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
 function SymptomDetailContent({ symptom }: { symptom: HealthSymptom }) {
   const router = useRouter();
   const updateSymptom = useUpdateHealthSymptom();
   const resolveSymptom = useResolveHealthSymptom();
   const removeSymptom = useRemoveHealthSymptom();
-  const [painLevel, setPainLevel] = useState(symptom.painLevel ? String(symptom.painLevel) : '');
+  const { isOnline } = useNetworkStatus();
+  const [painLevel, setPainLevel] = useState<number | null>(symptom.painLevel);
   const [notes, setNotes] = useState(symptom.notes ?? '');
-  const [notice, setNotice] = useState('');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState('');
-  const styles = useStyles((theme) => ({
-    stats: { flexDirection: 'row', gap: 10 },
-    stat: { flex: 1 },
-    statLabel: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
-    statValue: { ...theme.textVariants.title2, color: theme.colors.foreground, marginTop: 4 },
-    statDate: { ...theme.textVariants.subhead, color: theme.colors.foreground, marginTop: 4 },
-    actions: { gap: 10 },
-  }));
 
-  const saving = updateSymptom.isPending || resolveSymptom.isPending;
+  const saveIndicator = useSaveIndicator(
+    updateSymptom.isPending ? 'saving' : updateSymptom.isError ? 'error' : 'saved',
+    isOnline,
+  );
 
-  const save = async () => {
-    setNotice('');
+  const save = async (next: { painLevel: number | null; notes: string }) => {
     setError('');
-    let parsed: number | null;
-    try {
-      parsed = parsePainLevel(painLevel);
-    } catch (parseError) {
-      setError(
-        parseError instanceof Error ? parseError.message : 'Enter a whole number from 1 to 10.',
-      );
-      return;
-    }
     try {
       await updateSymptom.mutateAsync({
         id: symptom.id,
-        painLevel: parsed,
-        notes: notes.trim() ? notes : null,
+        painLevel: next.painLevel,
+        notes: next.notes.trim() ? next.notes : null,
       });
-      setNotice('Update saved.');
     } catch (saveError) {
-      setError(
-        saveError instanceof Error && saveError.message
-          ? saveError.message
-          : 'Your update was not saved. Try again.',
-      );
+      setError(messageOf(saveError, 'Your update was not saved. Try again.'));
     }
   };
 
   const resolve = async () => {
-    setNotice('');
     setError('');
     try {
       await resolveSymptom.mutateAsync(symptom.id);
       router.back();
     } catch (resolveError) {
-      setError(
-        resolveError instanceof Error && resolveError.message
-          ? resolveError.message
-          : 'Your change was not saved. Try again.',
-      );
+      setError(messageOf(resolveError, 'Your change was not saved. Try again.'));
     }
   };
 
@@ -96,12 +138,10 @@ function SymptomDetailContent({ symptom }: { symptom: HealthSymptom }) {
           void removeSymptom
             .mutateAsync(symptom.id)
             .then(() => router.back())
-            .catch((error: unknown) => {
+            .catch((removeError: unknown) => {
               Alert.alert(
                 'Couldn’t remove',
-                error instanceof Error && error.message
-                  ? error.message
-                  : 'Your symptom was not removed. Try again.',
+                messageOf(removeError, 'Your symptom was not removed. Try again.'),
               );
             });
         },
@@ -111,87 +151,84 @@ function SymptomDetailContent({ symptom }: { symptom: HealthSymptom }) {
 
   return (
     <HealthScreen testID="health-symptom-detail">
-      <Stack.Screen options={{ title: symptom.name }} />
-      <HealthHeading title={symptom.name} subtitle={symptom.description ?? undefined} />
-
-      <View style={styles.stats}>
-        <HealthCard style={styles.stat}>
-          <HealthCopy>Pain level</HealthCopy>
-          <HealthItemTitle>{symptom.painLevel ? `${symptom.painLevel}/10` : '—'}</HealthItemTitle>
-        </HealthCard>
-        <HealthCard style={styles.stat}>
-          <HealthCopy>Started</HealthCopy>
-          <HealthItemTitle>{new Date(symptom.createdAt).toLocaleDateString()}</HealthItemTitle>
-        </HealthCard>
-      </View>
-
-      {error ? <HealthNotice tone="error">{error}</HealthNotice> : null}
-      {notice ? <HealthNotice tone="success">{notice}</HealthNotice> : null}
-
-      {symptom.resolvedAt ? (
-        <HealthNotice>Resolved {new Date(symptom.resolvedAt).toLocaleDateString()}.</HealthNotice>
-      ) : (
-        <HealthCard>
-          <HealthItemTitle>Update</HealthItemTitle>
-          <HealthField
-            keyboardType="number-pad"
-            label="Pain level (1–10, optional)"
-            onChangeText={(value) => {
-              setPainLevel(value);
-              setNotice('');
-              setError('');
-            }}
-            testID="health-symptom-pain-input"
-            value={painLevel}
-          />
-          <HealthField
-            label="Notes"
-            multiline
-            onChangeText={(value) => {
-              setNotes(value);
-              setNotice('');
-              setError('');
-            }}
-            placeholder="Add a note about how it’s changing"
-            testID="health-symptom-notes-input"
-            value={notes}
-          />
-          <View style={styles.actions}>
-            <Button
-              disabled={saving}
-              label="Save update"
-              loading={updateSymptom.isPending}
-              onPress={() => {
-                void save();
-              }}
-              testID="health-symptom-save"
-            />
-            <Button
-              disabled={saving}
-              label="Mark resolved"
-              loading={resolveSymptom.isPending}
-              onPress={() => {
-                void resolve();
-              }}
-              testID="health-symptom-resolve"
-              variant="secondary"
-            />
-          </View>
-        </HealthCard>
-      )}
-
-      <HealthCopy>
-        Last updated {new Date(symptom.updatedAt).toLocaleString()}
-        {symptom.painLevel ? ` · pain ${symptom.painLevel}/10` : ''}
-      </HealthCopy>
-
-      <Button
-        disabled={saving}
-        label="Remove from tracking"
-        onPress={confirmRemove}
-        testID="health-symptom-remove"
-        variant="destructive"
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <View style={{ alignItems: 'center', flexDirection: 'row' }}>
+              <SaveStatusDot indicator={saveIndicator} />
+              <HealthHeaderAction
+                icon="ellipsis"
+                label="Symptom actions"
+                onPress={() => setMenuOpen(true)}
+                testID="health-symptom-menu"
+              />
+            </View>
+          ),
+        }}
       />
+      <ActionMenu
+        onClose={() => setMenuOpen(false)}
+        sections={[
+          {
+            key: 'danger',
+            items: [
+              {
+                key: 'remove',
+                label: 'Remove symptom',
+                icon: 'trash',
+                destructive: true,
+                onPress: confirmRemove,
+              },
+            ],
+          },
+        ]}
+        testID="health-symptom-menu-list"
+        visible={menuOpen}
+      />
+
+      <HealthHero
+        overline={symptom.resolvedAt ? 'Resolved' : sinceLabel(symptom.createdAt)}
+        value={symptom.name}
+      />
+
+      {error ? <HealthNotice>{error}</HealthNotice> : null}
+
+      <HealthLabel>Pain</HealthLabel>
+      <PainScale
+        onChange={(next) => {
+          setPainLevel(next);
+          void save({ painLevel: next, notes });
+        }}
+        value={painLevel}
+      />
+
+      <HealthGroup title="Notes">
+        <HealthInputRow
+          multiline
+          onBlur={() => {
+            if (notes !== (symptom.notes ?? '')) {
+              void save({ painLevel, notes });
+            }
+          }}
+          onChangeText={setNotes}
+          placeholder="Add a note"
+          testID="health-symptom-notes-input"
+          value={notes}
+        />
+      </HealthGroup>
+
+      {symptom.resolvedAt ? null : (
+        <Button
+          disabled={resolveSymptom.isPending}
+          label="Resolve"
+          loading={resolveSymptom.isPending}
+          onPress={() => {
+            void resolve();
+          }}
+          size="lg"
+          testID="health-symptom-resolve"
+        />
+      )}
     </HealthScreen>
   );
 }
@@ -205,13 +242,15 @@ export function SymptomDetailScreen() {
   if (!symptom) {
     return (
       <HealthScreen testID="health-symptom-missing">
-        <HealthCopy>{isPending ? 'Loading private records…' : 'Symptom not found.'}</HealthCopy>
-        <Button
-          label="Back to symptoms"
-          onPress={() => router.back()}
-          testID="health-symptom-back"
-          variant="secondary"
-        />
+        <HealthHero muted overline="Symptom" value={isPending ? '…' : 'Not found'} />
+        {isPending ? null : (
+          <Button
+            label="Back"
+            onPress={() => router.back()}
+            testID="health-symptom-back"
+            variant="secondary"
+          />
+        )}
       </HealthScreen>
     );
   }

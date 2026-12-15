@@ -27,13 +27,9 @@ export default function HealthLayout() {
       />
       <Stack.Screen name="symptoms/index" options={{ title: 'Symptoms' }} />
       <Stack.Screen name="symptoms/[id]" options={{ title: 'Symptom' }} />
-      <Stack.Screen name="appointments/index" options={{ title: 'Appointments' }} />
-      <Stack.Screen name="appointments/new" options={{ title: 'Add a visit' }} />
-      <Stack.Screen name="learn" options={{ title: 'Health information' }} />
-      <Stack.Screen name="tools/index" options={{ title: 'Health tools' }} />
-      <Stack.Screen name="tools/hospitals" options={{ title: 'Find care' }} />
-      <Stack.Screen name="tools/medication" options={{ title: 'Medication supply' }} />
-      <Stack.Screen name="tools/medicare" options={{ title: 'Medicare plans' }} />
+      <Stack.Screen name="appointments/index" options={{ title: 'Visits' }} />
+      <Stack.Screen name="appointments/new" options={{ title: 'New visit' }} />
+      <Stack.Screen name="medication" options={{ title: 'Medication' }} />
       <Stack.Screen name="kitchen" options={{ title: 'Kitchen' }} />
     </Stack>
   );

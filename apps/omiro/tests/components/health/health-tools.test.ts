@@ -7,7 +7,11 @@ import {
   isUpcomingVisit,
   medicationSupply,
   parseKitchenAmount,
-  parsePainLevel,
+  painTone,
+  sinceLabel,
+  visitDateBlock,
+  visitHeadline,
+  visitQuickTimes,
   slugify,
   toVisitDateTime,
 } from '~/components/health/health-tools';
@@ -104,20 +108,6 @@ describe('visit helpers', () => {
   });
 });
 
-describe('parsePainLevel', () => {
-  it('parses whole numbers from 1 to 10 and clears on blank', () => {
-    expect(parsePainLevel('5')).toBe(5);
-    expect(parsePainLevel(' 10 ')).toBe(10);
-    expect(parsePainLevel('')).toBeNull();
-  });
-
-  it('rejects decimals, out-of-range, and non-numeric input', () => {
-    for (const input of ['0', '11', '5.5', '-2', 'abc']) {
-      expect(() => parsePainLevel(input), input).toThrow('Enter a whole number from 1 to 10.');
-    }
-  });
-});
-
 describe('parseKitchenAmount', () => {
   it('parses whole and decimal quantities, accepting a comma', () => {
     expect(parseKitchenAmount('2')).toBe(2);
@@ -136,5 +126,61 @@ describe('slugify', () => {
   it('lowercases and joins words with hyphens', () => {
     expect(slugify('Oat Milk')).toBe('oat-milk');
     expect(slugify('  Olive Oil (extra virgin) ')).toBe('olive-oil-extra-virgin');
+  });
+});
+
+describe('painTone', () => {
+  it('maps 1-3 to good, 4-6 to warn, 7-10 to bad', () => {
+    expect([1, 3].map(painTone)).toEqual(['good', 'good']);
+    expect([4, 6].map(painTone)).toEqual(['warn', 'warn']);
+    expect([7, 10].map(painTone)).toEqual(['bad', 'bad']);
+  });
+
+  it('has no tone before a level is set', () => {
+    expect(painTone(null)).toBeNull();
+    expect(painTone(0)).toBeNull();
+  });
+});
+
+describe('sinceLabel', () => {
+  const now = new Date('2026-12-15T12:00:00Z').getTime();
+  const ago = (days: number) => new Date(now - days * 86_400_000).toISOString();
+
+  it('uses the fewest words', () => {
+    expect(sinceLabel(ago(0), now)).toBe('Today');
+    expect(sinceLabel(ago(1), now)).toBe('1 day');
+    expect(sinceLabel(ago(3), now)).toBe('3 days');
+    expect(sinceLabel(ago(21), now)).toBe('3 weeks');
+    expect(sinceLabel(ago(120), now)).toBe('4 months');
+  });
+
+  it('is blank for an unparseable date and never negative', () => {
+    expect(sinceLabel('nope', now)).toBe('');
+    expect(sinceLabel(ago(-2), now)).toBe('Today');
+  });
+});
+
+describe('visit display helpers', () => {
+  it('visitHeadline joins day and time, and passes legacy dates through', () => {
+    expect(visitHeadline('2026-12-17', '09:30')).toMatch(/17/);
+    expect(visitHeadline('2026-12-17', '09:30')).toMatch(/,/);
+    expect(visitHeadline('sometime in spring', '')).toBe('sometime in spring');
+  });
+
+  it('visitDateBlock splits weekday and day number, and skips legacy dates', () => {
+    expect(visitDateBlock('2026-12-17')?.day).toBe('17');
+    expect(visitDateBlock('2026-12-17')?.weekday).toBeTruthy();
+    expect(visitDateBlock('sometime in spring')).toBeNull();
+  });
+
+  it('visitQuickTimes are in the future at 9:00', () => {
+    const now = new Date(2026, 11, 15, 22, 30);
+    const times = visitQuickTimes(now);
+    expect(times.map((time) => time.key)).toEqual(['tomorrow', 'week', 'fortnight']);
+    for (const time of times) {
+      expect(time.value.getTime()).toBeGreaterThan(now.getTime());
+      expect(time.value.getHours()).toBe(9);
+    }
+    expect(times[0]?.value.getDate()).toBe(16);
   });
 });

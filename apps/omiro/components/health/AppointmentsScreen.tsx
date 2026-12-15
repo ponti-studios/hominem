@@ -1,7 +1,11 @@
-import { useRouter } from 'expo-router';
-import { Alert, View } from 'react-native';
+import { Stack, useRouter } from 'expo-router';
+import { useRef } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
+import ReanimatedSwipeable, {
+  type SwipeableMethods,
+} from 'react-native-gesture-handler/ReanimatedSwipeable';
 
-import { Button } from '~/components/ui/button';
+import { useStyles } from '~/components/theme';
 import type { HealthAppointment } from '~/services/health/health-types';
 import {
   useHealthAppointments,
@@ -9,60 +13,117 @@ import {
 } from '~/services/health/use-health-appointments';
 import { HEALTH_NEW_APPOINTMENT_ROUTE } from '~/services/navigation/routes';
 
-import { formatVisitDate, isLegacyVisit, isUpcomingVisit, slugify } from './health-tools';
 import {
-  HealthCard,
-  HealthCopy,
-  HealthItemTitle,
-  HealthNotice,
-  HealthScreen,
-  HealthSection,
-} from './health-ui';
+  formatVisitDate,
+  isLegacyVisit,
+  isUpcomingVisit,
+  slugify,
+  visitDateBlock,
+} from './health-tools';
+import { HealthGroup, HealthHeaderAction, HealthNotice, HealthScreen } from './health-ui';
 
-function AppointmentCard({
+function VisitRow({
   appointment,
   onRemove,
-  showStatus = false,
+  past = false,
 }: {
   appointment: HealthAppointment;
   onRemove?: () => void;
-  showStatus?: boolean;
+  past?: boolean;
 }) {
-  return (
-    <HealthCard testID={`health-appointment-${slugify(appointment.doctorName)}`}>
-      <View>
-        <HealthItemTitle>{appointment.doctorName}</HealthItemTitle>
-        {appointment.specialty ? <HealthCopy>{appointment.specialty}</HealthCopy> : null}
-        <HealthCopy>{formatVisitDate(appointment.date, appointment.time)}</HealthCopy>
-        {isLegacyVisit(appointment.date) ? (
-          <HealthCopy>Imported from an earlier version; this was not a booking.</HealthCopy>
-        ) : null}
-        {appointment.location ? <HealthCopy>{appointment.location}</HealthCopy> : null}
-        {showStatus ? (
-          <HealthCopy>{appointment.status === 'cancelled' ? 'Removed' : 'Completed'}</HealthCopy>
+  const swipeRef = useRef<SwipeableMethods>(null);
+  const block = visitDateBlock(appointment.date);
+  const styles = useStyles((theme) => ({
+    row: {
+      alignItems: 'center',
+      backgroundColor: theme.colors.card,
+      flexDirection: 'row',
+      gap: 12,
+      minHeight: 62,
+      opacity: past ? 0.7 : 1,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+    },
+    date: { alignItems: 'center', width: 44 },
+    weekday: { ...theme.textVariants.overline, color: theme.colors.tertiary },
+    day: {
+      ...theme.textVariants.title2,
+      color: theme.colors.foreground,
+      fontVariant: ['tabular-nums'],
+    },
+    text: { flex: 1, gap: 1, minWidth: 0 },
+    title: { ...theme.textVariants.body, color: theme.colors.foreground },
+    meta: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
+    remove: {
+      alignItems: 'center',
+      backgroundColor: theme.colors.destructive,
+      justifyContent: 'center',
+      width: 88,
+    },
+    removeLabel: { ...theme.textVariants.chip, color: theme.colors.destructiveForeground },
+  }));
+  const meta = [
+    appointment.specialty,
+    isLegacyVisit(appointment.date)
+      ? appointment.date
+      : formatVisitDate(appointment.date, appointment.time).split(' · ')[1],
+    appointment.location,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const slug = slugify(appointment.doctorName);
+  const row = (
+    <View style={styles.row} testID={`health-appointment-${slug}`}>
+      {block ? (
+        <View style={styles.date}>
+          <Text style={styles.weekday}>{block.weekday.toUpperCase()}</Text>
+          <Text style={styles.day}>{block.day}</Text>
+        </View>
+      ) : null}
+      <View style={styles.text}>
+        <Text numberOfLines={1} style={styles.title}>
+          {appointment.doctorName}
+        </Text>
+        {meta ? (
+          <Text numberOfLines={1} style={styles.meta}>
+            {meta}
+          </Text>
         ) : null}
       </View>
-      {onRemove ? (
-        <Button
-          label="Remove visit"
-          onPress={onRemove}
-          testID={`health-appointment-remove-${slugify(appointment.doctorName)}`}
-          variant="ghost"
-        />
-      ) : null}
-    </HealthCard>
+    </View>
+  );
+  if (!onRemove) {
+    return row;
+  }
+  return (
+    <ReanimatedSwipeable
+      friction={2}
+      overshootRight={false}
+      ref={swipeRef}
+      renderRightActions={() => (
+        <Pressable
+          accessibilityLabel={`Remove visit with ${appointment.doctorName}`}
+          accessibilityRole="button"
+          onPress={() => {
+            swipeRef.current?.close();
+            onRemove();
+          }}
+          style={styles.remove}
+          testID={`health-appointment-remove-${slug}`}
+        >
+          <Text style={styles.removeLabel}>Remove</Text>
+        </Pressable>
+      )}
+      rightThreshold={40}
+    >
+      {row}
+    </ReanimatedSwipeable>
   );
 }
 
 export function AppointmentsScreen() {
   const router = useRouter();
-  const {
-    data: appointments = [],
-    isPending,
-    isRefetching,
-    isError,
-    refetch,
-  } = useHealthAppointments();
+  const { data: appointments = [], isRefetching, isError, refetch } = useHealthAppointments();
   const removeAppointment = useRemoveHealthAppointment();
 
   const upcoming = appointments
@@ -102,41 +163,34 @@ export function AppointmentsScreen() {
       refreshing={isRefetching}
       testID="health-appointments-screen"
     >
-      <HealthCopy>Keep track of visits you’ve arranged.</HealthCopy>
-      <Button
-        label="Add a visit"
-        onPress={() => router.push(HEALTH_NEW_APPOINTMENT_ROUTE)}
-        testID="health-appointment-new"
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <HealthHeaderAction
+              label="Add a visit"
+              onPress={() => router.push(HEALTH_NEW_APPOINTMENT_ROUTE)}
+              testID="health-appointment-new"
+            />
+          ),
+        }}
       />
+      {isError ? <HealthNotice>Couldn’t open visits. Pull down to retry.</HealthNotice> : null}
 
-      {isError ? (
-        <HealthNotice tone="error">
-          Appointments could not open. Pull down to try again.
-        </HealthNotice>
-      ) : null}
-
-      {isPending ? <HealthCopy>Loading private records…</HealthCopy> : null}
-
-      <HealthSection title="Upcoming">
-        {!isPending && upcoming.length === 0 ? (
-          <HealthCopy>No upcoming visits. Add one you’ve arranged.</HealthCopy>
-        ) : null}
+      <HealthGroup title={upcoming.length > 0 ? 'Upcoming' : undefined}>
         {upcoming.map((appointment) => (
-          <AppointmentCard
+          <VisitRow
             appointment={appointment}
             key={appointment.id}
             onRemove={() => confirmRemove(appointment)}
           />
         ))}
-      </HealthSection>
+      </HealthGroup>
 
-      {past.length > 0 ? (
-        <HealthSection title="Past">
-          {past.map((appointment) => (
-            <AppointmentCard appointment={appointment} key={appointment.id} showStatus />
-          ))}
-        </HealthSection>
-      ) : null}
+      <HealthGroup title={past.length > 0 ? 'Past' : undefined}>
+        {past.map((appointment) => (
+          <VisitRow appointment={appointment} key={appointment.id} past />
+        ))}
+      </HealthGroup>
     </HealthScreen>
   );
 }

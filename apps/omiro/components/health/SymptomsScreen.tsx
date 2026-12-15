@@ -1,58 +1,25 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert } from 'react-native';
 
-import { useAppTheme, useStyles } from '~/components/theme';
-import { Button } from '~/components/ui/button';
+import { IconButton } from '~/components/ui';
 import AppIcon from '~/components/ui/icon';
-import type { HealthSymptom } from '~/services/health/health-types';
 import { useCreateHealthSymptom, useHealthSymptoms } from '~/services/health/use-health-symptoms';
 import { getHealthSymptomRoute } from '~/services/navigation/routes';
 
-import { HealthCard, HealthCopy, HealthField, HealthScreen, HealthSection } from './health-ui';
-
-function SymptomRow({ onPress, symptom }: { onPress: () => void; symptom: HealthSymptom }) {
-  const { mutedForeground } = useAppTheme().colors;
-  const styles = useStyles((theme) => ({
-    row: { alignItems: 'center', flexDirection: 'row', gap: 12, padding: 16 },
-    text: { flex: 1, gap: 4 },
-    name: {
-      ...theme.textVariants.cardTitle,
-      color: theme.colors.foreground,
-      textTransform: 'capitalize',
-    },
-    meta: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
-  }));
-  return (
-    <Pressable
-      accessibilityLabel={symptom.name}
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-      testID={`health-symptom-row-${symptom.id}`}
-    >
-      <HealthCard style={styles.row}>
-        <View style={styles.text}>
-          <Text style={styles.name}>{symptom.name}</Text>
-          <Text style={styles.meta}>
-            {symptom.resolvedAt
-              ? `Resolved ${new Date(symptom.resolvedAt).toLocaleDateString()}`
-              : `Started ${new Date(symptom.createdAt).toLocaleDateString()}`}
-          </Text>
-        </View>
-        <AppIcon name="chevron.right" size={14} tintColor={mutedForeground} />
-      </HealthCard>
-    </Pressable>
-  );
-}
+import { painTone, sinceLabel } from './health-tools';
+import { HealthBadge, HealthGroup, HealthInputRow, HealthRow, HealthScreen } from './health-ui';
 
 export function SymptomsScreen() {
   const router = useRouter();
-  const { data: symptoms = [], isPending, isRefetching, refetch } = useHealthSymptoms();
+  const { data: symptoms = [], isRefetching, refetch } = useHealthSymptoms();
   const createSymptom = useCreateHealthSymptom();
   const [name, setName] = useState('');
+  const [showResolved, setShowResolved] = useState(false);
   const trimmedName = name.trim();
   const saving = createSymptom.isPending;
+  const active = symptoms.filter((symptom) => !symptom.resolvedAt);
+  const resolved = symptoms.filter((symptom) => symptom.resolvedAt);
 
   const startTracking = async () => {
     if (!trimmedName || saving) {
@@ -72,6 +39,29 @@ export function SymptomsScreen() {
     }
   };
 
+  const renderRow = (symptom: (typeof symptoms)[number]) => {
+    const tone = painTone(symptom.painLevel);
+    return (
+      <HealthRow
+        key={symptom.id}
+        onPress={() => router.push(getHealthSymptomRoute(symptom.id))}
+        subtitle={
+          symptom.resolvedAt
+            ? `Resolved ${new Date(symptom.resolvedAt).toLocaleDateString()}`
+            : sinceLabel(symptom.createdAt)
+        }
+        testID={`health-symptom-row-${symptom.id}`}
+        title={symptom.name}
+        trailing={
+          tone && !symptom.resolvedAt ? (
+            <HealthBadge tone={tone}>{symptom.painLevel}</HealthBadge>
+          ) : null
+        }
+        trailingIcon="chevron"
+      />
+    );
+  };
+
   return (
     <HealthScreen
       onRefresh={() => {
@@ -80,38 +70,53 @@ export function SymptomsScreen() {
       refreshing={isRefetching}
       testID="health-symptoms-screen"
     >
-      <HealthCard>
-        <HealthField
-          label="What would you like to track?"
+      <HealthGroup>
+        <HealthInputRow
+          autoCapitalize="none"
+          maxLength={200}
           onChangeText={setName}
-          placeholder="e.g. headache"
-          testID="health-symptom-name-input"
-          value={name}
-        />
-        <Button
-          disabled={!trimmedName || saving}
-          label={saving ? 'Saving…' : 'Start tracking'}
-          loading={saving}
-          onPress={() => {
+          onSubmitEditing={() => {
             void startTracking();
           }}
-          testID="health-symptom-start"
+          placeholder="Add a symptom"
+          returnKeyType="done"
+          testID="health-symptom-name-input"
+          trailing={
+            trimmedName ? (
+              <IconButton
+                accessibilityLabel="Start tracking"
+                disabled={saving}
+                onPress={() => {
+                  void startTracking();
+                }}
+                testID="health-symptom-start"
+                variant="plain"
+              >
+                <AppIcon name="arrow.up.circle.fill" size={26} />
+              </IconButton>
+            ) : null
+          }
+          value={name}
         />
-      </HealthCard>
+      </HealthGroup>
 
-      <HealthSection title="Tracked symptoms">
-        {isPending ? <HealthCopy>Loading private records…</HealthCopy> : null}
-        {!isPending && symptoms.length === 0 ? (
-          <HealthCopy>No symptoms are being tracked yet.</HealthCopy>
-        ) : null}
-        {symptoms.map((symptom) => (
-          <SymptomRow
-            key={symptom.id}
-            onPress={() => router.push(getHealthSymptomRoute(symptom.id))}
-            symptom={symptom}
+      <HealthGroup title={active.length > 0 ? 'Active' : undefined}>
+        {active.map(renderRow)}
+      </HealthGroup>
+
+      {resolved.length > 0 ? (
+        <HealthGroup>
+          <HealthRow
+            muted
+            onPress={() => setShowResolved((open) => !open)}
+            testID="health-symptoms-resolved"
+            title="Resolved"
+            trailing={<HealthBadge tone="good">{resolved.length}</HealthBadge>}
+            trailingIcon="chevron"
           />
-        ))}
-      </HealthSection>
+          {showResolved ? resolved.map(renderRow) : null}
+        </HealthGroup>
+      ) : null}
     </HealthScreen>
   );
 }

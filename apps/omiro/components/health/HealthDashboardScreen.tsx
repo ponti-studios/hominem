@@ -1,66 +1,49 @@
-import { useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Stack, useRouter } from 'expo-router';
+import { useState } from 'react';
 
-import { useStyles } from '~/components/theme';
-import { Button } from '~/components/ui/button';
+import { ActionMenu } from '~/components/ui/action-menu';
 import { useHealthAppointments } from '~/services/health/use-health-appointments';
+import { useHealthKitchen } from '~/services/health/use-health-kitchen';
 import { useHealthSymptoms } from '~/services/health/use-health-symptoms';
 import {
-  HEALTH_APPOINTMENTS_ROUTE,
-  HEALTH_HOSPITALS_ROUTE,
+  getHealthSymptomRoute,
   HEALTH_KITCHEN_ROUTE,
-  HEALTH_LEARN_ROUTE,
+  HEALTH_MEDICATION_ROUTE,
+  HEALTH_NEW_APPOINTMENT_ROUTE,
   HEALTH_SYMPTOMS_ROUTE,
-  HEALTH_TOOLS_ROUTE,
 } from '~/services/navigation/routes';
 
-import { formatVisitDate, isLegacyVisit, isUpcomingVisit } from './health-tools';
+import { isUpcomingVisit, painTone, sinceLabel, visitHeadline } from './health-tools';
 import {
-  HealthCard,
-  HealthCopy,
-  HealthItemTitle,
-  HealthLinkCard,
+  HealthBadge,
+  HealthGroup,
+  HealthHeaderAction,
+  HealthHero,
   HealthNotice,
+  HealthRow,
   HealthScreen,
-  HealthSection,
+  openExternalUrl,
 } from './health-ui';
-
-function Stat({ label, testID, value }: { label: string; testID: string; value: number }) {
-  const styles = useStyles((theme) => ({
-    card: { alignItems: 'center', flex: 1, gap: 2, paddingHorizontal: 8 },
-    value: { ...theme.textVariants.title2, color: theme.colors.primaryText },
-    label: {
-      ...theme.textVariants.caption2,
-      color: theme.colors.mutedForeground,
-      textAlign: 'center',
-    },
-  }));
-  return (
-    <HealthCard style={styles.card} testID={testID}>
-      <Text style={styles.value}>{value}</Text>
-      <Text style={styles.label}>{label}</Text>
-    </HealthCard>
-  );
-}
 
 export function HealthDashboardScreen() {
   const router = useRouter();
+  const [addOpen, setAddOpen] = useState(false);
   const symptomsQuery = useHealthSymptoms();
   const appointmentsQuery = useHealthAppointments();
+  const kitchenQuery = useHealthKitchen();
   const symptoms = symptomsQuery.data ?? [];
   const appointments = appointmentsQuery.data ?? [];
-  const styles = useStyles(() => ({
-    stats: { flexDirection: 'row', gap: 10 },
-  }));
 
   const loading =
     (symptomsQuery.isPending && !symptomsQuery.isError) ||
     (appointmentsQuery.isPending && !appointmentsQuery.isError);
   const failed = symptomsQuery.isError || appointmentsQuery.isError;
-  const activeSymptoms = symptoms.filter((symptom) => !symptom.resolvedAt);
-  const upcoming = appointments
+  const active = symptoms.filter((symptom) => !symptom.resolvedAt);
+  const resolvedCount = symptoms.length - active.length;
+  const next = appointments
     .filter(isUpcomingVisit)
-    .sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
+    .sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`))[0];
+  const stockCount = kitchenQuery.data?.stock.length ?? 0;
 
   const refreshAll = () => {
     void Promise.all([symptomsQuery.refetch(), appointmentsQuery.refetch()]);
@@ -72,105 +55,157 @@ export function HealthDashboardScreen() {
       refreshing={symptomsQuery.isRefetching || appointmentsQuery.isRefetching}
       testID="health-screen"
     >
-      <HealthCopy>Your health tools and recent activity.</HealthCopy>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <HealthHeaderAction label="Add" onPress={() => setAddOpen(true)} testID="health-add" />
+          ),
+        }}
+      />
+      <ActionMenu
+        onClose={() => setAddOpen(false)}
+        sections={[
+          {
+            key: 'add',
+            items: [
+              {
+                key: 'symptom',
+                label: 'Track a symptom',
+                icon: 'waveform.path.ecg',
+                onPress: () => router.push(HEALTH_SYMPTOMS_ROUTE),
+              },
+              {
+                key: 'visit',
+                label: 'Add a visit',
+                icon: 'calendar.badge.plus',
+                onPress: () => router.push(HEALTH_NEW_APPOINTMENT_ROUTE),
+              },
+            ],
+          },
+        ]}
+        testID="health-add-menu"
+        visible={addOpen}
+      />
 
-      {failed ? (
-        <HealthNotice tone="error">
-          Private health records could not open. Pull down to try again.
-        </HealthNotice>
+      {failed ? <HealthNotice>Couldn’t open your records. Pull down to retry.</HealthNotice> : null}
+
+      <HealthHero
+        muted={!next}
+        overline="Next visit"
+        sub={next ? [next.doctorName, next.specialty].filter(Boolean).join(' · ') : undefined}
+        value={loading ? '…' : next ? visitHeadline(next.date, next.time) : 'None booked'}
+      />
+      {!loading && !next ? (
+        <HealthGroup>
+          <HealthRow
+            leading="calendar.badge.plus"
+            onPress={() => router.push(HEALTH_NEW_APPOINTMENT_ROUTE)}
+            testID="health-open-appointments"
+            title="Add a visit"
+            trailingIcon="chevron"
+          />
+        </HealthGroup>
       ) : null}
 
-      {loading ? (
-        <HealthCopy>Opening your private health records…</HealthCopy>
-      ) : (
-        <View style={styles.stats}>
-          <Stat label="Active symptoms" testID="health-stat-active" value={activeSymptoms.length} />
-          <Stat label="Appointments" testID="health-stat-upcoming" value={upcoming.length} />
-          <Stat
-            label="Resolved"
-            testID="health-stat-resolved"
-            value={symptoms.length - activeSymptoms.length}
+      <HealthGroup title="Symptoms">
+        {active.slice(0, 3).map((symptom) => {
+          const tone = painTone(symptom.painLevel);
+          return (
+            <HealthRow
+              key={symptom.id}
+              onPress={() => router.push(getHealthSymptomRoute(symptom.id))}
+              subtitle={sinceLabel(symptom.createdAt)}
+              testID={`health-symptom-row-${symptom.id}`}
+              title={symptom.name}
+              trailing={tone ? <HealthBadge tone={tone}>{symptom.painLevel}</HealthBadge> : null}
+              trailingIcon="chevron"
+            />
+          );
+        })}
+        {active.length === 0 ? (
+          <HealthRow
+            leading="plus"
+            onPress={() => router.push(HEALTH_SYMPTOMS_ROUTE)}
+            testID="health-open-symptoms"
+            title="Track a symptom"
+            trailingIcon="chevron"
           />
-        </View>
-      )}
+        ) : null}
+        {resolvedCount > 0 || active.length > 3 ? (
+          <HealthRow
+            muted
+            onPress={() => router.push(HEALTH_SYMPTOMS_ROUTE)}
+            testID="health-open-symptoms-all"
+            title={active.length > 3 ? 'All symptoms' : 'Resolved'}
+            trailing={
+              <HealthBadge tone="good">
+                {active.length > 3 ? symptoms.length : resolvedCount}
+              </HealthBadge>
+            }
+            trailingIcon="chevron"
+          />
+        ) : null}
+      </HealthGroup>
 
-      <HealthCard>
-        <HealthItemTitle>What do you need today?</HealthItemTitle>
-        <Button
-          label="Health information"
-          onPress={() => router.push(HEALTH_LEARN_ROUTE)}
-          testID="health-open-learn"
-        />
-        <Button
-          label="Track a symptom"
-          onPress={() => router.push(HEALTH_SYMPTOMS_ROUTE)}
-          testID="health-open-symptoms"
-          variant="secondary"
-        />
-      </HealthCard>
-
-      <HealthSection title="Upcoming appointments">
-        {upcoming.length === 0 ? (
-          <HealthCard>
-            <HealthCopy>No upcoming appointments.</HealthCopy>
-            <Button
-              label="Add a visit"
-              onPress={() => router.push(HEALTH_APPOINTMENTS_ROUTE)}
-              testID="health-open-appointments"
-              variant="secondary"
-            />
-          </HealthCard>
-        ) : (
-          <>
-            {upcoming.slice(0, 3).map((appointment) => (
-              <HealthCard key={appointment.id}>
-                <View>
-                  <HealthItemTitle>{appointment.doctorName}</HealthItemTitle>
-                  <HealthCopy>
-                    {appointment.specialty ? `${appointment.specialty} · ` : ''}
-                    {formatVisitDate(appointment.date, appointment.time)}
-                  </HealthCopy>
-                  {isLegacyVisit(appointment.date) ? (
-                    <HealthCopy>
-                      Imported from an earlier version; this was not a booking.
-                    </HealthCopy>
-                  ) : null}
-                </View>
-              </HealthCard>
-            ))}
-            <Button
-              label="All appointments"
-              onPress={() => router.push(HEALTH_APPOINTMENTS_ROUTE)}
-              testID="health-open-appointments"
-              variant="ghost"
-            />
-          </>
-        )}
-      </HealthSection>
-
-      <HealthSection title="Tools">
-        <HealthLinkCard
-          description="Stock, meal logging, and meal history"
-          icon="fork.knife"
+      <HealthGroup title="Tools">
+        <HealthRow
+          leading="fork.knife"
           onPress={() => router.push(HEALTH_KITCHEN_ROUTE)}
           testID="health-open-kitchen"
           title="Kitchen"
+          trailing={
+            stockCount > 0 ? <HealthBadge tone="good">{stockCount}</HealthBadge> : undefined
+          }
+          trailingIcon="chevron"
         />
-        <HealthLinkCard
-          description="Find care in Apple Maps"
-          icon="cross.case"
-          onPress={() => router.push(HEALTH_HOSPITALS_ROUTE)}
+        <HealthRow
+          leading="pills"
+          onPress={() => router.push(HEALTH_MEDICATION_ROUTE)}
+          testID="health-open-medication"
+          title="Medication"
+          trailingIcon="chevron"
+        />
+        <HealthRow
+          leading="cross.case"
+          onPress={() =>
+            openExternalUrl(
+              'https://maps.apple.com/?q=hospitals',
+              'Couldn’t open Apple Maps',
+              'Open Apple Maps and search for hospitals.',
+            )
+          }
+          subtitle="In an emergency, call your local number"
           testID="health-open-hospitals"
           title="Hospitals"
+          trailingIcon="external"
         />
-        <HealthLinkCard
-          description="Plan medication supply and compare costs"
-          icon="pills"
-          onPress={() => router.push(HEALTH_TOOLS_ROUTE)}
-          testID="health-open-tools"
-          title="Medication and Medicare"
+        <HealthRow
+          leading="info.circle"
+          onPress={() =>
+            openExternalUrl(
+              'https://www.nhs.uk/symptoms/',
+              'Couldn’t open the NHS guide',
+              'Visit nhs.uk/symptoms in your browser.',
+            )
+          }
+          testID="health-open-info"
+          title="Health information"
+          trailingIcon="external"
         />
-      </HealthSection>
+        <HealthRow
+          leading="building.columns"
+          onPress={() =>
+            openExternalUrl(
+              'https://www.medicare.gov/plan-compare/',
+              'Couldn’t open Medicare',
+              'Visit medicare.gov to compare plans.',
+            )
+          }
+          testID="health-open-medicare"
+          title="Medicare plans"
+          trailingIcon="external"
+        />
+      </HealthGroup>
     </HealthScreen>
   );
 }
