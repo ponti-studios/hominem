@@ -18,19 +18,6 @@ vi.mock('expo-router', () => {
 });
 vi.mock('~/components/navigation/native-header', () => ({ useNativeHeaderOptions: () => ({}) }));
 vi.mock('~/components/navigation/side-drawer-store', () => ({ setSideDrawerOpen }));
-vi.mock('~/components/navigation/floating-header', () => ({
-  FloatingCircleButton: ({
-    accessibilityLabel,
-    onPress,
-  }: {
-    accessibilityLabel: string;
-    onPress: () => void;
-  }) => (
-    <button data-variant="bordered" onClick={onPress}>
-      {accessibilityLabel}
-    </button>
-  ),
-}));
 vi.mock('~/components/ui/icon-button', () => ({
   IconButton: ({
     accessibilityLabel,

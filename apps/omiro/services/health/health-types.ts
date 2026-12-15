@@ -13,7 +13,7 @@ export interface HealthSymptom {
   updatedAt: string;
 }
 
-export type AppointmentStatus = 'upcoming' | 'completed' | 'cancelled';
+type AppointmentStatus = 'upcoming' | 'completed' | 'cancelled';
 
 export interface HealthAppointment {
   id: string;
@@ -38,7 +38,7 @@ export interface KitchenStock {
   quantity: number;
 }
 
-export interface KitchenMeal {
+interface KitchenMeal {
   id: string;
   label: string;
   at: string;

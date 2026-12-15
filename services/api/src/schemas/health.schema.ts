@@ -150,7 +150,7 @@ const kitchenUnitSchema = z.enum(['g', 'ml', 'each', 'packs']);
 const kitchenAmountSchema = z.number().nonnegative().max(1_000_000_000);
 const kitchenItemIdSchema = z.string().regex(/^\d{1,9}$/);
 
-export const KitchenEditRequestSchema = z.discriminatedUnion('kind', [
+const KitchenEditRequestSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('new'),
     name: z.string().trim().min(1).max(100),
