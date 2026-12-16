@@ -12,7 +12,7 @@ const PACKAGES = [
     pod: 'VoiceTranscriber',
     product: 'Transcribe',
     url: 'https://github.com/ponti-studios/transcribe.git',
-    revision: 'b457fb9694c88df62388d37ae894b3e6eff6cff7',
+    revision: '429edeccdfb578ed81d52d585182f4fe405fcd5b',
     // Point this at a local clone to build against unreleased changes.
     localPath: process.env.TRANSCRIBE_PACKAGE_PATH,
   },
