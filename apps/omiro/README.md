@@ -59,6 +59,10 @@ curl -s http://localhost:4040/api/status   # providers.ai: scripted or openroute
 
 For manual testing you want the scripted setup's infrastructure (its database
 `hominem_e2e`, its secrets, so your login and account carry over) with real AI on top.
+A migration you add must be applied to `hominem_e2e` too, or the API fails on the new columns
+(for example `column "external_id" ... does not exist`). Run `just db migrate` with
+`DATABASE_URL` pointing at it.
+
 This builds that environment from the repository root:
 
 ```bash
@@ -164,6 +168,12 @@ Set `EXPO_PUBLIC_API_BASE_URL=http://<your-lan-ip>:4040` in `.env.development.lo
 Expo fails with "Device Hub or Simulator is installed but is identified as
 'com.apple.dt.Xcode'"), build and install by hand from `apps/omiro/ios`:
 
+HealthKit is an entitlement, so the provisioning profile must include it. Sign in to Xcode with
+the team's Apple ID first (Settings, Accounts). If the build fails with "Provisioning profile
+doesn't include the HealthKit capability", open `OmiroDev.xcworkspace`, select the phone, and run
+once from Xcode so it regenerates the profile; headless builds only refresh it with
+`-allowProvisioningUpdates`.
+
 ```bash
 xcodebuild -workspace OmiroDev.xcworkspace -scheme OmiroDev -configuration Debug \
   -destination 'id=<phone-udid>' -derivedDataPath build/device \
@@ -182,7 +192,7 @@ xcrun devicectl device process launch --device <phone-name> --terminate-existing
 ```
 
 If the build fails with "Build input files cannot be found" for a file under
-`modules/voice-transcriber`, the Pods project is stale. Run `pod install` in
+a local module (`modules/voice-transcriber`, `modules/omiro-health`, and so on), the Pods project is stale. Run `pod install` in
 `apps/omiro/ios` (with `LANG` and `LC_ALL` set to `en_US.UTF-8`) and build again.
 
 ## Validate a change

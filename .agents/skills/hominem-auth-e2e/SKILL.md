@@ -35,6 +35,13 @@ helper refuses API URLs other than local loopback or
 `https://api.hominem.localhost`, so it cannot send the stable test
 identity to a remote or production service.
 
+## Which database the API uses
+
+The API on `:4040` may run against `hominem_e2e` (same Postgres server, port 5434) rather than
+`hominem`. After adding a migration, apply it to that database too, or authenticated calls fail
+with errors like `column "external_id" ... does not exist`. Check with
+`ps eww -p <api pid>` (mask the password) before debugging.
+
 ## Default to the stable test user
 
 For any test that only needs **one** identity, use the stable default

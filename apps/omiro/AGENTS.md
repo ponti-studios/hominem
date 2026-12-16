@@ -113,5 +113,7 @@ Tap targets use the React Native `testID` prop. Key IDs already in the codebase:
 - `feed-composer` — the composer shell on the home screen
 - `feed-composer-input` — the text input inside the home composer
 - `chat-composer` / `chat-composer-input` — same for the chat detail screen
+- `health-open-body` — the Body row on the health dashboard
+- `health-body-screen` / `health-body-weight` / `health-body-connect` — the Body screen, its weight hero, and the Connect Apple Health button
 
 **Known issue — always tap by `id`, not by fuzzy text:** iOS's accessibility tree merges all children of a screen (e.g. a bottom sheet) into a single node whenever no text field currently has focus. When that happens, `tapOn: text: '...'` (or the Maestro MCP `tap_on` tool's `text` param) resolves to the center point of that merged node's bounds — which is often the modal backdrop, not the element you meant — and silently dismisses the sheet instead of tapping the target. Tapping by `id` (i.e. the element's `testID`) works reliably regardless of focus state and does not suffer from this merging. Prefer `id` selectors over `text` selectors for anything inside a modal/sheet.

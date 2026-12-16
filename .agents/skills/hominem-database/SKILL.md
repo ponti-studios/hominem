@@ -40,6 +40,7 @@ Do not copy production credentials into chat, logs, shell history, or repository
 ## Connections
 
 - Dev database: `127.0.0.1:5434/hominem`. Test database: `127.0.0.1:4433`, one per checkout, so two checkouts can test at once (`just db test-url` prints it; `packages/db/src/test/database-url.ts` derives it; GitHub Actions uses `hominem-test`). A deleted checkout leaves its database behind.
+- The scripted e2e API (and the phone, per the Omiro README) uses a third database, `hominem_e2e`, on the dev server. A new migration must be applied there as well.
 - Set `DATABASE_URL` explicitly for `just db status|migrate|codegen` and for code that reads it. `just db migrate test` picks the test database. Never rely on a fallback URL, and never point a test at dev or production.
 - Production Postgres is a private Fly service, so you cannot reach it from a laptop. Read it through a temporary proxy only:
   1. `fly auth whoami` and `fly status -a "$FLY_DB_APP_NAME"` (the app name is in the private production reference).
