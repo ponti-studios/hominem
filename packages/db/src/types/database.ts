@@ -800,6 +800,7 @@ export interface AppHealthActivities {
   activityType: string;
   createdat: Generated<ColumnType<string, Date | string, Date | string>>;
   endsAt: ColumnType<string, Date | string, Date | string> | null;
+  externalId: string | null;
   id: Generated<string>;
   metrics: Generated<Json>;
   ownerUserid: string;
@@ -808,8 +809,56 @@ export interface AppHealthActivities {
   startsAt: ColumnType<string, Date | string, Date | string>;
 }
 
+export interface AppHealthAppointments {
+  createdat: Generated<ColumnType<string, Date | string, Date | string>>;
+  doctorName: string;
+  id: Generated<string>;
+  location: Generated<string>;
+  notes: string | null;
+  ownerUserid: string;
+  specialty: Generated<string>;
+  status: Generated<string>;
+  updatedat: Generated<ColumnType<string, Date | string, Date | string>>;
+  visitAt: ColumnType<string, Date | string, Date | string>;
+}
+
+export interface AppHealthKitchenMealEntries {
+  amount: Numeric | null;
+  itemName: string;
+  line: number;
+  mealId: string;
+  stockId: Int8 | null;
+  unit: string | null;
+}
+
+export interface AppHealthKitchenMeals {
+  at: Generated<ColumnType<string, Date | string, Date | string>>;
+  id: string;
+  label: string;
+  operationId: string | null;
+  ownerUserid: string;
+  undone: Generated<boolean>;
+}
+
+export interface AppHealthKitchenOperations {
+  createdat: Generated<ColumnType<string, Date | string, Date | string>>;
+  id: string;
+  ownerUserid: string;
+  request: Json;
+}
+
+export interface AppHealthKitchenStock {
+  id: Generated<Int8>;
+  name: string;
+  nameKey: string;
+  ownerUserid: string;
+  quantity: Numeric;
+  unit: string;
+}
+
 export interface AppHealthObservations {
   createdat: Generated<ColumnType<string, Date | string, Date | string>>;
+  externalId: string | null;
   id: Generated<string>;
   metadata: Generated<Json>;
   observationType: string;
@@ -838,6 +887,18 @@ export interface AppHealthSupplements {
   notes: string | null;
   ownerUserid: string;
   personId: string | null;
+  updatedat: Generated<ColumnType<string, Date | string, Date | string>>;
+}
+
+export interface AppHealthSymptoms {
+  createdat: Generated<ColumnType<string, Date | string, Date | string>>;
+  description: string | null;
+  id: Generated<string>;
+  name: string;
+  notes: string | null;
+  ownerUserid: string;
+  painLevel: number | null;
+  resolvedAt: ColumnType<string, Date | string, Date | string> | null;
   updatedat: Generated<ColumnType<string, Date | string, Date | string>>;
 }
 
@@ -1956,9 +2017,15 @@ export interface DB {
   'app.financeTransferDismissals': AppFinanceTransferDismissals;
   'app.goals': AppGoals;
   'app.healthActivities': AppHealthActivities;
+  'app.healthAppointments': AppHealthAppointments;
+  'app.healthKitchenMealEntries': AppHealthKitchenMealEntries;
+  'app.healthKitchenMeals': AppHealthKitchenMeals;
+  'app.healthKitchenOperations': AppHealthKitchenOperations;
+  'app.healthKitchenStock': AppHealthKitchenStock;
   'app.healthObservations': AppHealthObservations;
   'app.healthProfiles': AppHealthProfiles;
   'app.healthSupplements': AppHealthSupplements;
+  'app.healthSymptoms': AppHealthSymptoms;
   'app.inboxPins': AppInboxPins;
   'app.mcpTokens': AppMcpTokens;
   'app.mediaCollectionItems': AppMediaCollectionItems;

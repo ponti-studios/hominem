@@ -43,25 +43,23 @@ tags:
     timeout: 2000
 - takeScreenshot: omiro_flow_5_menu_open
 
-# Tap "Create note" in the native menu to open the note-draft sheet, then tap
-# "Create note" again to generate the preview, and wait for the preview itself
-# rather than a fixed pause.
-- tapOn: 'Create note'
-- waitForAnimationToEnd:
-    timeout: 2000
-- takeScreenshot: omiro_flow_6_draft_sheet
+# Tap "Create note" in the actions sheet. The note editor opens with the title in place and the body
+# writing; wait for the body to land rather than a fixed pause. It saves itself, there is no accept step.
 - tapOn: 'Create note'
 - extendedWaitUntil:
     visible:
-      id: 'note-draft-accept'
+      id: 'note-title-input'
+    timeout: 8000
+- takeScreenshot: omiro_flow_6_note_writing
+- extendedWaitUntil:
+    notVisible:
+      id: 'note-writing-placeholder'
     timeout: 30000
-
-# Save the generated note.
-- tapOn:
-    id: 'note-draft-accept'
+- assertVisible:
+    id: 'note-body-input'
 - waitForAnimationToEnd:
     timeout: 6000
-- takeScreenshot: omiro_flow_7_accepted
+- takeScreenshot: omiro_flow_7_note_written
 
 # The transformed conversation is a note row on the Notes tab.
 - openLink: 'hakumi-dev:///notes'

@@ -15,8 +15,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return isObject(value);
 }
 
+// The camel-case Kysely plugin renames nested JSON keys on read (duration_s -> durationS), but
+// the readers below use the stored snake_case names, so restore them.
+function toSnakeKey(key: string): string {
+  return key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+}
+
 function metricsRecord(metrics: unknown): Record<string, unknown> {
-  return isRecord(metrics) ? metrics : {};
+  if (!isRecord(metrics)) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(metrics).map(([key, value]) => [toSnakeKey(key), value]),
+  );
 }
 
 // ── health_daily_summary ────────────────────────────────────────────

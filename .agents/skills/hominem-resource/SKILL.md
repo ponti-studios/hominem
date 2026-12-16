@@ -283,8 +283,8 @@ DB (packages/db)  →  schemas/  ←  application/*.service.ts  →  mcp/tools  
   Hono wiring. Duplicated query logic across `mcp/` and `rpc/` is a defect.
 - MCP and RPC import the same schema objects and the same service functions — no per-surface
   schema redefinitions.
-- A resource does not need both surfaces — MCP-only (`health`, `media`, `social`, `places`,
-  `calendar`, `tags`, all with no RPC route today) and RPC-only are both normal, existing shapes.
+- A resource does not need both surfaces — MCP-only (`media`, `social`, `places`,
+  `calendar`, `tags`, all with no RPC route today; `health` now has RPC routes for the Omiro screens and Apple Health sync) and RPC-only are both normal, existing shapes.
   Add the RPC surface only when a web/mobile client actually needs to call it, and add the MCP
   surface only when an AI client actually needs it — never both by default. Whichever surfaces do
   exist for a resource must share the one service implementation; that sharing is the only

@@ -1,11 +1,10 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { View } from 'react-native';
 
 import { Composer } from '~/components/composer/Composer';
 import { ComposerDock, useComposerDockMetrics } from '~/components/composer/ComposerDock';
 import { NewChatGreeting } from '~/components/home/NewChatGreeting';
-import { FloatingCircleButton, FloatingHeader } from '~/components/navigation/floating-header';
-import { setSideDrawerOpen } from '~/components/navigation/side-drawer-store';
+import { NativeMenuButton } from '~/components/navigation/native-menu-button';
 import { useStyles } from '~/components/theme';
 import {
   clearNewChatDraft,
@@ -26,13 +25,13 @@ export function NewChatScreen() {
 
   return (
     <View style={styles.container} testID="new-chat-screen">
-      <FloatingHeader
-        left=<FloatingCircleButton
-          accessibilityLabel="Open menu"
-          icon="line.3.horizontal"
-          onPress={() => setSideDrawerOpen(true)}
-          testID="new-chat-menu-button"
-        />
+      <Stack.Screen
+        options={{
+          headerShown: true,
+          headerTransparent: false,
+          title: '',
+          headerLeft: () => <NativeMenuButton testID="new-chat-menu-button" />,
+        }}
       />
       <View style={styles.content}>
         <NewChatGreeting />

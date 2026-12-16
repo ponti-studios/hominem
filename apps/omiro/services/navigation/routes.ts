@@ -21,6 +21,17 @@ export const TASKS_ROUTE = '/(protected)/(tabs)/tasks';
 export const SETTINGS_ROUTE = '/(protected)/settings';
 export const ARCHIVED_CHATS_ROUTE = '/(protected)/chats/archived';
 
+export const HEALTH_ROUTE = '/(protected)/health';
+export const HEALTH_SYMPTOMS_ROUTE = '/(protected)/health/symptoms';
+export const HEALTH_NEW_APPOINTMENT_ROUTE = '/(protected)/health/appointments/new';
+export const HEALTH_MEDICATION_ROUTE = '/(protected)/health/medication';
+export const HEALTH_KITCHEN_ROUTE = '/(protected)/health/kitchen';
+export const HEALTH_BODY_ROUTE = '/(protected)/health/body';
+
+export function getHealthSymptomRoute(id: string) {
+  return `/(protected)/health/symptoms/${encodeURIComponent(id)}`;
+}
+
 export type TimeBlockSource = 'task' | 'event';
 
 export function getTimeBlockRoute(source: TimeBlockSource, id: string) {

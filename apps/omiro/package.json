@@ -131,6 +131,7 @@
           "react-native-nitro-image",
           "omiro-intents",
           "omiro-system",
+          "omiro-health",
           "voice-transcriber",
           "on-device-ai"
         ]

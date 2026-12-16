@@ -1,0 +1,310 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Health evidence: drawer entry, dashboard, symptoms, visits,
+# kitchen stock/meal logging, medication supply, and the Settings entry.
+# The kitchen section assumes empty stock in the scripted database.
+
+- runFlow: ../subflows/reset-to-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'chat-tab-screen'
+    timeout: 20000
+# The chat tab root is the All chats list, which has no menu button; chat
+# home (new-chat) carries the drawer button.
+- openLink: 'hakumi-dev:///new-chat'
+- extendedWaitUntil:
+    visible:
+      id: 'new-chat-menu-button'
+    timeout: 10000
+- tapOn:
+    id: 'new-chat-menu-button'
+- waitForAnimationToEnd:
+    timeout: 2000
+
+# The drawer footer's additive Health entry.
+- tapOn:
+    id: 'side-drawer-health'
+- extendedWaitUntil:
+    visible:
+      id: 'health-screen'
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: 'health-add'
+    timeout: 15000
+- takeScreenshot: omiro_health_dashboard
+
+# Add menu: one + for a symptom or a visit.
+- tapOn:
+    id: 'health-add'
+- assertVisible: 'Track a symptom'
+- assertVisible: 'Add a visit'
+- tapOn: 'Track a symptom'
+- extendedWaitUntil:
+    visible:
+      id: 'health-symptoms-screen'
+    timeout: 10000
+- openLink: 'hakumi-dev:///health'
+- extendedWaitUntil:
+    visible:
+      id: 'health-screen'
+    timeout: 10000
+
+# Symptom: create, rate, note, resolve.
+
+- openLink: 'hakumi-dev:///health/symptoms'
+- extendedWaitUntil:
+    visible:
+      id: 'health-symptoms-screen'
+    timeout: 10000
+- tapOn:
+    id: 'health-symptom-name-input'
+- inputText: 'Migraine'
+- tapOn:
+    id: 'health-symptom-start'
+- extendedWaitUntil:
+    visible:
+      id: 'health-symptom-detail'
+    timeout: 10000
+- tapOn:
+    id: 'health-symptom-pain-7'
+- tapOn:
+    id: 'health-symptom-notes-input'
+- inputText: 'Started after lunch'
+# Notes save on blur: drag the form down to dismiss the keyboard.
+- swipe:
+    start: 50%, 25%
+    end: 50%, 65%
+    duration: 2000
+- takeScreenshot: omiro_health_symptom_detail
+- tapOn:
+    id: 'health-symptom-resolve'
+- extendedWaitUntil:
+    visible:
+      id: 'health-symptoms-screen'
+    timeout: 10000
+# Resolved symptoms collapse into one row.
+- assertVisible: 'Resolved'
+
+# A second symptom is removed from its detail screen.
+- tapOn:
+    id: 'health-symptom-name-input'
+- inputText: 'Back pain'
+- tapOn:
+    id: 'health-symptom-start'
+- extendedWaitUntil:
+    visible:
+      id: 'health-symptom-detail'
+    timeout: 10000
+- tapOn:
+    id: 'health-symptom-menu'
+- tapOn: 'Remove symptom'
+- tapOn: 'Remove'
+- extendedWaitUntil:
+    visible:
+      id: 'health-symptoms-screen'
+    timeout: 10000
+- assertNotVisible: 'Back pain'
+
+# Appointment: add a visit, then remove it.
+- openLink: 'hakumi-dev:///health/appointments'
+- extendedWaitUntil:
+    visible:
+      id: 'health-appointments-screen'
+    timeout: 10000
+- tapOn:
+    id: 'health-appointment-new'
+- extendedWaitUntil:
+    visible:
+      id: 'health-new-appointment-screen'
+    timeout: 10000
+- tapOn:
+    id: 'health-appointment-doctor-input'
+- inputText: 'Dr. Maya Patel'
+- tapOn:
+    id: 'health-appointment-specialty-input'
+- inputText: 'Neurology'
+# The keyboard covers Save visit here; slow-drag the form down to dismiss
+# it (HealthScreen scrolls with interactive keyboard dismiss), then scroll
+# up a little so the button clears the keyboard either way.
+- swipe:
+    start: 50%, 25%
+    end: 50%, 65%
+    duration: 2000
+- swipe:
+    start: 50%, 35%
+    end: 50%, 15%
+    duration: 600
+- tapOn:
+    id: 'health-appointment-save'
+- extendedWaitUntil:
+    visible:
+      id: 'health-appointments-screen'
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: 'health-appointment-dr-maya-patel'
+    timeout: 10000
+- takeScreenshot: omiro_health_appointments
+- swipe:
+    from:
+      id: 'health-appointment-dr-maya-patel'
+    direction: LEFT
+- tapOn:
+    id: 'health-appointment-remove-dr-maya-patel'
+- tapOn: 'Remove'
+- extendedWaitUntil:
+    notVisible:
+      id: 'health-appointment-dr-maya-patel'
+    timeout: 10000
+
+# Kitchen: new item, add, set count, log a meal, undo it.
+- openLink: 'hakumi-dev:///health/kitchen'
+- extendedWaitUntil:
+    visible:
+      id: 'health-kitchen-screen'
+    timeout: 15000
+- tapOn:
+    id: 'health-kitchen-new-item'
+- tapOn:
+    id: 'health-kitchen-item-name'
+- inputText: 'Oats'
+- tapOn:
+    id: 'health-kitchen-unit-g'
+- tapOn:
+    id: 'health-kitchen-quantity'
+- eraseText
+- inputText: '500'
+- tapOn:
+    id: 'health-kitchen-save-stock'
+- extendedWaitUntil:
+    visible: '500 g'
+    timeout: 10000
+- takeScreenshot: omiro_health_kitchen_stock
+
+# A row opens the sheet; Add adds to what is there.
+- tapOn:
+    id: 'health-kitchen-item-oats'
+- tapOn:
+    id: 'health-kitchen-quantity'
+- inputText: '250'
+- tapOn:
+    id: 'health-kitchen-save-stock'
+- extendedWaitUntil:
+    visible: '750 g'
+    timeout: 10000
+
+# Set count overwrites the stock level.
+- tapOn:
+    id: 'health-kitchen-item-oats'
+- tapOn:
+    id: 'health-kitchen-set-count-oats'
+- tapOn:
+    id: 'health-kitchen-quantity'
+- eraseText
+- inputText: '400'
+- tapOn:
+    id: 'health-kitchen-save-stock'
+- extendedWaitUntil:
+    visible: '400 g'
+    timeout: 10000
+
+# Log a meal: tap stock, enter the amount used.
+- tapOn:
+    id: 'health-kitchen-open-log-meal'
+- tapOn:
+    id: 'health-kitchen-meal-name'
+- inputText: 'Porridge'
+- tapOn:
+    id: 'health-kitchen-add-ingredient-oats'
+- inputText: '150'
+# Drag down to dismiss the keyboard before tapping Log meal.
+- swipe:
+    start: 50%, 20%
+    end: 50%, 55%
+    duration: 2000
+- tapOn:
+    id: 'health-kitchen-save-meal'
+- extendedWaitUntil:
+    visible: 'Porridge'
+    timeout: 10000
+- takeScreenshot: omiro_health_kitchen_meal
+
+# Saving lands on Meals; tapping the row undoes it and restores stock.
+- tapOn:
+    id: 'health-kitchen-undo-porridge'
+- tapOn: 'Undo meal'
+- assertVisible: 'Undone'
+- takeScreenshot: omiro_health_kitchen_activity
+- tapOn:
+    id: 'health-kitchen-tab-stock'
+- extendedWaitUntil:
+    visible: '400 g'
+    timeout: 10000
+
+# Medication supply calculator.
+- openLink: 'hakumi-dev:///health/medication'
+- extendedWaitUntil:
+    visible:
+      id: 'health-medication-screen'
+    timeout: 10000
+- tapOn:
+    id: 'health-medication-supply-input'
+- inputText: '100'
+- tapOn:
+    id: 'health-medication-dose-input'
+- inputText: '25'
+- assertVisible:
+    id: 'health-medication-result'
+    text: '4'
+- takeScreenshot: omiro_health_medication
+- tapOn:
+    id: 'health-medication-dose-input'
+- eraseText
+- inputText: '30'
+- assertVisible:
+    id: 'health-medication-result'
+    text: '3'
+
+# Settings row entry. Same drawer route as at the top: chat home's button.
+- runFlow: ../subflows/reset-to-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'chat-tab-screen'
+    timeout: 20000
+- openLink: 'hakumi-dev:///new-chat'
+- extendedWaitUntil:
+    visible:
+      id: 'new-chat-menu-button'
+    timeout: 10000
+- tapOn:
+    id: 'new-chat-menu-button'
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: 'side-drawer-settings'
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      id: 'settings-health'
+- tapOn:
+    id: 'settings-health'
+- extendedWaitUntil:
+    visible:
+      id: 'health-screen'
+    timeout: 10000
+- takeScreenshot: omiro_health_settings_entry
+
+# Apple Health: the Body screen shows the Connect state or synced data. The system
+# permission sheet is not driven here.
+- openLink: 'hakumi-dev:///health/body'
+- extendedWaitUntil:
+    visible:
+      id: 'health-body-screen'
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: 'health-body-weight'
+    timeout: 10000
+- takeScreenshot: omiro_health_body

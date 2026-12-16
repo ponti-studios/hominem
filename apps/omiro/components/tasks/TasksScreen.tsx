@@ -5,7 +5,6 @@ import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ComposerDock, useComposerDockMetrics } from '~/components/composer/ComposerDock';
-import { RootHeader } from '~/components/navigation/root-header';
 import { useStyles } from '~/components/theme';
 import { Chip } from '~/components/ui';
 import { useRemindersImport } from '~/services/tasks/import/use-reminders-import';
@@ -14,7 +13,6 @@ import { useTaskComplete } from '~/services/tasks/use-task-complete';
 import { useTaskDelete } from '~/services/tasks/use-task-delete';
 import { useTaskUpdate } from '~/services/tasks/use-task-update';
 import { useTasksQuery } from '~/services/tasks/use-tasks-query';
-import t from '~/translations';
 
 import { CarriedOverRow } from './CarriedOverRow';
 import { ImportPrompt } from './ImportPrompt';
@@ -119,11 +117,6 @@ export function TasksScreen() {
 
   return (
     <View style={styles.container} testID="unscheduled-tasks-screen">
-      {/* Fixed above the scroll view, not inside it: pull-to-refresh must spin
-          below the title bar, and the bar must not scroll away. */}
-      <View style={styles.header}>
-        <RootHeader label={t.pages.tasks.title} />
-      </View>
       <ScrollView
         contentContainerStyle={[
           styles.content,

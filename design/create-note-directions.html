@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omiro · Create note · directions</title>
+<style>
+  :root{
+    --bg:#f6f3ec; --card:#fff; --secondary:#ebe6da; --muted:#f2eee5;
+    --ink:#1b1a17; --ink2:#5e594f; --primary:#2f5d50; --accent:#e7ede7;
+    --border:#e3ddcc; --danger:#8a2b22;
+    --sans:"Geist",ui-sans-serif,system-ui,-apple-system,"SF Pro Text",sans-serif;
+    --serif:"Fraunces",ui-serif,Georgia,"Times New Roman",serif;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{font-family:var(--sans);background:#e9e4d7;color:var(--ink);padding:48px 40px 80px;-webkit-font-smoothing:antialiased}
+  h1{font-size:28px;font-weight:600;letter-spacing:-.01em}
+  .lede{color:var(--ink2);margin-top:6px;font-size:15px;max-width:760px;line-height:1.5}
+  .surface{display:inline-block;margin-top:14px;font:600 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--primary);background:var(--accent);padding:7px 10px;border-radius:99px}
+  section.dir{margin-top:56px}
+  .dir-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .tag{font:600 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)}
+  h2{font-size:22px;font-weight:600}
+  .dir p.why{color:var(--ink2);font-size:14px;max-width:820px;line-height:1.5}
+  .dir p.cost{color:var(--danger);font-size:13px;margin-top:6px}
+  .row{display:flex;gap:28px;margin-top:22px;overflow-x:auto;padding-bottom:12px;align-items:flex-start}
+  figure{flex:0 0 auto}
+  figcaption{font:600 11px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);margin-top:12px;text-align:center}
+
+  /* phone */
+  .phone{position:relative;width:290px;height:600px;background:var(--bg);border-radius:42px;border:8px solid #1b1a17;overflow:hidden;box-shadow:0 18px 40px rgba(27,26,23,.18)}
+  .island{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:84px;height:24px;background:#000;border-radius:99px;z-index:9}
+  .status{position:absolute;top:12px;left:24px;font:600 12px/1 var(--sans);z-index:8}
+  .chat{position:absolute;inset:0;padding:96px 16px 0}
+  .chat .u{margin-left:auto;width:68%;height:34px;background:var(--secondary);border-radius:14px}
+  .chat .a{margin-top:18px;font:15px/1.45 var(--serif);color:var(--ink);opacity:.9}
+  .chat .a + .a{margin-top:10px}
+  .scrim{position:absolute;inset:0;background:rgba(27,26,23,.28);z-index:2}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:28px 28px 0 0;z-index:3;padding:10px 16px 22px;display:flex;flex-direction:column}
+  .sheet.full{top:44px}
+  .grab{width:36px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 12px}
+
+  /* shared controls */
+  .title{font:600 20px/1.2 var(--sans)}
+  .seg{display:flex;background:var(--secondary);border-radius:12px;padding:3px;gap:2px}
+  .seg span{flex:1;text-align:center;font:600 14px/1 var(--sans);padding:10px 0;border-radius:9px;color:var(--ink2)}
+  .seg span.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(27,26,23,.12)}
+  .field{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:13px 14px;font:15px/1.3 var(--sans);color:var(--ink2)}
+  .field.on{border-color:var(--primary)}
+  .field .ph{color:#9a9486}
+  .btn{display:flex;align-items:center;justify-content:center;height:48px;border-radius:14px;font:600 16px/1 var(--sans)}
+  .btn.p{background:var(--primary);color:#fff}
+  .btn.s{background:var(--secondary);color:var(--ink)}
+  .btn.g{color:var(--primary)}
+  .btns{display:flex;gap:8px}.btns .btn{flex:1}
+  .sk{height:11px;border-radius:6px;background:var(--secondary);margin-top:10px;position:relative;overflow:hidden}
+  .sk::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);animation:sh 1.4s infinite}
+  @keyframes sh{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+  @media (prefers-reduced-motion:reduce){.sk::after{animation:none}}
+  .doc{font:15px/1.5 var(--serif);color:var(--ink)}
+  .doc p+p{margin-top:9px}
+  .doc h3{font:600 17px/1.25 var(--sans);margin-bottom:8px}
+  .doc ul{padding-left:18px;margin-top:6px}
+  .doc li+li{margin-top:5px}
+  .chips{display:flex;gap:6px;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+  .chip{flex:0 0 auto;padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--border);font:600 13px/1 var(--sans)}
+  .hair{height:1px;background:var(--border)}
+  .kbd{position:absolute;left:0;right:0;bottom:0;height:230px;background:#d3d1d8;z-index:5}
+  .legend{margin-top:26px;font-size:13px;color:var(--ink2);max-width:820px;line-height:1.55}
+  .legend b{color:var(--ink)}
+  footer{margin-top:60px;font-size:12px;color:var(--ink2);border-top:1px solid var(--border);padding-top:14px;max-width:820px;line-height:1.5}
+</style>
+</head>
+<body>
+
+<h1>Create note</h1>
+<p class="lede">What the sheet does today: pick Essay / Summary / Outline, optionally type instructions, wait, read a preview, save or discard. Three screens of setup before you see a word of the note. These directions move the note itself to the front.</p>
+<span class="surface">Surface · Configure → hand off to Decide</span>
+
+<!-- ───────── TODAY ───────── -->
+<section class="dir">
+  <div class="dir-head"><span class="tag">Baseline</span><h2>Today</h2></div>
+  <p class="why">Full-height modal, header + subtitle sentence, two uppercase section labels, Cancel and Create side by side. Nothing here answers the one question — "what kind of note?" — faster than a segmented control would.</p>
+  <div class="row">
+    <figure>
+      <div class="phone"><div class="island"></div><div class="status">21:49</div>
+        <div class="chat"><div class="u"></div><div class="a">Start with songs you already love…</div></div>
+        <div class="scrim"></div>
+        <div class="sheet full" style="padding-top:26px;gap:8px">
+          <div style="text-align:center;padding-bottom:8px"><div class="title">Transform chat</div><div style="color:var(--ink2);font-size:14px;margin-top:6px">Pick a style or describe how you want this written.</div></div>
+          <div style="font:600 11px/1 var(--sans);letter-spacing:.06em;color:var(--ink2);margin-top:12px">TYPE</div>
+          <div style="display:flex;gap:8px"><div class="chip" style="flex:1;text-align:center;background:var(--primary);color:#fff;border:0;padding:16px 0;border-radius:18px">Essay</div><div class="chip" style="flex:1;text-align:center;border:0;background:var(--bg);padding:16px 0;border-radius:18px;box-shadow:inset 0 0 0 1px var(--border)">Summary</div><div class="chip" style="flex:1;text-align:center;border:0;background:var(--bg);padding:16px 0;border-radius:18px;box-shadow:inset 0 0 0 1px var(--border)">Outline</div></div>
+          <div style="font:600 11px/1 var(--sans);letter-spacing:.06em;color:var(--ink2);margin-top:12px">INSTRUCTIONS</div>
+          <div class="field" style="min-height:60px"><span class="ph">e.g. Make it shorter and keep my tone</span></div>
+          <div style="flex:1"></div>
+          <div class="btns"><div class="btn s">Cancel</div><div class="btn p">Create note</div></div>
+        </div>
+      </div><figcaption>Setup</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ───────── A ───────── -->
+<section class="dir">
+  <div class="dir-head"><span class="tag">A · Conservative</span><h2>Tighter sheet</h2></div>
+  <p class="why">Same three steps, less of everything. A short detent sheet instead of a full modal, one segmented control, one-line field, one button. The subtitle sentence, both section labels and Cancel go (swipe down is cancel). The result opens taller, with an editable title.</p>
+  <p class="cost">Cost: none beyond UI. Still waits for you to press Create before anything is written.</p>
+  <div class="row">
+    <figure>
+      <div class="phone"><div class="island"></div><div class="status">21:49</div>
+        <div class="chat"><div class="u"></div><div class="a">Start with songs you already love…</div><div class="a">Get feedback early…</div></div>
+        <div class="scrim"></div>
+        <div class="sheet" style="gap:14px">
+          <div class="grab"></div>
+          <div class="title">Create note</div>
+          <div class="seg"><span class="on">Essay</span><span>Summary</span><span>Outline</span></div>
+          <div class="field"><span class="ph">Add instructions</span></div>
+          <div class="btn p">Create note</div>
+        </div>
+      </div><figcaption>1 · Setup</figcaption>
+    </figure>
+    <figure>
+      <div class="phone"><div class="island"></div><div class="status">21:49</div>
+        <div class="chat"><div class="u"></div></div>
+        <div class="scrim"></div>
+        <div class="sheet" style="gap:14px">
+          <div class="grab"></div>
+          <div class="title">Learning guitar</div>
+          <div><div class="sk" style="width:100%"></div><div class="sk" style="width:94%"></div><div class="sk" style="width:97%"></div><div class="sk" style="width:62%"></div></div>
+          <div class="btn s">Stop</div>
+        </div>
+      </div><figcaption>2 · Writing</figcaption>
+    </figure>
+    <figure>
+      <div class="phone"><div class="island"></div><div class="status">21:49</div>
+        <div class="chat"><div class="u"></div></div>
+        <div class="scrim"></div>
+        <div class="sheet full" style="gap:12px">
+          <div class="grab"></div>
+          <div class="title" style="font-family:var(--serif);font-weight:500;font-size:24px">Learning guitar</div>
+          <div class="doc" style="flex:1;overflow:hidden">
+            <p>Start with songs you already love, a few chords at a time, and practice 15 to 20 minutes daily.</p>
+            <p>Add a free app or a teacher. Early habits are hard to spot on your own.</p>
+            <p>Learn scales and strumming inside the songs, where they matter right away.</p>
+            <p>Expect sore fingertips for the first few weeks. Both fade.</p>
+          </div>
+          <div class="btns"><div class="btn s">Discard</div><div class="btn p">Save note</div></div>
+        </div>
+      </div><figcaption>3 · Preview</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ───────── B ───────── -->
+<section class="dir">
+  <div class="dir-head"><span class="tag">B · Strong fit</span><h2>Result first</h2></div>
+  <p class="why">Skip the setup screen. Tapping Create note opens the sheet already writing a Summary. The format control sits above the note and regenerates in place; everything that bends the result lives behind one <b>Adjust</b> button, with quick picks instead of typing. Save is always the primary action. Two screens become one.</p>
+  <p class="cost">Cost: a generation starts on tap, so a wrong default costs one throwaway call. Pick the default format deliberately (Summary is cheapest).</p>
+  <div class="row">
+    <figure>
+      <div class="phone"><div class="island"></div><div class="status">21:49</div>
+        <div class="chat"><div class="u"></div></div>
+        <div class="scrim"></div>
+        <div class="sheet full" style="gap:12px">
+          <div class="grab"></div>
+          <div class="seg"><span>Essay</span><span class="on">Summary</span><span>Outline</span></div>
+          <div class="title" style="font-family:var(--serif);font-weight:500;font-size:24px">Learning guitar</div>
+          <div><div class="sk" style="width:100%"></div><div class="sk" style="width:92%"></div><div class="sk" style="width:97%"></div><div class="sk" style="width:70%"></div><div class="sk" style="width:84%;margin-top:22px"></div><div class="sk" style="width:60%"></div></div>
+          <div style="flex:1"></div>
+          <div class="btns"><div class="btn s">Adjust</div><div class="btn p" style="opacity:.45">Save</div></div>
+        </div>
+      </div><figcaption>1 · Opens writing</figcaption>
+    </figure>
+    <figure>
+      <div class="phone"><div class="island"></div><div class="status">21:49</div>
+        <div class="chat"><div class="u"></div></div>
+        <div class="scrim"></div>
+        <div class="sheet full" style="gap:12px">
+          <div class="grab"></div>
+          <div class="seg"><span>Essay</span><span class="on">Summary</span><span>Outline</span></div>
+          <div class="title" style="font-family:var(--serif);font-weight:500;font-size:24px">Learning guitar</div>
+          <div class="doc" style="flex:1;overflow:hidden">
+            <p>Start with songs you already love, a few chords at a time, and practice 15 to 20 minutes daily.</p>
+            <p>Add a free app or a teacher; early habits are hard to spot alone.</p>
+            <p>Learn scales and strumming inside the songs. Expect sore fingertips for a few weeks.</p>
+          </div>
+          <div class="btns"><div class="btn s">Adjust</div><div class="btn p">Save</div></div>
+        </div>
+      </div><figcaption>2 · Ready</figcaption>
+    </figure>
+    <figure>
+      <div class="phone"><div class="island"></div><div class="status">21:49</div>
+        <div class="chat"><div class="u"></div></div>
+        <div class="scrim"></div>
+        <div class="sheet full" style="gap:12px">
+          <div class="grab"></div>
+          <div class="seg"><span>Essay</span><span class="on">Summary</span><span>Outline</span></div>
+          <div class="doc" style="flex:1;overflow:hidden;opacity:.5"><p>Start with songs you already love, a few chords at a time, and practice 15 to 20 minutes daily.</p><p>Add a free app or a teacher; early habits are hard to spot alone.</p></div>
+          <div class="chips"><span class="chip">Shorter</span><span class="chip">Keep my tone</span><span class="chip">Action items</span><span class="chip">More detail</span></div>
+          <div class="field on"><span class="ph">Anything else</span></div>
+          <div class="btns"><div class="btn s">Cancel</div><div class="btn p">Rewrite</div></div>
+        </div>
+      </div><figcaption>3 · Adjust open</figcaption>
+    </figure>
+  </div>
+  <p class="legend">Quick-pick row fades at the right edge (soft mask, no flat cut) per the app's horizontal-scroll rule. Chips are controls, so they keep their pill shape; none of the rows in the sheet carry per-item borders.</p>
+</section>
+
+<!-- ───────── C ───────── -->
+<section class="dir">
+  <div class="dir-head"><span class="tag">C · Divergent</span><h2>Draft in place</h2></div>
+  <p class="why">The sheet <i>is</i> the note, not a form about the note. It opens full height on an editable serif title and the draft; the body is directly editable. Refining happens with the same pill composer you already use in chat ("make it shorter"), format lives behind its <b>+</b>. No setup screen, no preview screen, no Adjust drawer. Close and Save sit in the header.</p>
+  <p class="cost">Cost: biggest build. Needs editable draft state and a refine call that takes the current draft plus an instruction (today's call takes transcript + instruction only).</p>
+  <div class="row">
+    <figure>
+      <div class="phone"><div class="island"></div><div class="status">21:49</div>
+        <div class="chat"><div class="u"></div></div>
+        <div class="scrim"></div>
+        <div class="sheet full" style="gap:14px;padding-top:12px">
+          <div class="grab" style="margin-bottom:4px"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center"><span style="font:600 15px var(--sans);color:var(--ink2)">Close</span><span style="font:600 15px var(--sans);color:var(--primary);opacity:.4">Save</span></div>
+          <div class="title" style="font-family:var(--serif);font-weight:500;font-size:28px;line-height:1.15">Learning guitar</div>
+          <div><div class="sk" style="width:100%"></div><div class="sk" style="width:95%"></div><div class="sk" style="width:90%"></div><div class="sk" style="width:55%"></div></div>
+          <div style="flex:1"></div>
+          <div style="display:flex;align-items:center;gap:10px;background:var(--card);border-radius:99px;padding:8px 8px 8px 16px;box-shadow:0 0 0 1px var(--border)"><span style="font:300 24px/1 var(--sans);color:var(--ink)">+</span><span style="flex:1;color:#9a9486;font-size:15px">Refine</span><span style="width:34px;height:34px;border-radius:50%;background:var(--secondary)"></span></div>
+        </div>
+      </div><figcaption>1 · Writing</figcaption>
+    </figure>
+    <figure>
+      <div class="phone"><div class="island"></div><div class="status">21:49</div>
+        <div class="chat"><div class="u"></div></div>
+        <div class="scrim"></div>
+        <div class="sheet full" style="gap:14px;padding-top:12px">
+          <div class="grab" style="margin-bottom:4px"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center"><span style="font:600 15px var(--sans);color:var(--ink2)">Close</span><span style="font:600 15px var(--sans);color:var(--primary)">Save</span></div>
+          <div class="title" style="font-family:var(--serif);font-weight:500;font-size:28px;line-height:1.15">Learning guitar</div>
+          <div class="doc" style="flex:1;overflow:hidden">
+            <p>Start with songs you already love, a few chords at a time, and practice 15 to 20 minutes daily.</p>
+            <p>Add a free app or a teacher. Early habits are hard to spot on your own.</p>
+            <p>Learn scales and strumming inside the songs, where they matter right away.</p>
+            <p>Expect sore fingertips for the first few weeks. Both fade.</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;background:var(--card);border-radius:99px;padding:8px 8px 8px 16px;box-shadow:0 0 0 1px var(--border)"><span style="font:300 24px/1 var(--sans);color:var(--ink)">+</span><span style="flex:1;color:#9a9486;font-size:15px">Refine</span><span style="width:34px;height:34px;border-radius:50%;background:var(--secondary)"></span></div>
+        </div>
+      </div><figcaption>2 · Ready</figcaption>
+    </figure>
+    <figure>
+      <div class="phone"><div class="island"></div><div class="status">21:49</div>
+        <div class="chat"><div class="u"></div></div>
+        <div class="scrim"></div>
+        <div class="sheet full" style="gap:14px;padding-top:12px;padding-bottom:236px">
+          <div class="grab" style="margin-bottom:4px"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center"><span style="font:600 15px var(--sans);color:var(--ink2)">Close</span><span style="font:600 15px var(--sans);color:var(--primary)">Save</span></div>
+          <div class="title" style="font-family:var(--serif);font-weight:500;font-size:28px;line-height:1.15">Learning guitar</div>
+          <div class="doc" style="flex:1;overflow:hidden"><p>Start with songs you already love, a few chords at a time, and practice 15 to 20 minutes daily.</p></div>
+        </div>
+        <div class="kbd"></div>
+        <div style="position:absolute;left:16px;right:16px;bottom:242px;z-index:6;display:flex;flex-direction:column;gap:8px">
+          <div class="chips"><span class="chip">Essay</span><span class="chip">Summary</span><span class="chip">Outline</span><span class="chip">Shorter</span></div>
+          <div style="display:flex;align-items:center;gap:10px;background:var(--card);border-radius:99px;padding:8px 8px 8px 16px;box-shadow:0 0 0 1px var(--primary)"><span style="font:300 24px/1 var(--sans)">+</span><span style="flex:1;font-size:15px">Make it shorter</span><span style="width:34px;height:34px;border-radius:50%;background:var(--primary)"></span></div>
+        </div>
+      </div><figcaption>3 · Refining</figcaption>
+    </figure>
+  </div>
+  <p class="legend">The quick-pick row above the field only appears while typing; tapping a format chip rewrites in that shape. The draft stays editable by hand the whole time.</p>
+</section>
+
+<section class="dir">
+  <div class="dir-head"><span class="tag">Recommendation</span><h2>B, with C's editable title</h2></div>
+  <p class="why">B kills the setup screen and the wait-then-judge loop with the smallest build: format switching and Adjust reuse today's generate call, and the chat-to-note route already holds a loading/preview phase. C is the better product but needs a refine-from-draft API first, so it's a good second step. A is a safe fallback if you want zero behavior change.</p>
+</section>
+
+<footer>
+  Palette and radii are lifted from Omiro's light theme (packages/ui tokens: background #f6f3ec, primary #2f5d50, secondary #ebe6da, border #e3ddcc). Geist and Fraunces fall back to system fonts in this file, so letterforms differ slightly from the app. Note copy is drafted from the real guitar chat on the test simulator; the chat-to-note API is unchanged by these mocks. Nothing here is built; shipped app files are untouched.
+</footer>
+</body>
+</html>

@@ -10,6 +10,7 @@ import { credentialsRoutes } from './routes/credentials';
 import { enhanceRoutes } from './routes/enhance';
 import { filesRoutes } from './routes/files';
 import { financeRoutes } from './routes/finance';
+import { healthRoutes } from './routes/health';
 import { inboxRoutes } from './routes/inbox';
 import { invitesRoutes } from './routes/invites';
 import { memoryRoutes } from './routes/memory';
@@ -31,6 +32,7 @@ export const rpcRoutes = new Hono<AppContext>()
   .route('/enhance', enhanceRoutes)
   .route('/files', filesRoutes)
   .route('/finance', financeRoutes)
+  .route('/health', healthRoutes)
   .route('/inbox', inboxRoutes)
   .route('/invites', invitesRoutes)
   .route('/memory', memoryRoutes)

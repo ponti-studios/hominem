@@ -16,7 +16,7 @@ import AppIcon from '~/components/ui/icon';
 import { getAppLockEnabled, setAppLockEnabled } from '~/hooks/use-app-lock';
 import { getPreventScreenshots, setPreventScreenshots } from '~/hooks/use-screen-capture';
 import { useAuth } from '~/services/auth/auth-provider';
-import { ARCHIVED_CHATS_ROUTE } from '~/services/navigation/routes';
+import { ARCHIVED_CHATS_ROUTE, HEALTH_ROUTE } from '~/services/navigation/routes';
 import { useMonthlyUsage } from '~/services/usage/use-usage-query';
 import t from '~/translations';
 
@@ -129,6 +129,20 @@ function Settings() {
 
       <TelegramSection />
 
+      <View style={styles.section}>
+        <SectionLabel>Health</SectionLabel>
+        <SettingsGroup>
+          <SettingsRow
+            icon="heart.text.square"
+            label="Health"
+            description="Symptoms, appointments and kitchen"
+            onPress={() => router.push(HEALTH_ROUTE)}
+            testID="settings-health"
+            accessory=<AppIcon name="chevron.right" size={12} tintColor={tertiaryColor} />
+          />
+        </SettingsGroup>
+      </View>
+
       <View style={styles.chatsSection}>
         <SectionLabel>{t.settings.sections.chats}</SectionLabel>
         <SettingsGroup>
@@ -153,4 +167,5 @@ export default Settings;
 
 const styles = StyleSheet.create({
   chatsSection: { gap: 8 },
+  section: { gap: 8 },
 });
