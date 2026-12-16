@@ -387,13 +387,17 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
                       label: isChat ? t.inbox.item.archiveChat : t.inbox.item.deleteNote.menu,
                     },
                   ]}
-                  accessibilityLabel={[
-                    primaryText,
-                    titleText ? previewText : null,
-                    formatRelativeAge(item.updatedAt),
-                  ]
-                    .filter(Boolean)
-                    .join(', ')}
+                  accessibilityLabel={
+                    isChat
+                      ? [
+                          primaryText,
+                          titleText ? previewText : null,
+                          formatRelativeAge(item.updatedAt),
+                        ]
+                          .filter(Boolean)
+                          .join(', ')
+                      : primaryText
+                  }
                   accessibilityRole="button"
                   onAccessibilityAction={handleAccessibilityAction}
                   onPressIn={() => pressed.set(withSpring(1, nativeMotionSprings.snappy))}
@@ -406,15 +410,17 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
                     <Text ellipsizeMode="tail" numberOfLines={1} style={styles.title}>
                       {primaryText}
                     </Text>
-                    {titleText && previewText ? (
+                    {isChat && titleText && previewText ? (
                       <Text ellipsizeMode="tail" numberOfLines={1} style={styles.preview}>
                         {previewText}
                       </Text>
                     ) : null}
                   </View>
-                  <Text style={styles.meta}>
-                    {formatRelativeAge(item.updatedAt).replace(' ago', '')}
-                  </Text>
+                  {isChat ? (
+                    <Text style={styles.meta}>
+                      {formatRelativeAge(item.updatedAt).replace(' ago', '')}
+                    </Text>
+                  ) : null}
                 </Pressable>
               </Link.Trigger>
               <Link.Preview style={{ backgroundColor: background }} />
