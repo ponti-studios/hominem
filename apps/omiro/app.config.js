@@ -3,6 +3,7 @@ const withPrivacyManifest = require('./plugins/withPrivacyManifest');
 const withDistributionIdentity = require('./plugins/withDistributionIdentity');
 const withSwiftPackages = require('./plugins/withSwiftPackages');
 const withLocalNotificationsOnly = require('./plugins/withLocalNotificationsOnly');
+const withLocalModules = require('./plugins/withLocalModules');
 
 // Keeping this schema local (instead of importing env.ts's) because Expo
 // evaluates this config during native builds, before that module is usable.
@@ -109,6 +110,8 @@ function createConfig({ config }) {
     withPrivacyManifest,
     ...(isProduction ? [withDistributionIdentity] : []),
     withSwiftPackages,
+    // Each module's entitlements, Info.plist keys and App ID capabilities: modules/*/app.plugin.js.
+    withLocalModules,
     [
       'expo-build-properties',
       {
@@ -196,12 +199,6 @@ function createConfig({ config }) {
       supportsTablet: true,
       entitlements: {
         'com.apple.developer.siri': true,
-        // Read-only body weight and workouts; see modules/omiro-health.
-        'com.apple.developer.healthkit': true,
-        'com.apple.developer.healthkit.access': [],
-        // Shared with Thames, so the speech model is downloaded once. Matches
-        // `speechAppGroup` in modules/voice-transcriber.
-        'com.apple.security.application-groups': ['group.io.ponti.speech'],
       },
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
@@ -209,12 +206,8 @@ function createConfig({ config }) {
           'Omiro may use your location only when you choose media that includes location details, so it can preserve context for your notes.',
         NSMicrophoneUsageDescription:
           'Allow Omiro to access your microphone to record voice notes on your device.',
-        NSSpeechRecognitionUsageDescription:
-          'Allow Omiro to transcribe recorded voice notes into text on your device.',
         NSCalendarsFullAccessUsageDescription:
           'Allow Omiro to read your calendar so on-device chat can answer questions about your schedule.',
-        NSHealthShareUsageDescription:
-          'Allow Omiro to read your weight and workouts from Apple Health so they appear with your other health records. Omiro never writes to Health.',
         NSRemindersFullAccessUsageDescription:
           'Allow Omiro to read and write your reminders so tasks stay in sync with Apple Reminders.',
         LSApplicationQueriesSchemes: ['x-apple-reminderkit', 'x-apple-reminder'],
