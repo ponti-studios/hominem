@@ -26,11 +26,14 @@ import { useNoteDelete } from '~/services/notes/use-note-delete';
 import t from '~/translations';
 
 import type { InboxStreamItemData } from './InboxStreamItem.types';
+import { fadeAmount, mixColor, noteRowType } from './note-row-tone';
 import { stripPreviewMarkdown } from './strip-preview-markdown';
 
 interface InboxStreamItemProps {
   isNew?: boolean;
   item: InboxStreamItemData;
+  // Where a note sits in the All notes list, 0 first. Sets its size and how faded its ink is.
+  position?: number;
 }
 
 // Width of the revealed swipe action button, and how far past it a fast/far
@@ -80,14 +83,25 @@ function instantOr(config: WithTimingConfig, reducedMotion: boolean): WithTiming
   return reducedMotion ? { duration: 0 } : config;
 }
 
-export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemProps) => {
+export const InboxStreamItem = memo(({ isNew = false, item, position }: InboxStreamItemProps) => {
   const reducedMotion = useReducedMotion();
   const titleText = cleanText(item.title);
   const previewText = cleanText(item.preview ? stripPreviewMarkdown(item.preview) : item.preview);
   const primaryText = titleText ?? previewText ?? t.inbox.item.untitled;
   const isChat = item.kind === 'chat';
-  const { background, destructive, destructiveForeground, primary, primaryForeground } =
-    useAppTheme().colors;
+  const {
+    background,
+    destructive,
+    destructiveForeground,
+    foreground,
+    mutedForeground,
+    primary,
+    primaryForeground,
+  } = useAppTheme().colors;
+  const noteType = !isChat && position !== undefined ? noteRowType(position) : null;
+  const noteInk = noteType
+    ? mixColor(foreground, mutedForeground, fadeAmount(position ?? 0))
+    : foreground;
   const styles = useStyles((theme) => ({
     // Opaque ground -- without a real background here the row is transparent
     // everywhere except glyph pixels, so the revealed archive/delete panel
@@ -164,6 +178,8 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
       fontWeight: '500',
       lineHeight: TITLE_LINE_HEIGHT,
     },
+    // The All notes page is set like a contents page: serif titles, no rules, room to breathe.
+    noteRow: { borderBottomWidth: 0, paddingVertical: 11 },
   }));
 
   const leaving = useSharedValue(1);
@@ -387,34 +403,60 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
                       label: isChat ? t.inbox.item.archiveChat : t.inbox.item.deleteNote.menu,
                     },
                   ]}
-                  accessibilityLabel={[
-                    primaryText,
-                    titleText ? previewText : null,
-                    formatRelativeAge(item.updatedAt),
-                  ]
-                    .filter(Boolean)
-                    .join(', ')}
+                  accessibilityLabel={
+                    isChat
+                      ? [
+                          primaryText,
+                          titleText ? previewText : null,
+                          formatRelativeAge(item.updatedAt),
+                        ]
+                          .filter(Boolean)
+                          .join(', ')
+                      : primaryText
+                  }
                   accessibilityRole="button"
                   onAccessibilityAction={handleAccessibilityAction}
                   onPressIn={() => pressed.set(withSpring(1, nativeMotionSprings.snappy))}
                   onPressOut={() => pressed.set(withSpring(0, nativeMotionSprings.snappy))}
                   // A plain style: the Link's native trigger drops a style function.
-                  style={styles.row}
+                  style={noteType ? { ...styles.row, ...styles.noteRow } : styles.row}
                   testID={`inbox-item-${isChat ? 'chat' : 'note'}-open`}
                 >
                   <View style={styles.body}>
-                    <Text ellipsizeMode="tail" numberOfLines={1} style={styles.title}>
+                    <Text
+                      ellipsizeMode="tail"
+                      numberOfLines={noteType?.lines ?? 1}
+                      style={
+                        noteType
+                          ? [
+                              styles.title,
+                              {
+                                color: noteInk,
+                                fontFamily: noteType.medium
+                                  ? fontFamilies.serifMedium
+                                  : fontFamilies.serif,
+                                fontSize: noteType.fontSize,
+                                fontWeight: '400',
+                                letterSpacing: noteType.letterSpacing,
+                                lineHeight: noteType.lineHeight,
+                              },
+                            ]
+                          : styles.title
+                      }
+                    >
                       {primaryText}
                     </Text>
-                    {titleText && previewText ? (
+                    {isChat && titleText && previewText ? (
                       <Text ellipsizeMode="tail" numberOfLines={1} style={styles.preview}>
                         {previewText}
                       </Text>
                     ) : null}
                   </View>
-                  <Text style={styles.meta}>
-                    {formatRelativeAge(item.updatedAt).replace(' ago', '')}
-                  </Text>
+                  {isChat ? (
+                    <Text style={styles.meta}>
+                      {formatRelativeAge(item.updatedAt).replace(' ago', '')}
+                    </Text>
+                  ) : null}
                 </Pressable>
               </Link.Trigger>
               <Link.Preview style={{ backgroundColor: background }} />

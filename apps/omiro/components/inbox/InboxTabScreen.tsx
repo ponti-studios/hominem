@@ -127,14 +127,21 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
   const enteringIds: ReadonlySet<string> = entry?.entering ?? new Set<string>();
 
   const renderItem = useCallback<ListRenderItem<InboxStreamItemData>>(
-    ({ item }) => <InboxStreamItem isNew={enteringIds.has(item.id)} item={item} />,
-    [enteringIds],
+    ({ item, index }) => (
+      <InboxStreamItem
+        isNew={enteringIds.has(item.id)}
+        item={item}
+        position={kind === 'note' ? index : undefined}
+      />
+    ),
+    [enteringIds, kind],
   );
 
   const header = (
     <View style={styles.header}>
       <RootHeader
         label={kind === 'chat' ? t.sidebar.allChats : t.sidebar.allNotes}
+        large={kind === 'note'}
         onBack={() => router.back()}
         search={{
           label: searchLabel,
