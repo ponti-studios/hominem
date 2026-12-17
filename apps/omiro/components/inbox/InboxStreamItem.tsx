@@ -31,6 +31,8 @@ import { stripPreviewMarkdown } from './strip-preview-markdown';
 interface InboxStreamItemProps {
   isNew?: boolean;
   item: InboxStreamItemData;
+  // A note's place in the All notes list, 1 for the newest.
+  number?: number;
 }
 
 // Width of the revealed swipe action button, and how far past it a fast/far
@@ -80,7 +82,7 @@ function instantOr(config: WithTimingConfig, reducedMotion: boolean): WithTiming
   return reducedMotion ? { duration: 0 } : config;
 }
 
-export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemProps) => {
+export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStreamItemProps) => {
   const reducedMotion = useReducedMotion();
   const titleText = cleanText(item.title);
   const previewText = cleanText(item.preview ? stripPreviewMarkdown(item.preview) : item.preview);
@@ -163,6 +165,20 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
       fontSize: 17,
       fontWeight: '500',
       lineHeight: TITLE_LINE_HEIGHT,
+    },
+    // All notes is a numbered index: a small mono number, a serif title, a hairline.
+    noteRow: { paddingVertical: 0 },
+    noteBody: { minHeight: 52 },
+    noteTitle: {
+      ...theme.textVariants.title2,
+      fontFamily: fontFamilies.serifMedium,
+      fontWeight: '400',
+    },
+    noteNumber: {
+      ...theme.textVariants.mono,
+      alignSelf: 'center',
+      color: theme.colors.primaryText,
+      minWidth: 22,
     },
   }));
 
@@ -403,11 +419,18 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
                   onPressIn={() => pressed.set(withSpring(1, nativeMotionSprings.snappy))}
                   onPressOut={() => pressed.set(withSpring(0, nativeMotionSprings.snappy))}
                   // A plain style: the Link's native trigger drops a style function.
-                  style={styles.row}
+                  style={isChat ? styles.row : { ...styles.row, ...styles.noteRow }}
                   testID={`inbox-item-${isChat ? 'chat' : 'note'}-open`}
                 >
-                  <View style={styles.body}>
-                    <Text ellipsizeMode="tail" numberOfLines={1} style={styles.title}>
+                  {!isChat && number !== undefined ? (
+                    <Text style={styles.noteNumber}>{String(number).padStart(2, '0')}</Text>
+                  ) : null}
+                  <View style={isChat ? styles.body : [styles.body, styles.noteBody]}>
+                    <Text
+                      ellipsizeMode="tail"
+                      numberOfLines={1}
+                      style={isChat ? styles.title : [styles.title, styles.noteTitle]}
+                    >
                       {primaryText}
                     </Text>
                     {isChat && titleText && previewText ? (

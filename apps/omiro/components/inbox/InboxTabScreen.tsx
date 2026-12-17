@@ -127,8 +127,14 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
   const enteringIds: ReadonlySet<string> = entry?.entering ?? new Set<string>();
 
   const renderItem = useCallback<ListRenderItem<InboxStreamItemData>>(
-    ({ item }) => <InboxStreamItem isNew={enteringIds.has(item.id)} item={item} />,
-    [enteringIds],
+    ({ item, index }) => (
+      <InboxStreamItem
+        isNew={enteringIds.has(item.id)}
+        item={item}
+        number={kind === 'note' ? index + 1 : undefined}
+      />
+    ),
+    [enteringIds, kind],
   );
 
   const header = (
