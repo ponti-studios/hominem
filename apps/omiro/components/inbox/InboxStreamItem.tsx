@@ -167,20 +167,17 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
       lineHeight: TITLE_LINE_HEIGHT,
     },
     // All notes is a numbered index: a small mono number, a serif title, a hairline.
-    noteRow: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 0 },
+    noteRow: { paddingVertical: 0 },
     noteBody: { minHeight: 52 },
     noteTitle: {
+      ...theme.textVariants.title2,
       fontFamily: fontFamilies.serifMedium,
-      fontSize: 22,
       fontWeight: '400',
-      letterSpacing: -0.3,
-      lineHeight: 28,
     },
     noteNumber: {
+      ...theme.textVariants.mono,
       alignSelf: 'center',
       color: theme.colors.primaryText,
-      fontFamily: fontFamilies.mono,
-      fontSize: 12,
       minWidth: 22,
     },
   }));

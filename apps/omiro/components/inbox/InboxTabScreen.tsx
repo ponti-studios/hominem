@@ -1,12 +1,11 @@
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
-import { ThemeProvider } from '@shopify/restyle';
-import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, StatusBar, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RootHeader } from '~/components/navigation/root-header';
-import { darkTheme, useAppTheme, useStyles } from '~/components/theme';
+import { useAppTheme, useStyles } from '~/components/theme';
 import AppIcon from '~/components/ui/icon';
 import { TextField } from '~/components/ui/text-field';
 import { useInboxStreamItems } from '~/services/inbox/use-inbox-stream-items';
@@ -35,20 +34,6 @@ interface InboxTabScreenProps {
 // "All chats" and "All notes": every one of that kind, newest first, with search. Reached from the
 // sidebar's See all rows, so it has a back button. New chats and notes start from the sidebar.
 export function InboxTabScreen({ kind }: InboxTabScreenProps) {
-  const isFocused = useIsFocused();
-  if (kind === 'chat') {
-    return <InboxTabList kind={kind} />;
-  }
-  // All notes is a night page whatever the system appearance is.
-  return (
-    <ThemeProvider theme={darkTheme}>
-      {isFocused ? <StatusBar barStyle="light-content" /> : null}
-      <InboxTabList kind={kind} />
-    </ThemeProvider>
-  );
-}
-
-function InboxTabList({ kind }: InboxTabScreenProps) {
   const router = useRouter();
   const { search: openSearch } = useLocalSearchParams<{ search?: string }>();
   const { mutedForeground, foreground } = useAppTheme().colors;
