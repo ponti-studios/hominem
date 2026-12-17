@@ -164,10 +164,16 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
       fontWeight: '500',
       lineHeight: TITLE_LINE_HEIGHT,
     },
-    // All notes is a tight index: one small line per note, no rules, as many on screen as fit.
+    // All notes is an index: one serif title per note, no rules, each row a comfortable tap.
     noteRow: { borderBottomWidth: 0, paddingVertical: 0 },
-    noteBody: { minHeight: 32 },
-    noteTitle: { fontSize: 15, fontWeight: '400', lineHeight: 20 },
+    noteBody: { minHeight: 52 },
+    noteTitle: {
+      fontFamily: fontFamilies.serifMedium,
+      fontSize: 22,
+      fontWeight: '400',
+      letterSpacing: -0.3,
+      lineHeight: 28,
+    },
   }));
 
   const leaving = useSharedValue(1);
