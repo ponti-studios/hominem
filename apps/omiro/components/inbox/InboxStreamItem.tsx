@@ -31,6 +31,8 @@ import { stripPreviewMarkdown } from './strip-preview-markdown';
 interface InboxStreamItemProps {
   isNew?: boolean;
   item: InboxStreamItemData;
+  // A note's place in the All notes list, 1 for the newest.
+  number?: number;
 }
 
 // Width of the revealed swipe action button, and how far past it a fast/far
@@ -80,7 +82,7 @@ function instantOr(config: WithTimingConfig, reducedMotion: boolean): WithTiming
   return reducedMotion ? { duration: 0 } : config;
 }
 
-export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemProps) => {
+export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStreamItemProps) => {
   const reducedMotion = useReducedMotion();
   const titleText = cleanText(item.title);
   const previewText = cleanText(item.preview ? stripPreviewMarkdown(item.preview) : item.preview);
@@ -164,8 +166,8 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
       fontWeight: '500',
       lineHeight: TITLE_LINE_HEIGHT,
     },
-    // All notes is an index: one serif title per note, no rules, each row a comfortable tap.
-    noteRow: { borderBottomWidth: 0, paddingVertical: 0 },
+    // All notes is a numbered index: a small mono number, a serif title, a hairline.
+    noteRow: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 0 },
     noteBody: { minHeight: 52 },
     noteTitle: {
       fontFamily: fontFamilies.serifMedium,
@@ -173,6 +175,13 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
       fontWeight: '400',
       letterSpacing: -0.3,
       lineHeight: 28,
+    },
+    noteNumber: {
+      alignSelf: 'center',
+      color: theme.colors.primaryText,
+      fontFamily: fontFamilies.mono,
+      fontSize: 12,
+      minWidth: 22,
     },
   }));
 
@@ -416,6 +425,9 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
                   style={isChat ? styles.row : { ...styles.row, ...styles.noteRow }}
                   testID={`inbox-item-${isChat ? 'chat' : 'note'}-open`}
                 >
+                  {!isChat && number !== undefined ? (
+                    <Text style={styles.noteNumber}>{String(number).padStart(2, '0')}</Text>
+                  ) : null}
                   <View style={isChat ? styles.body : [styles.body, styles.noteBody]}>
                     <Text
                       ellipsizeMode="tail"
