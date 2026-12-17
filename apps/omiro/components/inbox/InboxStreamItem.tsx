@@ -164,6 +164,10 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
       fontWeight: '500',
       lineHeight: TITLE_LINE_HEIGHT,
     },
+    // All notes is a tight index: one small line per note, no rules, as many on screen as fit.
+    noteRow: { borderBottomWidth: 0, paddingVertical: 0 },
+    noteBody: { minHeight: 32 },
+    noteTitle: { fontSize: 15, fontWeight: '400', lineHeight: 20 },
   }));
 
   const leaving = useSharedValue(1);
@@ -403,11 +407,15 @@ export const InboxStreamItem = memo(({ isNew = false, item }: InboxStreamItemPro
                   onPressIn={() => pressed.set(withSpring(1, nativeMotionSprings.snappy))}
                   onPressOut={() => pressed.set(withSpring(0, nativeMotionSprings.snappy))}
                   // A plain style: the Link's native trigger drops a style function.
-                  style={styles.row}
+                  style={isChat ? styles.row : { ...styles.row, ...styles.noteRow }}
                   testID={`inbox-item-${isChat ? 'chat' : 'note'}-open`}
                 >
-                  <View style={styles.body}>
-                    <Text ellipsizeMode="tail" numberOfLines={1} style={styles.title}>
+                  <View style={isChat ? styles.body : [styles.body, styles.noteBody]}>
+                    <Text
+                      ellipsizeMode="tail"
+                      numberOfLines={1}
+                      style={isChat ? styles.title : [styles.title, styles.noteTitle]}
+                    >
                       {primaryText}
                     </Text>
                     {isChat && titleText && previewText ? (
