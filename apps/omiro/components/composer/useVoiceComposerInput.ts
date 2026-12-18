@@ -21,16 +21,9 @@ interface UseVoiceComposerInputOptions {
   getMessage: () => string;
   setMessage: (message: string) => void;
   onError?: (error: VoiceComposerError) => void;
-  // Hands the transcript over to be sent as it is, instead of leaving it in the draft to edit.
-  // The cleanup pass is skipped: the words are already on their way.
   onTranscribed?: (message: string) => void;
 }
 
-// Drives the voice pipeline end to end: useVoiceRecorder owns record/stop and
-// its own permission/start errors. Once a recording stops, this hook takes
-// over for transcription (on-device, synchronous with the UI) and cleanup
-// (a background LLM pass that swaps in cleaner text if it finishes before
-// the user's touched the draft again).
 export function useVoiceComposerInput({
   getMessage,
   setMessage,
@@ -39,10 +32,6 @@ export function useVoiceComposerInput({
 }: UseVoiceComposerInputOptions) {
   const { cleanup, isCleaningVoice } = useVoiceCleanup();
   const [isTranscribing, setIsTranscribing] = useState(false);
-  // Transcription/cleanup failures are separate from recording lifecycle
-  // failures (permission/start), which useVoiceRecorder owns below. Keeping
-  // them in their own state means processStoppedRecording doesn't need to
-  // reach into anything returned by that later hook call.
   const [transcriptionError, setTranscriptionError] = useState<VoiceComposerError | null>(null);
 
   const processStoppedRecording = useCallback(
@@ -75,15 +64,12 @@ export function useVoiceComposerInput({
         const rawText = result.rawText.trim();
         if (!rawText) {
           logger.warn('[voice-transcriber] processStoppedRecording: empty rawText, aborting');
-          // Say so: a recording that quietly turns into nothing looks like a broken button.
           const silent = createVoiceComposerError('no-speech');
           setTranscriptionError(silent);
           onError?.(silent);
           try {
             new File(fileUri).delete();
-          } catch {
-            // The temporary file is already gone or unreadable; nothing left to clean up.
-          }
+          } catch {}
           return;
         }
 
@@ -132,10 +118,6 @@ export function useVoiceComposerInput({
             toError(deleteError),
           );
         }
-        // Permission can get revoked mid-session (user backgrounds the app,
-        // turns off Speech Recognition in Settings, comes back, stops a long
-        // recording) -- route that to the same permission-denied UX instead
-        // of a generic transcription failure.
         const code = getNativeErrorCode(error);
         logger.info('[voice-transcriber] processStoppedRecording: native error code', { code });
         const nextError = createVoiceComposerError(
@@ -171,8 +153,6 @@ export function useVoiceComposerInput({
     onError,
   });
 
-  // recorderError (permission/start failures) wins since it means
-  // transcription never even got a chance to run.
   const error = recorderError ?? transcriptionError;
 
   const clearError = useCallback(() => {

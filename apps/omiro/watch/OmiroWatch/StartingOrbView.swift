@@ -1,29 +1,19 @@
 import SwiftUI
 import WatchPresentation
 
-// Swift: a generic view `StartingOrbView<Orb: View>` takes any view as its content, like a React
-// component that takes `children`. `@ViewBuilder let orb: () -> Orb` is that content, written as a
-// closure so the caller can use `if`/`else` inside it.
-/// The moment after a tap while the microphone opens (docs/motion/watch-starting.html, option 2): the
-/// idle orb gives way to a dim, slow teal sphere that warms to coral and speeds up, holds, and
-/// contracts into the listening orb once the microphone is live. All the numbers come from
-/// `StartingMotion`; this only draws them. With nothing starting it is just the orb.
 struct StartingOrbView<Orb: View>: View {
   let size: CGFloat
-  /// The tap has registered and the microphone is opening, and then the microphone is live.
   let preparing: Bool
   let listening: Bool
   let animated: Bool
   @ViewBuilder let orb: () -> Orb
 
-  /// When the tap registered and when the microphone went live; nil when not.
   @State private var startedAt: Date?
   @State private var liveAt: Date?
 
   var body: some View {
     TimelineView(.animation(minimumInterval: 1.0 / 24, paused: startedAt == nil || !animated)) {
       timeline in
-      // Held still for Reduce Motion, so the clock is only read when something changes.
       let now = animated ? timeline.date : Date()
       let frame = StartingMotion.frame(
         sinceTap: startedAt.map { now.timeIntervalSince($0) },
@@ -46,12 +36,10 @@ struct StartingOrbView<Orb: View>: View {
       } else if listening {
         liveAt = Date()
       } else {
-        // The microphone did not open: back to the ordinary orb and its error.
         startedAt = nil
         liveAt = nil
       }
     }
-    // Once the sphere has contracted into the listening orb, nothing is starting any more.
     .task(id: liveAt) {
       guard liveAt != nil else { return }
       try? await Task.sleep(for: .seconds(StartingMotion.contractSeconds + 0.1))

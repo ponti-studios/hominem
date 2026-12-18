@@ -12,9 +12,6 @@ interface ShimmerProgressBarProps {
   fillColor?: string;
 }
 
-// The one linear progress bar for the app. Theme adapter over the shared kit
-// component, so every determinate indicator (stage progress, uploads, usage
-// meters) moves and reads the same way.
 export function ShimmerProgressBar({ trackColor, fillColor, ...rest }: ShimmerProgressBarProps) {
   const { background, border, primary } = useAppTheme().colors;
 

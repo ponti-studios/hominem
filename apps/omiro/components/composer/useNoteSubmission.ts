@@ -14,9 +14,6 @@ interface NoteSubmissionInput {
 export function useNoteSubmission() {
   const { mutateAsync: createNote } = useCreateNote();
 
-  // Optimistic: the note is already in the list (see useCreateNote) and the
-  // composer is emptied straight away, so nothing waits on the request. If it
-  // fails, the list rolls back and the text is put back for another try.
   const submitNote = useCallback(
     async ({ clearComposer, fileIds, message, restoreMessage }: NoteSubmissionInput) => {
       const text = message.trim();

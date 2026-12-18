@@ -1,11 +1,9 @@
 const { getDefaultConfig } = require("expo/metro-config");
 const path = require("node:path");
 
-/** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(__dirname);
 const authSource = path.resolve(__dirname, "../../packages/auth/src");
 
-// expo-sqlite's web worker imports wa-sqlite's wasm binary as an asset.
 if (!config.resolver.assetExts.includes("wasm")) {
   config.resolver.assetExts.push("wasm");
 }

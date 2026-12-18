@@ -67,7 +67,6 @@ function formatNoteDateline(
   }
 }
 
-/** The most the server accepts for a note body. */
 const NOTE_CONTENT_LIMIT = 50_000;
 const LIMIT_HINT_FROM = 45_000;
 const UNDO_ENHANCE_MS = 8000;
@@ -207,9 +206,7 @@ function NoteHeader() {
 }
 
 interface EditorSession {
-  /** What the route says: a note id, or NEW_NOTE_ID. */
   noteId: string;
-  /** Keeps the editor mounted; changes when a different note opens. */
   key: string;
 }
 
@@ -223,16 +220,11 @@ function startSession(noteId: string): EditorSession {
   return { noteId, key: noteId };
 }
 
-// One editor for every note, new or saved. A new note has no id until its first save, which swaps the
-// route's id for the real one. The editor keeps its own session key across that swap so typing, the
-// cursor and the keyboard are not reset by it.
 export function NoteScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
   const noteId = String(id ?? '');
   const [session, setSession] = useState(() => startSession(noteId));
-  // The id a new note got on its first save. A ref, set before the route changes: the route can change
-  // before React has seen any state update, and a state flag would then look like "a different note".
   const [created] = useState(() => createHolder<string | null>(null));
 
   if (session.noteId !== noteId) {
@@ -389,32 +381,22 @@ function NoteEditorBody({
   const contentInputRef = useRef<NoteBodyInputHandle>(null);
   const [contentSeed, setContentSeed] = useState(note.content);
   const titleInputRef = useRef<NoteTitleInputHandle>(null);
-  // "Create note" in a chat opens a new note that is written from that chat: its title is there at once and
-  // the body fills in when the draft lands.
   const [chatSeed] = useState(() => (note.id === '' ? readChatNoteSeed() : null));
   const [titleSeed] = useState(chatSeed?.title ?? note.title ?? '');
-  // A note that has not been saved yet has no id, so there is nothing to pin, delete or share.
   const hasSavedNote = note.id !== '';
   const [startedEmpty] = useState(!hasSavedNote);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [previewContent, setPreviewContent] = useState('');
-  // What is in the inputs right now. It is not React state: typing must not re-render this screen.
-  // Everything that needs the text reads it from here when it runs.
   const [store] = useState(() => createNoteDraftStore({ title: titleSeed, content: note.content }));
   useEffect(() => () => store.dispose(), [store]);
 
   const [undoContent, setUndoContent] = useState<string | null>(null);
 
-  // When every edit made here is saved and the note changes underneath (Thames kept a conversation
-  // into it, a refetch brought a newer version), show the newer text. While a save is waiting or
-  // failed, the text on screen wins, so typing is never overwritten.
   const serverText = `${note.title ?? ''}\u0000${note.content}`;
   const [seenServerText, setSeenServerText] = useState(serverText);
   const [adoptedServerRev, setAdoptedServerRev] = useState(0);
   if (seenServerText !== serverText) {
     setSeenServerText(serverText);
-    // The server trims trailing whitespace, so a note we just saved comes back without the newline
-    // being typed at its end; that is the same text, not a newer version, and must not eat it.
     const isOurOwnSave =
       note.content.trimEnd() === store.get().content.trimEnd() &&
       (note.title ?? '').trimEnd() === store.get().title.trimEnd();
@@ -424,8 +406,6 @@ function NoteEditorBody({
     }
   }
 
-  // A new note opens with the title focused. Done after mount, so the keyboard's formatting bar is
-  // already registered when the keyboard comes up.
   useEffect(() => {
     if (!startedEmpty || chatSeed) {
       return undefined;
@@ -474,8 +454,6 @@ function NoteEditorBody({
   } = useAppTheme().colors;
   const { borderRadii } = useAppTheme();
 
-  // What the live-markdown input can draw is fixed by the library: one colour for every marker, a heading
-  // size, a code look and a quote bar. See note-markdown-parser.ts.
   const bodyInputStyle = useMemo(
     () => ({
       fontFamily: fontFamilies.sans,
@@ -517,7 +495,6 @@ function NoteEditorBody({
     popover,
   };
 
-  // The title only matters when the app is reopened, so it is saved once typing pauses.
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scheduleResumeTarget = useCallback(() => {
     if (resumeTimerRef.current !== null) {
@@ -588,7 +565,6 @@ function NoteEditorBody({
     [commitDraft, store],
   );
 
-  // Stable, so the body input is not re-rendered by every keystroke's editor update.
   const handleContentChange = useCallback(
     (value: string) => commitDraft({ title: store.get().title, content: value }),
     [commitDraft, store],
@@ -650,7 +626,6 @@ function NoteEditorBody({
       const chatId = await startChat({
         title: normalizeChatTitle(title || content),
         message: t.notes.editor.startChatMessage,
-        // Open the new chat as soon as the server accepts it; it picks up the generation in flight.
         onAccepted: (event) => router.push(getContentRoute('chat', event.payload.chatId)),
       });
       await addChatSource({ chatId, noteId: note.id });
@@ -693,7 +668,6 @@ function NoteEditorBody({
     void flushSave(store.get().title, store.get().content, fileIds).catch(() => undefined);
   }, [fileIds, flushSave, store]);
 
-  // Edits left waiting while offline go out on their own once the connection is back.
   useRetrySaveOnReconnect(saveStatus, isOnline, retrySave);
 
   return (
@@ -712,7 +686,6 @@ function NoteEditorBody({
                   isPreviewing ? t.notes.editor.editMode : t.notes.editor.previewMode
                 }
                 onPress={() => {
-                  // The input remounts when preview closes; seed it with what is on screen.
                   setContentSeed(store.get().content);
                   setPreviewContent(store.get().content);
                   setIsPreviewing((current) => !current);
@@ -789,9 +762,6 @@ function NoteEditorBody({
 
       <KeyboardAwareScrollView
         style={styles.editorContainer}
-        // The bottom padding lets the last lines scroll up past the keyboard and the formatting toolbar; the
-        // offset keeps the line being typed above the toolbar instead of behind it. `layout` mode is needed:
-        // the default `insets` mode left the caret hidden behind the keyboard in a long note.
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 16, paddingBottom: 120 }}
         bottomOffset={96}
         mode="layout"
@@ -1012,8 +982,6 @@ interface NoteMetaProps {
   store: NoteDraftStore;
 }
 
-// The line under the title. It is the only part of the editor that follows the text as it is typed,
-// and it does so from a summary that refreshes a few times a second, not on every keystroke.
 const NoteMeta = memo(function NoteMeta({
   dateline,
   onRetry,

@@ -4,11 +4,7 @@ import type {
   NativeWorkoutSample,
 } from '~/modules/omiro-health';
 
-// Pushes Apple Health weight and workouts to the API. Samples carry their HealthKit UUID, so the
-// server upserts: syncing twice, or re-reading an overlap window, never duplicates.
-
 const BATCH_SIZE = 500;
-// Late-arriving samples (a watch syncing hours later) can start before the newest one we have.
 const OVERLAP_MS = 7 * 86_400_000;
 
 const MIN_KG = 1;
@@ -50,7 +46,6 @@ function finiteOrNull(value: number | null): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-/** Drops samples the server would reject, so one odd reading cannot fail a whole batch. */
 export function toWeightPayload(sample: NativeWeightSample): WeightPayload | null {
   if (!Number.isFinite(sample.kg) || sample.kg < MIN_KG || sample.kg > MAX_KG) {
     return null;
@@ -85,7 +80,6 @@ function sinceFrom(cursor: string | null): number | null {
   return Number.isFinite(parsed) ? parsed - OVERLAP_MS : null;
 }
 
-// Reads one kind of sample in pages and hands each page to `push`. Returns how many were sent.
 async function drain<T>(
   query: (sinceMs: number | null, limit: number) => Promise<T[]>,
   startOf: (item: T) => number,
@@ -105,7 +99,6 @@ async function drain<T>(
       break;
     }
     const next = startOf(last) + 1;
-    // A full page that did not move the window would loop forever.
     if (from !== null && next <= from) {
       break;
     }
@@ -150,7 +143,6 @@ export function createHealthKitSyncer(source: HealthKitSource, remote: HealthKit
     return { state: 'synced', weights, workouts };
   }
 
-  // Shows the system permission sheet if it has not been shown, then syncs.
   async function connect(): Promise<HealthKitSyncResult> {
     const status = await source.requestAccess();
     if (status !== 'determined') {

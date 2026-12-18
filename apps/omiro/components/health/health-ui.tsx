@@ -67,7 +67,6 @@ export function HealthScreen({
   );
 }
 
-/** The small label above a group. */
 export function HealthLabel({ children }: { children: ReactNode }) {
   const styles = useStyles((theme) => ({
     label: {
@@ -84,7 +83,6 @@ export function HealthLabel({ children }: { children: ReactNode }) {
   );
 }
 
-/** One bordered container for a list. Rows get hairlines between them, never a box each. */
 export function HealthGroup({
   children,
   testID,
@@ -125,7 +123,6 @@ export function HealthGroup({
   );
 }
 
-/** A tinted pill: pain level, stock state. Tone carries the meaning, not a sentence. */
 export function HealthBadge({ children, tone }: { children: ReactNode; tone: HealthTone }) {
   const { accent, accentForeground, destructiveSubtle, destructiveText, warning, warningText } =
     useAppTheme().colors;
@@ -169,7 +166,6 @@ export function HealthRow({
   testID?: string;
   title: string;
   trailing?: ReactNode;
-  // 'chevron' goes deeper in the app; 'external' leaves it.
   trailingIcon?: 'chevron' | 'external';
 }) {
   const { mutedForeground, tertiary } = useAppTheme().colors;
@@ -244,7 +240,6 @@ export function HealthRow({
   );
 }
 
-/** The answer to the screen's one question, big. */
 export function HealthHero({
   muted = false,
   overline,
@@ -286,7 +281,6 @@ export function HealthHero({
   );
 }
 
-/** Two to four exclusive choices. */
 export function HealthSegmented<T extends string>({
   onChange,
   options,
@@ -341,7 +335,6 @@ export function HealthSegmented<T extends string>({
 
 type TextFieldProps = ComponentProps<typeof TextField>;
 
-/** A field that lives in a group: borderless, label on the left when it has one. */
 export function HealthInputRow({
   label,
   multiline = false,
@@ -370,7 +363,6 @@ export function HealthInputRow({
   );
 }
 
-/** A short error line. Real errors only; explanations are deleted, not styled. */
 export function HealthNotice({ children }: { children: ReactNode }) {
   const styles = useStyles((theme) => ({
     text: {
@@ -386,7 +378,6 @@ export function HealthNotice({ children }: { children: ReactNode }) {
   );
 }
 
-/** The one add button in a screen's header. */
 export function HealthHeaderAction({
   icon = 'plus',
   label,

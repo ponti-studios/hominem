@@ -6,16 +6,9 @@ import { useAppTheme, useStyles } from '~/components/theme';
 
 const FADE_WIDTH = 64;
 const FADE_HEIGHT = 64;
-// The oval's centre sits this far inside the row edge, so the gradient
-// reaches fully transparent before an ancestor's clip edge (the sheet's
-// 20pt padding, say) can slice it — a clipped oval ends in a flat line.
 const FADE_INSET = 8;
-// Sub-pixel scroll offsets shouldn't leave a fade showing at the very end.
 const SLACK = 1;
 
-// A soft oval at one edge: the page colour washes the items out, with a light
-// primary glow over it. Fully clear on every side, and clear before any
-// clipping ancestor, so no flat line shows.
 function EdgeFade({ side }: { side: 'start' | 'end' }) {
   const { background, primary } = useAppTheme().colors;
   const styles = useStyles(() => ({
@@ -48,7 +41,6 @@ function EdgeFade({ side }: { side: 'start' | 'end' }) {
   );
 }
 
-// One sideways-scrolling row. Each edge fades only while something is hidden past it.
 export function FadeScrollRow({ children }: { children: ReactNode }) {
   const [offset, setOffset] = useState(0);
   const [width, setWidth] = useState(0);

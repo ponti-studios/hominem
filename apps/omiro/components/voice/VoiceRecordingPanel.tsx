@@ -29,14 +29,10 @@ interface VoiceRecordingPanelProps {
   onCancel: () => void;
   onDone: () => void;
   doneAccessibilityLabel?: string;
-  /** The words so far, when they can be worked out while recording. */
   liveTranscript?: string;
-  /** Recording is over and the final text is on its way. */
   isTranscribing?: boolean;
 }
 
-// Keep the transcript mounted while capture gives way to transcription.
-// Chat sends directly. Dictation returns the words to the editable draft.
 export function VoiceRecordingPanel({
   capture,
   startedAt,
@@ -52,7 +48,6 @@ export function VoiceRecordingPanel({
     capture: { padding: 8, gap: 12 },
     orbRow: { alignItems: 'center', justifyContent: 'center' },
     panel: { gap: 8, width: '100%' },
-    // About four lines, then it scrolls to keep the newest words in view.
     transcript: { maxHeight: 96, paddingHorizontal: 12, paddingTop: 8 },
     transcriptText: { color: theme.colors.foreground, fontSize: 16, lineHeight: 22 },
     transcribing: {
@@ -115,7 +110,6 @@ export function VoiceRecordingPanel({
   }, [paused, isTranscribing, statusLabel]);
 
   const dotOpacity = useAnimatedStyle(() => {
-    // Reduced Motion: the recording dot stays solid instead of pulsing.
     if (paused) {
       return { opacity: 0.4 };
     }

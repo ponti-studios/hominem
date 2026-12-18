@@ -62,7 +62,6 @@ export function ChatScreen({ id }: { id: string }) {
   const styles = useStyles((theme) => ({
     container: { flex: 1 },
     body: { flex: 1 },
-    // The composer floats over the message list rather than sitting below it.
     dockFloat: { bottom: 0, left: 0, position: 'absolute', right: 0 },
     offlineIndicator: {
       marginTop: headerHeight,
@@ -82,7 +81,6 @@ export function ChatScreen({ id }: { id: string }) {
   const chatGeneration = useChatScreenGeneration(chatId);
   useStreamBenchTrigger(chatId);
 
-  // An archived or missing chat can't be the main screen: forget it and start a new chat.
   const leaveChat = useCallback(() => {
     clearLastThread(id);
     router.replace(NEW_CHAT_ROUTE);
@@ -95,9 +93,6 @@ export function ChatScreen({ id }: { id: string }) {
   const search = useChatSearch(messages, chatId);
   const handleToggleDebug = useCallback(() => setShowDebug((value) => !value), []);
 
-  // Owned here rather than inside Composer, so the composer's send and the
-  // message list's retry action share one mutation instead of racing two
-  // separate streams.
   const {
     cancelGeneration,
     dismissGeneration,
@@ -126,8 +121,6 @@ export function ChatScreen({ id }: { id: string }) {
     generation?.stage === 'failed' && generation.userMessageId
       ? messages.find((message) => message.id === generation.userMessageId)?.message
       : undefined;
-  // Hands the failed message back to the composer: it remounts with the text
-  // restored, ready to edit and send again.
   const [draftRevision, setDraftRevision] = useState(0);
   const editFailedMessage = useCallback(() => {
     if (failedMessageText) {
@@ -137,8 +130,6 @@ export function ChatScreen({ id }: { id: string }) {
     dismissGeneration();
   }, [chatId, dismissGeneration, failedMessageText]);
 
-  // The assistant is waiting on a yes/no for a tool call: the card in the
-  // conversation asks, and sending waits until it is answered.
   const pendingToolCall = messages
     .flatMap((message) =>
       (message.toolCalls ?? []).map((toolCall) => ({ messageId: message.id, toolCall })),
@@ -161,7 +152,6 @@ export function ChatScreen({ id }: { id: string }) {
       void respondToToolCall(approved);
     },
   };
-  // A chat still on the default title is named from its first user message.
   const derivedSource = useMemo(
     () =>
       deriveSessionSource({
@@ -272,9 +262,6 @@ export function ChatScreen({ id }: { id: string }) {
       />
       <ChatActionsSheet ref={actionsSheetRef} chatId={chatId} sections={menuSections} />
 
-      {/* The column shrinks with the keyboard, so the list always ends where the composer begins.
-          KeyboardAvoidingView pads by keyboard height + offset, and the dock already carries
-          restingInset of its own bottom padding, so the offset is negative to cancel it. */}
       <KeyboardAvoidingView
         behavior="padding"
         keyboardVerticalOffset={-getDockKeyboardOffset(restingInset)}
@@ -290,8 +277,6 @@ export function ChatScreen({ id }: { id: string }) {
             <Text style={styles.offlineText}>{t.chat.offlineIndicator}</Text>
           </View>
         ) : null}
-        {/* An absolute child ignores its parent's padding, so the floating composer needs this
-            box: it ends where the keyboard padding begins. */}
         <View style={styles.body}>
           <PerfProfiler id="chat-message-list">
             <ToolApprovalContext value={toolApproval}>

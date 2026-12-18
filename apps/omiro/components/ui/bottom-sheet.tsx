@@ -20,31 +20,24 @@ import { Surface } from './surface';
 const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 900;
 const SHEET_SPRING = nativeMotionSprings.smooth;
-// The sheet floats: inset from the screen edges, like the system's own sheets.
 const SHEET_INSET = 8;
 const CLOSE_MS = 180;
 const SCRIM_OPACITY = 0.25;
 
 interface BottomSheetProps {
   children: ReactNode;
-  // Cap on the sheet's height; defaults to 85% of the screen.
   maxHeight?: number;
   onClose: () => void;
   testID?: string;
   visible: boolean;
 }
 
-// The system's modal surface: a floating sheet over a dimmed scrim,
-// lifted above the keyboard. Open, close and drag-to-dismiss are Reanimated shared
-// values (UI thread); React re-renders only when `visible` flips. The Modal
-// stays mounted until the close animation finishes.
 export function BottomSheet({ children, maxHeight, onClose, testID, visible }: BottomSheetProps) {
   const theme = useAppTheme();
   const { bottom } = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
   const [mounted, setMounted] = useState(visible);
-  // Mount on open during render; unmounting waits for the close animation.
   if (visible && !mounted) {
     setMounted(true);
   }

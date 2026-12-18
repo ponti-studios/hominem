@@ -67,8 +67,6 @@ public class OmiroWatchBridgeModule: Module {
   }
 }
 
-/// Owns the phone's WatchConnectivity session. Commands and recordings cross to JS as events;
-/// JS sends the current chat snapshot back through `setStatus`.
 private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked Sendable {
   private let lock = NSLock()
   private var eventSink: ((String, [String: Any]) -> Void)?
@@ -195,7 +193,6 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
     }
   }
 
-  // MARK: Sending status
 
   private func deliverStatus(generation: Int) {
     DispatchQueue.main.async {
@@ -253,7 +250,6 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
       })
   }
 
-  // MARK: Commands and snapshots
 
   private func queueOrEmitCommand(_ command: String) {
     lock.lock()
@@ -301,10 +297,8 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
   }
 
   func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
-    // Reserved for future Watch diagnostics; status is the source of truth for the UI.
   }
 
-  // MARK: Session delegate
 
   func session(
     _ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
@@ -331,7 +325,6 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
     session.activate()
   }
 
-  // MARK: File delivery
 
   func session(_ session: WCSession, didReceive file: WCSessionFile) {
     guard file.metadata?["kind"] as? String == "voice-turn" else {
@@ -437,8 +430,6 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
     return base.appendingPathComponent(pendingDirectoryName, isDirectory: true)
   }
 
-  /// Re-emits durable clips left by a previous process so an interrupted transcription or send
-  /// can be picked up again when JS reattaches. Runs once per process on first event sink.
   private func recoverPendingWatchRecordingsIfNeeded() {
     lock.lock()
     guard !recoveredPendingRecordings else {

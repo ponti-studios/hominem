@@ -13,7 +13,6 @@ export interface ActionMenuItem {
   onPress: () => void;
   destructive?: boolean;
   disabled?: boolean;
-  // Renders a check next to a toggle that is currently on.
   isOn?: boolean;
 }
 
@@ -30,9 +29,6 @@ interface ActionMenuProps {
   testID?: string;
 }
 
-// The designed replacement for the native UIMenu: a white card anchored under
-// the header's action pill, over a dimmed page. Picking an item closes the
-// menu first, then runs the action.
 export function ActionMenu({ visible, onClose, sections, testID }: ActionMenuProps) {
   const { top } = useSafeAreaInsets();
   const { destructive } = useAppTheme().colors;
@@ -73,8 +69,6 @@ export function ActionMenu({ visible, onClose, sections, testID }: ActionMenuPro
   const select = useCallback(
     (item: ActionMenuItem) => {
       onClose();
-      // Let the menu's fade finish so a follow-up sheet or alert isn't
-      // presented over a modal that is still dismissing.
       setTimeout(item.onPress, 220);
     },
     [onClose],

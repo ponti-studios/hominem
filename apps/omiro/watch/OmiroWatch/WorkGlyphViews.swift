@@ -1,17 +1,8 @@
 import SwiftUI
 
-// MARK: - Work glyphs
 
-/// The animated symbols in the orb's core while Omiro works, timed like the iPhone's
-/// (src/ui/primitives/WorkGlyphs.tsx) and the motion studies: a thought bubble while the model thinks, text
-/// lines while it writes, a pencil while speech becomes words. They run from the clock, so every
-/// glyph keeps its own rhythm; at 20 frames a second they are cheap on the Watch.
 func eased(_ x: Double) -> Double { 0.5 - 0.5 * cos(Double.pi * min(max(x, 0), 1)) }
 
-// Swift: `TimelineView(.animation(minimumInterval:))` re-renders its content on a timer (20 fps
-// here). Glyphs that loop use the clock time to compute their pose each frame instead of using
-// SwiftUI's built-in animation, so each glyph keeps its own rhythm. `Clock<Content: View>` is a
-// generic view that takes a closure returning content: like a render-prop component in React.
 struct Clock<Content: View>: View {
   let animated: Bool
   @ViewBuilder let content: (Double) -> Content
@@ -37,13 +28,10 @@ struct ThinkGlyph: View {
   }
 }
 
-/// Mixer faders: three tracks whose knobs slide up and down, one after another, as the voice is mixed.
-/// Timing comes from the shared catalog, as on the iPhone.
 struct VoiceGlyph: View {
   let scale: CGFloat
   let animated: Bool
 
-  /// Where a knob sits between its two stops (0 to 1): out over half the duration, back over the other half.
   private func progress(_ time: Double, track: Int) -> Double {
     guard animated else { return 0 }
     let move = WatchGlyphMetrics.Voice.self
@@ -83,7 +71,6 @@ struct WriteGlyph: View {
   let scale: CGFloat
   let animated: Bool
 
-  /// Each line draws in, holds, then clears; the next line starts 0.45 seconds later.
   private func progress(_ time: Double, line: Int) -> Double {
     guard animated else { return 1 }
     let period = 2.4

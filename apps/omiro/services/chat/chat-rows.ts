@@ -3,9 +3,6 @@ import { useEffect, useMemo } from 'react';
 
 import { type LiveChat, retireLiveTurn, streamingIdFor, useLiveChat } from './live-turn-store';
 
-// The rows the chat shows: the server's persisted messages with the live turn
-// laid over them. Every id appears at most once, and a bubble keeps the same
-// render key from the first word of the reply to the final message.
 export function deriveChatRows(persisted: ChatMessageItem[], live: LiveChat): ChatMessageItem[] {
   const { turn, keys } = live;
   if (!turn && keys.size === 0) {
@@ -13,7 +10,6 @@ export function deriveChatRows(persisted: ChatMessageItem[], live: LiveChat): Ch
   }
 
   const persistedIds = new Set(persisted.map((message) => message.id));
-  // The placeholder shows from send, so there is no dead air before the first word.
   const streaming = turn?.reply === 'streaming' || turn?.reply === 'pending';
   const rows: ChatMessageItem[] = [];
 
@@ -21,8 +17,6 @@ export function deriveChatRows(persisted: ChatMessageItem[], live: LiveChat): Ch
     if (turn?.replacesMessageId === message.id) {
       continue;
     }
-    // The reply landed server-side before this device committed it; the
-    // streaming bubble is that reply, so showing both would be two bubbles.
     if (streaming && message.role === 'assistant' && !turn.knownIds.has(message.id)) {
       continue;
     }
@@ -31,8 +25,6 @@ export function deriveChatRows(persisted: ChatMessageItem[], live: LiveChat): Ch
   }
 
   if (turn?.user && !persistedIds.has(turn.user.id)) {
-    // Anything persisted since the turn began belongs to its reply, so the
-    // user's message goes ahead of it, not after.
     const firstNew = rows.findIndex((row) => !turn.knownIds.has(row.id));
     rows.splice(firstNew === -1 ? rows.length : firstNew, 0, turn.user);
   }
@@ -61,7 +53,6 @@ export function deriveChatRows(persisted: ChatMessageItem[], live: LiveChat): Ch
 export function useChatRows(chatId: string, persisted: ChatMessageItem[]) {
   const live = useLiveChat(chatId);
 
-  // Once the server list has the finished turn's messages, the overlay copies are done.
   useEffect(() => {
     const { turn } = live;
     if (!turn || turn.reply === 'pending' || turn.reply === 'streaming') {

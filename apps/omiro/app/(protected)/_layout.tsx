@@ -20,7 +20,6 @@ import { TaskSyncProvider } from '~/services/tasks/TaskSyncProvider';
 import { WatchBridgeProvider } from '~/services/watch/watch-bridge-provider';
 import t from '~/translations';
 
-// A form sheet with no background of its own keeps the system sheet material.
 const clearSheetContent = { backgroundColor: 'transparent' };
 
 const springAnimationConfig = {
@@ -114,8 +113,6 @@ function ProtectedShell() {
                 >
                   <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                   <Stack.Screen name="index" options={{ headerShown: false }} />
-                  {/* The open chat or note is the main screen: the edge pull opens the sidebar,
-                    so these screens have no swipe back. */}
                   <Stack.Screen
                     name="new-chat"
                     options={{ headerShown: false, gestureEnabled: false }}
@@ -138,23 +135,8 @@ function ProtectedShell() {
                       contentStyle: { backgroundColor: background },
                       presentation: 'formSheet',
                       sheetGrabberVisible: true,
-                      // Was previously presented from a nested Stack navigator owned
-                      // by time/_layout.tsx; that also lost its content on drag and
-                      // was fixed by registering the route here instead (see git
-                      // history). Single (default) detent, not [0.6, 0.95], because
-                      // react-native-screens' iOS formSheet implementation (still
-                      // present as of 4.27.0, the latest stable release) reacts to
-                      // sheet-frame changes by finding this screen's
-                      // ScrollView and force-correcting its frame via a KVO observer
-                      // on `bounds` (RNSScreen.mm, applyFrameCorrectionForDescendant
-                      // ScrollView) -- a workaround for a separate flicker bug
-                      // (github.com/software-mansion/react-native-screens/pull/1852).
-                      // With multiple detents, that correction races the sheet's own
-                      // live detent-resize animation and can pin the ScrollView to a
-                      // transient/invalid frame, blanking its content permanently.
-                      // A single full-height detent removes the interactive-resize
-                      // path entirely, matching settings/index (ScrollView, one
-                      // detent).
+                      // Single full-height detent: multiple detents race react-native-screens'
+                      // ScrollView frame correction and can permanently blank the sheet.
                       title: 'Time block',
                     }}
                   />
@@ -186,8 +168,7 @@ function ProtectedShell() {
   );
 }
 
-// Mounted only once the shell is unlocked, so a quick action or Spotlight
-// result never opens content behind the app lock.
+// Mounted after unlock so system links cannot open content behind the app lock.
 function SystemLinks() {
   useSystemLinks();
   return null;

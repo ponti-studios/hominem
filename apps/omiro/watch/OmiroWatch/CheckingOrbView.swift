@@ -1,11 +1,5 @@
 import SwiftUI
 
-// Swift: `Canvas` draws many shapes quickly in one pass, like a <canvas> element. `TimelineView`
-// calls its closure for every frame, and `paused: true` stops the clock (used for Reduce Motion, so
-// the dots hold still). The sphere is a "Fibonacci sphere": points spaced evenly by turning a
-// golden angle for each one.
-/// The orb shown while the Watch asks the phone what is happening: a slowly turning, shimmering
-/// sphere of dots, blue or in the six flag stripes (docs/motion/watch-launch.html).
 struct CheckingOrbView: View {
   let size: CGFloat
   let style: CheckingStyle
@@ -22,7 +16,6 @@ struct CheckingOrbView: View {
   var body: some View {
     TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !animated)) { timeline in
       Canvas { context, canvas in
-        // Held still for Reduce Motion: a fixed turn, no twinkle, no drift.
         let time = animated ? timeline.date.timeIntervalSinceReferenceDate : 0
         let spin = animated ? time * 0.6 : 0.6
         let drift = animated ? (time * 0.12).truncatingRemainder(dividingBy: 1) : 0

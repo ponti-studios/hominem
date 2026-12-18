@@ -8,7 +8,6 @@ export interface WatchBridgeCommandEvent {
 
 export interface WatchBridgeRecordingEvent {
   path: string;
-  /** A file URL the transcriber accepts. */
   uri: string;
   input: string;
   durationMs: number;

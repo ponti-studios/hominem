@@ -1,7 +1,5 @@
 import type { ChatGenerationController } from '@hominem/chat/client';
 
-// Keeps an active controller discoverable when a chat screen remounts, so it
-// can adopt the existing stream. MMKV checkpoints handle app restarts.
 export interface PendingGenerationHandoff {
   controller: ChatGenerationController;
   releasePreviousSubscription?: () => void;

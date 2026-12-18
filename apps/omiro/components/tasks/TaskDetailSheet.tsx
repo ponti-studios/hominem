@@ -17,14 +17,11 @@ import { TaskCommandBox } from './TaskCommandBox';
 interface TaskDetailSheetProps {
   onClose: () => void;
   onError: (message: string) => void;
-  /** Open the day picker for this task (the sheet behind this one). */
   onMove?: (task: TaskListItem) => void;
-  /** The box deleted this task; the receipt moves to the screen behind. */
   onTaskDeleted: (reply: CommandReply) => void;
   task: TaskListItem | null;
 }
 
-// In-app task detail: complete or delete it, or say what to change. Reads the live task from the list so a toggle reflects at once.
 export function TaskDetailSheet({
   onClose,
   onError,
@@ -48,14 +45,11 @@ export function TaskDetailSheet({
       color: theme.colors.foreground,
       padding: 16,
     },
-    // Done / Move / Delete as one row of round icon buttons (tint of their
-    // meaning + hairline border, same size).
     actions: { flexDirection: 'row', gap: 12 },
     round: { borderRadius: theme.borderRadii.pill },
     scroll: { flexGrow: 0, flexShrink: 1 },
     stack: { gap: 14 },
   }));
-  // Hold the last task so the sheet keeps its content while animating out.
   if (task && task !== lastTask) {
     setLastTask(task);
   }
@@ -154,7 +148,6 @@ export function TaskDetailSheet({
             key={shown.id}
             onCurrentDeleted={onTaskDeleted}
             placeholder="Change this task…"
-            // Priority is not a feature in the app, so no example sets one.
             suggestions={taskSuggestions(completed).filter((text) => !text.includes('priority'))}
             taskId={shown.id}
           />

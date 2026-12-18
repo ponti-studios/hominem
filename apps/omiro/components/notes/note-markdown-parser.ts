@@ -1,14 +1,7 @@
 import type { MarkdownRange } from '@expensify/react-native-live-markdown';
 
-// Styling ranges for the note editor's markdown, in the shape react-native-live-markdown expects.
-//
-// This runs on the UI thread on every keystroke, as a worklet, so it must stay self-contained (no
-// imports used at runtime, helpers declared inside) and linear in the length of the note: one pass
-// over the lines, and a bounded scan within each line.
-//
-// What the native side can draw is fixed by the library: `syntax` (one colour for every marker),
-// `bold`, `italic`, `strikethrough`, `code`, `h1` (size + bold) and `blockquote` (indent + border). There
-// is no per-element colour for headings or list markers.
+// Runs as a UI-thread worklet on every keystroke: keep it self-contained and linear.
+// react-native-live-markdown only supports syntax, bold, italic, strikethrough, code, h1 and blockquote styles.
 export function parseNoteMarkdown(input: string): MarkdownRange[] {
   'worklet';
 
@@ -29,8 +22,6 @@ export function parseNoteMarkdown(input: string): MarkdownRange[] {
     (code >= 97 && code <= 122) ||
     code > 127;
 
-  // A marker preceded by an odd number of backslashes is escaped (`\\_` is a literal underscore); an even
-  // number means the backslashes escaped each other. Linear overall: runs of backslashes are disjoint.
   const isEscaped = (index: number) => {
     let backslashes = 0;
     let k = index - 1;
@@ -41,11 +32,7 @@ export function parseNoteMarkdown(input: string): MarkdownRange[] {
     return backslashes % 2 === 1;
   };
 
-  // Inline spans between `from` and `to` (one line). Markers become `syntax`, the text between them gets
-  // the span's type, and the text between is scanned again so `**bold _and italic_**` works.
   const inline = (from: number, to: number): void => {
-    // An `_` that finds no valid closing `_` before `to` means no later `_` here can either, so stop
-    // looking. Without this a line of "_a _a _a ..." rescans to the end from every opener (quadratic).
     let italicDead = false;
     let i = from;
     while (i < to) {
@@ -57,7 +44,6 @@ export function parseNoteMarkdown(input: string): MarkdownRange[] {
       }
 
       if (code === 96) {
-        // `code`: nothing inside is parsed
         let j = i + 1;
         while (j < to && input.charCodeAt(j) !== 96) {
           j++;
@@ -70,7 +56,6 @@ export function parseNoteMarkdown(input: string): MarkdownRange[] {
           continue;
         }
       } else if ((code === 42 || code === 126) && i + 1 < to && input.charCodeAt(i + 1) === code) {
-        // **bold** and ~~strikethrough~~
         let j = i + 2;
         while (
           j + 1 < to &&
@@ -78,7 +63,6 @@ export function parseNoteMarkdown(input: string): MarkdownRange[] {
         ) {
           j++;
         }
-        // like markdown, the text may not start or end with a space
         if (
           j + 1 < to &&
           j > i + 2 &&
@@ -93,7 +77,6 @@ export function parseNoteMarkdown(input: string): MarkdownRange[] {
           continue;
         }
       } else if (code === 95) {
-        // _italic_, but not the underscores inside snake_case words
         const before = i > from ? input.charCodeAt(i - 1) : 0;
         const next = i + 1 < to ? input.charCodeAt(i + 1) : 0;
         if (!italicDead && !isWordChar(before) && next !== 0 && next !== 32 && next !== 95) {
@@ -139,7 +122,6 @@ export function parseNoteMarkdown(input: string): MarkdownRange[] {
       let contentStart = pos;
 
       if (first === 35 && indent === pos) {
-        // # Heading (every level gets the h1 style: the library has no other heading size)
         let hashes = 0;
         while (hashes < 6 && input.charCodeAt(pos + hashes) === 35) {
           hashes++;
@@ -150,12 +132,10 @@ export function parseNoteMarkdown(input: string): MarkdownRange[] {
           contentStart = pos + hashes + 1;
         }
       } else if (first === 62 && input.charCodeAt(indent + 1) === 32) {
-        // > Quote
         push('syntax', indent, 2);
         push('blockquote', indent + 2, end - indent - 2, 1);
         contentStart = indent + 2;
       } else if (first === 45 && input.charCodeAt(indent + 1) === 32) {
-        // - bullet, - [ ] task, - [x] done task
         const box = input.charCodeAt(indent + 2) === 91 && input.charCodeAt(indent + 4) === 93;
         const done =
           box && input.charCodeAt(indent + 3) === 120 && input.charCodeAt(indent + 5) === 32;
@@ -168,7 +148,6 @@ export function parseNoteMarkdown(input: string): MarkdownRange[] {
         }
         contentStart = indent + markerLength;
       } else if (first >= 48 && first <= 57) {
-        // 1. numbered item
         let digits = indent;
         while (digits < end && input.charCodeAt(digits) >= 48 && input.charCodeAt(digits) <= 57) {
           digits++;

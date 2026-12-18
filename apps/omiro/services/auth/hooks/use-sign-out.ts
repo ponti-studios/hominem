@@ -25,9 +25,6 @@ export function useSignOut(currentEmail: string | null | undefined) {
         error instanceof Error ? error : new Error('Failed to sign out. Please try again.');
     }
 
-    // Always clear local state, even if the server-side sign-out request
-    // failed (e.g. API downtime) -- otherwise a stale, possibly wrong-account
-    // cache sticks around and shows up after the next sign-in.
     await clearLocalSessionState(queryClient);
 
     if (signOutError) {

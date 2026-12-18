@@ -37,14 +37,8 @@ type RecordingSnapshot = {
   startedAt: number | null;
 };
 
-// The fields anything other than the level meter actually cares about.
-// How many level readings are kept: one for each column of the recording meter.
 const METER_HISTORY = 24;
 
-// `meterings` changes on every 100ms poll tick, so a `useSyncExternalStore`
-// selector reading the full snapshot would re-render at that rate -- this
-// excludes it and keeps a stable object reference across polls where
-// nothing else changed, so React can bail out of re-rendering.
 export type RecordingCoreSnapshot = Omit<RecordingSnapshot, 'meterings'>;
 
 type AudioRecorder = InstanceType<typeof AudioModule.AudioRecorder>;
@@ -312,9 +306,6 @@ export function getRecordingSnapshot() {
   return recording.getSnapshot();
 }
 
-// Same store as getRecordingSnapshot, minus `meterings` -- use this in
-// useSyncExternalStore when you don't need per-poll metering data, so
-// components don't re-render 10x/sec during a recording.
 export function getRecordingCoreSnapshot(): RecordingCoreSnapshot {
   return toCoreSnapshot(recording.getSnapshot());
 }

@@ -16,7 +16,6 @@ export type TaskPatch = Partial<
 
 interface TaskServiceOptions {
   store: TaskStore;
-  // Absent while signed out; edits still queue and sync later.
   getApi: () => TaskSyncApi | null;
   newId: () => string;
   now?: () => Date;
@@ -31,13 +30,10 @@ export interface TaskService {
   remove(id: string): void;
   sync(): Promise<SyncResult | null>;
   failedCount(): number;
-  // Changes for this task the server has not accepted; empty once it is settled.
   outboxFor(id: string): OutboxOp[];
   subscribe(listener: () => void): () => void;
 }
 
-// The only door to tasks for the UI. Reads come from the local store, writes
-// land there first and queue for the server, so every call works offline.
 export function createTaskService({
   store,
   getApi,
@@ -56,15 +52,12 @@ export function createTaskService({
       return Promise.resolve(null);
     }
     if (inFlight) {
-      // A change landed mid-sync; run once more afterwards to pick it up.
       resync = true;
       return inFlight;
     }
     inFlight = (async () => {
       try {
         let result = await syncTasks(api, store);
-        // `resync` is set only by an explicit request made mid-sync (a change or a
-        // reconnect), so rerunning even after an offline result cannot loop.
         while (resync) {
           resync = false;
           result = await syncTasks(api, store);
@@ -99,7 +92,6 @@ export function createTaskService({
       return task && !task.deletedAt ? task : null;
     },
     create: (input) => {
-      // No date is fine: an undated task waits in the inbox until it is triaged.
       const startAt = input.startAt ?? null;
       const dueAt = input.dueAt ?? null;
       const task: StoredTask = {

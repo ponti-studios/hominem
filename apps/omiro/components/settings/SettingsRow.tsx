@@ -15,19 +15,13 @@ function useSettingsRowStyles() {
       paddingVertical: 6,
     },
     rowContent: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-    // Fixed-width slot so every row's label starts at the same x; icon glyphs
-    // render at their own widths and would otherwise jitter the text.
     iconSlot: { width: 24, alignItems: 'center' },
     labelContent: { flex: 1, gap: 2 },
-    // Explicit line heights keep the glyph box tight and predictable, so the
-    // label's optical center matches the row's geometric center (and any
-    // centered accessory, like a switch).
     label: { fontSize: 16, lineHeight: 20 },
     description: { fontSize: 13, lineHeight: 17, color: theme.colors.mutedForeground },
     switchSlot: { height: 31, justifyContent: 'center' },
     staticRow: { paddingHorizontal: 16 },
     pressableRow: { paddingHorizontal: 16 },
-    // An inset grouped card, the way system Settings groups its rows.
     group: {
       backgroundColor: theme.colors.card,
       borderColor: theme.colors.border,
@@ -105,9 +99,6 @@ export function SettingsRow({
   );
 }
 
-// A settings row with an on/off switch. The switch lives in a fixed-height
-// slot centered against the label stack, so switch and label share one
-// vertical center in every section that uses this row.
 export function SettingsSwitchRow({
   icon,
   label,

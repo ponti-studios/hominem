@@ -33,7 +33,6 @@ function spokenTurns(chat: ExportableChat): string[] {
     );
 }
 
-/** One chat as Markdown: the title, when it started, then each turn. */
 export function chatToMarkdown(chat: ExportableChat): string {
   const title = chat.title.trim() || 'Untitled chat';
   const when = formatDate(chat.createdAt);
@@ -41,7 +40,6 @@ export function chatToMarkdown(chat: ExportableChat): string {
   return [...header, ...spokenTurns(chat)].join('\n\n') + '\n';
 }
 
-/** Several chats in one Markdown file, newest first, separated by rules. */
 export function chatsToMarkdown(chats: ExportableChat[]): string {
   return [...chats]
     .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
@@ -49,7 +47,6 @@ export function chatsToMarkdown(chats: ExportableChat[]): string {
     .join('\n---\n\n');
 }
 
-/** A file name that is safe on any file system: no slashes or reserved characters, trimmed in length. */
 export function exportFileName(
   title: string,
   time: string | number,

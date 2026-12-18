@@ -3,8 +3,6 @@ import type { TaskChange } from '@hominem/rpc/types';
 import { fromServerTask, type ServerTaskFields } from './task-mapping';
 import type { OutboxOp, TaskStore } from './task-store';
 
-// Thrown by a TaskSyncApi when the server answered. Anything else thrown (a
-// failed fetch, a timeout) is treated as "offline: try again later".
 export class TaskSyncHttpError extends Error {
   constructor(
     readonly status: number,
@@ -30,10 +28,8 @@ export interface TaskSyncApi {
 }
 
 export interface SyncResult {
-  // False when a request failed without a server answer; the outbox is intact.
   online: boolean;
   pushed: number;
-  // Ops the server refused for good and that now wait for the user.
   failed: number;
   pulled: number;
 }
@@ -51,8 +47,6 @@ async function sendOp(api: TaskSyncApi, op: OutboxOp) {
   }
 }
 
-// A 404 on anything but a create means the task is already gone on the
-// server, which is the outcome the op wanted (or makes it moot).
 function isSatisfiedByNotFound(op: OutboxOp, error: TaskSyncHttpError) {
   return error.status === 404 && op.payload.kind !== 'create';
 }
@@ -60,8 +54,6 @@ function isSatisfiedByNotFound(op: OutboxOp, error: TaskSyncHttpError) {
 async function push(api: TaskSyncApi, store: TaskStore) {
   let pushed = 0;
   const failedCount = () => store.listOps().filter((op) => op.status === 'failed').length;
-  // A task whose op failed for good blocks its later ops: replaying an edit
-  // onto a create the server refused would only fail again.
   const blocked = new Set<string>();
 
   for (const op of store.listOps()) {
@@ -98,8 +90,6 @@ async function pull(api: TaskSyncApi, store: TaskStore) {
   let pulled = 0;
   for (;;) {
     const page = await api.changes(store.getCursor());
-    // Local edits that have not reached the server win until they have: the
-    // server row is re-pulled once the push bumps its updatedAt.
     const pendingTaskIds = new Set(store.listOps().map((op) => op.taskId));
     for (const record of page.tasks) {
       pulled += 1;
@@ -121,8 +111,6 @@ async function pull(api: TaskSyncApi, store: TaskStore) {
   }
 }
 
-// Pushes the outbox, then pulls everything that changed. Never throws: a
-// network failure just reports `online: false` and leaves the outbox alone.
 export async function syncTasks(api: TaskSyncApi, store: TaskStore): Promise<SyncResult> {
   const pushResult = await push(api, store);
   if (!pushResult.online) {

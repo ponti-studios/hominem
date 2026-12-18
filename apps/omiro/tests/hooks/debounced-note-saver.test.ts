@@ -99,7 +99,6 @@ describe('createDebouncedNoteSaver', () => {
     saver.schedule({ title: null, content: 'second', fileIds: [] });
     vi.advanceTimersByTime(600);
 
-    // The second is waiting for the first.
     expect(persist).toHaveBeenCalledTimes(1);
 
     first.resolve(createNote('first'));

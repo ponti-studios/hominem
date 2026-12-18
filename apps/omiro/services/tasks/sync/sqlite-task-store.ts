@@ -3,8 +3,6 @@ import type { OutboxOp, OutboxPayload, TaskStore } from './task-store';
 
 export type SqlValue = string | number | null;
 
-// The few SQLite calls the store needs. expo-sqlite implements it on device
-// (`expo-sqlite-driver.ts`); tests implement it over node:sqlite.
 export type SqlRow = Record<string, unknown>;
 
 export interface SqliteDriver {
@@ -43,7 +41,6 @@ function toTask(row: SqlRow): StoredTask {
   };
 }
 
-// Reads the fields an op carries, keeping only values of the right type.
 function readFields(value: object): Partial<ServerTaskFields> {
   const fields: Partial<ServerTaskFields> = {};
   const title: unknown = Reflect.get(value, 'title');
@@ -66,8 +63,6 @@ function readFields(value: object): Partial<ServerTaskFields> {
   return fields;
 }
 
-// The payload column is written only by `enqueue`, so a parse failure or an
-// unknown kind means the row is corrupt; skip it rather than guess.
 function parsePayload(raw: string): OutboxPayload | null {
   try {
     const value: unknown = JSON.parse(raw);

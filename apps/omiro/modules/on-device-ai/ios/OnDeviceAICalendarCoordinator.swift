@@ -9,12 +9,7 @@ final class OnDeviceAICalendarCoordinator: NSObject, @preconcurrency EKEventEdit
 
   private let store = EKEventStore()
   private var editorContinuation: CheckedContinuation<String, Never>?
-  // Identifies the in-flight present(event:) call so a stale watchdog from a
-  // finished presentation can never resolve a later, unrelated one.
   private var presentationToken: UUID?
-  // Set by the editor's own present(_:animated:completion:) callback once it
-  // actually reaches the screen; distinguishes "still being edited" from
-  // "never appeared" for the watchdog below.
   private var presentedToken: UUID?
   private static let editorPresentationGraceNanoseconds: UInt64 = 5_000_000_000
 
@@ -124,19 +119,13 @@ final class OnDeviceAICalendarCoordinator: NSObject, @preconcurrency EKEventEdit
 
     return await withCheckedContinuation { continuation in
       editorContinuation = continuation
-      // `present`'s completion handler confirms the editor actually made it
-      // on screen -- it fires on a normal presentation well within the grace
-      // period below, so a real in-progress edit is never affected by it,
-      // however long the user takes filling out the form afterward.
       controller.present(editor, animated: true) { [weak self] in
         self?.presentedToken = token
       }
       Task { @MainActor [weak self] in
         try? await Task.sleep(nanoseconds: Self.editorPresentationGraceNanoseconds)
         guard let self, self.presentationToken == token, self.presentedToken != token else { return }
-        // present(_:animated:completion:) never called back -- the editor
-        // never actually appeared (a rare UIKit presentation race). Resolve
-        // the caller instead of leaving its await hanging forever.
+        // Completion never fired: the editor never appeared; resolve instead of hanging the await.
         self.resolveEditor(with: "cancelled")
       }
     }

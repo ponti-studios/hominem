@@ -15,9 +15,6 @@ import { useTasksQuery } from '~/services/tasks/use-tasks-query';
 
 import { ageLabel, getInboxTasks, isStale, placeOptions, taskAgeDays } from './task-time';
 
-// Triage: undated tasks one at a time. Give it a day, turn it into a note,
-// drop it, or leave it for later. A task that has waited 14 days asks whether
-// it is still wanted.
 export function PlaceScreen() {
   const router = useRouter();
   const { foreground, primary, destructive } = useAppTheme().colors;

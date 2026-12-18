@@ -43,10 +43,8 @@ function createOptimisticMessage(
 export interface SendInput {
   message: string;
   fileIds?: string[];
-  // Local previews of the photos in fileIds, only for the optimistic message.
   images?: ChatMessageItem['images'];
   responseModality?: 'text' | 'audio';
-  // A caller-owned id for a turn that may be retried after relaunch (for example a Watch clip).
   generationId?: string;
 }
 
@@ -77,8 +75,6 @@ export function useSendMessage({
     onMutate: async ({ message, generationId, images }) => {
       await queryClient.cancelQueries({ queryKey: chatKeys.messages(chatId) });
       const userMessageId = randomUUID();
-      // The optimistic message lives in the live turn, not the query cache, so a
-      // refetch can neither drop it nor show it twice next to the server's copy.
       beginLiveTurn(chatId, {
         generationId,
         knownIds: getCachedMessageIds(queryClient, chatId),
@@ -134,7 +130,6 @@ export function useSendMessage({
       }
     },
     onError: (error, input) => {
-      // Failed before (or without) a terminal event: the placeholder must not outlive the send.
       dropLiveReply(chatId, input.generationId);
       const current = generationRef.current;
       if (
@@ -173,15 +168,9 @@ export function useSendMessage({
     if (failed?.stage === 'failed' && failed.retryInput) {
       const retryInput = failed.retryInput;
       setGeneration(null);
-      // Retry under the same generation id: the server replays an attempt it
-      // already accepted (and resumes it if still running) instead of
-      // inserting a second user message and generating a second reply.
       void mutateAsync({ ...retryInput, generationId: failed.id }).catch(() => undefined);
       return;
     }
-    // A failed attempt already has its user message persisted server-side —
-    // redo it in place via regenerate rather than resending, which would
-    // insert a duplicate user message.
     if (failed?.stage === 'failed' && failed.userMessageId) {
       const generationId = randomUUID();
       setGeneration({

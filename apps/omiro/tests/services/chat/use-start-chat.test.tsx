@@ -162,7 +162,6 @@ describe('useStartChat', () => {
     const request = mockTransportRequest.mock.calls[0]?.[0];
     expect(JSON.parse(request.init.body)).toMatchObject({
       responseModality: 'audio',
-      // A spoken reply is as long as the user asked for; speech streams, so length isn't a cost.
       responseLength: 'standard',
     });
   });
@@ -309,10 +308,6 @@ describe('useStartChat', () => {
         sequence: 2,
         payload: { type: 'generation.committed', message: committedMessage },
       };
-      // A distinct sequence so the client's own dedupe (keyed on
-      // generationId:sequence) doesn't swallow this before it ever reaches
-      // applyGenerationCommitted -- the cache-level by-message-id dedupe is
-      // what's actually under test here.
       const committedAgain: GenerationEvent = { ...committedOnce, sequence: 3 };
       const body = [accepted, committedOnce, committedAgain]
         .map((event) => `data: ${JSON.stringify(event)}\n\n`)
@@ -330,7 +325,6 @@ describe('useStartChat', () => {
       expect.objectContaining({ id: 'user-1', message: 'Hello' }),
       expect.objectContaining({ id: 'assistant-1', message: 'A durable reply.' }),
     ]);
-    // The commit lands once per generation, so the side effects (haptic) fire once.
     expect(mockImpactAsync).toHaveBeenCalledOnce();
     expect(mockPlayAudioReply).not.toHaveBeenCalled();
   });

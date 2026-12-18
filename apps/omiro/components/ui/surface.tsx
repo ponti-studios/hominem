@@ -7,16 +7,11 @@ import type { Theme } from '~/components/theme';
 interface SurfaceProps extends ViewProps {
   children?: ReactNode;
   radius?: keyof Theme['borderRadii'];
-  // The float shadow. Off when the surface already sits on a raised sheet —
-  // a shadow there reads as a halo on the sheet's own fill.
   shadow?: boolean;
   style?: StyleProp<ViewStyle>;
-  // Replaces the card fill (the primary compose button).
   tint?: string;
 }
 
-// Chrome that floats over content (composer, header buttons, toasts, popups):
-// a solid card with a hairline border and one soft shadow, like web's dock.
 export function Surface({
   children,
   radius = 'lg',

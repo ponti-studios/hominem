@@ -6,9 +6,6 @@ extension Notification.Name {
   static let omiroSystemLink = Notification.Name("OmiroSystemLinkReceived")
 }
 
-// App paths (the part after the scheme) that a quick action or a Spotlight
-// result opens. JavaScript turns them into routes, the same way it does for
-// any other deep link.
 enum OmiroSystemPath {
   static let quickActions: [String: String] = [
     "omiro.new-chat": "chat",
@@ -16,7 +13,6 @@ enum OmiroSystemPath {
     "omiro.new-task": "task/add",
   ]
 
-  // Spotlight identifiers are "<kind>:<id>", written by `spotlightIdentifier`.
   static func path(forSpotlightIdentifier identifier: String) -> String? {
     guard let separator = identifier.firstIndex(of: ":") else {
       return nil
@@ -41,8 +37,6 @@ enum OmiroSystemPath {
   }
 }
 
-// Holds a link that arrived before JavaScript was listening (a cold start from
-// a quick action or a Spotlight result) until the app asks for it.
 final class OmiroSystemLinkStore: @unchecked Sendable {
   static let shared = OmiroSystemLinkStore()
 

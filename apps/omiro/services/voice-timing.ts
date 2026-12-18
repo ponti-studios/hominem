@@ -1,8 +1,5 @@
 import { logger } from '@hominem/telemetry';
 
-// Stopwatch for one spoken turn, from "stop" to the reply playing. Marks only count
-// while a turn is running, so typed chats never touch it. The summary goes to the log
-// once the audio starts: how long each step took, so we know where the wait is.
 const ORDER = ['stop', 'transcribed', 'sent', 'first-words', 'reply-committed', 'playing'] as const;
 type VoiceTimingMark = (typeof ORDER)[number];
 

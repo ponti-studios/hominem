@@ -13,8 +13,6 @@ interface EmptyStateProps {
   title: string;
 }
 
-// The one empty / error / "gone" surface: a quiet icon tile, a title, a short
-// line of help, and at most one primary action.
 function EmptyState({ action, description, icon, title }: EmptyStateProps) {
   const colors = useAppTheme().colors;
   const styles = useStyles((theme) => ({

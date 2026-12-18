@@ -1,46 +1,26 @@
 import type { ChatMessageItem } from '@hominem/chat';
 import { useSyncExternalStore } from 'react';
 
-// The one turn currently being sent or answered in a chat -- an overlay on top of
-// the server's persisted messages, never written into the query cache.
-//
-// Why an overlay: the reply that is still arriving and the refetch of the
-// persisted list used to share one cache, so a refetch landing mid-stream wiped
-// or doubled the provisional bubble. Here the persisted list is only ever what
-// the server says, the live turn is only ever what this device is doing right
-// now, and `deriveChatRows` merges the two by id.
 const STREAMING_ID_PREFIX = 'streaming-';
 
 export function streamingIdFor(generationId: string) {
   return `${STREAMING_ID_PREFIX}${generationId}`;
 }
 
-// pending: sent, no word yet (the thinking placeholder shows). streaming: words
-// arriving. done: committed. idle: ended without a final message (cancelled, or
-// paused on a confirmation), so no placeholder.
 type LiveReply = 'pending' | 'streaming' | 'done' | 'idle';
 
 interface LiveTurn {
   generationId: string;
-  // Persisted ids at the moment the turn began. While the reply streams, any
-  // other persisted assistant message is this very reply landing early (a
-  // refetch can beat the client's own commit) and must not show a second bubble.
   knownIds: ReadonlySet<string>;
-  // The user's message while it is still optimistic, then the server's version.
   user: ChatMessageItem | null;
-  // The message a regeneration replaces; hidden until the new reply commits.
   replacesMessageId: string | null;
   reply: LiveReply;
   replyStartedAt: string;
-  // The final reply, held here until the persisted list has caught up so the
-  // bubble never disappears between "streaming ended" and "refetch landed".
   committed: ChatMessageItem | null;
 }
 
 export interface LiveChat {
   turn: LiveTurn | null;
-  // message id -> the render key it already has on screen. A bubble keeps one
-  // key from first paint to final message, so the list never remounts it.
   keys: ReadonlyMap<string, string>;
 }
 
@@ -120,8 +100,6 @@ export function beginLiveTurn(
   });
 }
 
-// The server confirmed the user's message under its own id. The row keeps the
-// key it already had, so the bubble is not remounted or re-announced.
 export function acceptLiveUserMessage(
   chatId: string,
   generationId: string,
@@ -138,8 +116,6 @@ export function acceptLiveUserMessage(
   });
 }
 
-// First word of the reply. If this device never saw the turn begin (a stream
-// adopted from another screen, or resumed after a relaunch) the turn starts here.
 export function startLiveReply(
   chatId: string,
   generationId: string,
@@ -167,7 +143,6 @@ export function startLiveReply(
   });
 }
 
-// The reply is final. Its message takes over the bubble that was streaming.
 export function finishLiveReply(chatId: string, generationId: string, committed: ChatMessageItem) {
   const { turn, keys } = read(chatId);
   const key = streamingIdFor(generationId);
@@ -182,8 +157,6 @@ export function finishLiveReply(chatId: string, generationId: string, committed:
   });
 }
 
-// The stream ended without a final message (cancelled, failed, or paused on a
-// confirmation). `adoptedId` is the persisted message that stands in for it.
 export function dropLiveReply(chatId: string, generationId: string, adoptedId?: string) {
   const { turn, keys } = read(chatId);
   const nextKeys = adoptedId ? withKey(keys, adoptedId, streamingIdFor(generationId)) : keys;
@@ -196,10 +169,6 @@ export function dropLiveReply(chatId: string, generationId: string, adoptedId?: 
   });
 }
 
-// The persisted list has caught up with a finished turn, so its overlaid copies
-// of the user message and reply retire. Left in place they would outlive an edit
-// that truncates the conversation and bring the deleted messages back. The render
-// keys stay, so the persisted rows take over their bubbles without remounting.
 export function retireLiveTurn(chatId: string, generationId: string) {
   const { turn, keys } = read(chatId);
   if (turn?.generationId !== generationId || (!turn.user && !turn.committed)) {

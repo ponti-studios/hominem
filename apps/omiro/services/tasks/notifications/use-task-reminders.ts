@@ -20,10 +20,6 @@ import { onReminderAccessGranted } from './reminder-access';
 import { applyReminderAction } from './reminder-actions';
 import { planReminders, reconcileReminders } from './task-reminders';
 
-// Keeps the device's local notifications matching the task list. Works offline:
-// it reads the local database, never the server. It never asks for permission;
-// placing a dated task does (`askForReminders`). Also applies the reminder's
-// own buttons (Done, In an hour) to the task they were pressed on.
 export function useTaskReminders() {
   useEffect(() => {
     const service = getTaskService();
@@ -50,7 +46,6 @@ export function useTaskReminders() {
           await reconcileBriefs(expoBriefScheduler, briefs);
         } while (again);
       } catch {
-        // A scheduling hiccup must not disturb the Tasks tab; the next change retries.
       } finally {
         running = false;
       }

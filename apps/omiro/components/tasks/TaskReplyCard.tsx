@@ -90,7 +90,6 @@ interface TaskReplyCardProps {
   reply: CommandReply;
 }
 
-// Web's dark answer card: what happened, one line per change, and what can be done about it.
 export function TaskReplyCard({
   busy,
   onAddPlain,
@@ -157,8 +156,6 @@ export function TaskReplyCard({
   const asking = result.deletes.length > 0;
   return card(
     <>
-      {/* A delete with nothing else done is just the question: the model tends to word it
-          as already happening. */}
       {asking && result.changes.length === 0 ? null : (
         <Text style={styles.message}>{result.reply}</Text>
       )}

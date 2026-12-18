@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Builds the Omiro dev client for the booted simulator (ad-hoc signed, so the Keychain works),
-# installs it and records the native fingerprint. Skips the build when nothing native changed.
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -16,7 +14,6 @@ udid="${STUDIO_SIM:-$(xcrun simctl list devices booted -j | jq -r '[.devices[][]
 
 want="$("$SCRIPT_DIR/native-hash.sh")"
 app="$DERIVED/Build/Products/Debug-iphonesimulator/OmiroDev.app"
-# The fingerprint is kept beside the build, not inside it: an extra file would break the app's signature.
 if [[ -d "$app" && "$(cat "$DERIVED/built.hash" 2>/dev/null || true)" == "$want" && "${FORCE:-0}" != 1 ]]; then
   note 'Native dependencies unchanged; reusing the built dev client'
 else
@@ -28,7 +25,6 @@ else
   (cd ios && xcodebuild -workspace OmiroDev.xcworkspace -scheme OmiroDev -configuration Debug \
     -destination "id=$udid" -derivedDataPath "$DERIVED" \
     CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES build | tail -n 5)
-  # Prebuild can touch the files the fingerprint covers, so take it again once the build is done.
   want="$("$SCRIPT_DIR/native-hash.sh")"
   printf '%s' "$want" >"$DERIVED/built.hash"
 fi

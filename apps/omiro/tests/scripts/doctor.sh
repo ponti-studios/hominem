@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Read-only checks for running Omiro on a simulator. Says what to fix; changes nothing.
 set -uo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

@@ -5,22 +5,11 @@ import WatchRuntime
 import WatchConnectivity
 import WatchKit
 
-// The real versions of the ports `WatchModel` needs: the WatchConnectivity session, the Watch
-// microphone, the disk and the haptic engine. None of the Watch's decisions are made here.
 
-// Swift: the real `WatchLink` (see thames-core Watch/WatchPorts.swift) built on WatchConnectivity.
-// WCSession reports things through delegate callbacks on its own queue; each callback here just
-// `yield`s an event into an AsyncStream, which `WatchModel` reads on the main actor. Turning
-// callbacks into one ordered stream is the pattern used throughout the project.
-/// WatchConnectivity as a `WatchLink`. Callbacks arrive on its own queue, so they are turned into
-/// events the model reads on the main actor.
 final class SessionLink: NSObject, WatchLink, WCSessionDelegate, @unchecked Sendable {
   let events: AsyncStream<WatchLinkEvent>
   private let feed: AsyncStream<WatchLinkEvent>.Continuation
 
-  // Swift: `var captured: ...Continuation!` is an implicitly unwrapped optional: declared empty and
-  // assigned inside the stream's closure. It is a workaround to get hold of the continuation before
-  // `super.init()`, because Swift requires all stored properties to be set before calling `super`.
   override init() {
     var captured: AsyncStream<WatchLinkEvent>.Continuation!
     events = AsyncStream { captured = $0 }
@@ -50,8 +39,6 @@ final class SessionLink: NSObject, WatchLink, WCSessionDelegate, @unchecked Send
     return WatchStatus(payload: payload)
   }
 
-  // Swift: `withCheckedContinuation` converts the callback pair (replyHandler / errorHandler) into
-  // an `await`-able result.
   func send(_ message: [String: Any]) async -> WatchSendResult {
     await withCheckedContinuation { continuation in
       WCSession.default.sendMessage(
@@ -96,7 +83,6 @@ final class SessionLink: NSObject, WatchLink, WCSessionDelegate, @unchecked Send
     }
   }
 
-  // MARK: WCSessionDelegate
 
   func session(
     _ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
@@ -120,7 +106,6 @@ final class SessionLink: NSObject, WatchLink, WCSessionDelegate, @unchecked Send
     replyHandler(["accepted": handle(message)])
   }
 
-  /// True if the message was one the Watch understands.
   private func handle(_ message: [String: Any]) -> Bool {
     if message["command"] as? String == "retry-watch-delivery" {
       feed.yield(.retryDelivery)
@@ -141,7 +126,6 @@ final class SessionLink: NSObject, WatchLink, WCSessionDelegate, @unchecked Send
 
   func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any])
   {
-    // Saved so the next cold launch has it before the phone has said anything.
     if let style = applicationContext[CheckingStyle.key] as? String {
       UserDefaults.standard.set(style, forKey: CheckingStyle.key)
     }
@@ -158,17 +142,12 @@ final class SessionLink: NSObject, WatchLink, WCSessionDelegate, @unchecked Send
   }
 }
 
-// Swift: the Watch microphone. Recording and file work run on a private serial `DispatchQueue`
-// so the UI thread stays free. `lock.withLock { ... }` runs a block while holding the lock.
-// `AVAudioRecorder` settings are a dictionary of format keys: AAC, 16 kHz, mono keeps clips small.
-/// The Watch microphone, recording small AAC clips.
 final class MicRecorder: WatchRecorder, @unchecked Sendable {
   private struct Active {
     let recorder: AVAudioRecorder
     let url: URL
   }
 
-  // File and recorder operations can take time, so keep them off the UI thread.
   private let queue = DispatchQueue(label: "com.thames.watch.audio", qos: .userInitiated)
   private let lock = NSLock()
   private var active: [String: Active] = [:]
@@ -249,12 +228,6 @@ final class MicRecorder: WatchRecorder, @unchecked Sendable {
   }
 }
 
-// Swift: `UserDefaults` is the Watch's tiny key-value store for small settings (like
-// localStorage). It keeps values in an in-memory cache and the system saves them to disk
-// asynchronously, so reads are fast but a write is not guaranteed on disk the instant it returns.
-// The `var dismissedErrorRevision` with `get { }` and `set { }` is a computed property with a
-// setter: `newValue` is the assigned value.
-/// Saved clips in Application Support, and what the Watch remembers in UserDefaults.
 final class DiskClips: WatchClips, @unchecked Sendable {
   private let pendingKey = "Omiro.pendingWatchTurn.v1"
   private let dismissedKey = "Omiro.dismissedProcessingErrorRevision.v1"
@@ -299,8 +272,6 @@ final class DiskClips: WatchClips, @unchecked Sendable {
   }
 }
 
-// Swift: maps the app's own `WatchHaptic` enum to Apple's `WKHapticType`; `let type: WKHapticType`
-// is assigned in each switch branch before use.
 final class WristHaptics: WatchHaptics, @unchecked Sendable {
   func play(_ haptic: WatchHaptic) {
     let type: WKHapticType
@@ -315,8 +286,6 @@ final class WristHaptics: WatchHaptics, @unchecked Sendable {
   }
 }
 
-// Swift: the Watch's composition root. It builds the model with the real adapters.
-/// The Watch's model with its real ports, started.
 @MainActor
 func makeWatchModel() -> WatchModel {
   let model = WatchModel(
@@ -330,9 +299,6 @@ func makeWatchModel() -> WatchModel {
 }
 
 #if DEBUG
-  /// `-OmiroDemoConversations` seeds sample conversations so the pill and switcher can be checked on a
-  /// simulator that has no phone behind it. `-OmiroDemoState idle|listening|thinking|speaking|paused|voicing` pins the
-  /// screen to one state for screenshots.
   @MainActor
   private func seedDemo(_ model: WatchModel) {
     let arguments = ProcessInfo.processInfo.arguments

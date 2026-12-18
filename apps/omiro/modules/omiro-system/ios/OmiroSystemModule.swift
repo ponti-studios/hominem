@@ -6,7 +6,6 @@ import Vision
 
 struct SpotlightItemRecord: Record {
   @Field var id: String = ""
-  // "chat" or "note".
   @Field var kind: String = ""
   @Field var title: String = ""
   @Field var body: String?
@@ -39,7 +38,6 @@ public class OmiroSystemModule: Module {
         guard let path = notification.userInfo?["path"] as? String else {
           return
         }
-        // The listener has it now; nothing is left pending for a later launch.
         _ = OmiroSystemLinkStore.shared.consume()
         self?.sendEvent(linkEvent, ["path": path])
       }
@@ -52,7 +50,6 @@ public class OmiroSystemModule: Module {
       }
     }
 
-    // The link that opened the app before JavaScript was listening, once.
     Function("consumePendingLink") { () -> String? in
       OmiroSystemLinkStore.shared.consume()
     }
@@ -86,7 +83,6 @@ public class OmiroSystemModule: Module {
       )
     }
 
-    // Reads the text in an image file, top to bottom. Runs on-device.
     AsyncFunction("recognizeText") { (uri: String) -> String in
       guard
         let url = URL(string: uri),
@@ -108,8 +104,6 @@ public class OmiroSystemModule: Module {
         .joined(separator: "\n")
     }
 
-    // Lays an HTML document out on US Letter pages and writes it to a PDF in
-    // the caches directory. Returns the file URL.
     AsyncFunction("renderPdf") { (fileName: String, html: String) -> String in
       let pageRect = CGRect(x: 0, y: 0, width: 612, height: 792)
       let margin: CGFloat = 54

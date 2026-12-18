@@ -7,7 +7,6 @@ const t = {
     cancel: 'Cancel',
     confirm: 'Enhance',
   },
-  // The section label and title each tab shows, worded like web.
   sidebar: {
     search: 'Search',
     newChat: 'New chat',
@@ -523,7 +522,6 @@ const t = {
     unlockPrompt: (appName: string) => `Unlock ${appName}`,
     unlockFallbackLabel: 'Use passcode',
     unlockCancelLabel: 'Cancel',
-    // The sign-in screen wears the hosted login's words: same headings, same hints, same errors.
     emailEntry: {
       emailPlaceholder: 'you@example.com',
       emailLabel: 'Email address',
@@ -531,7 +529,6 @@ const t = {
       emailRequiredError: 'Email is required.',
       emailInvalidError: 'Enter a valid email address.',
       sendFailedError: 'Unable to send a verification code. Try again.',
-      // Structural hints while the address is still being typed, keyed to where the address stands.
       hints: {
         empty: 'Type your email',
         spaces: 'No spaces, please',

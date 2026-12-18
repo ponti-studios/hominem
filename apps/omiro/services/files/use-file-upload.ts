@@ -225,7 +225,6 @@ export function useFileUpload(fetchImpl: typeof fetch = fetch) {
               );
             };
 
-            // 1. Ask the API for a short-lived presigned PUT.
             const intentResponse = await fetchImpl(`${API_BASE_URL}/api/files/uploads`, {
               method: 'POST',
               headers: jsonHeaders,
@@ -236,11 +235,6 @@ export function useFileUpload(fetchImpl: typeof fetch = fetch) {
             }
             const intent: UploadIntentResponse = await intentResponse.json();
 
-            // 2. Bytes go straight to R2 with exactly the headers that were signed. No auth
-            //    header here: the signature in the URL is the credential. React Native
-            //    overwrites the content-type header with the blob's own type, and a blob
-            //    read from a file:// uri has none -- so stamp the type on the blob or the
-            //    signature never matches.
             const putResponse = await fetchImpl(intent.uploadUrl, {
               method: 'PUT',
               headers: intent.headers,
@@ -250,7 +244,6 @@ export function useFileUpload(fetchImpl: typeof fetch = fetch) {
               throw new Error(`Upload failed (${putResponse.status})`);
             }
 
-            // 3. The API checks what actually landed before the file counts.
             const completeResponse = await fetchImpl(
               `${API_BASE_URL}/api/files/uploads/${intent.id}/complete`,
               { method: 'POST', headers: jsonHeaders },

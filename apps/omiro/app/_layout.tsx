@@ -44,9 +44,7 @@ import { recordActiveDay } from '~/services/review-prompt/review-prompt';
 import { applyAppearance } from '~/services/system/appearance';
 
 SplashScreen.preventAutoHideAsync();
-// Before the first frame, so the app never flashes the system appearance.
 applyAppearance();
-// Flows provoke errors on purpose; the dev warning popup would cover the buttons they tap next.
 if (E2E_TESTING) {
   LogBox.ignoreAllLogs();
 }
@@ -78,15 +76,11 @@ function InnerRootLayout() {
   }, []);
   const isSettled = !isPending && !isRestoring;
 
-  // The launch overlay hides the native splash once its mascot is on screen (it shows the same frame).
-  // This timeout is only a safety net in case that never happens; E2E runs have no overlay, so they
-  // hide the splash as soon as boot settles.
   useEffect(() => {
     const timeout = setTimeout(hideSplash, 3000);
     return () => clearTimeout(timeout);
   }, [hideSplash]);
 
-  // Warm the markdown renderer while the app boots, ahead of the first chat.
   useEffect(() => {
     preloadMarkdown();
   }, []);

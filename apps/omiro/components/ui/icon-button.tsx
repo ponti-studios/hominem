@@ -15,7 +15,6 @@ interface IconButtonProps {
   style?: StyleProp<ViewStyle>;
   testID?: string;
   size?: 'sm' | 'md' | 'lg';
-  // `floating` sits over content (header buttons); the rest sit on a surface.
   variant?: 'bordered' | 'plain' | 'solid' | 'tonal' | 'floating';
 }
 

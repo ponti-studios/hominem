@@ -11,7 +11,6 @@ import { HealthGroup, HealthInputRow, HealthNotice, HealthSegmented } from './he
 
 const UNITS: KitchenUnit[] = ['g', 'ml', 'each', 'packs'];
 
-// One tap of the stepper: weights and volumes move in 50s, countable things in 1s.
 function stepFor(unit: KitchenUnit) {
   return unit === 'g' || unit === 'ml' ? 50 : 1;
 }
@@ -92,7 +91,6 @@ function Stepper({
   );
 }
 
-/** The one place stock changes: a new item, or add/set on an existing row. */
 export function KitchenStockSheet({
   busy,
   error,

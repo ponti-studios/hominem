@@ -31,50 +31,29 @@ import { stripPreviewMarkdown } from './strip-preview-markdown';
 interface InboxStreamItemProps {
   isNew?: boolean;
   item: InboxStreamItemData;
-  // A note's place in the All notes list, 1 for the newest.
   number?: number;
 }
 
-// Width of the revealed swipe action button, and how far past it a fast/far
-// swipe must travel to auto-commit without a second tap (iOS Mail-style).
 const ACTION_WIDTH = 88;
 const COMMIT_DISTANCE = 160;
 const COMMIT_VELOCITY = 900;
 const REVEAL_VELOCITY = 500;
 
-// How far the row continues off-screen once the action is committed, so the
-// swipe motion and the row's removal read as one continuous gesture rather
-// than a drag followed by a separate exit animation.
 const EXIT_FLY_DISTANCE = 400;
 
 const EXIT_COMMIT_DELAY_MS = nativeMotionTiming.exit.duration + 10;
 
-// How rounded the row's trailing corners get, and how dark the scrim over
-// the icon+title gets, once the swipe has traveled the full reveal width --
-// both interpolate directly off `dragX`, so closing the swipe (dragX
-// animating back to 0 or snapping there when the gesture is abandoned)
-// reverses them for free instead of needing a separate close animation.
 const SWIPE_CORNER_RADIUS = 16;
 const SWIPE_DARKEN_OPACITY = 0.18;
 
-// The colored, tappable circle inside the swipe action -- deliberately
-// smaller than ACTION_WIDTH so it floats with margin, Apple Mail-style,
-// instead of filling the whole revealed strip edge to edge.
 const ACTION_PILL_SIZE = 25;
 const ACTION_PILL_RADIUS = 4;
 
-// iOS drops a new Alert.alert presented synchronously from inside another
-// alert's button onPress -- the second alert races the first alert's dismiss
-// animation and intermittently never appears (observed repeatedly in the
-// Maestro delete flow: swipe a row, tap Delete, and the "Delete note"
-// confirmation is sometimes missing entirely). Defer the confirmation until
-// the dismissal has settled. Long enough to clear the ~300ms dismiss
-// animation, short enough to feel immediate.
+// iOS drops an Alert presented synchronously from another alert's button; defer until dismissal settles.
 const ALERT_CONFIRM_DEFER_MS = 350;
 
 const TITLE_LINE_HEIGHT = 22;
 
-// A full-width row sinks less than a button: the same travel in points.
 const PRESS_SCALE_ROW = 0.98;
 
 function instantOr(config: WithTimingConfig, reducedMotion: boolean): WithTimingConfig {
@@ -91,20 +70,12 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
   const { background, destructive, destructiveForeground, primary, primaryForeground } =
     useAppTheme().colors;
   const styles = useStyles((theme) => ({
-    // Opaque ground -- without a real background here the row is transparent
-    // everywhere except glyph pixels, so the revealed archive/delete panel
-    // (which fades in by opacity alone, not by how far the row has slid)
-    // bleeds straight through the row the instant a swipe starts. One Thing:
-    // flat on the page ground, hairline under each row, no card and no tile.
     row: {
       backgroundColor: theme.colors.background,
       borderBottomColor: theme.colors.border,
       borderBottomWidth: 1,
       flexDirection: 'row',
       gap: 14,
-      // 16pt wrapper margin + 4pt here = text aligned with the 20pt header,
-      // and the left gutter stays clear for the drawer's edge pull — a
-      // full-bleed row's swipe gesture claims the edge touch first.
       paddingHorizontal: theme.spacing.sm,
       paddingVertical: theme.spacing.lg,
     },
@@ -126,22 +97,14 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
       overflow: 'hidden',
       position: 'relative',
     },
-    // Clips the row's square-cornered background to `dragStyle`'s animated
-    // trailing radius, so the peel-back effect actually shows rounded
-    // corners instead of a rounded box with a square panel still visible
-    // inside it.
     dragSurface: { overflow: 'hidden' },
     swipeScrim: { backgroundColor: theme.colors.overlayScrim },
-    // Apple Mail/Reminders style: the revealed strip is a neutral backdrop,
-    // not the action's own color -- the color lives on the pill itself,
-    // which floats with margin on all sides instead of filling the strip.
     actionPanel: {
       position: 'absolute',
       top: 0,
       right: 0,
       bottom: 0,
       width: ACTION_WIDTH,
-      //   backgroundColor: theme.colors.muted,
       background: 'transparent',
       alignItems: 'center',
       justifyContent: 'center',
@@ -166,7 +129,6 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
       fontWeight: '500',
       lineHeight: TITLE_LINE_HEIGHT,
     },
-    // All notes is a numbered index: a small mono number, a serif title, a hairline.
     noteRow: { paddingVertical: 0 },
     noteBody: { minHeight: 52 },
     noteTitle: {
@@ -198,8 +160,6 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
   });
   const isPending = isDeletingNote || isArchivingChat;
 
-  // A different item can land in this recycled row (FlashList reuses cells),
-  // so any leftover reveal offset from the previous occupant must not show.
   useEffect(() => {
     dragX.set(0);
   }, [dragX, item.id]);
@@ -208,8 +168,6 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
     dragX.set(withTiming(0, instantOr(nativeMotionTiming.enter, reducedMotion)));
   }, [dragX, reducedMotion]);
 
-  // Plays the exit while the row is still mounted, then commits the mutation
-  // (whose optimistic cache removal unmounts the now-invisible row).
   const beginExit = useCallback(
     (commit: () => void) => {
       setIsLeaving(true);
@@ -219,8 +177,6 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
     [exitTimer, leaving],
   );
 
-  // Mutation failed and the cache rolled back, so the row is still in the
-  // list -- fade and slide it back in instead of leaving it stuck invisible.
   const cancelExit = useCallback(() => {
     exitTimer.clear();
     leaving.set(withTiming(1, nativeMotionTiming.enter));
@@ -257,14 +213,6 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
     opacity: Math.min(1, Math.abs(dragX.value) / ACTION_WIDTH),
   }));
 
-  // Only rows that arrived after the first paint slide in; historical rows,
-  // pagination appends, and filter switches mount static.
-  //
-  // Deliberately no `layout` animation here: FlashList recycles cells and
-  // repositions them as you scroll, and a Reanimated layout animation treats
-  // each reposition as a layout change to animate -- so the row's text visibly
-  // slides from its previous occupant's position to the new one, reading as a
-  // flash of overlapping titles. Removal gaps close instantly instead.
   const entering = isNew
     ? reducedMotion
       ? FadeIn.duration(nativeMotionTiming.quick.duration)
@@ -300,9 +248,6 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
     beginExit(() => archiveChat(undefined, { onError: cancelExit }));
   }, [archiveChat, beginExit, cancelExit, dragX, isLeaving, isPending, reducedMotion]);
 
-  // The revealed action button and an over-swipe both commit the same way;
-  // delete keeps its confirmation, archive is immediate (matching the prior
-  // long-press menu's behavior).
   const commitAction = useCallback(() => {
     if (isPending || isLeaving) {
       return;
@@ -315,7 +260,6 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
     handleDelete();
   }, [dragX, handleArchive, handleDelete, isChat, isLeaving, isPending, reducedMotion]);
 
-  // The Link navigates; a tap on a row whose action is revealed only closes it.
   const onOpen = useCallback(
     (event: { preventDefault: () => void }) => {
       if (dragX.value !== 0) {
@@ -392,8 +336,6 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
         </Reanimated.View>
         <GestureDetector gesture={swipe}>
           <Reanimated.View style={[styles.dragSurface, dragStyle]}>
-            {/* Opens with the system zoom from the row; a long press peeks at the
-                screen and offers the row's actions. */}
             <Link asChild href={item.route} onPress={onOpen}>
               <Link.Trigger withAppleZoom>
                 <Pressable
@@ -418,7 +360,6 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
                   onAccessibilityAction={handleAccessibilityAction}
                   onPressIn={() => pressed.set(withSpring(1, nativeMotionSprings.snappy))}
                   onPressOut={() => pressed.set(withSpring(0, nativeMotionSprings.snappy))}
-                  // A plain style: the Link's native trigger drops a style function.
                   style={isChat ? styles.row : { ...styles.row, ...styles.noteRow }}
                   testID={`inbox-item-${isChat ? 'chat' : 'note'}-open`}
                 >

@@ -1,8 +1,5 @@
 const { withPodfile } = require('expo/config-plugins');
 
-// CocoaPods can't depend on a Swift package, so each one is attached to the pod that imports it.
-// HominemAuth lives in this monorepo; from `apps/omiro/ios/Pods/Pods.xcodeproj` the package is
-// four directories up, then `packages/hominem-swift`.
 const HOMINEM_SWIFT_PATH = '../../../../packages/hominem-swift';
 const PACKAGES = [
   {
@@ -15,7 +12,6 @@ const PACKAGES = [
     product: 'Transcribe',
     url: 'https://github.com/ponti-studios/transcribe.git',
     revision: '429edeccdfb578ed81d52d585182f4fe405fcd5b',
-    // Point this at a local clone to build against unreleased changes.
     localPath: process.env.TRANSCRIBE_PACKAGE_PATH,
   },
 ];

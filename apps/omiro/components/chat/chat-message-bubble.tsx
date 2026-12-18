@@ -20,10 +20,6 @@ type ChatMessageBubbleProps = {
   styles: ChatMessageStyles;
   isUser: boolean;
   showDebug: boolean;
-  /**
-   * Indicates whether the message has newly failed.
-   * This is used to determine if the failure banner should animate in.
-   */
   isNewlyFailed: boolean;
   reducedMotion: boolean;
   onActivate?: (messageId: string) => void;
@@ -57,7 +53,6 @@ export function ChatMessageBubble({
 
   return (
     <Pressable
-      // Keep the disclosure separately reachable by VoiceOver.
       accessible={!schedule?.reason}
       accessibilityHint={isUser ? t.chat.youLabel : t.chat.assistantLabel}
       onPress={isStreaming ? undefined : () => onActivate?.(message.id)}
@@ -79,8 +74,6 @@ export function ChatMessageBubble({
             ))}
           </View>
         ) : null}
-        {/* The user's own text is shown verbatim: underscores or asterisks they
-            typed must not turn into emphasis. */}
         {isUser && !message.message.trim() ? null : (
           <MessageContent
             content={message.message}
@@ -123,7 +116,6 @@ function AssistantThinkingIndicator({
   isStreaming: boolean;
   isUser: boolean;
 }) {
-  // A live reply's text arrives through the streaming store, not message.message, so watch both.
   const streamedText = useStreamingMessageText(id);
   if (isUser || !isStreaming || hasCommittedText || streamedText.trim()) {
     return null;

@@ -5,9 +5,6 @@ import { borderRadii } from '~/components/theme/tokens';
 
 const ROW_TITLE_WIDTHS = ['60%', '48%', '66%', '40%', '56%'] as const;
 
-// Static placeholder cards shown only on a cold start, before the first page
-// lands. No shimmer: a looping animation per row is exactly the per-frame
-// cost the stream is trying to avoid.
 export function StreamSkeleton() {
   const styles = useStyles((theme) => ({
     row: {

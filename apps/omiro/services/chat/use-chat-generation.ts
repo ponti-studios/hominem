@@ -48,8 +48,6 @@ export function useChatGeneration({
   );
   const controllerRef = useRef<ChatGenerationController | null>(null);
 
-  // Read during render; consume after commit so StrictMode's repeated
-  // initializer calls do not discard a live controller.
   const [{ initialGeneration, handoff }] = useState<{
     initialGeneration: ChatGenerationState | null;
     handoff: PendingGenerationHandoff | null;
@@ -60,8 +58,6 @@ export function useChatGeneration({
       return { initialGeneration: restored, handoff: null };
     }
     const state = available.controller.state;
-    // Already finished by the time this screen mounted -- the message is
-    // already in the query cache from the handoff site; nothing to stream.
     if (state.phase === 'committed' || state.phase === 'cancelled') {
       return { initialGeneration: null, handoff: available };
     }
@@ -129,9 +125,6 @@ export function useChatGeneration({
         if (state.lastDurableSequence > 0) {
           delete currentState.retryInput;
         }
-        // generation.accepted swaps the optimistic user message for the
-        // persisted one in the query cache. Carry the persisted id forward so
-        // Edit and Retry keep finding the message they target.
         if (
           'payload' in event &&
           event.type === 'generation.accepted' &&
@@ -203,9 +196,6 @@ export function useChatGeneration({
   const respondToToolCall = useCallback(
     (input: { messageId: string; toolCallId: string; approved: boolean }) => {
       const current = generationRef.current;
-      // A restored awaiting-confirmation generation may still own a replay
-      // stream. Close that client stream before opening the continuation so
-      // one generation cannot publish duplicate client events.
       controllerRef.current?.cancel();
       const controller = client.respondToToolCall({
         chatId,
@@ -256,17 +246,9 @@ export function useChatGeneration({
     }
   }, [bindController, chatId, client]);
 
-  // Adopts a handed-off controller in place of opening a new SSE connection:
-  // subscribes to the same controller the previous screen already had
-  // streaming, rather than calling client.resumeGeneration() (which would
-  // start a second one). Mirrors resumeGeneration's own lifecycle handling
-  // so the two converge to the same steady state once bound.
   const adoptHandoff = useCallback(
     async (handoff: PendingGenerationHandoff, initial: ChatGenerationState) => {
       const unsubscribe = bindController(handoff.controller, initial);
-      // The start screen owned a listener while the chat route mounted. Once
-      // this screen has subscribed, transfer event handling so commit side
-      // effects (audio, haptics, task sync) run exactly once.
       handoff.releasePreviousSubscription?.();
       try {
         await handoff.controller.done;
@@ -333,8 +315,6 @@ export function useChatGeneration({
     if (!current || !controller || current.stage === 'stopping') {
       return;
     }
-    // A retry clears the previous stop failure, so a stale error cannot
-    // keep disarming queue/steer for the rest of this reply.
     setGeneration({ ...current, stage: 'stopping', error: undefined });
     let response: Response;
     try {
@@ -361,11 +341,7 @@ export function useChatGeneration({
       return;
     }
     controller.cancel();
-    // The cancelled run's own stream just ends, with no terminal event, so the voice has to be
-    // silenced here.
     stopSpeechForGeneration(current.id, 'cancelled');
-    // Nothing is left to show once a stop lands -- clear the generation so the
-    // composer comes back, and refresh to drop the partial reply.
     setGeneration(null);
     void Promise.resolve(onGenerationTerminal?.()).catch(() => undefined);
   }, [chatId, client, onGenerationTerminal, setGeneration]);

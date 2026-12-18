@@ -87,7 +87,6 @@ describe('task service (local first)', () => {
     const { service, server, store } = setup();
     const task = service.create({ title: 'Once', dueAt: DUE });
     await service.sync();
-    // The response was lost: the op is still queued although the server has the row.
     store.enqueue(task.id, {
       kind: 'create',
       fields: {

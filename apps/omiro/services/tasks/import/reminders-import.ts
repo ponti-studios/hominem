@@ -3,7 +3,6 @@ import type { ReminderRecord, RemindersPermissionStatus } from '~/modules/remind
 import type { NewTaskInput } from '../sync/task-service';
 import type { OutboxOp } from '../sync/task-store';
 
-// What the Tasks tab shows about the one-time import.
 export type ImportState = { kind: 'done' } | { kind: 'ask'; count: number | null };
 
 interface RemindersSource {
@@ -18,7 +17,6 @@ interface TaskSink {
   outboxFor: (id: string) => OutboxOp[];
 }
 
-// Small key/value store; MMKV in the app, a map in tests.
 interface ImportStorage {
   get: (key: string) => string | undefined;
   set: (key: string, value: string) => void;
@@ -58,8 +56,6 @@ function readPending(storage: ImportStorage): PendingRemoval[] {
   }
 }
 
-// The `code` RemindersModule.swift throws; importing the module's constant would
-// load the native module into this otherwise pure file.
 const REMINDER_NOT_FOUND = 'REMINDER_NOT_FOUND';
 
 function isNotFound(error: unknown): boolean {
@@ -68,9 +64,6 @@ function isNotFound(error: unknown): boolean {
   );
 }
 
-// Reminders become tasks once. The user chooses to import or start fresh; an
-// import removes each reminder from Reminders so a task never lives in two
-// places, but only after the server has accepted its task.
 export function createRemindersImporter({
   reminders,
   tasks,
@@ -89,8 +82,6 @@ export function createRemindersImporter({
   }
 
   return {
-    // Whether to ask. Nothing is asked once the user has chosen, when access
-    // was refused, or when there is nothing to import.
     async state(): Promise<ImportState> {
       if (storage.get(DECISION_KEY)) {
         return { kind: 'done' };
@@ -110,19 +101,15 @@ export function createRemindersImporter({
       return { kind: 'ask', count };
     },
 
-    // New account: forget the choice and any removals still waiting.
     reset() {
       storage.remove(DECISION_KEY);
       storage.remove(PENDING_KEY);
     },
 
-    // Nothing in Reminders is touched.
     startFresh() {
       storage.set(DECISION_KEY, 'fresh');
     },
 
-    // Returns how many tasks were created. Dated reminders keep their day;
-    // undated ones land in the inbox.
     async importAll(): Promise<number> {
       const permission =
         (await reminders.getPermission()) === 'authorized'
@@ -142,15 +129,12 @@ export function createRemindersImporter({
           location: reminder.location,
         });
         pending.push({ reminderId: reminder.id, taskId: task.id });
-        // Written per reminder so a crash never forgets what was imported.
         writePending(pending);
       }
       storage.set(DECISION_KEY, 'imported');
       return open.length;
     },
 
-    // Removes each imported reminder whose task the server has accepted. A task
-    // the server refused keeps its reminder, so nothing is lost.
     async settle(): Promise<void> {
       const pending = readPending(storage);
       if (pending.length === 0 || (await reminders.getPermission()) !== 'authorized') {
@@ -169,7 +153,6 @@ export function createRemindersImporter({
         try {
           await reminders.deleteReminder(entry.reminderId);
         } catch (error) {
-          // Already gone from Reminders counts as removed; anything else retries.
           if (!isNotFound(error)) {
             remaining.push(entry);
           }

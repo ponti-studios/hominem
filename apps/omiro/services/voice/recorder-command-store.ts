@@ -19,7 +19,6 @@ export function subscribePhoneRecordingStopRequests(listener: (value: number) =>
   };
 }
 
-/** The Watch asked the phone to stop its active microphone recording and send it. */
 export function requestPhoneRecordingStop() {
   stopRequest += 1;
   emit();

@@ -3,10 +3,7 @@ import { storage } from '~/services/storage/mmkv';
 import type { StoredTask } from '../sync/task-mapping';
 
 export const MORNING_BRIEF_KEY = 'morning_brief_enabled';
-// The brief lands before the 9:00 reminders for day-only tasks.
 const BRIEF_HOUR = 8;
-// Only the next few mornings are scheduled: iOS keeps 64 pending local
-// notifications and task reminders already use 60 (MAX_SCHEDULED).
 export const BRIEF_DAYS = 3;
 const TITLES_SHOWN = 3;
 
@@ -15,7 +12,6 @@ export const getMorningBriefEnabled = () => storage.getBoolean(MORNING_BRIEF_KEY
 export const setMorningBriefEnabled = (value: boolean) => storage.set(MORNING_BRIEF_KEY, value);
 
 export interface PlannedBrief {
-  // Local calendar day, `YYYY-MM-DD`; one brief per day.
   day: string;
   at: Date;
   title: string;
@@ -25,8 +21,6 @@ export interface PlannedBrief {
 const dayKey = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-// One line per upcoming morning that has open tasks on it: how many, and the
-// first few by time. A morning with nothing planned gets no notification.
 export function planMorningBriefs(tasks: StoredTask[], now: Date): PlannedBrief[] {
   const dated = tasks.flatMap((task) => {
     const when = task.status === 'pending' && !task.deletedAt ? (task.startAt ?? task.dueAt) : null;
@@ -62,15 +56,11 @@ export function planMorningBriefs(tasks: StoredTask[], now: Date): PlannedBrief[
 }
 
 export interface BriefScheduler {
-  // Days (`YYYY-MM-DD`) that have a brief pending.
   scheduled: () => Promise<string[]>;
   schedule: (brief: PlannedBrief) => Promise<void>;
   cancel: (day: string) => Promise<void>;
 }
 
-// Replaces the pending briefs with the plan. There are at most BRIEF_DAYS of
-// them and their text changes with every task edit, so they are rewritten
-// rather than diffed.
 export async function reconcileBriefs(scheduler: BriefScheduler, planned: PlannedBrief[]) {
   await Promise.all((await scheduler.scheduled()).map((day) => scheduler.cancel(day)));
   await Promise.all(planned.map((brief) => scheduler.schedule(brief)));

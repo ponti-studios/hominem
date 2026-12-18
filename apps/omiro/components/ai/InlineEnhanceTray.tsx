@@ -13,10 +13,6 @@ interface InlineEnhanceTrayProps {
   onPresetSelect: (value: string) => void;
   onCancel: () => void;
   onConfirm: () => void;
-  // Only NoteScreen's inline flow actually waits on the request and needs
-  // these. The composer's enhance-sheet route dismisses right away and shows
-  // its own loading state on the composer instead (see EnhanceParticles),
-  // so it just leaves both unset.
   isEnhancing?: boolean;
   error?: string | null;
 }

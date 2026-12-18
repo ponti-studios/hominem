@@ -2,11 +2,6 @@ import { logger } from '@hominem/telemetry';
 
 import VoiceTranscriberModule, { VoiceTranscriberErrorCode } from '~/modules/voice-transcriber';
 
-// The iOS Simulator has no speech recognizer, so a spoken turn can never be transcribed there
-// and the voice flow can't be tried end to end. In a development build only, setting
-// EXPO_PUBLIC_DEV_VOICE_TRANSCRIPT (in .env.development.local) makes that one failure return the
-// set text instead, as if it had been heard. It never applies on a device, where recognition
-// works, nor to any other failure, nor outside development.
 function codeOf(error: unknown) {
   return typeof error === 'object' &&
     error !== null &&

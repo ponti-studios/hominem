@@ -6,15 +6,8 @@ import os.log
 
 let voiceTranscriberLog = OSLog(subsystem: "com.hominem.omiro", category: "VoiceTranscriber")
 
-// The size of each chunk read from the recorded file and streamed into the
-// analyzer. Arbitrary but small enough to keep memory flat for long
-// recordings and large enough to avoid excessive read/convert overhead.
 let fileReadChunkFrameCount: AVAudioFrameCount = 4096
 
-// A single Exception type carrying a stable `code` alongside its message, so
-// the JS side can branch on `error.code` (e.g. to route a revoked-permission
-// failure to the same UX as the initial permission gate) instead of parsing
-// free-text error messages, which are not a stable contract.
 final class VoiceTranscriberException: Exception, @unchecked Sendable {
   private let messageText: String
   private let codeText: String
@@ -73,10 +66,6 @@ struct VoiceTranscriptionResult: Record {
   var isOnDevice: Bool = true
 }
 
-// SpeechAnalyzer's `AnalyzerInput` buffers must match a format the analyzer
-// negotiated with its modules (`SpeechAnalyzer.bestAvailableAudioFormat`),
-// which rarely matches the format audio was recorded/read in — so every
-// buffer read from the file has to be converted before being handed off.
 final class BufferConverter {
   enum ConversionError: Error {
     case failedToCreateConverter
@@ -96,8 +85,6 @@ final class BufferConverter {
 
     if converter == nil || converter?.outputFormat != format {
       converter = AVAudioConverter(from: inputFormat, to: format)
-      // Sacrifice quality of the first samples to avoid timestamp drift
-      // across chunk boundaries.
       converter?.primeMethod = .none
     }
 

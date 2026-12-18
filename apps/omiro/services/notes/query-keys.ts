@@ -1,5 +1,3 @@
-// Re-exports the shared query key factory from @hominem/rpc, so this app
-// and web use one source of truth instead of keys that can drift apart.
 import { queryKeys } from '@hominem/rpc/react';
 
 export const inboxKeys = {

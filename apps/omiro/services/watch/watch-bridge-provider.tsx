@@ -54,12 +54,6 @@ function toTimestamp(value: string | null | undefined) {
   return Number.isNaN(parsed) ? undefined : parsed;
 }
 
-/**
- * Phone side of the Apple Watch link: publishes the current chat/playback state to WatchConnectivity,
- * turns Watch commands into navigation/interrupt/pause actions, and transcribes recorded Watch clips
- * into the existing chat send path. Lives inside the unlocked protected shell so it only runs for
- * the signed-in account.
- */
 export function WatchBridgeProvider() {
   const router = useRouter();
   const pathname = usePathname();
@@ -287,7 +281,6 @@ export function WatchBridgeProvider() {
             error: error instanceof Error ? error.message : String(error),
           });
           setProcessingError('Omiro couldn’t transcribe that Watch recording.');
-          // Keep the durable clip: the next launch recovers it and tries transcribing again.
           if (recordingEvent.taskIdentifier) {
             OmiroWatchBridge.endProcessing(recordingEvent.taskIdentifier);
           }

@@ -11,7 +11,6 @@ import { transitionDurations, useAppTheme } from '~/components/theme';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 
 const SHIMMER_DURATION = transitionDurations[150] * 5;
-// Reduced Motion: hold the placeholder at a steady mid-tone instead of pulsing.
 const STATIC_OPACITY = 0.7;
 
 function usePulse() {

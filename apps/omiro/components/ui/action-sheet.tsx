@@ -22,8 +22,6 @@ interface ActionSheetProps {
   testID?: string;
 }
 
-// The designed replacement for ActionSheetIOS: a floating card of
-// options with a separate Cancel pill, over a dimmed page.
 export function ActionSheet({
   visible,
   onClose,

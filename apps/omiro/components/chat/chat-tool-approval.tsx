@@ -12,17 +12,13 @@ import { describeToolArgs, formatToolName, getToolIcon } from './chat-tool-call.
 type ToolCall = NonNullable<ChatMessageItem['toolCalls']>[number];
 
 interface ToolApproval {
-  // The one call the conversation is waiting on.
   toolCallId?: string;
   disabled: boolean;
   respond: (approved: boolean) => void;
 }
 
-// Context rather than props: the answer belongs to the screen, and the card sits
-// four components deep inside a recycled list row.
 export const ToolApprovalContext = createContext<ToolApproval | null>(null);
 
-// What the person is being asked to approve, with the answer right on it.
 export function ToolApprovalCard({ toolCall }: { toolCall: ToolCall }) {
   const approval = useContext(ToolApprovalContext);
   const { primary } = useAppTheme().colors;

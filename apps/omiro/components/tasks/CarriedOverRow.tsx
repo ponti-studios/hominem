@@ -14,8 +14,6 @@ interface CarriedOverRowProps {
   onDrop: (task: TaskListItem) => void;
 }
 
-// A task left over from an earlier day. It asks for a decision on the spot:
-// finish it, give it a new day, or let it go.
 export function CarriedOverRow({
   fresh,
   task,
@@ -26,7 +24,6 @@ export function CarriedOverRow({
 }: CarriedOverRowProps) {
   const styles = useStyles((theme) => ({
     wrap: { borderBottomColor: theme.colors.border, borderBottomWidth: 1 },
-    // Indented to line up with the title, past the checkbox.
     actions: { flexDirection: 'row', gap: 8, paddingBottom: 12, paddingLeft: 44 },
     button: {
       alignItems: 'center',

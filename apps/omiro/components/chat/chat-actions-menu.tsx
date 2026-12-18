@@ -50,8 +50,6 @@ interface ChatActionsMenuInput {
   onToggleDebug: () => void;
 }
 
-// Builds the sections the designed `ActionMenu` renders from the shared
-// conversation-actions model.
 export function useChatActionsMenu({
   chatId,
   messages,
@@ -77,7 +75,6 @@ export function useChatActionsMenu({
       Alert.alert(t.chat.noteDraft.emptyChat);
       return;
     }
-    // The note editor writes the note from this chat; see use-chat-note-draft.
     setChatNoteSeed({ transcript: draft.transcript, title: draft.title });
     router.push(NEW_NOTE_ROUTE);
   };

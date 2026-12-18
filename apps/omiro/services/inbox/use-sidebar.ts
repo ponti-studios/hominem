@@ -21,8 +21,6 @@ function useSidebarQuery({ enabled, staleTime }: { enabled: boolean; staleTime: 
   });
 }
 
-// What the sidebar lists: pinned chats and notes, then the newest unpinned chats and notes.
-// Opening the sidebar refetches it, so it is never older than the last time you looked.
 export function useSidebar({ enabled = true }: { enabled?: boolean } = {}) {
   const query = useSidebarQuery({ enabled, staleTime: 0 });
   return { ...(query.data ?? EMPTY), isLoading: query.isPending, refetch: query.refetch };
@@ -34,7 +32,6 @@ interface PinInput {
   pinned: boolean;
 }
 
-// Pins or unpins a chat or note. The sidebar moves it at once and settles with the server after.
 export function usePin() {
   const client = useApiClient();
   const queryClient = useQueryClient();
@@ -69,9 +66,6 @@ export function usePin() {
   });
 }
 
-// Whether this chat or note is pinned. A detail screen can open before the sidebar was ever read, or
-// for an item outside its ten recent entries' reach, so this reads the sidebar itself (sharing the
-// drawer's cache) and follows it when a pin changes.
 export function useIsPinned(kind: 'chat' | 'note', id: string): boolean {
   const { data } = useSidebarQuery({ enabled: id !== '', staleTime: 30_000 });
   return data?.pinned.some((entry) => entry.kind === kind && entry.id === id) ?? false;

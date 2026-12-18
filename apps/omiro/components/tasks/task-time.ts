@@ -1,36 +1,13 @@
 /**
- * Omiro Tasks answers one question: what should I do now? It is not a task manager. Tasks are
- * Omiro's own, kept in a local database that syncs with the server, so every action works offline.
- * Task apps die the same way: everything goes in, the list grows until it overwhelms, and nobody
- * opens the app again. Three rules follow and hold for every Tasks change:
- * - A task needs no date to exist, but an undated task never sits in the list you act on. It waits
- *   in the inbox until it gets a date, becomes a note, or is dropped. The tab shows the inbox only
- *   as one "N to place" row, never as a list, and never shows undated tasks in Today or Upcoming.
- * - No tagging, custom lists, flags, priority, subtasks or recurrence controls. A task has a
- *   title, a day (optionally a time) and notes. The detail sheet offers only what moves it
- *   forward. Do not add organizing features, since adding one means adding the next.
- * - The list never grows into something overwhelming. The tab has Carried over, Today and Upcoming
- *   (seven days ahead, capped at three rows with "+N this week"), and no total count, no "All
- *   tasks", no completed archive, no sort or filter. An empty Today says you are done: that is a win.
- *
- * An overdue task is a decision not yet made: there is no Overdue section, count or red styling. A
- * missed task rolls into Today under Carried over with Done, Move (tomorrow or a picked day) and
- * Drop, which deletes it. There is no bulk reschedule. A task undated for STALE_AFTER_DAYS comes up
- * in triage as "Still want this?" with Keep, Date and Drop; nothing is deleted without a choice.
- * Alerts fire only for dated tasks.
- *
- * Origin: a task is a promise made somewhere, so one made from a chat or note can link back to it,
- * and one made by hand shows nothing instead of a placeholder. Nothing stores the origin yet.
- *
- * The New task box takes one sentence (POST /api/tasks/command): edits apply at once with Undo,
- * deletes ask first, and a sentence that fits two tasks asks which. It needs the server; offline it
- * offers to save the text as a plain task on the device.
+ * Tasks answer one question: what should I do now?
+ * Keep Product shape: undated tasks wait in triage, not Today/Upcoming; no Overdue section;
+ * no tags, lists, priority, subtasks, recurrence, bulk reschedule, all-tasks, sort/filter or
+ * completed archive; today shows Carried over, Today, Upcoming (7 days, 3 visible).
  */
 import { formatClockTime } from '~/services/date/format-date';
 import type { TaskListItem } from '~/services/tasks/task-types';
 
 const DAY_MS = 86_400_000;
-// Undated tasks older than this come up in triage as "Still want this?".
 const STALE_AFTER_DAYS = 14;
 
 function getOpenTasks(tasks: TaskListItem[]) {
@@ -41,12 +18,10 @@ function hasDate(task: Pick<TaskListItem, 'dueAt' | 'startAt'>) {
   return Boolean(task.dueAt || task.startAt);
 }
 
-// Open tasks with a day: the list you act on.
 export function getDatedTasks(tasks: TaskListItem[]) {
   return getOpenTasks(tasks).filter(hasDate);
 }
 
-// Open tasks with no day yet, waiting to be placed.
 export function getInboxTasks(tasks: TaskListItem[]) {
   return getOpenTasks(tasks).filter((task) => !hasDate(task));
 }
@@ -59,7 +34,6 @@ function addDays(date: Date, days: number): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 }
 
-// A task placed on a day, not a time, is stored as that day's local midnight.
 export function isDateOnly(value: string): boolean {
   const date = new Date(value);
   return (
@@ -86,8 +60,6 @@ export function dayLabel(value: string | Date, now: Date = new Date()): string {
   );
 }
 
-// "9:00 – 10:00", a single time, a day for a date-only task, or null when the
-// task has no date at all.
 export function taskTimeLabel(
   { dueAt, startAt }: Pick<TaskListItem, 'dueAt' | 'startAt'>,
   now: Date = new Date(),
@@ -105,13 +77,9 @@ export function taskTimeLabel(
 export interface PlaceOption {
   key: 'today' | 'tomorrow' | 'weekend' | 'nextWeek';
   label: string;
-  // The day the task is placed on, as local midnight.
   date: Date;
 }
 
-// The quick dates offered in triage. A choice that lands on the same day as an
-// earlier one is dropped (on a Friday, "This weekend" is not also Saturday's
-// "Tomorrow").
 export function placeOptions(now: Date = new Date()): PlaceOption[] {
   const today = startOfDay(now);
   const day = today.getDay();
@@ -152,18 +120,14 @@ export function ageLabel(days: number): string {
   return days === 1 ? 'Added yesterday' : `Added ${days} days ago`;
 }
 
-// How far ahead the Upcoming section looks, and how many rows it shows.
 const UPCOMING_DAYS = 7;
 export const UPCOMING_VISIBLE = 3;
 
 export interface TaskSections {
-  // Open tasks from an earlier day, oldest first.
   carriedOver: TaskListItem[];
   today: TaskListItem[];
-  // The next few days' tasks, capped; `moreThisWeek` counts the rest.
   upcoming: TaskListItem[];
   moreThisWeek: number;
-  // Finished today, so an empty Today reads as done rather than unplanned.
   doneToday: number;
 }
 
@@ -172,8 +136,6 @@ function taskDay(task: Pick<TaskListItem, 'dueAt' | 'startAt'>): Date | null {
   return when ? startOfDay(new Date(when)) : null;
 }
 
-// Splits dated tasks into the Tasks tab's three sections. Tasks further out
-// than the Upcoming window stay out of sight until their week.
 export function groupTasks(tasks: TaskListItem[], now: Date = new Date()): TaskSections {
   const today = startOfDay(now).getTime();
   const horizon = addDays(startOfDay(now), UPCOMING_DAYS).getTime();
@@ -215,7 +177,6 @@ export function groupTasks(tasks: TaskListItem[], now: Date = new Date()): TaskS
   return sections;
 }
 
-// "From Mon" for a task carried over from an earlier day.
 export function fromLabel(task: Pick<TaskListItem, 'dueAt' | 'startAt'>, now: Date = new Date()) {
   const day = taskDay(task);
   if (!day) {
@@ -233,13 +194,10 @@ export function fromLabel(task: Pick<TaskListItem, 'dueAt' | 'startAt'>, now: Da
 export interface MoveOption {
   key: 'tomorrow' | 'saturday' | 'nextMonday';
   label: string;
-  // Weekday or date shown at the row's end.
   detail: string;
   date: Date;
 }
 
-// The quick dates in the Move sheet: tomorrow, the coming Saturday and the
-// Monday after. Options landing on the same day collapse into the first.
 export function moveOptions(now: Date = new Date()): MoveOption[] {
   const today = startOfDay(now);
   const day = today.getDay();
@@ -277,7 +235,6 @@ export function moveOptions(now: Date = new Date()): MoveOption[] {
   });
 }
 
-// The same clock time on another day; a day-only value stays day-only.
 function onDay(value: string, day: Date): string {
   const time = new Date(value);
   return new Date(
@@ -291,7 +248,6 @@ function onDay(value: string, day: Date): string {
   ).toISOString();
 }
 
-// The edit that moves a task to `day`, keeping its time of day and block length.
 export function moveToDayPatch(task: Pick<TaskListItem, 'dueAt' | 'startAt'>, day: Date) {
   return {
     startAt: task.startAt ? onDay(task.startAt, day) : null,

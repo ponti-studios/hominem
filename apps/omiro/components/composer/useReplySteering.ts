@@ -3,8 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { ComposerProps } from './composer.types';
 import { type ComposerMessageStore, useComposerMessageStore } from './useComposerMessageStore';
 
-// The saved draft stays editable until the previous stream releases the send mutation.
-// A change to the text, the chat, or an approval invalidates the queued intent.
 export function useReplySteering(
   props: ComposerProps,
   store: ComposerMessageStore,
@@ -28,8 +26,6 @@ export function useReplySteering(
     !!(
       generation &&
       (generation.id !== pending?.id ||
-        // Only a new stop failure disarms; an error already present when the
-        // person retries steering is stale and must not block the retry.
         (generation.error && generation.error !== pending?.error) ||
         (!pending?.steer && generation.isStopping))
     );

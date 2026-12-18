@@ -20,8 +20,6 @@ import {
   subscribePhoneRecordingStopRequests,
 } from '~/services/voice/recorder-command-store';
 
-// Expo Modules attaches a stable `code` string to errors thrown from a native
-// Exception (see VoiceTranscriberModule.swift's VoiceTranscriberException).
 export function getNativeErrorCode(error: unknown): string | undefined {
   if (isObject(error) && 'code' in error) {
     const code: unknown = Reflect.get(error, 'code');
@@ -51,10 +49,6 @@ export function useVoiceRecorder<TError>({
   onError,
 }: UseVoiceRecorderOptions<TError>) {
   const ownerId = useId();
-  // Uses the "core" snapshot (no meterings) -- this hook doesn't need
-  // per-poll metering data, and subscribing to the full snapshot would
-  // re-render every consumer at the 10Hz metering-poll rate for the whole
-  // recording.
   const recordingSnapshot = useSyncExternalStore(
     subscribeRecording,
     getRecordingCoreSnapshot,
@@ -114,9 +108,6 @@ export function useVoiceRecorder<TError>({
       }
 
       const result = await startRecording(ownerId);
-      // A duplicate tap racing this async permission check isn't a real
-      // failure -- the recorder singleton correctly rejected the second
-      // caller, nothing to surface to the user.
       if (result.ok || result.reason === 'busy') {
         return;
       }
@@ -137,10 +128,6 @@ export function useVoiceRecorder<TError>({
     reportError,
   ]);
 
-  // `onRecordingStopped` is a closure over the caller's own per-render state
-  // (draft text, mutation functions, etc.), so it changes every render --
-  // read it via ref to avoid recreating `stopAndProcessRecording`/
-  // `handleMicPress` every time.
   const onRecordingStoppedRef = useRef(onRecordingStopped);
   useEffect(() => {
     onRecordingStoppedRef.current = onRecordingStopped;
@@ -201,9 +188,6 @@ export function useVoiceRecorder<TError>({
     stopAndProcessRecording,
   ]);
 
-  // Discard (never transcribe) an owned recording left behind when the
-  // consumer disappears -- an unmount or navigating away means abandonment,
-  // not intent to submit.
   useEffect(() => {
     return () => {
       discardIfOwned(ownerId, 'unmounted');
@@ -218,8 +202,6 @@ export function useVoiceRecorder<TError>({
     }, [ownerId]),
   );
 
-  // Leaving the app mid-recording (home, app switcher, a call taking over) ends it without sending:
-  // the person is no longer talking to the app, and a half-heard sentence is worse than none.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'background') {

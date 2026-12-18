@@ -26,8 +26,6 @@ import { TaskRow } from './TaskList';
 import { TaskSectionHeader } from './TaskSectionHeader';
 import { TodayClearCard } from './TodayClearCard';
 
-// The Tasks page: what was left from earlier days, today, and the next few
-// days, then a single "to place" row for tasks with no day yet.
 export function TasksScreen() {
   const { data: tasks = [], isRefetching, refetch } = useTasksQuery();
   const { mutate: toggleTask } = useTaskComplete();
@@ -35,25 +33,20 @@ export function TasksScreen() {
   const remove = useTaskDelete();
   const reminders = useRemindersImport();
   const router = useRouter();
-  // Set by the New Task quick action and the Add Task shortcut.
   const { add } = useLocalSearchParams<{ add?: string }>();
   const { inset: composerInset, restingInset } = useComposerDockMetrics();
-  // These screens have no navigation bar, so they keep their rows out from under the status bar.
   const { top: statusBarHeight } = useSafeAreaInsets();
   const [composerHeight, setComposerHeight] = useState(0);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [movingTaskId, setMovingTaskId] = useState<string | null>(null);
-  // The answer to a question typed in the box, shown in place of the sections.
   const [found, setFound] = useState<{ reply: string; ids: string[] } | null>(null);
   const [fresh, setFresh] = useState<string[]>([]);
-  // A receipt handed over by the task sheet after it deleted its own task.
   const [carried, setCarried] = useState<{ key: number; reply: CommandReply } | null>(null);
 
   const sections = groupTasks(tasks);
   const inboxCount = getInboxTasks(tasks).length;
   const detailTask = tasks.find((task) => task.id === detailTaskId) ?? null;
   const movingTask = tasks.find((task) => task.id === movingTaskId) ?? null;
-  // Read from the live list, so ticking or deleting a found task shows right away.
   const foundTasks = found
     ? found.ids.flatMap((id) => tasks.find((task) => task.id === id) ?? [])
     : [];
@@ -74,7 +67,6 @@ export function TasksScreen() {
     list: { flex: 1 },
     content: { paddingHorizontal: theme.spacing['2xl'] },
     header: { paddingBottom: 12, paddingHorizontal: theme.spacing['2xl'], paddingTop: 6 },
-    // The composer floats over the list rather than sitting below it.
     dockFloat: { bottom: 0, left: 0, position: 'absolute', right: 0 },
     more: {
       ...theme.textVariants.footnote,
@@ -91,7 +83,6 @@ export function TasksScreen() {
     },
     inbox: { marginTop: 18 },
     foundChip: { marginBottom: 12 },
-    // One Thing hero: the one question — what's today got? — as one big number.
     hero: { paddingBottom: 4, paddingTop: 20 },
     heroCount: {
       ...theme.textVariants.display,
@@ -189,7 +180,6 @@ export function TasksScreen() {
 
             {showToday ? (
               <>
-                {/* The big number already names today, unless carried-over rows sit between. */}
                 {sections.today.length === 0 || sections.carriedOver.length > 0 ? (
                   <TaskSectionHeader title="Today" />
                 ) : null}
@@ -262,8 +252,6 @@ export function TasksScreen() {
         onClose={() => setDetailTaskId(null)}
         onError={() => undefined}
         onMove={(moved) => {
-          // One Modal at a time: let the detail sheet dismiss before the move
-          // sheet presents, or iOS silently drops the second presentation.
           setDetailTaskId(null);
           setTimeout(() => setMovingTaskId(moved.id), 300);
         }}

@@ -174,8 +174,7 @@ module.exports = function withWatchApp(config) {
       frameworksPhaseUuid: frameworksBuildPhase.uuid,
     });
 
-    // xcode's addTargetDependency silently does nothing unless these sections already exist,
-    // and an app-only template doesn't have them yet.
+    // xcode's addTargetDependency silently no-ops without these sections on an app-only template.
     objects.PBXTargetDependency = objects.PBXTargetDependency ?? {};
     objects.PBXContainerItemProxy = objects.PBXContainerItemProxy ?? {};
     project.addTargetDependency(appTarget.uuid, [watchTargetUuid]);

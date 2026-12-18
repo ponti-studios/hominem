@@ -33,9 +33,6 @@ export function useApplyKitchenEdit() {
   });
 }
 
-// The RPC client throws errors carrying the HTTP `status` when the server answered (validation,
-// auth, conflict) — those definitely did not save. Anything without a status (network drop,
-// timeout) may have saved, so an unconfirmed edit keeps its idempotency key for a safe retry.
 export function didServerReject(error: unknown): boolean {
   return isObject(error) && typeof error.status === 'number';
 }

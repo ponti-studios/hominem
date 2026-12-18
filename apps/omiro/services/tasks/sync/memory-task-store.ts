@@ -1,8 +1,6 @@
 import type { StoredTask } from './task-mapping';
 import type { OutboxOp, OutboxPayload, TaskStore } from './task-store';
 
-// In-memory store for tests and as the reference behavior the SQLite store
-// must match.
 export function createMemoryTaskStore(): TaskStore {
   const tasks = new Map<string, StoredTask>();
   let ops: OutboxOp[] = [];
@@ -10,7 +8,6 @@ export function createMemoryTaskStore(): TaskStore {
   let nextOpId = 1;
 
   return {
-    // Dated tasks by when they happen, then undated ones by when they were added.
     listTasks: () =>
       [...tasks.values()]
         .filter((task) => task.deletedAt === null)

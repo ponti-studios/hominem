@@ -22,12 +22,6 @@ function watchSendRetryDelay(failedAttempts: number) {
   );
 }
 
-/**
- * Sends the next transcribed Watch turn for this target through the screen's existing chat send
- * path. The entry and durable phone copy stay until the send succeeds, with bounded backoff on
- * transient failures. Same turn ids are idempotent through the caller-owned generation id, and
- * queue entries dedupe by id so a re-render or recovery cannot send the same clip twice.
- */
 export function useWatchTranscriptSender(
   target: string,
   send: (entry: PendingWatchTranscript) => Promise<void>,

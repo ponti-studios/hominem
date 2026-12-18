@@ -21,10 +21,8 @@ function isNotFound(error: unknown) {
 
 export type NoteSaveStatus = 'saving' | 'saved' | 'error';
 
-/** The id the editor uses for a note that has not been created yet. */
 export const NEW_NOTE_ID = 'new';
 
-/** A value that outlives renders and can be changed from callbacks without re-rendering. */
 export function createHolder<T>(initial: T) {
   let value = initial;
   return {
@@ -35,8 +33,6 @@ export function createHolder<T>(initial: T) {
   };
 }
 
-// `noteId` may be NEW_NOTE_ID: the note is then created by the first save that has a body (the server
-// refuses an empty note), and every save after that updates it. `onCreated` hears about the new id.
 export function useNoteEditor(initialNoteId: string, onCreated?: (noteId: string) => void) {
   const [createdId] = useState(() => createHolder<string | null>(null));
   const [onCreatedHolder] = useState(() => createHolder(onCreated));
@@ -94,7 +90,6 @@ export function useNoteEditor(initialNoteId: string, onCreated?: (noteId: string
 
   const handleSaveError = useCallback(
     (error: unknown) => {
-      // A note deleted somewhere else cannot be saved; the detail query refetch shows it is gone.
       if (isNotFound(error)) {
         setSaveStatus('saved');
         void queryClient.invalidateQueries({
@@ -126,7 +121,6 @@ export function useNoteEditor(initialNoteId: string, onCreated?: (noteId: string
         commit: commitServerResponse,
         delayMs: NOTE_SAVE_DEBOUNCE_MS,
         onError: handleSaveError,
-        // An empty note is not sent (the server refuses it); the draft stays on screen.
         onSkip: () => setSaveStatus('saved'),
         persist: persistSave,
       }),
@@ -135,7 +129,6 @@ export function useNoteEditor(initialNoteId: string, onCreated?: (noteId: string
 
   useEffect(() => () => saver.flush(), [saver]);
 
-  // Send a waiting edit before the app is suspended, not 600 ms later.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') {

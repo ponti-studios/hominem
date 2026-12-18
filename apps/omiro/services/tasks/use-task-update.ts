@@ -9,8 +9,6 @@ interface UpdateTaskInput {
   patch: Partial<Pick<Task, 'title' | 'notes' | 'startAt' | 'dueAt' | 'location'>>;
 }
 
-// Edits the local task and queues the change; a task with no date can be
-// given one, and a date can be taken away.
 export function useTaskUpdate() {
   return useMutation({
     mutationFn: async ({ taskId, patch }: UpdateTaskInput) =>

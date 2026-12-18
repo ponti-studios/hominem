@@ -8,7 +8,6 @@ import { HealthBadge, HealthGroup, HealthInputRow, HealthRow } from './health-ui
 
 type Meal = KitchenSnapshot['meals'][number];
 
-/** Meal history. Undo is one tap on the row, confirmed. */
 export function KitchenMealList({
   busy,
   meals,
@@ -52,7 +51,6 @@ export function KitchenMealList({
   );
 }
 
-/** Log a meal by tapping stock you have. A tapped row takes the amount used. */
 export function KitchenMealForm({
   meal,
   onMeal,

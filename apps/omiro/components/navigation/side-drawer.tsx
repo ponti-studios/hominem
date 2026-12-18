@@ -21,8 +21,6 @@ import {
 } from '~/services/navigation/routes';
 import t from '~/translations';
 
-// The thread screens are the app's main screens. Moving between them swaps the screen instead of
-// stacking another one on top.
 const THREAD_PATH = /^\/(chats|notes)\/([^/]+)/;
 
 function isThreadPath(pathname: string) {
@@ -35,7 +33,6 @@ function getOpenThread(pathname: string): { kind: 'chat' | 'note'; id: string } 
     return null;
   }
   const id = decodeURIComponent(match[2] ?? '');
-  // A note that has not been saved yet is not one of the drawer's rows.
   return match[1] === 'notes' && id === 'new'
     ? null
     : { kind: match[1] === 'chats' ? 'chat' : 'note', id };
@@ -58,8 +55,6 @@ function DrawerMenu() {
   const sidebar = useSidebar({ enabled: open });
   const { mutate: pin } = usePin();
   const openThread = getOpenThread(pathname);
-  // Pinned items leave the recent lists, so with everything pinned a list is empty but its full page
-  // (and its search) must stay reachable.
   const hasPinnedChats = sidebar.pinned.some((item) => item.kind === 'chat');
   const hasPinnedNotes = sidebar.pinned.some((item) => item.kind === 'note');
   const styles = useStyles((theme) => ({
@@ -322,7 +317,6 @@ function DrawerMenu() {
   );
 }
 
-// Wraps the whole app: the screen slides right to show the sidebar behind it.
 export function SideDrawer({ children }: { children: ReactNode }) {
   const open = useSideDrawerOpen();
   const { background, foreground } = useAppTheme().colors;

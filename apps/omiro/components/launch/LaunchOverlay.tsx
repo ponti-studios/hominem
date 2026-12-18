@@ -13,9 +13,6 @@ import { LAUNCH_SCALE } from '~/components/auth/brand-layout';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { setLaunchPhase } from '~/services/launch/launch-phase';
 
-// The overlay first shows exactly what the native splash shows (the mascot, centred, on the sign-in
-// ground), so the hand-off from the native splash is invisible. Once sign-in state settles it lifts
-// the mascot away — over the sign-in screen or, for a returning user, over the inbox.
 const MIN_HOLD_SIGNED_OUT_MS = 800;
 const MIN_HOLD_SIGNED_IN_MS = 600;
 const MIN_HOLD_REDUCED_MS = 300;
@@ -24,10 +21,8 @@ const LEAVE_MS = 450;
 const REDUCED_MS = 200;
 
 interface LaunchOverlayProps {
-  // Sign-in state has settled, so `destination` is known.
   settled: boolean;
   destination: 'login' | 'app';
-  // The mascot is on screen: the native splash can go.
   onShown: () => void;
 }
 

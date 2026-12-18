@@ -9,7 +9,6 @@ interface ChipProps {
   icon?: IconName;
   label: string;
   onPress?: () => void;
-  // 'selected' is the picked option; 'tonal' sits on a card or sheet.
   tone?: 'selected' | 'tonal' | 'outline' | 'card';
   testID?: string;
 }

@@ -16,15 +16,10 @@ interface SaveStatusDotProps {
   accessibilityLabel?: string;
 }
 
-/**
- * The dot always owns a 16pt slot, so the buttons next to it never move when it appears. It fades
- * out when the indicator goes back to 'none' and stops pulsing under Reduce Motion.
- */
 export function SaveStatusDot({ indicator, accessibilityLabel }: SaveStatusDotProps) {
   const { colors } = useAppTheme();
   const reduceMotion = useReducedMotion();
   const [opacity] = useState(() => new Animated.Value(0));
-  // Keep the last visible colour while fading out.
   const [lastVisible, setLastVisible] = useState<Exclude<SaveIndicator, 'none'>>('saving');
   if (indicator !== 'none' && indicator !== lastVisible) {
     setLastVisible(indicator);
@@ -64,8 +59,6 @@ export function SaveStatusDot({ indicator, accessibilityLabel }: SaveStatusDotPr
       pulse.start();
       return () => pulse.stop();
     }
-    // A timing, not setValue: with the native driver a value set before the view's native node
-    // exists (the dot mounting straight into offline) never reaches the screen.
     const appear = Animated.timing(opacity, {
       toValue: 1,
       duration: reduceMotion ? 0 : APPEAR_MS,

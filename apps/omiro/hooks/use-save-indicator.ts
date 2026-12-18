@@ -2,18 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { NoteSaveStatus } from './use-note-editor';
 
-/** A save has to run this long before the dot shows up, so normal typing never flashes it. */
 export const SAVE_INDICATOR_GRACE_MS = 1200;
-/** How long the green "saved" dot stays before it fades away. */
 export const SAVE_INDICATOR_LINGER_MS = 1500;
 
 export type SaveIndicator = 'none' | 'saving' | 'saved' | 'offline' | 'error';
 
-/**
- * Turns the raw save status into what the header shows. Saved and fast saves show nothing; a save
- * that runs long pulses a dot, and only a dot that was seen turns green on success. Trouble (a
- * failed save, or no connection with edits waiting) stays up until it clears.
- */
 export function useSaveIndicator(saveStatus: NoteSaveStatus, isOnline: boolean): SaveIndicator {
   const [shown, setShown] = useState<SaveIndicator>('none');
   const shownRef = useRef<SaveIndicator>('none');
@@ -48,8 +41,6 @@ export function useSaveIndicator(saveStatus: NoteSaveStatus, isOnline: boolean):
         lingerTimer.current = null;
       }
       if (shownRef.current === 'none') {
-        // Keep an already-running grace period: every keystroke re-enters 'saving' only once, but a
-        // fresh save right after a quick one must not restart the clock.
         if (!graceTimer.current) {
           graceTimer.current = setTimeout(() => {
             graceTimer.current = null;
@@ -62,7 +53,6 @@ export function useSaveIndicator(saveStatus: NoteSaveStatus, isOnline: boolean):
       return undefined;
     }
 
-    // saved
     clearTimers();
     if (shownRef.current === 'saving' || shownRef.current === 'error') {
       show('saved');
@@ -86,7 +76,6 @@ export function useSaveIndicator(saveStatus: NoteSaveStatus, isOnline: boolean):
     [],
   );
 
-  // Offline only matters while edits are waiting; a saved note is saved wherever you are.
   if (!isOnline && saveStatus !== 'saved') {
     return 'offline';
   }

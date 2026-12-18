@@ -81,7 +81,6 @@ describe('useFileUpload', () => {
       },
       body: JSON.stringify({ originalName: 'photo.jpg', mimetype: 'image/jpeg', size: blob.size }),
     });
-    // The R2 PUT carries the signed headers only, never our bearer token.
     expect(fetchImpl).toHaveBeenNthCalledWith(3, 'https://r2.example.com/put?sig=abc', {
       method: 'PUT',
       headers: { 'content-type': 'image/jpeg' },
@@ -126,7 +125,6 @@ describe('useFileUpload', () => {
 
   it('collects per-file errors without failing the whole batch', async () => {
     const blob = new Blob(['bytes'], { type: 'image/jpeg' });
-    // Two assets run concurrently, so route by url instead of by call order.
     const fetchImpl = vi.fn().mockImplementation(async (url: string, init?: { body?: unknown }) => {
       if (url.startsWith('file://')) {
         return { blob: async () => blob };

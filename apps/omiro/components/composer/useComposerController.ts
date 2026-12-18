@@ -1,8 +1,5 @@
-// Audio responses (`responseModality: 'audio'`) and walkie-talkie turns are approved product
-// behaviour, ratified by the product owner on 2026-09-09. The composer is Omiro's own (this file
-// and useVoiceComposerInput.ts), not a shared @hominem/chat controller, so its acceptance coverage
-// lives here. Voice has no dedicated Retry action: a new listen attempt is the retry. Any new
-// modality or auto-play trigger beyond what ships needs its own decision.
+// Audio responses are approved behavior. Voice has no Retry action; a new listen is the retry.
+// New modalities or auto-play triggers need a product decision.
 import { useCallback, useMemo, useState } from 'react';
 
 import { deriveComposerBusyCapabilities } from '~/components/composer/composerCapabilities.helpers';
@@ -18,18 +15,6 @@ interface UseComposerControllerOptions {
   onVoiceTranscribed?: (message: string) => void;
 }
 
-// Composes the composer's independent concerns -- draft text, attachments,
-// voice input, focus -- into the derived capabilities and handlers Composer.tsx
-// renders from. Submission (what happens on save/send) lives in
-// useComposerSubmission, not here. Enhance is its own form-sheet route (see
-// active-enhance-session.ts), not part of this controller.
-//
-// Deliberately doesn't read the draft message reactively: draft.store is an
-// external store (see useComposerMessageStore.ts), and only the leaf that
-// actually needs per-keystroke text (ComposerInput/ComposerToolbar)
-// subscribes to it. Pulling draft.getMessage() into React state here would
-// re-render every consumer of this hook -- the whole composer -- on every
-// keystroke.
 export function useComposerController({
   initialMessage,
   isSubmitting = false,

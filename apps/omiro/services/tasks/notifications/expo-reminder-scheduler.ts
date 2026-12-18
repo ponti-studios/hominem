@@ -11,7 +11,6 @@ export async function hasNotificationPermission(): Promise<boolean> {
   return (await Notifications.getPermissionsAsync()).granted;
 }
 
-// Shows the system prompt the first time; never again once the user has answered.
 export async function ensureNotificationPermission(): Promise<boolean> {
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) {
@@ -24,7 +23,6 @@ export async function ensureNotificationPermission(): Promise<boolean> {
 }
 
 export const expoReminderScheduler: ReminderScheduler = {
-  // The trigger's shape differs by platform, so the time rides in the payload.
   scheduled: async () => {
     const requests = await Notifications.getAllScheduledNotificationsAsync();
     return requests.flatMap((request) => {
@@ -57,8 +55,6 @@ export const expoReminderScheduler: ReminderScheduler = {
   },
 };
 
-// Gives task reminders their Done and "In an hour" buttons. Neither opens the
-// app: the change is applied in the background.
 export const registerReminderActions = () =>
   Notifications.setNotificationCategoryAsync(REMINDER_CATEGORY, [
     {
@@ -78,8 +74,6 @@ interface ReminderResponse {
   taskId: unknown;
 }
 
-// Calls back with every button pressed on a task reminder, including the one
-// that launched the app.
 export function onReminderResponse(listener: (response: ReminderResponse) => void) {
   const deliver = (response: Notifications.NotificationResponse) =>
     listener({

@@ -12,10 +12,6 @@ export function messageFor(error: unknown, fallback: string) {
     : fallback;
 }
 
-/**
- * Applies one kitchen edit at a time. An edit whose result is unknown (network drop) keeps its
- * idempotency id, so retrying the same request cannot double-apply it.
- */
 export function useKitchenSave() {
   const applyEdit = useApplyKitchenEdit();
   const lock = useRef(false);
@@ -23,7 +19,6 @@ export function useKitchenSave() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  // Resolves true when the edit saved, so callers can close their sheet.
   const save = async (operation: () => KitchenEditRequest): Promise<boolean> => {
     if (lock.current) {
       return false;

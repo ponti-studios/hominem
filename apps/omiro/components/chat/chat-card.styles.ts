@@ -1,8 +1,6 @@
 import { useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
 
-// The look of everything that happens on the way to a reply: quiet one-line
-// steps, and the one card that stops to ask.
 export function useToolCardStyles() {
   return useStyles((theme) => ({
     toolCalls: { alignSelf: 'stretch', gap: 6, marginBottom: 10 },

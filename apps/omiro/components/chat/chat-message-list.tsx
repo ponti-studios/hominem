@@ -27,13 +27,9 @@ import { useChatMessageListEditing } from './use-chat-message-list-editing';
 import { useChatMessageListLifecycle } from './use-chat-message-list-lifecycle';
 
 const AUTO_SCROLL_TO_BOTTOM_THRESHOLD = 0.25;
-// Within this many points of the end the list counts as "at the bottom" and keeps following new content.
 const FOLLOW_BOTTOM_DISTANCE = 120;
-// Far enough from the end that the reader has clearly left it (about a screen).
 const JUMP_PILL_DISTANCE = 600;
 
-// Reports a row's height. FlashList recycles native views, and a recycled view that happens to keep
-// its size never fires onLayout for its new message, so also measure whenever the key changes.
 function MeasuredRow({
   rowKey,
   onMeasure,
@@ -61,7 +57,6 @@ function MeasuredRow({
 }
 
 const keyExtractor = (item: ChatMessageItem) => item.renderKey ?? item.id;
-// Module-level so the list sees one stable component type, not a new one per render.
 const ITEM_SEPARATOR_HEIGHT = 20;
 const FOOTER_HEIGHT = 24;
 const itemSeparatorStyle = { height: ITEM_SEPARATOR_HEIGHT };
@@ -79,12 +74,9 @@ interface ChatMessageListProps {
   formatTimestamp: (value: string) => string;
   emptyState?: React.ReactElement | null;
   refreshControl?: React.ReactElement<RefreshControlProps>;
-  // Space the list keeps clear at the top for a floating header drawn over it.
   topInset?: number;
-  // Space the list keeps clear at the bottom for a floating composer drawn over it.
   bottomInset?: number;
   generation?: ChatGenerationState | null;
-  // Sits under the last message, for things that belong to the turn but aren't one.
   footer?: React.ReactNode;
 }
 
@@ -169,20 +161,10 @@ export function ChatMessageList({
   const latestReplyId =
     !generation && !hasSearchQuery && lastMessage?.role !== 'user' ? lastMessage?.id : undefined;
   const footerHeightRef = useRef(0);
-  // The list first paints at an estimated offset and then jumps once rows are measured. Keep it
-  // invisible until it has been pinned to the real bottom, so opening a chat doesn't visibly scroll.
   const [settled, setSettled] = useState(false);
   const [activeActionMessageId, setActiveActionMessageId] = useState<string | null>(null);
-  // A single shared edit modal + its draft state, instead of every row
-  // carrying its own -- at most one message is ever being edited at a time,
-  // and RN's Modal already no-ops when never opened, so this only saves the
-  // per-row useStyles/useState overhead, but it's one source of truth
-  // either way (same reasoning as activeActionMessageId above).
   const listRef = useRef<FlashListRef<ChatMessageItem> | null>(null);
 
-  // Anchor-to-top: sending a message scrolls it to the top of the viewport and leaves blank space
-  // below it (a native bottom content inset, so no row relayouts). The reply grows into that space
-  // and we only start following the bottom once it has filled the viewport.
   const [anchorKey, setAnchorKey] = useState<string | null>(null);
   const [blank, setBlank] = useState(0);
   const anchorKeyRef = useRef<string | null>(null);
@@ -190,16 +172,12 @@ export function ChatMessageList({
   const viewportHeightRef = useRef(0);
   const rowHeightsRef = useRef(new Map<string, number>());
   const needsAnchorScrollRef = useRef(false);
-  // Once the reader drags, the anchor stops steering the scroll position.
   const anchorDetachedRef = useRef(false);
   const verifyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const renderedMessagesRef = useRef<ChatMessageItem[]>(renderedMessages);
   useEffect(() => {
     renderedMessagesRef.current = renderedMessages;
   }, [renderedMessages]);
-  // The streaming reply grows without any data change, so the list's own autoscroll never fires.
-  // Once settled, follow the bottom ourselves for as long as the reader is still there; scrolling
-  // up to read stops following until they come back.
   const followingBottomRef = useRef(true);
 
   const recomputeBlank = useCallback(() => {
@@ -213,7 +191,6 @@ export function ChatMessageList({
     if (anchorIndex < 0 || viewport <= 0) {
       return;
     }
-    // The list pads its end by the floating dock's height, so that space sits below the reply too.
     let below = FOOTER_HEIGHT + footerHeightRef.current + bottomInset;
     for (let index = anchorIndex; index < messages.length; index++) {
       const message = messages[index];
@@ -225,30 +202,22 @@ export function ChatMessageList({
         below += ITEM_SEPARATOR_HEIGHT;
       }
     }
-    // The anchor sits flush under the floating header, so the usable viewport excludes it.
     const next = Math.max(0, Math.round(viewport - topInset - below));
     if (next !== blankRef.current) {
       blankRef.current = next;
       setBlank(next);
     }
     if (next === 0 && !needsAnchorScrollRef.current) {
-      // The reply has filled the viewport: hand over to follow-the-bottom.
       anchorKeyRef.current = null;
       setAnchorKey(null);
       followingBottomRef.current = true;
     }
   }, [topInset, bottomInset]);
 
-  // The dock grows while typing (the Attach and Enhance row appears), so re-size the blank space
-  // whenever its inset changes, not only when rows measure.
   useEffect(() => {
     recomputeBlank();
   }, [recomputeBlank]);
 
-  // The blank inset is sized so the furthest the list can scroll is exactly "anchor flush under the
-  // header". The native scroll view knows its true content size (ours lags a layout pass, and
-  // scrollToIndex is unreliable over virtualized rows), so just ask it for its end, then re-ask
-  // while rows are still measuring.
   const scrollToAnchor = useCallback(() => {
     const key = anchorKeyRef.current;
     if (!key) {
@@ -294,10 +263,7 @@ export function ChatMessageList({
   const editing = useChatMessageListEditing({ messages: renderedMessages, onEdit });
   const hasList = renderedMessages.length > 0;
 
-  // Rows are measured after first paint, so the content height keeps growing. Re-pin to the bottom on
-  // every size change and reveal the list once the size has stopped changing.
   const settleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Scrolled well away from the end: offer a way back instead of leaving the reader stranded.
   const [showJump, setShowJump] = useState(false);
   const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
@@ -314,8 +280,6 @@ export function ChatMessageList({
     followingBottomRef.current = true;
     listRef.current?.scrollToEnd({ animated: true });
   }, [scrollToAnchor]);
-  // FlashList's scrollToEnd stops at the last row and can miss the footer; the native scroll view
-  // knows its real content size, so ask it to go to the true end.
   const scrollToExactEnd = useCallback(() => {
     const scroller = listRef.current?.getScrollResponder();
     if (scroller) {
@@ -325,7 +289,6 @@ export function ChatMessageList({
     }
   }, []);
   const pinToBottomUntilStable = useCallback(() => {
-    // While a reply is growing into the anchor's blank space the list must stay put.
     if (anchorKeyRef.current) {
       recomputeBlank();
       return;
@@ -343,16 +306,11 @@ export function ChatMessageList({
     settleTimeoutRef.current = setTimeout(() => setSettled(true), 150);
   }, [settled, scrollToExactEnd, recomputeBlank]);
 
-  // A chat opened straight into a live reply (e.g. just started from the inbox) never sees the
-  // send happen here, so anchor to the message that is being answered.
   const isGenerating = Boolean(generation);
   useEffect(() => {
     if (!isGenerating) {
       return;
     }
-    // The message being answered is either the last row, or the one right before the reply that is
-    // still streaming. A finished older reply means the send hasn't landed yet; the lifecycle hook
-    // announces that one.
     const last = renderedMessages.at(-1);
     const beforeLast = renderedMessages.at(-2);
     const answered =
@@ -366,21 +324,15 @@ export function ChatMessageList({
     }
   }, [isGenerating, renderedMessages, onNewUserMessage]);
 
-  // Scroll the sent message to the top once its blank space is in place (the inset is native, so
-  // it has to exist before the offset is reachable).
   useEffect(() => {
     if (!anchorKey || blank <= 0) {
       return;
     }
     if (needsAnchorScrollRef.current) {
-      // Not cancelled on re-run: `blank` keeps changing while rows measure, and the flag is already
-      // cleared, so cancelling here would drop the scroll for good.
       needsAnchorScrollRef.current = false;
       requestAnimationFrame(scrollToAnchor);
       return;
     }
-    // The inset moved after we landed (keyboard closing, the reply row re-measuring): keep the
-    // anchor flush under the header unless the reader has taken over.
     if (!anchorDetachedRef.current) {
       requestAnimationFrame(() =>
         listRef.current?.getScrollResponder()?.scrollToEnd({ animated: false }),
@@ -388,7 +340,6 @@ export function ChatMessageList({
     }
   }, [anchorKey, blank, scrollToAnchor]);
 
-  // Never leave the list hidden if no size change ever arrives.
   useEffect(() => {
     if (!hasList || settled) {
       return;
@@ -517,8 +468,6 @@ export function ChatMessageList({
       >
         <FlashList
           ref={listRef}
-          // Approve, Skip and Retry live in the list, so they take the first tap
-          // even with the keyboard up.
           keyboardShouldPersistTaps="handled"
           style={[styles.list, { opacity: settled ? 1 : 0 }]}
           onLoad={pinToBottomUntilStable}
@@ -550,8 +499,6 @@ export function ChatMessageList({
               </>
             ) : null
           }
-          // Stretching a short chat to the viewport would add the blank inset on top of that height
-          // and push the anchor past the header, so only stretch when nothing is anchored.
           contentContainerStyle={{
             flexGrow: anchorKey ? 0 : 1,
             paddingHorizontal: 16,

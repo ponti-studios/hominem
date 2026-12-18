@@ -3,36 +3,12 @@ import WatchDecision
 import WatchLinkModel
 import WatchRuntime
 
-// SWIFTUI CRASH COURSE (read this once, then the rest of the file makes sense)
-//   - A `View` is a struct with a `body` property that describes the UI for the current state.
-//     SwiftUI calls `body` again whenever state it reads changes, like a React render.
-//   - Layout containers: `VStack` (column), `HStack` (row), `ZStack` (layers), `Spacer` (flex-grow).
-//   - Modifiers are chained methods that wrap a view: `.padding(8).background(...).frame(...)`.
-//     Each returns a NEW view, so ORDER MATTERS (padding then background differs from the reverse).
-//   - `Text`, `Button`, `Circle`, `Capsule` are built-in views. `ForEach` repeats a view per item.
-//   - State: `@State` is private local state (like useState); `@ObservedObject` watches an external
-//     object (like a store subscription); `@Environment` reads a system value (like useContext).
-//   - `$name` passes a two-way Binding to a property (see `$showingConversations`).
-// This view only draws. Every decision lives in `WatchModel` / `WatchCore` (thames-core).
-/// The Ripple Watch design: one orb is the button, its ring is the five-step
-/// journey of a turn, and a one-word title sits centered beneath it. State and
-/// decision-making stay in thames-core's WatchModel; this view renders it.
 struct WatchHome: View {
-  // Swift: `@ObservedObject` re-renders this view when any `@Published` property of `controller`
-  // changes. The model is created once in OmiroWatchApp (`@StateObject`) and passed in.
   @ObservedObject var controller: WatchModel
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  /// The Cancel pill stays for a moment after a cancel, to say "Cancelled", then gives way to the switcher.
   @State private var cancelled = false
-  // Swift: `@AppStorage` reads a UserDefaults key and redraws when it changes. The phone's Settings
-  // sends the choice in the WatchConnectivity context, and `SessionLink` saves it under this key.
   @AppStorage(CheckingStyle.key) private var checkingStyleName = CheckingStyle.blue.rawValue
 
-  // Swift: `Animation?` is optional: `nil` means "no animation" (used for Reduce Motion). A
-  // computed property (`var x: T { ... }`) is evaluated each time it is read.
-  /// Motion values were tuned on device against the studies in docs/motion. Reduce Motion
-  /// swaps every animation for an instant change, as the prototype's
-  /// prefers-reduced-motion rule does.
   private var stateMotion: Animation? { reduceMotion ? nil : .easeOut(duration: 0.16) }
 
   private var look: OrbLook {
@@ -41,7 +17,6 @@ struct WatchHome: View {
       paused: controller.status.playbackPaused)
   }
 
-  /// Number of completed stages in the submitted-turn journey.
   private var completedSteps: Int {
     switch controller.state {
     case .idle:
@@ -55,7 +30,6 @@ struct WatchHome: View {
     }
   }
 
-  /// Like the phone: the sphere when at rest (ready, nothing waiting) and while listening.
   private var showsSphere: Bool {
     if controller.isPreparingToListen { return false }
     switch controller.state {
@@ -85,8 +59,6 @@ struct WatchHome: View {
     }
   }
 
-  /// A line under the title only when something needs saying: a notice (such as "Couldn't reach
-  /// iPhone") or an error's explanation. Every other state is told by the orb and one word.
   private var aside: String? {
     if let notice = controller.notice { return notice }
     if controller.core.launchCheck == .unconfirmed {
@@ -99,7 +71,6 @@ struct WatchHome: View {
     return nil
   }
 
-  /// The orb is the only control, so its label states the action it performs.
   private var actionTitle: String {
     if controller.isPreparingToListen { return "Starting microphone" }
     switch controller.state {
@@ -114,7 +85,6 @@ struct WatchHome: View {
   }
 
   private var connectionColor: Color {
-    // No service on the phone is not the same as no link to it.
     if controller.status.offline && controller.linkState == .connected {
       return WatchStatusColors.waiting
     }
@@ -128,27 +98,16 @@ struct WatchHome: View {
 
   @State private var showingConversations = false
 
-  // Swift: `body` returns `some View`, one root view. `GeometryReader { proxy in ... }` gives the
-  // available size (like measuring a container). `let orbSize = ...` inside is allowed because
-  // `body` is a `@ViewBuilder`: a closure where each line is a view or a plain statement.
-  // `if`/`else` inside builds different views conditionally, like JSX ternaries.
-  // The long chain after the closing brace (`.padding`, `.background`, `.overlay`, `.sheet`,
-  // `.onChange`, `.animation`) are modifiers on the whole screen. `.sheet(isPresented: $flag)` shows
-  // a modal while the Bool binding is true. `.animation(motion, value: x)` animates whenever `x` changes.
   var body: some View {
     GeometryReader { proxy in
-      // Sized for the Ripple layout plus the conversation pill beneath it.
       let orbSize = min(proxy.size.width * 0.52, proxy.size.height * 0.42)
       VStack(spacing: 0) {
         connectionDot
           .padding(.top, proxy.size.height * 0.06)
 
-        // The orb and its one-word title sit centred together between the dot and the pill.
         Spacer(minLength: 6)
 
         Button(action: { controller.tap() }) {
-          // Swift: a ZStack with an `if` swaps one view for the other, and `.transition(.opacity)`
-          // makes them cross-fade (the animation is attached to the whole screen below).
           ZStack {
             if controller.core.isChecking {
               CheckingOrbView(
@@ -171,7 +130,6 @@ struct WatchHome: View {
                   animated: !reduceMotion
                 )
               }
-              // The phone did not answer, so this is the last state it told the Watch, not news.
               .saturation(controller.core.launchCheck == .unconfirmed ? 0.3 : 1)
               .opacity(controller.core.launchCheck == .unconfirmed ? 0.8 : 1)
               .transition(.opacity)
@@ -183,7 +141,6 @@ struct WatchHome: View {
         .accessibilityLabel(actionTitle)
         .accessibilityValue(controller.state == .thinking ? "Step \(completedSteps) of 5" : "")
 
-        // The aside hangs below the title without taking space, so the orb and title stay centred.
         title
           .padding(.top, 8)
           .overlay(alignment: .top) {
@@ -210,7 +167,6 @@ struct WatchHome: View {
             cancelPill
               .transition(slide)
           } else if controller.core.launchCheck != .confirmed {
-            // A saved conversation name could be out of date until the phone has answered.
             Color.clear.frame(height: 30)
           } else if controller.state == .speaking {
             pauseButton
@@ -250,18 +206,12 @@ struct WatchHome: View {
     }
   }
 
-  /// The dots fade into the real orb over 0.35 s (docs/motion/watch-launch.html).
   private var checkMotion: Animation? { reduceMotion ? nil : .easeInOut(duration: 0.35) }
   private var slideMotion: Animation? { reduceMotion ? nil : .easeInOut(duration: 0.28) }
   private var slide: AnyTransition {
     reduceMotion ? .identity : .move(edge: .bottom).combined(with: .opacity)
   }
 
-  // Swift: `some View` as a return type means "a view whose exact type I don't spell out".
-  // `Button { action } label: { content }` takes an action closure and a label closure.
-  // `Task { try? await Task.sleep(for: .seconds(1.1)); cancelled = false }` is a delayed state change.
-  /// Cancel while recording. Tapping it deletes the clip; the X turns into a check, the pill says
-  /// "Cancelled", then it slides away and the conversation switcher slides in.
   private var cancelPill: some View {
     Button {
       guard !cancelled else { return }
@@ -287,7 +237,6 @@ struct WatchHome: View {
     .accessibilityLabel(cancelled ? "Cancelled" : "Cancel recording")
   }
 
-  /// Pauses or resumes the phone's spoken reply, for when someone starts talking to you.
   private var pauseButton: some View {
     let paused = controller.status.playbackPaused
     return Button {
@@ -307,9 +256,6 @@ struct WatchHome: View {
     .accessibilityLabel(paused ? "Resume playback" : "Pause playback")
   }
 
-  // Swift: `@ViewBuilder` lets a computed property contain `if` statements that may produce no view.
-  /// The current conversation, which opens the list. It is locked mid-turn so a
-  /// stray tap cannot interrupt a reply.
   @ViewBuilder
   private var conversationPill: some View {
     if let conversation = controller.activeConversation {
@@ -343,7 +289,6 @@ struct WatchHome: View {
       .font(.system(size: 22, weight: .bold, design: .rounded))
       .tracking(-0.4)
       .foregroundStyle(WatchPalette.watchText)
-      // The line keeps its height while it is empty (nothing is said while the microphone opens).
       .lineLimit(1, reservesSpace: true)
       .minimumScaleFactor(0.7)
       .contentTransition(reduceMotion ? .identity : .opacity)
@@ -358,28 +303,18 @@ struct WatchHome: View {
   }
 }
 
-// MARK: - Look
 
 private enum OrbCoreIcon: Equatable {
   case microphone, waveform, dots, retry, clock, pencil, think, write, voice, pause
 }
 
-// MARK: - Orb
 
-// Swift: the orb is built from layers in a `ZStack`: a glow circle, five ring segments drawn with
-// `.trim(from:to:)` (a way to draw only part of a circle), a ripple, the core and the glyph.
-// `ForEach(0..<n, id: \.self)` repeats a view for each index; `id: \.self` says each item is its
-// own identity. The numbers come from the shared catalog (`WatchOrbMetrics`), generated from
-// shapes/shapes.json so the phone and Watch draw the same orb.
-/// Geometry is authored against a 132-point orb and scaled, so the sketch's
-/// proportions hold on every Watch size.
 private struct OrbView: View {
   let look: OrbLook
   let size: CGFloat
   let completedSteps: Int
   let icon: OrbCoreIcon
   let isListening: Bool
-  /// Idle and listening show the dot sphere in place of the core and its glyph.
   let sphere: Bool
   let animated: Bool
 
@@ -391,7 +326,6 @@ private struct OrbView: View {
       Circle().fill(look.ring.opacity(WatchOrbMetrics.glowOpacity)).frame(
         width: 2 * WatchOrbMetrics.glowRadius * k, height: 2 * WatchOrbMetrics.glowRadius * k)
 
-      // While listening, the ring itself breathes in the state's colour (all five segments).
       ZStack {
         ForEach(0..<Int(WatchOrbMetrics.segments), id: \.self) { index in
           Circle()
@@ -415,7 +349,6 @@ private struct OrbView: View {
       .breathing(isListening, animated: animated)
 
       if sphere {
-        // Idle and listening are the sphere, as on the phone: no core, no glyph, no second ring.
         SphereDots(
           size: size, radius: WatchOrbMetrics.ringRadius / 1.18 * k, color: look.ring,
           animated: animated)
@@ -432,7 +365,6 @@ private struct OrbView: View {
         Circle().fill(look.core).frame(
           width: 2 * WatchOrbMetrics.coreRadius * k, height: 2 * WatchOrbMetrics.coreRadius * k)
 
-        // Keyed by icon so each glyph starts its loop from a fresh state.
         OrbCore(icon: icon, scale: k, animated: animated).id(icon)
       }
     }
@@ -442,10 +374,6 @@ private struct OrbView: View {
   }
 }
 
-// Swift: the "breathing" is a state flip (`expanded`) plus `.animation(... .repeatForever(autoreverses: true))`.
-// You never write an animation loop: change a value, and SwiftUI interpolates. `.onAppear`
-// runs when the view appears, like a mount effect.
-/// The ring breathes while the microphone is open: it swells a little and fades, then comes back.
 private struct Breathing: ViewModifier {
   let active: Bool
   let animated: Bool
@@ -473,8 +401,6 @@ extension View {
   }
 }
 
-/// The dot sphere inside the ring, the same dots the Checking and Starting orbs turn. It drifts slowly
-/// and holds still for Reduce Motion.
 private struct SphereDots: View {
   let size: CGFloat
   let radius: CGFloat
@@ -510,8 +436,6 @@ private struct SphereDots: View {
   }
 }
 
-/// The glyph in the orb's core. The waveform and dots loop while visible; the
-/// timing matches the iPhone orb's waveform in src/ui/orb/Orb.tsx.
 private struct OrbCore: View {
   let icon: OrbCoreIcon
   let scale: CGFloat
@@ -578,8 +502,6 @@ private struct OrbCore: View {
   }
 }
 
-// Swift: a `ButtonStyle` customizes how any button looks while pressed; `makeBody` receives the
-// button's label and whether it is pressed.
 private struct OrbPressStyle: ButtonStyle {
   let reduceMotion: Bool
 
@@ -591,11 +513,7 @@ private struct OrbPressStyle: ButtonStyle {
   }
 }
 
-// MARK: - Conversations
 
-// Swift: `NavigationStack` + `ScrollView` is a page with a title bar. `ForEach(controller.recentConversations)`
-// works without `id:` because `WatchConversation` is `Identifiable`.
-/// The list behind the pill: start a new conversation or return to a recent one.
 private struct ConversationSwitcher: View {
   @ObservedObject var controller: WatchModel
   let close: () -> Void
@@ -669,7 +587,6 @@ private struct ConversationSwitcher: View {
     .accessibilityValue(isActive ? "Current conversation" : "")
   }
 
-  /// The time for today, a weekday within the week, otherwise a short date.
   private static func when(_ milliseconds: Double?, now: Date = Date()) -> String? {
     guard let milliseconds else { return nil }
     let date = Date(timeIntervalSince1970: milliseconds / 1000)
@@ -686,7 +603,6 @@ private struct ConversationSwitcher: View {
   }
 }
 
-/// A moment of confirmation after the phone changes conversation.
 private struct ConversationChangeBanner: View {
   let change: ConversationChange
 
@@ -716,9 +632,6 @@ private struct ConversationChangeBanner: View {
   }
 }
 
-// Swift: `Path { p in p.move(to:); p.addLine(to:) }` draws vector lines like SVG path commands.
-// `.trim(from: 0, to: done ? 1 : 0)` animates a line "drawing itself" — the X turns into a check.
-/// The X on the Cancel pill. When the recording is cancelled it fades out as a check draws itself.
 private struct CancelGlyph: View {
   let done: Bool
   let animated: Bool

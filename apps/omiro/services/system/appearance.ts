@@ -11,7 +11,6 @@ export function getAppearance(): AppearancePreference {
   return stored === 'light' || stored === 'dark' ? stored : 'system';
 }
 
-// Overrides the system appearance for the whole app, system glass included.
 export function applyAppearance(preference: AppearancePreference = getAppearance()) {
   Appearance.setColorScheme(preference === 'system' ? 'unspecified' : preference);
 }

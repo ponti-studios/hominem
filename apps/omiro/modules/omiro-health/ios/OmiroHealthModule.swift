@@ -2,10 +2,7 @@ import ExpoModulesCore
 import Foundation
 import HealthKit
 
-// Read-only HealthKit bridge. HealthKit never says whether a read request was
-// granted (that would leak that the user has no data), so "determined" only
-// means the permission sheet has been shown; an empty result is how a denial
-// looks from here.
+// HealthKit hides read denial: "determined" only means the permission sheet was shown.
 public class OmiroHealthModule: Module {
   private let store = HKHealthStore()
 
@@ -34,8 +31,6 @@ public class OmiroHealthModule: Module {
       return "determined"
     }
 
-    // `sinceMs` is epoch milliseconds; nil reads everything. Oldest first, so a
-    // capped batch can be continued from its last sample.
     AsyncFunction("queryWeights") { (sinceMs: Double?, limit: Int) async throws -> [[String: Any]] in
       let descriptor = HKSampleQueryDescriptor(
         predicates: [.quantitySample(type: self.weightType, predicate: Self.predicate(sinceMs))],

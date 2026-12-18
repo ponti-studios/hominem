@@ -7,8 +7,6 @@ function formatElapsed(ms: number): string {
   return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 }
 
-// Ticks off a fixed `startedAt` timestamp instead of a local counter, so the
-// elapsed time stays right even if the panel showing it remounts mid-recording.
 export function useElapsedTimer(startedAt: number | null, paused = false): string {
   const offset = useRef(0);
   const [prevStartedAt, setPrevStartedAt] = useState(startedAt);

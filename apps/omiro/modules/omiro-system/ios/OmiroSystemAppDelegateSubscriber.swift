@@ -2,8 +2,6 @@ import CoreSpotlight
 import ExpoModulesCore
 import UIKit
 
-// Routes Home Screen quick actions and tapped Spotlight results into the app.
-// Expo's scene delegate forwards both here, on a cold start too.
 public class OmiroSystemAppDelegateSubscriber: ExpoAppDelegateSubscriber {
   public func application(
     _ application: UIApplication,

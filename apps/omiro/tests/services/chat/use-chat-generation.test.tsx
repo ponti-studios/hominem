@@ -22,10 +22,6 @@ const { persistGenerationCheckpoint, restoreGenerationCheckpoint } =
 const { registerGenerationHandoff, takeGenerationHandoff } =
   await import('~/services/chat/generation-handoff');
 
-// Minimal ChatGenerationController test double: enough surface for
-// useChatGeneration's adoption path (state getter, subscribe, done), not a
-// full ChatClient. `emit` pushes a new state to subscribers; `finish`
-// resolves `done` the way a real controller does once the stream ends.
 function createFakeController(
   initialState: Partial<GenerationClientState> & { generationId: string },
 ) {
@@ -64,7 +60,6 @@ function createFakeController(
     listenerCount: () => listeners.size,
     emit: (next: Partial<GenerationClientState>) => {
       state = { ...state, ...next };
-      // The hook under test only reads the state; the event is just a required argument.
       const event: GenerationClientInputEvent = {
         version: 1,
         generationId: state.generationId,
@@ -208,7 +203,6 @@ describe('useChatGeneration', () => {
     );
 
     await waitFor(() => expect(consumeGenerationSseXhr).toHaveBeenCalledOnce());
-    // A double tap must not send a second request.
     await act(async () => {
       await Promise.all([result.current.cancelGeneration(), result.current.cancelGeneration()]);
     });
@@ -217,7 +211,6 @@ describe('useChatGeneration', () => {
     expect(result.current.generation).toBeNull();
     expect(storage.getString(key)).toBeUndefined();
     expect(onGenerationTerminal).toHaveBeenCalledOnce();
-    // A cancelled run's stream ends with no terminal event, so the voice is silenced here.
     expect(stopSpeechForGeneration).toHaveBeenCalledExactlyOnceWith('generation-1', 'cancelled');
     finishStream?.();
   });
@@ -379,7 +372,6 @@ describe('useChatGeneration', () => {
 
     const { result } = renderHook(() => useChatGeneration({ chatId: 'chat-1', getAuthHeaders }));
 
-    // Available from the very first render -- no MMKV read, no stream call.
     expect(result.current.generation).toEqual({
       id: 'generation-1',
       chatId: 'chat-1',
@@ -400,8 +392,6 @@ describe('useChatGeneration', () => {
 
     await waitFor(() => expect(result.current.generation).toMatchObject({ stage: 'running' }));
     expect(consumeGenerationSseXhr).not.toHaveBeenCalled();
-    // The normal setGeneration -> persistGenerationCheckpoint path already
-    // covers resume-after-reload from here on, same as any other generation.
     expect(JSON.parse(storage.getString(key)!)).toEqual({
       generationId: 'generation-1',
       phase: 'running',
@@ -509,7 +499,6 @@ describe('useChatGeneration', () => {
         getReplayCursor: expect.any(Function),
       }),
     );
-    // The replayed event reaches state a render after the request starts.
     await waitFor(() =>
       expect(result.current.generation).toMatchObject({
         id: 'generation-1',

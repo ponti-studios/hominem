@@ -53,8 +53,6 @@ export function Composer(props: ComposerProps) {
 
 function ComposerContent(props: ComposerProps) {
   const submission = useComposerSubmission(props);
-  // Voice mode: in a chat (or a new one) the words you say are sent as they are heard,
-  // so the transcript lands in the conversation. Notes keep it as a draft to edit.
   const sendsVoice = props.mode === 'chat' || props.entryMode === 'chat';
   const sendVoiceRef = useRef<(message: string) => void>(undefined);
   const handleVoiceTranscribed = useCallback((message: string) => {
@@ -70,8 +68,6 @@ function ComposerContent(props: ComposerProps) {
   const presentation = getComposerSubmissionConfig(props);
 
   const onPlan = props.mode === 'inbox' ? props.onPlan : undefined;
-  // Planning hands the words over and empties the composer; if the request
-  // fails or is cancelled the planner puts them back.
   const handlePlan = useCallback(
     (message: string) => {
       if (!message.trim()) {
@@ -125,7 +121,6 @@ function ComposerContent(props: ComposerProps) {
     sendVoiceRef.current = (message: string) => {
       const canSubmit = message.trim().length > 0;
       markVoiceTiming('sent');
-      // A spoken question gets a spoken answer.
       handleActiveAreaSubmit(primarySubmitKind, message, canSubmit, 'audio');
     };
   }, [handleActiveAreaSubmit, primarySubmitKind]);
@@ -134,18 +129,12 @@ function ComposerContent(props: ComposerProps) {
 
   const styles = useStyles(() => ({
     composer: { width: '100%' },
-    // While the text fits on one line the buttons sit beside it. Once it wraps, the
-    // text takes the whole width and they move to a row underneath. The input stays
-    // put in the tree either way, so it keeps focus through the switch.
     fieldsMain: { gap: 8 },
     stacked: { paddingHorizontal: 14, paddingTop: 6 },
     toolbar: { alignItems: 'flex-end', flexDirection: 'row', justifyContent: 'space-between' },
     toolbarBeside: { bottom: 0, left: 0, position: 'absolute', right: 0 },
-    // Room for the expand button.
     besideExpand: { paddingRight: 40 },
     expand: { height: 32, position: 'absolute', right: 4, top: 4, width: 32 },
-    // A fixed corner, not a pill: at one line (48 tall) it still reads as round, and
-    // it stays a rounded box as the text grows instead of becoming an oval that cuts it off.
     surface: { borderRadius: 24 },
     surfaceContent: { gap: 8, minHeight: 48, padding: 4 },
   }));
@@ -161,7 +150,6 @@ function ComposerContent(props: ComposerProps) {
   const { mutedForeground } = useAppTheme().colors;
   const { height: windowHeight } = useWindowDimensions();
   const keyboardHeight = useKeyboardState((state) => state.height);
-  // Expanded fills what the keyboard leaves, short of the header.
   const expandedHeight = wrap.isExpanded
     ? Math.max(windowHeight - keyboardHeight - 220, 216)
     : undefined;
@@ -249,7 +237,6 @@ function ComposerContent(props: ComposerProps) {
       {steering.visible && props.mode === 'chat' ? (
         <ReplyStatus chatId={props.chatId} state={steering} />
       ) : null}
-      {/* Its margin comes from ComposerDock. */}
       <Surface
         collapsable={false}
         shadow={false}
@@ -258,9 +245,6 @@ function ComposerContent(props: ComposerProps) {
       >
         <View style={styles.surfaceContent}>
           {errorBanner ? (
-            // Split: entering/exiting on the outer view, layout on the inner
-            // one -- same reasoning as chat-message.tsx and the two Animated.Views
-            // just below. Both on one node fight over opacity.
             <Animated.View entering={bannerEntering} exiting={bannerExiting}>
               <Animated.View layout={bannerLayout}>{errorBanner}</Animated.View>
             </Animated.View>
@@ -324,8 +308,7 @@ function ComposerContent(props: ComposerProps) {
                     styles.fieldsMain,
                     isStacked
                       ? [styles.stacked, showExpand && styles.besideExpand]
-                      : // Clear of the + on the left, and the mic (and send) on the right.
-                        { paddingLeft: 46, paddingRight: wrap.isEmpty ? 46 : 92 },
+                      : { paddingLeft: 46, paddingRight: wrap.isEmpty ? 46 : 92 },
                   ]}
                 >
                   {input}

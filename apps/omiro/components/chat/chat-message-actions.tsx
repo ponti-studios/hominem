@@ -46,10 +46,6 @@ export function ActiveMessageActions({
   const layout = reducedMotion ? undefined : nativeMotionAnimations.layoutQuick;
 
   return (
-    // Split across two nodes on purpose: entering/exiting (mount/unmount)
-    // lives on the outer view, layout (reposition while mounted, e.g. when
-    // a sibling message's height changes) lives on the inner one. Both on
-    // the same node fight over opacity -- see chat-message.tsx.
     <Reanimated.View entering={entering} exiting={exiting} style={styles.actionContainer}>
       <Reanimated.View layout={layout}>
         <View style={styles.actions}>
@@ -76,6 +72,5 @@ export function ActiveMessageActions({
 
 const styles = StyleSheet.create({
   actionContainer: { marginTop: 2 },
-  // Pulled left so the first icon lines up with the text above it.
   actions: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: -9 },
 });

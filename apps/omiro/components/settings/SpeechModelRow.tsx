@@ -8,16 +8,12 @@ import t from '~/translations';
 
 const QUERY_KEY = ['speech-model-status'] as const;
 
-// The optional on-device speech model. Thames shares the same copy, so it can
-// already be here, and removing it takes it from Thames too.
 export function SpeechModelRow() {
   const queryClient = useQueryClient();
   const { data: status } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: () => VoiceTranscriberModule.getSpeechModelStatus(),
-    // The disk is the truth, and another app can change it.
     staleTime: 0,
-    // A download started on an earlier visit finishes without telling us.
     refetchInterval: (query) => (query.state.data === 'downloading' ? 2000 : false),
   });
   const refresh = () => queryClient.invalidateQueries({ queryKey: QUERY_KEY });

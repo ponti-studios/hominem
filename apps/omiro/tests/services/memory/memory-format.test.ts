@@ -18,7 +18,7 @@ describe('factsLabel', () => {
 });
 
 describe('savedLabel', () => {
-  const now = new Date(2026, 9, 8, 15, 0, 0); // Thursday 8 October 2026
+  const now = new Date(2026, 9, 8, 15, 0, 0);
 
   it('names today and yesterday', () => {
     expect(savedLabel(new Date(2026, 9, 8, 1, 0, 0).toISOString(), now)).toBe('Saved today');

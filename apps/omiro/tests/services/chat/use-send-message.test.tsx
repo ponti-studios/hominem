@@ -130,7 +130,6 @@ type PendingStream = {
 
 let pending: PendingStream | null = null;
 
-// What the chat screen shows: the cache with the live turn laid over it.
 function rows(queryClient: { getQueryData: <T>(key: readonly unknown[]) => T | undefined }) {
   return deriveChatRows(
     queryClient.getQueryData<ChatMessageItem[]>(chatKeys.messages(CHAT_ID)) ?? [],
@@ -402,8 +401,6 @@ describe('useSendMessage', () => {
     });
     await waitFor(() => expect(result.current.generation?.stage).toBe('failed'));
 
-    // The server persisted the message at accept, so Retry must regenerate in
-    // place (no retryInput) and Edit must still find the message by its id.
     expect(result.current.generation).toMatchObject({
       stage: 'failed',
       userMessageId: 'user-2',
@@ -476,10 +473,6 @@ describe('useSendMessage', () => {
       pending?.resolve();
     });
 
-    // A terminal phase (committed or cancelled) clears the generation
-    // rather than leaving a lingering cancelled-stage object — same as
-    // every other terminal-phase assertion in this file and in
-    // use-regenerate-message.test.tsx / use-chat-generation.test.tsx.
     await waitFor(() => expect(result.current.generation).toBeNull());
   });
 

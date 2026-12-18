@@ -50,7 +50,6 @@ export interface WatchStatusInput {
   };
   isOnline: boolean;
   processingError?: string | null;
-  /** A Watch recording the phone is transcribing or waiting to send. */
   watchPhase?: 'transcribing' | 'thinking' | null;
   now: number;
 }

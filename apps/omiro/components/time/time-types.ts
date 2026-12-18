@@ -1,6 +1,4 @@
 import type { CalendarEvent } from '~/modules/on-device-ai';
-// The cloud time-block extraction result (`POST /api/tasks/parse`). The request
-// carries only the user's text, the current date and the time zone.
 export interface TimeBlock {
   primary_intent:
     | 'add_task'

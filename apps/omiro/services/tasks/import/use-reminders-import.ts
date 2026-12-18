@@ -5,8 +5,6 @@ import { taskKeys } from '../query-keys';
 import type { ImportState } from './reminders-import';
 import { getRemindersImporter } from './reminders-importer-instance';
 
-// Drives the first-run prompt on the Tasks tab. Any failure reads as "nothing
-// to ask", so a Reminders problem never blocks the tab.
 export function useRemindersImport() {
   const queryClient = useQueryClient();
   const [state, setState] = useState<ImportState>({ kind: 'done' });
@@ -32,7 +30,6 @@ export function useRemindersImport() {
     try {
       await getRemindersImporter().importAll();
     } catch {
-      // Leave the prompt up so the user can try again.
       setBusy(false);
       return;
     }

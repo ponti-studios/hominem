@@ -1,5 +1,3 @@
-// Tracks active days and asks for a store review via Expo's StoreReview API
-// once the user hits the threshold.
 import * as StoreReview from 'expo-store-review';
 
 import { E2E_TESTING } from '~/constants';

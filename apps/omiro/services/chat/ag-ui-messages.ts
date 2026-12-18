@@ -1,9 +1,6 @@
 import type { AssistantMessage, Message, ToolCall } from '@ag-ui/core';
 import type { ChatMessageItem } from '@hominem/chat';
 
-// Port of the chat transcript onto AG-UI message shapes. Pure functions only:
-// nothing here reads the query cache or the live-turn store yet.
-
 type UserContent = Extract<Message, { role: 'user' }>['content'];
 
 function toToolCall(call: NonNullable<ChatMessageItem['toolCalls']>[number]): ToolCall {
@@ -35,12 +32,9 @@ function toUserContent(item: ChatMessageItem): UserContent {
   return parts;
 }
 
-// One persisted row can become up to two AG-UI messages: reasoning is its own
-// message in AG-UI, so it goes out ahead of the assistant message it came from.
 export function toAgUiMessages(items: readonly ChatMessageItem[]): Message[] {
   const messages: Message[] = [];
   for (const item of items) {
-    // The live overlay rows are not transcript yet; the persisted copy replaces them.
     if (item.isStreaming) {
       continue;
     }
@@ -71,8 +65,6 @@ export function toAgUiMessages(items: readonly ChatMessageItem[]): Message[] {
   return messages;
 }
 
-// Appends one streamed text delta to an assistant message, the way a
-// TEXT_MESSAGE_CONTENT event does. Returns a new object; the input is not mutated.
 export function appendTextDelta(message: AssistantMessage, delta: string): AssistantMessage {
   return { ...message, content: (message.content ?? '') + delta };
 }

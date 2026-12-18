@@ -23,29 +23,21 @@ import { StreamSkeleton } from './StreamSkeleton';
 
 export type InboxTabKind = 'chat' | 'note';
 
-// A page of the inbox that is mostly the other kind can leave this tab's list
-// short of a screenful; keep paging until there is enough to scroll.
 const MIN_ROWS_BEFORE_IDLE_PAGING = 12;
 
 interface InboxTabScreenProps {
   kind: InboxTabKind;
 }
 
-// "All chats" and "All notes": every one of that kind, newest first, with search. Reached from the
-// sidebar's See all rows, so it has a back button. New chats and notes start from the sidebar.
 export function InboxTabScreen({ kind }: InboxTabScreenProps) {
   const router = useRouter();
   const { search: openSearch } = useLocalSearchParams<{ search?: string }>();
   const { mutedForeground, foreground } = useAppTheme().colors;
   const { bottom: bottomInset } = useSafeAreaInsets();
-  // These screens have no navigation bar, so they keep their rows out from under the status bar.
   const { top: statusBarHeight } = useSafeAreaInsets();
   const inbox = useInboxStreamItems();
   const styles = useStyles((theme) => ({
     container: { flex: 1, backgroundColor: theme.colors.background, paddingTop: statusBarHeight },
-    // Without this, an unstyled FlashList nested in a `flex: 1` parent
-    // isn't bounded to the space Yoga reserved for it -- it renders past
-    // its own box and overlaps the composer dock sibling below it.
     list: { flex: 1 },
     content: { paddingBottom: 16 + bottomInset },
     archived: {
@@ -60,8 +52,6 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
     archivedText: { ...theme.textVariants.body, color: theme.colors.foreground },
     spinner: { paddingVertical: 12 },
     header: { paddingBottom: 12, paddingHorizontal: theme.spacing['2xl'], paddingTop: 6 },
-    // One Thing: search is a plain underlined line, revealed by the header button.
-    // The underline lives on the wrapper so TextField's animated border cannot win.
     searchLine: { borderBottomColor: theme.colors.border, borderBottomWidth: 1, marginTop: 10 },
     search: {
       backgroundColor: theme.colors.background,
@@ -74,8 +64,6 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
 
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(openSearch === '1');
-  // The pull spinner is only for an actual pull. iOS draws it frozen when it is
-  // switched on from code, so background reloads get their own spinner.
   const [isPulling, setIsPulling] = useState(false);
   const isSearching = query.trim().length > 0;
   useSpotlightIndex(inbox.items);
@@ -97,16 +85,12 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
       !isInitialLoading &&
       hasNextPage &&
       !isFetchingNextPage &&
-      // A search looks through everything, not just the pages loaded so far.
       (isSearching || items.length < MIN_ROWS_BEFORE_IDLE_PAGING)
     ) {
       void fetchNextPage();
     }
   }, [fetchNextPage, hasNextPage, isFetchingNextPage, isInitialLoading, isSearching, items.length]);
 
-  // Seeded with whatever the first settled render holds (including empty),
-  // then grows with every commit -- the same gating ChatMessageList uses so
-  // historical rows never count as new.
   const [entry, setEntry] = useState<{
     source: InboxStreamItemData[];
     filtered: InboxStreamItemData[];
@@ -178,8 +162,6 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
 
   return (
     <View style={styles.container} testID={`${kind}-tab-screen`}>
-      {/* Fixed above the list, not in its header: pull-to-refresh must spin
-          below the title bar, and the bar must not scroll away. */}
       {header}
       {inbox.isRefreshing && !isPulling ? (
         <ActivityIndicator style={styles.spinner} testID={`${kind}-refreshing`} />
@@ -190,9 +172,6 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
         contentInsetAdjustmentBehavior="never"
         data={items}
         keyExtractor={(item) => item.id}
-        // New rows land at the top of this list (an optimistic note, a fresh
-        // chat). Keeping the visible row pinned would scroll the list away from
-        // them, so let the content grow from the top instead.
         maintainVisibleContentPosition={{ disabled: true }}
         keyboardDismissMode="on-drag"
         ListEmptyComponent={

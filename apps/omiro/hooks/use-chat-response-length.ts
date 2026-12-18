@@ -14,8 +14,6 @@ export const CHAT_RESPONSE_LENGTHS: readonly ChatResponseLength[] = REPLY_LENGTH
 
 const RESPONSE_LENGTH_KEY = 'chat_response_length';
 
-// Reads a stored value through the shared normalizer, so a value saved as short, medium, or long
-// by an older build still resolves to its current level.
 export function getChatResponseLength(): ChatResponseLength {
   return normalizeReplyLength(storage.getString(RESPONSE_LENGTH_KEY)) ?? DEFAULT_REPLY_LENGTH;
 }

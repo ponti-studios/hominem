@@ -34,7 +34,6 @@ function messageOf(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
-/** The 1-10 pain scale. Tapping the level you have again clears it. */
 function PainScale({
   onChange,
   value,

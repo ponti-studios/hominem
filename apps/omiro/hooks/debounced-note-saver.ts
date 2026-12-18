@@ -22,7 +22,6 @@ export function createDebouncedNoteSaver({
   commit: (note: Note) => void;
   delayMs: number;
   onError?: (error: unknown) => void;
-  /** Called when a save is not sent because the note is empty (the server refuses empty notes). */
   onSkip?: () => void;
   persist: (payload: NoteSavePayload) => Promise<Note>;
 }) {
@@ -61,8 +60,6 @@ export function createDebouncedNoteSaver({
     }
   };
 
-  // One request at a time, so a slow earlier save can never land after a later one. Edits made
-  // while a request is in flight replace each other; only the newest is sent next.
   const drain = () => {
     if (!draining) {
       draining = (async () => {

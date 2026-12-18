@@ -23,7 +23,6 @@ export function parseOmiroEnvironment(source: Partial<z.input<typeof omiroEnviro
   return omiroEnvironmentSchema.parse(source);
 }
 
-// Expo only inlines EXPO_PUBLIC_* values referenced with static property access.
 export const env = parseOmiroEnvironment({
   EXPO_PUBLIC_API_BASE_URL: process.env.EXPO_PUBLIC_API_BASE_URL,
   EXPO_PUBLIC_POSTHOG_API_KEY: process.env.EXPO_PUBLIC_POSTHOG_API_KEY,

@@ -6,7 +6,6 @@ import { isValidEmail, normalizeEmail, normalizeOtp } from '~/services/auth/vali
 import t from '~/translations';
 
 export const RESEND_COOLDOWN_SECONDS = 30;
-// How long the tiles stay green after a sign-in before the route guards may move on to the inbox.
 export const SUCCESS_HOLD_MS = 1200;
 const CODE_LENGTH = 6;
 
@@ -16,15 +15,11 @@ export type SendCodeResult = 'sent' | 'empty' | 'invalid' | 'failed';
 interface LoginFlowOptions {
   requestEmailOtp: (email: string) => Promise<void>;
   verifyEmailOtp: (input: { email: string; otp: string }) => Promise<void>;
-  // From an emailed link: open straight on the code step and submit the code it carries.
   linkEmail?: string;
   linkToken?: string;
   onLinkOpened?: () => void;
 }
 
-// Email, then code, on one screen. Sending the code moves to the code step; the sixth digit submits
-// itself; a successful sign-in holds the route guards for `SUCCESS_HOLD_MS` so the screen can finish
-// its success moment.
 export function useLoginFlow({
   requestEmailOtp,
   verifyEmailOtp,
@@ -38,7 +33,6 @@ export function useLoginFlow({
   const [emailError, setEmailError] = useState<string | null>(null);
   const [isSendingCode, setIsSendingCode] = useState(false);
   const [succeeded, setSucceeded] = useState(false);
-  // A wrong code stays on screen until the next digit is typed.
   const [codeErrorVisible, setCodeErrorVisible] = useState(false);
   const [resendSecondsLeft, setResendSecondsLeft] = useState(0);
   const linkSubmitKeyRef = useRef<string | null>(null);
@@ -81,7 +75,6 @@ export function useLoginFlow({
     return () => clearTimeout(id);
   }, [succeeded]);
 
-  // A screen that goes away mid-success must not leave the route guards held.
   useEffect(() => () => setSignInHold(false), []);
 
   useEffect(() => {
@@ -123,7 +116,6 @@ export function useLoginFlow({
     }
   }, [normalizedEmail, requestEmailOtp, setCodeError, setOtp]);
 
-  // Typing the sixth digit submits it; fewer digits just fill the pebbles.
   const setCode = useCallback(
     (value: string) => {
       const code = normalizeOtp(value).slice(0, CODE_LENGTH);
@@ -146,7 +138,6 @@ export function useLoginFlow({
 
   const resend = useCallback(() => auth.handleResendOtp(normalizedEmail), [auth, normalizedEmail]);
 
-  // The Verify button: the sixth digit already submits, so this is the same call for a tap.
   const verify = useCallback(() => {
     void handleVerifyOtp(normalizedEmail);
   }, [handleVerifyOtp, normalizedEmail]);

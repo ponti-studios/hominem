@@ -1,8 +1,6 @@
 import { requireNativeModule } from 'expo';
 
-// Must stay in sync with the `code` values thrown by VoiceTranscriberException
-// in VoiceTranscriberModule.swift -- that's the only other place these
-// strings are defined, so a typo on either side would silently break routing.
+// Keep in sync with VoiceTranscriberException codes in VoiceTranscriberModule.swift.
 export const VoiceTranscriberErrorCode = {
   INVALID_AUDIO_URL: 'INVALID_AUDIO_URL',
   RECOGNIZER_UNAVAILABLE: 'RECOGNIZER_UNAVAILABLE',
@@ -23,11 +21,9 @@ type SpeechModelStatus = 'notDownloaded' | 'downloading' | 'ready';
 
 type VoiceTranscriberModuleType = {
   getSpeechModelStatus(): Promise<SpeechModelStatus>;
-  /** Loads the speech model ahead of a recording. Does nothing when it isn't downloaded. */
   warmSpeechModel(): Promise<void>;
   downloadSpeechModel(): Promise<void>;
   deleteSpeechModel(): Promise<void>;
-  /** Emits `onPartialTranscript` while recording. Does nothing without the speech model. */
   startLiveTranscription(): Promise<void>;
   stopLiveTranscription(): Promise<void>;
   addListener(

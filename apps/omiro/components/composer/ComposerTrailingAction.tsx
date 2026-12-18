@@ -29,10 +29,6 @@ interface ComposerTrailingActionProps {
   onSubmit: (kind: ComposerSubmitKind, message: string, canSubmit: boolean) => void;
 }
 
-// The composer's trailing control: the green voice button when the box is empty,
-// the send button once there is something to send. Subscribes to the message store separately from
-// ComposerInput, so typing re-renders each independently instead of the whole
-// composer (see useComposerMessageStore.ts).
 function ComposerTrailingActionComponent({
   composerProps,
   messageStore,
@@ -86,7 +82,6 @@ function ComposerTrailingActionComponent({
           }
         />
       ) : (
-        // One button for voice: press, talk, and the words are sent when you stop.
         <ComposerSendButton
           accessibilityLabel={
             voice.isRecordingElsewhere

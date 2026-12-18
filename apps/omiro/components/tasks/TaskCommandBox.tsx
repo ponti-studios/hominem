@@ -16,24 +16,17 @@ import type { CommandReply, CommandResult } from './task-command-reply';
 import { TaskReplyCard } from './TaskReplyCard';
 
 interface TaskCommandBoxProps {
-  // Opens the keyboard on mount (a quick action or Siri asked for a new task).
   autoFocus?: boolean;
   initialDraft?: string;
-  /** A receipt carried over from a sheet that just closed. */
   initialReply?: CommandReply;
-  /** This task is gone. */
   onCurrentDeleted?: (reply: CommandReply) => void;
   onChanged?: (taskIds: string[]) => void;
-  /** A question about the list was answered; show these. */
   onFound?: (reply: string, matches: CommandResult['matches']) => void;
   placeholder: string;
   suggestions: string[];
-  /** Set on a single task's sheet: sentences are about this task. */
   taskId?: string;
 }
 
-// Tell Hominem what to do with your tasks. The same box as web: an answer card,
-// a row of examples that fill the input, and the input itself.
 export function TaskCommandBox({
   autoFocus = false,
   initialDraft = '',
@@ -143,7 +136,6 @@ export function TaskCommandBox({
           ...result.changes.flatMap(describeChange),
           ...result.deletes.map((task) => ({ what: task.title, from: '', to: 'deleted' })),
         ],
-        // Newest first, so the deletes come back before earlier edits are reversed.
         undo: [...restore, ...result.changes.map((change) => change.undo).reverse()],
       };
       onChanged?.(result.deletes.map((task) => task.id));
@@ -157,7 +149,6 @@ export function TaskCommandBox({
     }
   };
 
-  /** The assistant couldn't help, so what they typed becomes the title. Works offline. */
   const addPlain = async (text: string) => {
     try {
       const task = await create.mutateAsync({

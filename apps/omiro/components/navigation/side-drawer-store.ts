@@ -1,7 +1,5 @@
 import { useSyncExternalStore } from 'react';
 
-// Whether the side drawer is open. A header button (a native bar item, which
-// cannot reach React context) opens it, so the state lives here.
 let isOpen = false;
 const listeners = new Set<() => void>();
 

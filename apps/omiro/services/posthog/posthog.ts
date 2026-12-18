@@ -19,8 +19,6 @@ function createNoopPostHog() {
   };
 }
 
-// The real client, or null when analytics are off. The provider needs the real
-// type; everything else goes through `posthog`, which falls back to a no-op.
 export const posthogClient = disabled
   ? null
   : new PostHog(apiKey, {
@@ -30,7 +28,6 @@ export const posthogClient = disabled
         autocapture: {
           uncaughtExceptions: true,
           unhandledRejections: true,
-          // Leave console empty -- PostHogErrorBoundary handles this, so this would double-capture
           console: [],
         },
       },

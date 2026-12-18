@@ -33,7 +33,6 @@ export function setChatReplyModel(value: string) {
   storage.set(REPLY_MODEL_KEY, value);
 }
 
-/** The reply preferences a request carries. Spread into every send, retry, and regenerate body. */
 export function getChatReplyPrefs(): ChatReplyPrefs {
   return { replyStyle: getChatReplyStyle(), replyModel: getChatReplyModel() };
 }

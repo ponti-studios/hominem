@@ -11,10 +11,8 @@ import t from '~/translations';
 const BAR_HEIGHT = 48;
 
 interface NoteToolbarProps {
-  /** Shown while an input of the note has the keyboard. */
   visible: boolean;
   onAction: (action: FormatCommand) => void;
-  /** Formatting applies to the body; while the title has focus the buttons are dimmed. */
   disabled?: boolean;
 }
 
@@ -24,7 +22,6 @@ interface ToolbarAction {
   label: string;
 }
 
-// What you reach for while writing: always on the bar, no scrolling.
 const MAIN_ACTIONS: ToolbarAction[] = [
   { command: 'bold', icon: 'bold', label: t.notes.toolbar.bold },
   { command: 'italic', icon: 'italic', label: t.notes.toolbar.italic },
@@ -33,7 +30,6 @@ const MAIN_ACTIONS: ToolbarAction[] = [
   { command: 'checklist', icon: 'checklist', label: t.notes.toolbar.checklist },
 ];
 
-// The rest sit one tap away, in a row above the bar.
 const MORE_ACTIONS: ToolbarAction[] = [
   { command: 'strikethrough', icon: 'strikethrough', label: t.notes.toolbar.strikethrough },
   { command: 'code', icon: 'curlybraces', label: t.notes.toolbar.inlineCode },
@@ -106,8 +102,6 @@ function ToolbarButton({
   );
 }
 
-// A flat strip that rides on top of the keyboard (not an iOS input accessory, which loses its bar when
-// the editor is swapped in during navigation): five formatting buttons, a "more" button, and dismiss-keyboard.
 export const NoteToolbar = memo(function NoteToolbar({
   disabled = false,
   onAction,

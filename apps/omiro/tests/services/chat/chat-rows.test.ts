@@ -61,7 +61,6 @@ describe('deriveChatRows', () => {
       knownIds: ['old'],
       user: message('optimistic', 'user'),
     });
-    // The thinking placeholder is the same bubble the reply streams into.
     expect(ids(rowsFor(persisted))).toEqual(['old', 'optimistic', streamingIdFor(GEN)]);
 
     startLiveReply(CHAT_ID, GEN, () => ['old']);
@@ -116,11 +115,9 @@ describe('deriveChatRows', () => {
     const streamingKey = rowsFor([message('u1', 'user')]).at(-1)?.renderKey;
 
     finishLiveReply(CHAT_ID, GEN, message('a1', 'assistant', 'final'));
-    // Persisted list has not caught up yet: the held commit fills in.
     const held = rowsFor([message('u1', 'user')]);
     expect(held.at(-1)).toMatchObject({ id: 'a1', renderKey: streamingKey, isStreaming: false });
 
-    // Persisted list caught up: still exactly one assistant row, same key.
     const caughtUp = rowsFor([message('u1', 'user'), message('a1', 'assistant', 'final')]);
     expect(caughtUp.filter((row) => row.role === 'assistant')).toHaveLength(1);
     expect(caughtUp.at(-1)?.renderKey).toBe(streamingKey);
@@ -158,7 +155,6 @@ describe('deriveChatRows ordering', () => {
       knownIds: ['old'],
       user: message('u-opt', 'user'),
     });
-    // Reply ended without a final message here, so the persisted one shows in place.
     dropLiveReply(CHAT_ID, GEN);
     const rows = rowsFor([message('old', 'assistant'), message('a1', 'assistant', 'reply')]);
     expect(ids(rows)).toEqual(['old', 'u-opt', 'a1']);
@@ -171,7 +167,6 @@ describe('retireLiveTurn', () => {
     finishLiveReply(CHAT_ID, GEN, message('a1', 'assistant', 'reply'));
     expect(ids(rowsFor([message('u1', 'user')]))).toEqual(['u1', 'a1']);
 
-    // The persisted list caught up, then an edit deleted the reply server-side.
     retireLiveTurn(CHAT_ID, GEN);
     expect(ids(rowsFor([message('u1', 'user', 'edited')]))).toEqual(['u1']);
   });
