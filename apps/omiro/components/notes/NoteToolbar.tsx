@@ -1,4 +1,3 @@
-import type { SFSymbol } from 'expo-symbols';
 import { memo, useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
@@ -6,7 +5,7 @@ import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import type { FormatCommand } from '~/components/notes/note-formatting';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { IconButton } from '~/components/ui';
-import AppIcon from '~/components/ui/icon';
+import AppIcon, { type IconName } from '~/components/ui/icon';
 import t from '~/translations';
 
 const BAR_HEIGHT = 48;
@@ -21,7 +20,7 @@ interface NoteToolbarProps {
 
 interface ToolbarAction {
   command: FormatCommand;
-  icon: SFSymbol;
+  icon: IconName;
   label: string;
 }
 
@@ -74,7 +73,7 @@ function useNoteToolbarStyles() {
 }
 
 interface ToolbarButtonProps {
-  icon: SFSymbol;
+  icon: IconName;
   label: string;
   onPress: () => void;
   active?: boolean;

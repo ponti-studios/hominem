@@ -2,7 +2,7 @@ import { deriveSessionSource } from '@hominem/chat/ui';
 import { isObject } from '@hominem/utils';
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { ChatGenerationFailedBar, getToolCallPhase, ToolApprovalContext } from '~/components/chat';
@@ -24,7 +24,7 @@ import { IconButton } from '~/components/ui/icon-button';
 import { useChatData } from '~/hooks/use-chat-data';
 import { useChatSearch } from '~/hooks/use-chat-search';
 import { useNetworkStatus } from '~/hooks/use-network-status';
-import { getChatTitle, useActiveChat, useEditChatMessage } from '~/services/chat';
+import { exportChat, getChatTitle, useActiveChat, useEditChatMessage } from '~/services/chat';
 import { useChatScreenGeneration } from '~/services/chat/use-chat-screen-generation';
 import { useIsPinned, usePin } from '~/services/inbox/use-sidebar';
 import {
@@ -85,6 +85,7 @@ export function ChatScreen({ id }: { id: string }) {
   const isConversationGone = isNotFoundError(activeChatError) || isNotFoundError(messagesError);
   const search = useChatSearch(messages, chatId);
   const handleToggleDebug = useCallback(() => setShowDebug((value) => !value), []);
+
   // Owned here rather than inside Composer, so the composer's send and the
   // message list's retry action share one mutation instead of racing two
   // separate streams.
@@ -161,6 +162,22 @@ export function ChatScreen({ id }: { id: string }) {
   );
   const displayTitle = getChatTitle(activeChat?.title, derivedSource);
 
+  const handleExportChat = useCallback(() => {
+    const fallbackTime = new Date().toISOString();
+    const createdAt = activeChat?.createdAt ?? messages[0]?.createdAt ?? fallbackTime;
+    exportChat({
+      title: displayTitle,
+      createdAt,
+      updatedAt: activeChat?.updatedAt ?? messages.at(-1)?.createdAt ?? createdAt,
+      messages,
+    }).catch((error) => {
+      Alert.alert(
+        t.chat.actions.exportFailed,
+        error instanceof Error ? error.message : String(error),
+      );
+    });
+  }, [activeChat?.createdAt, activeChat?.updatedAt, displayTitle, messages]);
+
   useEffect(() => {
     writeResumeTarget({
       kind: 'chat',
@@ -186,6 +203,7 @@ export function ChatScreen({ id }: { id: string }) {
     isConversationGone,
     messages,
     onChatArchive: handleChatArchive,
+    onExportChat: handleExportChat,
     onOpenSearch: search.handleOpenSearch,
     onToggleDebug: handleToggleDebug,
     showDebug,

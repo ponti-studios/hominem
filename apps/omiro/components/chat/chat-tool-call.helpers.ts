@@ -21,7 +21,7 @@ export function getToolCallPhase(toolCall: ToolCall): ToolCallPhase {
   return 'running';
 }
 
-// A symbol that says what the tool does, so a card reads at a glance.
+// An icon that says what the tool does, so a card reads at a glance.
 export function getToolIcon(toolName: string): 'brain' | 'sparkles' {
   return /remember|memory/i.test(toolName) ? 'brain' : 'sparkles';
 }

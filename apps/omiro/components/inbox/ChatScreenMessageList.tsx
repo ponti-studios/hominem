@@ -45,7 +45,7 @@ export function ChatScreenMessageList({
   const emptyState = (
     <EmptyState
       description={t.chat.emptyState.description}
-      sfSymbol="bubble.left"
+      icon="bubble.left"
       title={t.chat.emptyState.title}
     />
   );
@@ -58,7 +58,7 @@ export function ChatScreenMessageList({
             void refetchMessages();
           },
         }}
-        sfSymbol="arrow.clockwise.circle"
+        icon="arrow.clockwise.circle"
         title={t.chat.loadErrorTitle}
       />
     ) : null;
@@ -67,7 +67,7 @@ export function ChatScreenMessageList({
       <EmptyState
         action={{ label: t.chat.goBack, onPress: onGoBack }}
         description={t.chat.missingMessage}
-        sfSymbol="bubble.left.and.exclamationmark.bubble.right"
+        icon="bubble.left.and.exclamationmark.bubble.right"
         title={t.chat.missingTitle}
       />
     ) : null;

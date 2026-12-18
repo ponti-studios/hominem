@@ -9,7 +9,7 @@ export function StreamSearchEmpty({ query }: { query: string }) {
     <View style={{ paddingTop: 48 }} testID="stream-search-empty">
       <EmptyState
         description={t.stream.search.emptyDescription}
-        sfSymbol="magnifyingglass"
+        icon="magnifyingglass"
         title={t.stream.search.emptyTitle(query)}
       />
     </View>

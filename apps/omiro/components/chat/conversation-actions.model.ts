@@ -7,6 +7,7 @@ type ConversationActionType = ArtifactType;
 type ConversationActionKind =
   | 'search'
   | 'toggle-debug'
+  | 'export'
   | 'settings'
   | 'sources'
   | 'transform'
@@ -47,6 +48,7 @@ export function buildConversationActionsModel(
             ? t.chat.actions.hideDebugMetadata
             : t.chat.actions.showDebugMetadata,
         },
+        { kind: 'export', label: t.chat.actions.exportChat },
         { kind: 'settings', label: t.chat.actions.chatSettings },
         { kind: 'sources', label: t.chat.actions.sources },
       ],

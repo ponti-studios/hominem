@@ -171,7 +171,10 @@ export function useSendMessage({
     if (failed?.stage === 'failed' && failed.retryInput) {
       const retryInput = failed.retryInput;
       setGeneration(null);
-      void sendChatMessage(retryInput).catch(() => undefined);
+      // Retry under the same generation id: the server replays an attempt it
+      // already accepted (and resumes it if still running) instead of
+      // inserting a second user message and generating a second reply.
+      void mutateAsync({ ...retryInput, generationId: failed.id }).catch(() => undefined);
       return;
     }
     // A failed attempt already has its user message persisted server-side —
@@ -206,7 +209,7 @@ export function useSendMessage({
     if (lastInputRef.current) {
       void sendChatMessage(lastInputRef.current).catch(() => undefined);
     }
-  }, [chatId, generationRef, regenerateGeneration, sendChatMessage, setGeneration]);
+  }, [chatId, generationRef, mutateAsync, regenerateGeneration, sendChatMessage, setGeneration]);
 
   return {
     cancelGeneration: generationRuntime.cancelGeneration,

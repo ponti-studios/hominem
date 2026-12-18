@@ -268,6 +268,54 @@ describe('useSendMessage', () => {
     });
   });
 
+  it('retries an ambiguous failed send under the same generation id so the server can replay it', async () => {
+    mockRandomUUID.mockReturnValue('uuid-1').mockReturnValueOnce('generation-a');
+    mockConsumeSseXhr.mockRejectedValue(new Error('network lost'));
+    const { result } = renderHookWithQueryClient(() => useSendMessageWithRuntime());
+
+    await act(async () => {
+      await result.current.sendChatMessage({ message: 'Maybe sent' }).catch(() => undefined);
+    });
+    expect(result.current.generation).toMatchObject({
+      id: 'generation-a',
+      stage: 'failed',
+      retryInput: { message: 'Maybe sent' },
+    });
+
+    mockConsumeSseXhr.mockImplementation(
+      ({ onEvent }: { onEvent: (event: GenerationEvent) => void }) =>
+        new Promise<void>((resolve, reject) => {
+          pending = { onEvent, resolve, reject };
+        }),
+    );
+    const callsAfterFailure = mockConsumeSseXhr.mock.calls.length;
+    act(() => result.current.retryLastGeneration());
+    await waitFor(() =>
+      expect(mockConsumeSseXhr.mock.calls.length).toBeGreaterThan(callsAfterFailure),
+    );
+
+    const retryCall = mockConsumeSseXhr.mock.calls.at(-1)?.[0];
+    expect(retryCall).toMatchObject({
+      url: `http://localhost:4040/api/chats/${CHAT_ID}/stream`,
+      init: { method: 'POST' },
+    });
+    expect(JSON.parse(String(retryCall?.init?.body))).toMatchObject({
+      generationId: 'generation-a',
+      message: 'Maybe sent',
+    });
+
+    await act(async () => {
+      pending?.onEvent({
+        version: 1,
+        generationId: 'generation-a',
+        sequence: 1,
+        type: 'generation.failed',
+        payload: { type: 'generation.failed', message: 'test cleanup' },
+      });
+      pending?.resolve();
+    });
+  });
+
   it('adopts the persisted user message id on generation.accepted so retry and edit target it', async () => {
     const { result, queryClient } = renderHookWithQueryClient(() => useSendMessageWithRuntime());
 

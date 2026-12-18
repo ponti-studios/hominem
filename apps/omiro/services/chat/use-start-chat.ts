@@ -51,6 +51,7 @@ export function useStartChat() {
       }),
   );
   const startedChatIdRef = useRef<string | null>(null);
+  const pendingAttemptRef = useRef<{ generationId: string; fingerprint: string } | null>(null);
 
   const reconcileStartedChat = useCallback(
     (chatId: string) =>
@@ -73,16 +74,33 @@ export function useStartChat() {
       }
 
       startedChatIdRef.current = null;
-      const generation = chatClient.start({
+      const requestBody = {
         ...input,
-        generationId: randomUUID(),
         responseLength: getChatResponseLength(),
         ...getChatReplyPrefs(),
-      });
+      };
+      const fingerprint = JSON.stringify(requestBody);
+      // Retry the same draft under its original generation id: if the first
+      // request reached the server, the start-stream route replays that run
+      // instead of creating a second chat and charging twice. A terminal
+      // server failure clears the attempt so the next tap is a fresh run.
+      const generationId =
+        pendingAttemptRef.current?.fingerprint === fingerprint
+          ? pendingAttemptRef.current.generationId
+          : randomUUID();
+      pendingAttemptRef.current = { generationId, fingerprint };
+      let serverTerminal = false;
+      const generation = chatClient.start({ ...requestBody, generationId });
       let unsubscribe: () => void = () => {};
       unsubscribe = generation.subscribe((_state, event) => {
         if (!('payload' in event)) {
           return;
+        }
+        if (
+          event.payload.type === 'generation.failed' ||
+          event.payload.type === 'generation.cancelled'
+        ) {
+          serverTerminal = true;
         }
         if (event.payload.type === 'speech-chunk') {
           playSpeechChunk({ generationId: event.generationId, ...event.payload });
@@ -140,6 +158,9 @@ export function useStartChat() {
           throw new Error(completed.error ?? 'Generation failed.');
         }
       } catch (error) {
+        if (serverTerminal) {
+          pendingAttemptRef.current = null;
+        }
         if (startedChatIdRef.current) {
           void reconcileStartedChat(startedChatIdRef.current);
         }
@@ -153,6 +174,7 @@ export function useStartChat() {
       if (!startedChatIdRef.current) {
         throw new Error('Chat was not created');
       }
+      pendingAttemptRef.current = null;
       await reconcileStartedChat(startedChatIdRef.current);
       return startedChatIdRef.current;
     },

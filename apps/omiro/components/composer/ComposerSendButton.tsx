@@ -1,13 +1,12 @@
-import type { SFSymbol } from 'expo-symbols';
 import { ActivityIndicator, Pressable } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
-import AppIcon from '~/components/ui/icon';
+import AppIcon, { type IconName } from '~/components/ui/icon';
 
 interface ComposerSendButtonProps {
   accessibilityLabel: string;
   disabled?: boolean;
-  icon: SFSymbol;
+  icon: IconName;
   isLoading?: boolean;
   onPress: () => void;
   /** Button diameter in points; icon scales with it. Defaults to 32. */

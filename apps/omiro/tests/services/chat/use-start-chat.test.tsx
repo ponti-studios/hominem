@@ -335,6 +335,68 @@ describe('useStartChat', () => {
     expect(mockPlayAudioReply).not.toHaveBeenCalled();
   });
 
+  it('retries an ambiguous failed start under the same generation id', async () => {
+    mockRandomUUID.mockReturnValue('generation-2').mockReturnValueOnce('generation-a');
+    const requestedIds: string[] = [];
+    mockTransportRequest.mockImplementation(async ({ init }: { init: RequestInit }) => {
+      const { generationId } = JSON.parse(String(init.body));
+      requestedIds.push(generationId);
+      if (requestedIds.length === 1) {
+        throw new Error('network lost');
+      }
+      const accepted: GenerationEvent = {
+        version: 1,
+        type: 'generation.accepted',
+        generationId,
+        sequence: 1,
+        payload: {
+          type: 'generation.accepted',
+          chatId: 'chat-1',
+          chat,
+          userMessage,
+        },
+      };
+      return new Response(`data: ${JSON.stringify(accepted)}\n\n`);
+    });
+
+    const { result } = renderHookWithQueryClient(() => useStartChat());
+    await expect(result.current.startChat({ title: 'Test', message: 'Hello' })).rejects.toThrow(
+      'network lost',
+    );
+    await act(async () => {
+      await result.current.startChat({ title: 'Test', message: 'Hello' });
+    });
+
+    expect(requestedIds).toEqual(['generation-a', 'generation-a']);
+  });
+
+  it('uses a fresh generation id after a terminal server failure', async () => {
+    mockRandomUUID.mockReturnValueOnce('generation-a').mockReturnValue('generation-b');
+    const requestedIds: string[] = [];
+    mockTransportRequest.mockImplementation(async ({ init }: { init: RequestInit }) => {
+      const { generationId } = JSON.parse(String(init.body));
+      requestedIds.push(generationId);
+      const failed: GenerationEvent = {
+        version: 1,
+        type: 'generation.failed',
+        generationId,
+        sequence: 1,
+        payload: { type: 'generation.failed', message: 'start failed' },
+      };
+      return new Response(`data: ${JSON.stringify(failed)}\n\n`);
+    });
+
+    const { result } = renderHookWithQueryClient(() => useStartChat());
+    await expect(result.current.startChat({ title: 'Test', message: 'Hello' })).rejects.toThrow(
+      'start failed',
+    );
+    await expect(result.current.startChat({ title: 'Test', message: 'Hello' })).rejects.toThrow(
+      'start failed',
+    );
+
+    expect(requestedIds).toEqual(['generation-a', 'generation-b']);
+  });
+
   it('surfaces a durable generation failure from the stream', async () => {
     mockTransportRequest.mockImplementationOnce(async () => {
       const event: GenerationEvent = {

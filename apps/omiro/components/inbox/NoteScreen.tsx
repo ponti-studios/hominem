@@ -341,7 +341,7 @@ function NoteDetailEditor({
                 void refetch();
               },
             }}
-            sfSymbol="arrow.clockwise.circle"
+            icon="arrow.clockwise.circle"
             title={error ? t.notes.editor.loadErrorTitle : t.notes.editor.missingNoteTitle}
           />
         </ScrollView>

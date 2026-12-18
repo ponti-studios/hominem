@@ -1,3 +1,4 @@
+import { VoiceOrb } from '@thecharlesponti/waveform-react-native';
 import { useEffect } from 'react';
 import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 
@@ -15,8 +16,9 @@ interface VoiceDockProps {
 }
 
 // Voice mode on the chat screen: the composer's one-line stand-in while you
-// talk. A waveform, what is happening, and one round button. Stopping sends
-// the transcript into the chat as your message; there is no separate talk screen.
+// talk. The rotating orb (ported from Thames), what is happening, and one
+// round button. Stopping sends the transcript into the chat as your message;
+// there is no separate talk screen.
 export function VoiceDock({ state, onStop, onCancel }: VoiceDockProps) {
   const { primary, primaryForeground, foreground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
@@ -56,7 +58,7 @@ export function VoiceDock({ state, onStop, onCancel }: VoiceDockProps) {
 
   return (
     <View style={styles.row} testID="voice-dock">
-      <AppIcon name="waveform" size={20} tintColor={primary} />
+      <VoiceOrb size={36} state={state} testID="voice-dock-orb" tint={primary} />
       <Text accessibilityLiveRegion="polite" style={styles.label}>
         {label}
       </Text>

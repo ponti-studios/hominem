@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
 import type { GenerationEvent } from '@hominem/chat';
+import { ChatRepository } from '@hominem/db/chats';
+import { db } from '@hominem/db/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { ChatApp } from '../../testkit/chat-app';
@@ -45,6 +47,41 @@ describe('starting a chat and replaying it', () => {
     expect(
       chats.items.filter((chat: { title: string }) => chat.title === 'Once only'),
     ).toHaveLength(1);
+  });
+
+  it('streams a duplicate of an active send to its end without creating a second message', async () => {
+    const { chat } = await app.seedChat();
+    const generationId = randomUUID();
+    const body = {
+      generationId,
+      message: 'Hello SCRIPT:SAY=One reply for both requests. SCRIPT:STREAM',
+    };
+
+    const first = app.send('POST', `/${chat.id}/stream`, body);
+    // Wait until the first request has created the run, then retry the same send while it is active.
+    let duplicate: Promise<Response> | undefined;
+    for (let tries = 0; duplicate === undefined && tries < 100; tries += 1) {
+      const lookup = await app.get(`/${chat.id}/generations/${generationId}`);
+      if (lookup.status === 200) {
+        duplicate = app.send('POST', `/${chat.id}/stream`, body);
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    if (!duplicate) throw new Error('The first send never created a generation run');
+
+    const [firstResponse, duplicateResponse] = await Promise.all([first, duplicate]);
+    const [original, retried] = await Promise.all([
+      app.read(firstResponse, generationId),
+      app.read(duplicateResponse, generationId),
+    ]);
+
+    expect(retried.durable.map((event) => event.sequence)).toEqual(
+      original.durable.map((event) => event.sequence),
+    );
+    expect(retried.state.phase).toBe('committed');
+    const messages = await ChatRepository.getMessages(db, chat.id, 30, 0);
+    expect(messages.map((message) => message.role)).toEqual(['user', 'assistant']);
   });
 
   it('replays only the durable events after the cursor, in order, and ends the stream', async () => {

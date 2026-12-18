@@ -1,11 +1,10 @@
-import type { SFSymbol } from 'expo-symbols';
 import { Pressable, Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
 import { TextField } from '~/components/ui';
 import { Button } from '~/components/ui/button';
-import AppIcon from '~/components/ui/icon';
+import AppIcon, { type IconName } from '~/components/ui/icon';
 import t from '~/translations';
 
 interface InlineEnhanceTrayProps {
@@ -23,7 +22,7 @@ interface InlineEnhanceTrayProps {
 }
 
 type EnhanceSuggestion = (typeof t.enhance.suggestions)[number];
-const suggestionIcons: Record<EnhanceSuggestion, SFSymbol> = {
+const suggestionIcons: Record<EnhanceSuggestion, IconName> = {
   Fix: 'checkmark',
   Shorten: 'chevron.down',
   Expand: 'plus',

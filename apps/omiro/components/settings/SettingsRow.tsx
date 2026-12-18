@@ -1,9 +1,8 @@
-import type { SFSymbol } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import { Switch, Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
-import AppIcon from '~/components/ui/icon';
+import AppIcon, { type IconName } from '~/components/ui/icon';
 import { PressableScale } from '~/components/ui/pressable-scale';
 
 function useSettingsRowStyles() {
@@ -16,8 +15,8 @@ function useSettingsRowStyles() {
       paddingVertical: 6,
     },
     rowContent: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-    // Fixed-width slot so every row's label starts at the same x; SF Symbol
-    // glyphs render at their own widths and would otherwise jitter the text.
+    // Fixed-width slot so every row's label starts at the same x; icon glyphs
+    // render at their own widths and would otherwise jitter the text.
     iconSlot: { width: 24, alignItems: 'center' },
     labelContent: { flex: 1, gap: 2 },
     // Explicit line heights keep the glyph box tight and predictable, so the
@@ -55,7 +54,7 @@ export function SettingsRow({
   destructive,
   testID,
 }: {
-  icon: SFSymbol;
+  icon: IconName;
   label: string;
   description?: string;
   onPress?: () => void;
@@ -117,7 +116,7 @@ export function SettingsSwitchRow({
   onValueChange,
   testID,
 }: {
-  icon: SFSymbol;
+  icon: IconName;
   label: string;
   description?: string;
   value: boolean;

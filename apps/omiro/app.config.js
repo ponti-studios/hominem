@@ -3,6 +3,7 @@ const withPrivacyManifest = require('./plugins/withPrivacyManifest');
 const withDistributionIdentity = require('./plugins/withDistributionIdentity');
 const withSwiftPackages = require('./plugins/withSwiftPackages');
 const withLocalNotificationsOnly = require('./plugins/withLocalNotificationsOnly');
+const withWaveformOrb = require('@thecharlesponti/waveform-react-native/app.plugin');
 
 // Keeping this schema local (instead of importing env.ts's) because Expo
 // evaluates this config during native builds, before that module is usable.
@@ -109,6 +110,7 @@ function createConfig({ config }) {
     withPrivacyManifest,
     ...(isProduction ? [withDistributionIdentity] : []),
     withSwiftPackages,
+    withWaveformOrb,
     [
       'expo-build-properties',
       {

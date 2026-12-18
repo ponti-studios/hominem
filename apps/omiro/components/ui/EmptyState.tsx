@@ -1,22 +1,21 @@
-import type { SFSymbol } from 'expo-symbols';
 import { Text, View } from 'react-native';
 import Reanimated, { FadeIn } from 'react-native-reanimated';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
 
 import { Button } from './button';
-import AppIcon from './icon';
+import AppIcon, { type IconName } from './icon';
 
 interface EmptyStateProps {
   action?: { label: string; onPress: () => void };
   description?: string;
-  sfSymbol?: SFSymbol;
+  icon?: IconName;
   title: string;
 }
 
 // The one empty / error / "gone" surface: a quiet icon tile, a title, a short
 // line of help, and at most one primary action.
-function EmptyState({ action, description, sfSymbol, title }: EmptyStateProps) {
+function EmptyState({ action, description, icon, title }: EmptyStateProps) {
   const colors = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     container: { alignItems: 'center', flex: 1, justifyContent: 'center' },
@@ -50,9 +49,9 @@ function EmptyState({ action, description, sfSymbol, title }: EmptyStateProps) {
   return (
     <Reanimated.View entering={FadeIn.duration(280)} style={styles.container}>
       <View style={styles.content}>
-        {sfSymbol ? (
+        {icon ? (
           <View style={styles.tile}>
-            <AppIcon name={sfSymbol} size={24} tintColor={colors.foreground} />
+            <AppIcon name={icon} size={24} tintColor={colors.foreground} />
           </View>
         ) : null}
         <Text style={styles.title}>{title}</Text>

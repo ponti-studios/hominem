@@ -221,6 +221,8 @@ const t = {
       searchMessages: 'Search',
       hideDebugMetadata: 'Hide debug',
       showDebugMetadata: 'Show debug',
+      exportChat: 'Export chat',
+      exportFailed: 'Couldn’t export',
       chatSettings: 'Chat settings',
       sources: 'Sources',
       transformToNote: 'Create note',

@@ -1,4 +1,3 @@
-import type { SFSymbol } from 'expo-symbols';
 import {
   Children,
   type ComponentProps,
@@ -18,7 +17,7 @@ import {
 
 import { hairline, useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import { IconButton, TextField } from '~/components/ui';
-import AppIcon from '~/components/ui/icon';
+import AppIcon, { type IconName } from '~/components/ui/icon';
 
 export type HealthTone = 'good' | 'warn' | 'bad';
 
@@ -163,7 +162,7 @@ export function HealthRow({
   trailingIcon,
 }: {
   accessibilityLabel?: string;
-  leading?: SFSymbol;
+  leading?: IconName;
   muted?: boolean;
   onPress?: () => void;
   subtitle?: string;
@@ -394,7 +393,7 @@ export function HealthHeaderAction({
   onPress,
   testID,
 }: {
-  icon?: SFSymbol;
+  icon?: IconName;
   label: string;
   onPress: () => void;
   testID: string;

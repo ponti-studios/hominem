@@ -32,6 +32,20 @@ import type {
 } from './chat-generation-types';
 import { buildChatSystemPrompt } from './chat-prompts';
 
+const TERMINAL_STATUSES = new Set(['committed', 'cancelled', 'failed']);
+
+function replayExistingRun(input: {
+  generationId: string;
+  ownerUserId: string;
+  status: string;
+}): Promise<AsyncIterable<GenerationEvent>> {
+  return replay({
+    generationId: input.generationId,
+    ownerUserId: input.ownerUserId,
+    terminal: TERMINAL_STATUSES.has(input.status),
+  });
+}
+
 function planTools(
   dependencies: ChatGenerationDependencies,
   messages: ChatMessages[],
@@ -69,10 +83,10 @@ export async function regenerate(
     input.userId,
   );
   if (existingRun) {
-    return replay({
+    return replayExistingRun({
       generationId: input.generationId,
       ownerUserId: input.userId,
-      terminal: true,
+      status: existingRun.status,
     });
   }
   if ('messageId' in input) {
@@ -169,10 +183,10 @@ export async function startMessage(
     input.userId,
   );
   if (existingRun) {
-    return replay({
+    return replayExistingRun({
       generationId: input.generationId,
       ownerUserId: input.userId,
-      terminal: true,
+      status: existingRun.status,
     });
   }
   const files = await awaitDocumentAnalysis(
@@ -252,10 +266,10 @@ export async function sendMessage(
     input.userId,
   );
   if (existingRun)
-    return replay({
+    return replayExistingRun({
       generationId: input.generationId,
       ownerUserId: input.userId,
-      terminal: true,
+      status: existingRun.status,
     });
   const textMessages = buildMessages(
     history,

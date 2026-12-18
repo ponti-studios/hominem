@@ -9,6 +9,26 @@ vi.mock('~/components/theme', () => ({
 vi.mock('~/components/ui/icon', () => ({
   default: ({ name }: { name: string }) => <span data-testid={`icon-${name}`} />,
 }));
+vi.mock('@thecharlesponti/waveform-react-native', () => ({
+  VoiceOrb: ({
+    state,
+    size,
+    testID,
+    tint,
+  }: {
+    state: string;
+    size: number;
+    testID?: string;
+    tint?: string;
+  }) => (
+    <span
+      data-size={size}
+      data-state={state}
+      data-testid={testID ?? 'voice-orb'}
+      data-tint={tint}
+    />
+  ),
+}));
 const announce = vi.hoisted(() => vi.fn());
 vi.mock('react-native', () => ({
   AccessibilityInfo: { announceForAccessibility: announce },
@@ -48,8 +68,20 @@ describe('VoiceDock', () => {
     render(<VoiceDock state="listening" onStop={onStop} />);
 
     expect(screen.getByText('Listening…')).toBeTruthy();
+    const orb = screen.getByTestId('voice-dock-orb');
+    expect(orb.getAttribute('data-state')).toBe('listening');
+    expect(orb.getAttribute('data-size')).toBe('36');
+    expect(orb.getAttribute('data-tint')).toBe('primary');
     fireEvent.click(screen.getByTestId('voice-dock-stop'));
     expect(onStop).toHaveBeenCalledTimes(1);
+  });
+
+  it('swaps the orb between its thinking and speaking states with the dock', () => {
+    const { rerender } = render(<VoiceDock state="thinking" onStop={vi.fn()} />);
+    expect(screen.getByTestId('voice-dock-orb').getAttribute('data-state')).toBe('thinking');
+
+    rerender(<VoiceDock state="speaking" onStop={vi.fn()} />);
+    expect(screen.getByTestId('voice-dock-orb').getAttribute('data-state')).toBe('speaking');
   });
 
   it('says it is thinking and cannot be stopped while the words are turned into text', () => {

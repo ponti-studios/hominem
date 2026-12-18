@@ -1,13 +1,12 @@
-import type { SFSymbol } from 'expo-symbols';
 import { Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 
-import AppIcon from './icon';
+import AppIcon, { type IconName } from './icon';
 import { PressableScale } from './pressable-scale';
 
 interface ChipProps {
-  icon?: SFSymbol;
+  icon?: IconName;
   label: string;
   onPress?: () => void;
   // 'selected' is the picked option; 'tonal' sits on a card or sheet.

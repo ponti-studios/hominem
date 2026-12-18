@@ -101,7 +101,7 @@ function ArchivedChatsSwiftUI({
         {error ? (
           <EmptyState
             action={{ label: t.settings.archivedChatsScreen.loadErrorRetry, onPress: onRefresh }}
-            sfSymbol="arrow.clockwise.circle"
+            icon="arrow.clockwise.circle"
             title={t.settings.archivedChatsScreen.loadErrorTitle}
           />
         ) : (

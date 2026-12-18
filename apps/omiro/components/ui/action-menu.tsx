@@ -1,13 +1,10 @@
-import type { SymbolViewProps } from 'expo-symbols';
 import { useCallback } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
-import AppIcon from '~/components/ui/icon';
-
-type IconName = SymbolViewProps['name'];
+import AppIcon, { type IconName } from '~/components/ui/icon';
 
 export interface ActionMenuItem {
   key: string;

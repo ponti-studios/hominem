@@ -1,8 +1,6 @@
-import type { SFSymbol } from 'expo-symbols';
-
 import { useAppTheme } from '~/components/theme';
 import { IconButton } from '~/components/ui';
-import AppIcon from '~/components/ui/icon';
+import AppIcon, { type IconName } from '~/components/ui/icon';
 
 export function ActionIconButton({
   disabled = false,
@@ -11,7 +9,7 @@ export function ActionIconButton({
   onPress,
 }: {
   disabled?: boolean;
-  icon: SFSymbol;
+  icon: IconName;
   isDestructive?: boolean;
   onPress: () => void;
 }) {
