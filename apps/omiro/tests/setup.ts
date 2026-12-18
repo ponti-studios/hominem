@@ -42,3 +42,16 @@ vi.mock('~/modules/omiro-system', () => ({
     renderPdf: async () => '',
   },
 }));
+
+// WatchConnectivity is native; tests that exercise the Watch bridge install their own fake.
+vi.mock('~/modules/watch-bridge', () => ({
+  default: {
+    activate: () => undefined,
+    addListener: () => ({ remove: () => undefined }),
+    completeRecording: () => undefined,
+    endProcessing: () => undefined,
+    getLinkState: () => 'CONNECTED',
+    sendCommandToWatch: async () => undefined,
+    setStatus: () => undefined,
+  },
+}));

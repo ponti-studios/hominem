@@ -33,6 +33,7 @@ type PlaybackSnapshot = {
   playing: boolean;
   // True when the reply started by itself (a spoken turn), not from a tapped speaker button.
   auto: boolean;
+  paused?: boolean;
 };
 
 // Sibling to audio.service.ts, but for playback: a single-active-player
@@ -48,9 +49,14 @@ function createPlaybackController() {
     auto: false,
   });
   let player: AudioPlayer | null = null;
+  let paused = false;
   // Bumped by every play and stop, so a play that was still getting ready when it was
   // replaced or stopped knows to give up.
   let generation = 0;
+
+  const publish = (base: { activeMessageId: string | null; playing: boolean; auto: boolean }) => {
+    store.setSnapshot(paused ? { ...base, paused: true } : base);
+  };
 
   // A spoken reply arrives as clips while the model is still writing. They play in order, and the
   // next clip is loaded before the current one ends so there is no gap between sentences.
@@ -158,12 +164,13 @@ function createPlaybackController() {
 
   const stop = (reason: SpeechHeardReport['reason'] = 'stopped') => {
     generation += 1;
+    paused = false;
     if (speech) {
       stoppedGenerations.add(speech.generationId);
       concludeSpeech(reason);
     }
     teardownPlayer();
-    store.setSnapshot({ activeMessageId: null, playing: false, auto: false });
+    publish({ activeMessageId: null, playing: false, auto: false });
   };
 
   // The reply this speech belongs to failed or was cancelled: go quiet now, and ignore any clip
@@ -174,7 +181,8 @@ function createPlaybackController() {
       return;
     }
     concludeSpeech(reason);
-    store.setSnapshot({ activeMessageId: null, playing: false, auto: false });
+    paused = false;
+    publish({ activeMessageId: null, playing: false, auto: false });
   };
 
   // The provider turn started over, so what was spoken belongs to text that is no longer the
@@ -184,7 +192,8 @@ function createPlaybackController() {
       return;
     }
     endSpeech();
-    store.setSnapshot({ activeMessageId: null, playing: false, auto: false });
+    paused = false;
+    publish({ activeMessageId: null, playing: false, auto: false });
   };
 
   const play = async (messageId: string, url: string, auto: boolean) => {
@@ -207,7 +216,8 @@ function createPlaybackController() {
     teardownPlayer();
     generation += 1;
     const mine = generation;
-    store.setSnapshot({ activeMessageId: messageId, playing: true, auto });
+    paused = false;
+    publish({ activeMessageId: messageId, playing: true, auto });
 
     // The recorder leaves the session set up for recording, and playing after it can end up
     // quiet or in the wrong place. Set it for playback, and wait for that, every time.
@@ -246,11 +256,39 @@ function createPlaybackController() {
           stop();
         }
       });
-      nextPlayer.play();
+      if (!paused) {
+        nextPlayer.play();
+      }
     } catch (error) {
       logger.error('[audio-playback] play failed', toError(error));
       stop();
     }
+  };
+
+  const togglePause = () => {
+    const current = store.getSnapshot();
+    if (!current.activeMessageId || !current.playing) {
+      return;
+    }
+    if (paused) {
+      paused = false;
+      if (speech?.current) {
+        speech.current.player.play();
+      } else if (speech) {
+        advanceSpeech(speech);
+      } else {
+        player?.play();
+      }
+      publish({ activeMessageId: current.activeMessageId, playing: true, auto: current.auto });
+      return;
+    }
+    paused = true;
+    if (speech?.current) {
+      speech.current.player.pause();
+    } else {
+      player?.pause();
+    }
+    publish({ activeMessageId: current.activeMessageId, playing: true, auto: current.auto });
   };
 
   const makeClip = (file: File, owner: SpeechStream): SpeechClip => {
@@ -298,7 +336,7 @@ function createPlaybackController() {
 
   // Starts the next clip, or ends the reply once the last one is done and nothing more is coming.
   const advanceSpeech = (owner: SpeechStream) => {
-    if (speech !== owner || owner.current) {
+    if (speech !== owner || owner.current || paused) {
       return;
     }
     let clip = owner.next;
@@ -342,7 +380,8 @@ function createPlaybackController() {
         started: false,
       };
       speech = owner;
-      store.setSnapshot({
+      paused = false;
+      publish({
         activeMessageId: `speech:${chunk.generationId}`,
         playing: true,
         auto: true,
@@ -396,6 +435,7 @@ function createPlaybackController() {
     subscribe: store.subscribe,
     play,
     stop,
+    togglePause,
     setSpeechEndedHandler: (handler: SpeechEndedHandler | null) => {
       speechEndedHandler = handler;
       return () => {
@@ -427,6 +467,10 @@ export function playAudioReply(messageId: string, url: string, auto = false) {
 
 export function stopAudioReply() {
   playback.stop();
+}
+
+export function toggleAudioPause() {
+  playback.togglePause();
 }
 
 export function stopSpeechForGeneration(generationId: string, reason: 'failed' | 'cancelled') {

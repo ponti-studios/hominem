@@ -23,4 +23,12 @@ cd "$APP_DIR"
     find ../../packages/waveform-react-native -type f \
       -not -name '.DS_Store' | sort | xargs cat
   fi
+  # The Watch target is generated from these sources and links thames-core.
+  if [[ -d watch ]]; then
+    find watch -type f -not -name '.DS_Store' | sort | xargs cat
+  fi
+  if [[ -d ../../packages/thames-core ]]; then
+    find ../../packages/thames-core -type f \
+      -not -path '*/.build/*' -not -path '*/.swiftpm/*' -not -name '.DS_Store' | sort | xargs cat
+  fi
 } | shasum -a 256 | cut -d' ' -f1

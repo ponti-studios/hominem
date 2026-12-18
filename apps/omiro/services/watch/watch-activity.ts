@@ -1,0 +1,34 @@
+import { readLastThread } from '~/services/navigation/launch-state';
+
+import { NEW_CHAT_TRANSCRIPT_TARGET } from './watch-transcript-store';
+
+export const NEW_WATCH_CONVERSATION_ID = '__new__';
+
+export function watchChatIdFromPath(pathname: string): string | null {
+  const match = /^(?:\/\(protected\))?\/chats\/([^/]+)/.exec(pathname);
+  const raw = match?.[1];
+  if (!raw || raw === 'archived') {
+    return null;
+  }
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+export function isNewChatPath(pathname: string): boolean {
+  return /^(?:\/\(protected\))?\/new-chat\/?$/.test(pathname);
+}
+
+export function watchTranscriptTarget(pathname: string): string {
+  const activeChatId = watchChatIdFromPath(pathname);
+  if (activeChatId) {
+    return activeChatId;
+  }
+  if (isNewChatPath(pathname)) {
+    return NEW_CHAT_TRANSCRIPT_TARGET;
+  }
+  const last = readLastThread();
+  return last?.kind === 'chat' ? last.id : NEW_CHAT_TRANSCRIPT_TARGET;
+}

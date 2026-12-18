@@ -17,6 +17,7 @@ import { useAuth } from '~/services/auth/auth-provider';
 import queryClient from '~/services/query-client';
 import { useSystemLinks } from '~/services/system/system-links';
 import { TaskSyncProvider } from '~/services/tasks/TaskSyncProvider';
+import { WatchBridgeProvider } from '~/services/watch/watch-bridge-provider';
 import t from '~/translations';
 
 // A form sheet with no background of its own keeps the system sheet material.
@@ -104,6 +105,7 @@ function ProtectedShell() {
       <ApiProvider queryClient={queryClient}>
         <TaskSyncProvider>
           <SystemLinks />
+          <WatchBridgeProvider />
           <View style={styles.container}>
             <SideDrawer>
               <View style={styles.stackContainer}>

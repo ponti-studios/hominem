@@ -70,6 +70,7 @@ const {
   setSpeechEndedHandler,
   stopAudioReply,
   stopSpeechForGeneration,
+  toggleAudioPause,
 } = await import('~/components/media/audio-playback.service');
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -145,6 +146,32 @@ describe('audio playback', () => {
     playAudioReply('m2', 'http://x/b.mp3', true);
     await flush();
     players[1]?.emit({ error: 'could not load' });
+    expect(getPlaybackSnapshot()).toMatchObject({ activeMessageId: null, playing: false });
+  });
+
+  it('pauses and resumes a stored reply without clearing it', async () => {
+    playAudioReply('m1', 'http://x/a.mp3', true);
+    await flush();
+
+    toggleAudioPause();
+    expect(players[0]?.playing).toBe(false);
+    expect(getPlaybackSnapshot()).toMatchObject({
+      activeMessageId: 'm1',
+      playing: true,
+      paused: true,
+    });
+
+    toggleAudioPause();
+    expect(players[0]?.playing).toBe(true);
+    expect(getPlaybackSnapshot()).toEqual({
+      activeMessageId: 'm1',
+      playing: true,
+      auto: true,
+    });
+  });
+
+  it('does nothing when toggling pause without an active reply', () => {
+    toggleAudioPause();
     expect(getPlaybackSnapshot()).toMatchObject({ activeMessageId: null, playing: false });
   });
 });
@@ -591,5 +618,43 @@ describe('streamed speech', () => {
       expect(() => stopAudioReply()).not.toThrow();
       expect(getPlaybackSnapshot()).toEqual({ activeMessageId: null, playing: false, auto: false });
     });
+  });
+});
+
+describe('streamed speech pause', () => {
+  beforeEach(() => {
+    stopAudioReply();
+    currentGeneration = `gp${(generationCount += 1)}`;
+    order.length = 0;
+    players.length = 0;
+    deletedFiles.length = 0;
+  });
+
+  it('pauses the current clip and resumes where it left off', async () => {
+    playSpeechChunk(clip(0, currentGeneration));
+    await flush();
+    expect(players[0]?.playing).toBe(true);
+
+    toggleAudioPause();
+    expect(players[0]?.playing).toBe(false);
+    expect(getPlaybackSnapshot()).toMatchObject({ playing: true, paused: true });
+
+    toggleAudioPause();
+    expect(players[0]?.playing).toBe(true);
+    expect(getPlaybackSnapshot()).toMatchObject({ playing: true });
+    expect(getPlaybackSnapshot().paused).toBeUndefined();
+  });
+
+  it('holds the next clip until resumed', async () => {
+    playSpeechChunk(clip(0, currentGeneration));
+    playSpeechChunk(clip(1, currentGeneration));
+    await flush();
+    toggleAudioPause();
+    players[0]?.emit({ didJustFinish: true });
+    expect(order.filter((step) => step === 'play')).toHaveLength(1);
+
+    toggleAudioPause();
+    expect(order.filter((step) => step === 'play')).toHaveLength(2);
+    expect(players[1]?.playing).toBe(true);
   });
 });

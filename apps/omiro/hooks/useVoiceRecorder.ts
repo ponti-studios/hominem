@@ -15,6 +15,10 @@ import {
   toggleRecordingPause,
 } from '~/components/media/audio.service';
 import VoiceTranscriberModule from '~/modules/voice-transcriber';
+import {
+  getPhoneRecordingStopRequest,
+  subscribePhoneRecordingStopRequests,
+} from '~/services/voice/recorder-command-store';
 
 // Expo Modules attaches a stable `code` string to errors thrown from a native
 // Exception (see VoiceTranscriberModule.swift's VoiceTranscriberException).
@@ -57,6 +61,12 @@ export function useVoiceRecorder<TError>({
     getRecordingCoreSnapshot,
   );
   const [error, setError] = useState<TError | null>(null);
+  const stopRequest = useSyncExternalStore(
+    subscribePhoneRecordingStopRequests,
+    getPhoneRecordingStopRequest,
+    getPhoneRecordingStopRequest,
+  );
+  const lastStopRequestRef = useRef(stopRequest);
   const isStartingRef = useRef(false);
 
   const isOwnedByThis = recordingSnapshot.ownerId === ownerId;
@@ -143,6 +153,19 @@ export function useVoiceRecorder<TError>({
     }
     await onRecordingStoppedRef.current(result.fileUri);
   }, [ownerId]);
+
+  useEffect(() => {
+    if (stopRequest === lastStopRequestRef.current) {
+      return;
+    }
+    lastStopRequestRef.current = stopRequest;
+    if (
+      isOwnedByThis &&
+      (recordingSnapshot.state === 'RECORDING' || recordingSnapshot.state === 'PAUSED')
+    ) {
+      void stopAndProcessRecording();
+    }
+  }, [isOwnedByThis, recordingSnapshot.state, stopAndProcessRecording, stopRequest]);
 
   const cancelVoiceRecording = useCallback(
     async (reason: VoiceDiscardReason = 'user-cancelled') => {

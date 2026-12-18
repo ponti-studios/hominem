@@ -24,7 +24,13 @@ import { IconButton } from '~/components/ui/icon-button';
 import { useChatData } from '~/hooks/use-chat-data';
 import { useChatSearch } from '~/hooks/use-chat-search';
 import { useNetworkStatus } from '~/hooks/use-network-status';
-import { exportChat, getChatTitle, useActiveChat, useEditChatMessage } from '~/services/chat';
+import {
+  exportChat,
+  getChatTitle,
+  useActiveChat,
+  useAutoUpdateChatTitle,
+  useEditChatMessage,
+} from '~/services/chat';
 import { useChatScreenGeneration } from '~/services/chat/use-chat-screen-generation';
 import { useIsPinned, usePin } from '~/services/inbox/use-sidebar';
 import {
@@ -35,6 +41,8 @@ import {
 } from '~/services/navigation/launch-state';
 import { NEW_CHAT_ROUTE } from '~/services/navigation/routes';
 import { useStreamBenchTrigger } from '~/services/perf/use-stream-bench-trigger';
+import { useWatchTranscriptSender } from '~/services/watch/use-watch-transcript-sender';
+import type { PendingWatchTranscript } from '~/services/watch/watch-transcript-store';
 import t from '~/translations';
 
 function isNotFoundError(error: unknown): boolean {
@@ -161,6 +169,16 @@ export function ChatScreen({ id }: { id: string }) {
     [messages],
   );
   const displayTitle = getChatTitle(activeChat?.title, derivedSource);
+
+  const autoUpdateChatTitle = useAutoUpdateChatTitle(chatId);
+  const sendWatchTranscript = useCallback(
+    async (entry: PendingWatchTranscript) => {
+      await sendChatMessage({ message: entry.transcript, responseModality: 'audio' });
+      void autoUpdateChatTitle(entry.transcript);
+    },
+    [autoUpdateChatTitle, sendChatMessage],
+  );
+  useWatchTranscriptSender(chatId, sendWatchTranscript);
 
   const handleExportChat = useCallback(() => {
     const fallbackTime = new Date().toISOString();
