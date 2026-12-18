@@ -1,4 +1,5 @@
 import { deriveSessionSource } from '@hominem/chat/ui';
+import { useApiClient } from '@hominem/rpc/react';
 import { isObject } from '@hominem/utils';
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -27,6 +28,7 @@ import { useChatSearch } from '~/hooks/use-chat-search';
 import { useNetworkStatus } from '~/hooks/use-network-status';
 import { exportChat, getChatTitle, useActiveChat, useEditChatMessage } from '~/services/chat';
 import type { ChatGenerationState } from '~/services/chat/chat-generation';
+import { fetchAllChatMessages } from '~/services/chat/use-chat-messages';
 import { useChatScreenGeneration } from '~/services/chat/use-chat-screen-generation';
 import { useIsPinned, usePin } from '~/services/inbox/use-sidebar';
 import {
@@ -190,21 +192,26 @@ export function ChatScreen({ id }: { id: string }) {
   );
   const displayTitle = getChatTitle(activeChat?.title, derivedSource);
 
+  const apiClient = useApiClient();
   const handleExportChat = useCallback(() => {
-    const fallbackTime = new Date().toISOString();
-    const createdAt = activeChat?.createdAt ?? messages[0]?.createdAt ?? fallbackTime;
-    exportChat({
-      title: displayTitle,
-      createdAt,
-      updatedAt: activeChat?.updatedAt ?? messages.at(-1)?.createdAt ?? createdAt,
-      messages,
-    }).catch((error) => {
+    const exportAll = async () => {
+      const exportMessages = await fetchAllChatMessages(apiClient, chatId);
+      const fallbackTime = new Date().toISOString();
+      const createdAt = activeChat?.createdAt ?? exportMessages[0]?.createdAt ?? fallbackTime;
+      await exportChat({
+        title: displayTitle,
+        createdAt,
+        updatedAt: activeChat?.updatedAt ?? exportMessages.at(-1)?.createdAt ?? createdAt,
+        messages: exportMessages,
+      });
+    };
+    void exportAll().catch((error: unknown) => {
       Alert.alert(
         t.chat.actions.exportFailed,
         error instanceof Error ? error.message : String(error),
       );
     });
-  }, [activeChat?.createdAt, activeChat?.updatedAt, displayTitle, messages]);
+  }, [activeChat?.createdAt, activeChat?.updatedAt, apiClient, chatId, displayTitle]);
 
   useEffect(() => {
     writeResumeTarget({

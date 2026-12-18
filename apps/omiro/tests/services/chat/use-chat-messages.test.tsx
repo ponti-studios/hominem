@@ -28,7 +28,7 @@ vi.mock('@hominem/rpc/react', async (importOriginal) => {
   };
 });
 
-const { useChatMessages, useActiveChat, toMessageOutput } =
+const { useChatMessages, useActiveChat, fetchAllChatMessages, toMessageOutput } =
   await import('~/services/chat/use-chat-messages');
 
 const CHAT_ID = 'chat-1';
@@ -108,6 +108,75 @@ describe('useChatMessages', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error?.message).toBe('network error');
+  });
+});
+
+describe('fetchAllChatMessages', () => {
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('loads every page and returns the whole conversation in chronological order', async () => {
+    const olderPage = Array.from({ length: 50 }, (_, index) =>
+      messageFixture({ id: `m${index + 1}`, content: `message ${index + 1}` }),
+    );
+    const newerPage = Array.from({ length: 100 }, (_, index) =>
+      messageFixture({ id: `m${index + 51}`, content: `message ${index + 51}` }),
+    );
+    mockChatMessagesGet
+      .mockResolvedValueOnce({ ok: true, json: async () => newerPage })
+      .mockResolvedValueOnce({ ok: true, json: async () => olderPage });
+
+    const messages = await fetchAllChatMessages(
+      {
+        api: {
+          chats: {
+            ':id': { messages: { $get: mockChatMessagesGet } },
+          },
+        },
+      },
+      CHAT_ID,
+    );
+
+    expect(messages).toHaveLength(150);
+    expect(messages[0]?.id).toBe('m1');
+    expect(messages.at(-1)?.id).toBe('m150');
+    expect(mockChatMessagesGet).toHaveBeenNthCalledWith(1, {
+      param: { id: CHAT_ID },
+      query: { limit: '100', offset: '0' },
+    });
+    expect(mockChatMessagesGet).toHaveBeenNthCalledWith(2, {
+      param: { id: CHAT_ID },
+      query: { limit: '100', offset: '100' },
+    });
+  });
+
+  it('drops tool messages and fails when the server rejects the page', async () => {
+    mockChatMessagesGet.mockResolvedValueOnce({
+      ok: true,
+      json: async () => [
+        messageFixture({ id: 'm1', role: 'user', content: 'hi' }),
+        messageFixture({ id: 'm2', role: 'tool', content: 'tool output' }),
+      ],
+    });
+    await expect(
+      fetchAllChatMessages(
+        {
+          api: { chats: { ':id': { messages: { $get: mockChatMessagesGet } } } },
+        },
+        CHAT_ID,
+      ),
+    ).resolves.toEqual([expect.objectContaining({ id: 'm1', message: 'hi' })]);
+
+    mockChatMessagesGet.mockResolvedValueOnce({ ok: false, status: 500, json: async () => [] });
+    await expect(
+      fetchAllChatMessages(
+        {
+          api: { chats: { ':id': { messages: { $get: mockChatMessagesGet } } } },
+        },
+        CHAT_ID,
+      ),
+    ).rejects.toThrow('Could not load the chat history for export.');
   });
 });
 

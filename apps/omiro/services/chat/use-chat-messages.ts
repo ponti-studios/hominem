@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { chatKeys } from '../notes/query-keys';
 
 export const CHAT_MESSAGES_LIMIT = 50;
+const CHAT_EXPORT_PAGE_SIZE = 100;
 
 export function toMessageOutput(message: RpcChatMessage): ChatMessageItem | null {
   if (message.role === 'tool') {
@@ -46,10 +47,7 @@ export const useChatMessages = ({ chatId }: { chatId: string }) => {
       });
       const messages = await res.json();
 
-      return messages.flatMap((message: RpcChatMessage) => {
-        const output = toMessageOutput(message);
-        return output ? [output] : [];
-      });
+      return toMessageList(messages);
     },
     enabled: Boolean(chatId),
     refetchOnWindowFocus: false,
@@ -71,3 +69,47 @@ export const useActiveChat = (chatId?: string | null) => {
     enabled: Boolean(chatId),
   });
 };
+
+function toMessageList(messages: RpcChatMessage[]): ChatMessageItem[] {
+  return messages.flatMap((message) => {
+    const output = toMessageOutput(message);
+    return output ? [output] : [];
+  });
+}
+
+interface ChatMessagesClient {
+  api: {
+    chats: {
+      ':id': {
+        messages: {
+          $get: (input: {
+            param: { id: string };
+            query: { limit: string; offset: string };
+          }) => Promise<{ ok: boolean; json(): Promise<RpcChatMessage[]> }>;
+        };
+      };
+    };
+  };
+}
+
+export async function fetchAllChatMessages(
+  client: ChatMessagesClient,
+  chatId: string,
+): Promise<ChatMessageItem[]> {
+  const loadPage = async (offset: number): Promise<ChatMessageItem[]> => {
+    const res = await client.api.chats[':id'].messages.$get({
+      param: { id: chatId },
+      query: { limit: String(CHAT_EXPORT_PAGE_SIZE), offset: String(offset) },
+    });
+    if (!res.ok) {
+      throw new Error('Could not load the chat history for export.');
+    }
+    const page = toMessageList(await res.json());
+    if (page.length < CHAT_EXPORT_PAGE_SIZE) {
+      return page;
+    }
+    const older = await loadPage(offset + CHAT_EXPORT_PAGE_SIZE);
+    return [...older, ...page];
+  };
+  return loadPage(0);
+}
