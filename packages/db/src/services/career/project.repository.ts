@@ -136,8 +136,6 @@ export const ProjectRepository = {
     return withEngagements(handle, ownerUserId, projects);
   },
 
-  // Sorted by sort order, with `id` as the tiebreaker that gives the keyset walk a total order.
-  // Only the page's rows are enriched with their engagement links.
   async listPage(
     handle: DbHandle,
     ownerUserId: string,
@@ -201,9 +199,6 @@ export const ProjectRepository = {
       .values({
         ownerUserid: ownerUserId,
         ...projectInput,
-        // pg serializes a bare JS array parameter as a Postgres array literal,
-        // not JSON, so a jsonb array column needs the value passed as a JSON
-        // string with an explicit ::jsonb cast.
         technologies: sql<JsonArray>`${JSON.stringify(technologies ?? [])}::jsonb`,
       })
       .returningAll()

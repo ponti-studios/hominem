@@ -7,7 +7,6 @@ import type { AppBillingMemberships, AppBillingSubscriptions } from '../../types
 type BillingSubscriptionRow = Selectable<AppBillingSubscriptions>;
 type BillingMembershipRow = Selectable<AppBillingMemberships>;
 
-/** The founding offer is for the first 100 Core subscriptions (see application/billing.ts). */
 export const FOUNDING_SEATS = 100;
 
 export type BillingTier = 'core' | 'ai' | 'rhodium' | 'iridium';
@@ -50,7 +49,6 @@ export interface SaveBillingSubscriptionInput {
   stripeCustomerId: string;
   stripeSubscriptionId: string;
   pricePence: number;
-  /** True when the subscription was created with the founding price; the seat is only kept if one is free. */
   founding: boolean;
   currentPeriodEnd: Date;
   cancelAtPeriodEnd: boolean;
@@ -168,14 +166,11 @@ export async function revokeOsmiumMembership(
   return Number(result.numUpdatedRows) > 0;
 }
 
-/** One row per person, overwritten by the newest subscription so a stale webhook cannot grant access. */
 export async function save(
   input: SaveBillingSubscriptionInput,
 ): Promise<BillingSubscriptionRecord> {
   return runInTransaction(async (trx) => {
     if (input.founding) {
-      // The seat count and the write must be one step: two simultaneous first-100 signups otherwise
-      // both see seat 100 free and the 101st pays the founding price forever.
       await sql`SELECT pg_advisory_xact_lock(hashtext('app.billing_subscriptions.founding'))`.execute(
         trx,
       );
@@ -186,11 +181,8 @@ export async function save(
       .select(['founding', 'stripeSubscriptionId'])
       .where('userId', '=', input.userId)
       .executeTakeFirst();
-    // A founding subscriber keeps their locked price on every later update, even once all 100 are taken.
     const keepsSeat =
       existing?.founding === true && existing.stripeSubscriptionId === input.stripeSubscriptionId;
-    // A founding seat is sticky for the subscription that holds it — including while the holder is
-    // on AI — so switching back to Core stays £7.99 and the seat is not released to someone else.
     const founding =
       keepsSeat || (input.founding && (await countFoundingSeats(trx)) < FOUNDING_SEATS);
 
@@ -247,11 +239,6 @@ export async function countFoundingSeats(db: DbHandle, now = new Date()): Promis
   return Number(result?.count ?? 0);
 }
 
-/**
- * Records one billable interaction and answers whether it was inside `limit`. The per-user, per-kind
- * advisory lock serialises the count and the insert, so two requests with one slot left cannot both
- * pass; a plain count-then-insert would let both read the same count under READ COMMITTED.
- */
 export async function recordUsageWithinLimit(input: {
   userId: string;
   kind: BillingUsageKind;
@@ -278,7 +265,6 @@ export async function recordUsageWithinLimit(input: {
   });
 }
 
-/** Records one billable interaction on a tier with no limit for this kind. */
 export async function recordUsage(
   db: DbHandle,
   input: { userId: string; kind: BillingUsageKind },
@@ -315,5 +301,4 @@ export const BillingRepository = {
   usageCount,
 };
 
-// Keeps the kind parser (and its check against the DB constraint) next to the queries that use it.
 export { parseUsageKind, parseStatus, parseTier };

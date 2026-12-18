@@ -4,10 +4,8 @@ import VoiceTelemetry
 import WatchLinkModel
 import WatchPresentation
 
-/// What the Watch shows while it checks its saved state against the phone, and how it ends.
 @MainActor
 struct WatchLaunchTests {
-  /// The phone's clock in these tests: 10 minutes after the saved snapshot was made.
   private static let now = 1_000_000_000.0
   private static let savedAt = now - 10 * 60_000
 
@@ -29,7 +27,6 @@ struct WatchLaunchTests {
       errorMessage: nil, revision: revision)
   }
 
-  /// A launch with the phone's last snapshot saved on the Watch.
   private func launch(
     saved: WatchStatus? = nil, reply: WatchStatus? = nil, giveUp: TimeInterval? = 5,
     retries: [TimeInterval] = [0.01, 0.01], telemetry: Telemetry = NoTelemetry()
@@ -50,13 +47,11 @@ struct WatchLaunchTests {
   @Test func theSavedStateIsNotShownAsCurrentEvenOnceActivated() async {
     let rig = launch(reply: nil)
     rig.link.emit(.activated(failed: false))
-    // The saved snapshot is applied underneath, but it is ten minutes old, so still only "Checking".
     #expect(await rig.until { rig.model.state == .speaking })
     #expect(rig.model.title == "Checking")
   }
 
   @Test func thePhoneAnsweringShowsItsRealStateEvenIfItHasNotChanged() async {
-    // The phone has been idle for ten minutes: its answer carries the same old stamp.
     let rig = launch(
       saved: snapshot(.idle, revision: Self.savedAt),
       reply: snapshot(.idle, revision: Self.savedAt))
@@ -104,7 +99,6 @@ struct WatchLaunchTests {
     #expect(!rig.model.core.isChecking)
     #expect(
       LastSeen.label(revision: rig.model.status.revision, now: Self.now) == "Last seen 10 min")
-    // A late answer still corrects it.
     rig.phone(.idle, revision: Self.now - 100)
     #expect(await rig.until { rig.model.core.launchCheck == .confirmed })
   }

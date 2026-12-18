@@ -4,8 +4,6 @@ CREATE OR REPLACE FUNCTION app.log_travel_entity_history() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = app, auth, public AS $$
 DECLARE before_row jsonb; after_row jsonb; changed jsonb; audit_operation text;
 BEGIN
-  -- Parent-account cleanup cascades through these tables. Do not create new
-  -- audit rows while the owner row itself is being removed.
   IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1 THEN RETURN OLD; END IF;
   before_row := CASE WHEN TG_OP = 'INSERT' THEN '{}'::jsonb ELSE to_jsonb(OLD) END;
   after_row := CASE WHEN TG_OP = 'DELETE' THEN '{}'::jsonb ELSE to_jsonb(NEW) END;
@@ -31,7 +29,4 @@ END $$;
 
 -- +goose Down
 -- +goose StatementBegin
--- The previous trigger function persisted PostgreSQL's INSERT/DELETE labels,
--- which violate the audit operation constraint. Recreate the corrected
--- function on rollback too; the schema contract requires create/update/delete.
 -- +goose StatementEnd

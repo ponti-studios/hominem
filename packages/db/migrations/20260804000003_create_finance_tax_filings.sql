@@ -1,9 +1,5 @@
 -- +goose Up
 
--- M4: Warehouse 1:1 — create finance_tax_filings. Each row represents a
--- filed tax return with jurisdiction, return type, and tax year. The
--- `external_filing_id` is the unique key from the import source
--- (TurboTax); `filing_type_raw` preserves the original verbatim label.
 
 CREATE TABLE app.finance_tax_filings (
   id uuid PRIMARY KEY DEFAULT uuidv7(),

@@ -1,10 +1,5 @@
 import Foundation
 
-/// Where an address stands, in the hosted login's words: structural hints
-/// while it is being typed, and the last word only once the same validation
-/// the send button uses agrees.
-///
-/// Faithful port of `apps/omiro/components/auth/email-hint.ts`.
 enum EmailHint {
   static func text(for email: String, valid: Bool) -> String {
     if email.isEmpty { return "Type your email" }
@@ -20,8 +15,6 @@ enum EmailHint {
     return valid ? "Looks good. Press enter to send" : "Check the address"
   }
 
-  /// The validation the send button uses — the same pattern `AuthController`
-  /// applies before it calls the API.
   static func isValid(_ email: String) -> Bool {
     email.range(
       of: #"^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$"#,

@@ -73,7 +73,6 @@ public struct PlaceSearchResult: Identifiable, Hashable, Sendable, Codable {
   public var latitude: Double { coordinate.latitude }
   public var longitude: Double { coordinate.longitude }
 
-  /// Identity form of a place name: canonical composition, trimmed, case-folded.
   static func stableName(_ name: String) -> String {
     name.precomposedStringWithCanonicalMapping
       .trimmingCharacters(in: .whitespacesAndNewlines)

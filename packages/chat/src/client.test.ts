@@ -26,9 +26,6 @@ function readErrorMessage(body: string): string | undefined {
   }
 }
 
-// Test transports mock `request` with a Response (including a streamed
-// ReadableStream body); this adapts that into the `stream` shape ChatClient
-// actually calls for generation SSE, without duplicating each mock.
 function streamFromRequest(request: (input: ChatClientTransportRequest) => Promise<Response>): (
   input: ChatClientStreamRequest,
 ) => Promise<{
@@ -118,9 +115,6 @@ describe('ChatClient', () => {
     const client = new ChatClient({
       baseUrl: 'https://chat.test',
       transport: { request, stream: streamFromRequest(request) },
-      // A createId that would only be used if start() failed to forward the
-      // caller's generationId — asserting against it, not this value, is
-      // what would catch a regression back to the fallback id.
       createId: () => 'fallback-id-should-not-be-used',
     });
 

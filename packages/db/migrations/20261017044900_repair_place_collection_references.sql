@@ -1,8 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Repair collection references left with the dropped travel_places table OID
--- by an already-applied draft of the Place unification migration.
 UPDATE app.collection_items canonical
 SET note = coalesce(canonical.note, stale.note),
     sort_order = coalesce(canonical.sort_order, stale.sort_order),

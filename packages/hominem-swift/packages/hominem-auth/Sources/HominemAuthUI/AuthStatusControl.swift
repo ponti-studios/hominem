@@ -1,14 +1,6 @@
 import HominemAuth
 import SwiftUI
 
-/// A small menu/status control for showing auth state in an app's toolbar.
-/// - Shows the signed-in user's email plus a Sign Out action when authenticated.
-/// - Shows a Sign In action that presents `SignInView` in a sheet otherwise.
-///
-/// Works on iOS + macOS with `@Observable` `AuthController`:
-/// ```swift
-/// AuthStatusControl(controller: auth)
-/// ```
 @available(iOS 17, macOS 14, *)
 public struct AuthStatusControl: View {
   @Bindable var controller: AuthController

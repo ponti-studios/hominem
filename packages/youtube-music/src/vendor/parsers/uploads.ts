@@ -1,4 +1,3 @@
-/** Port of ytmusicapi/parsers/uploads.py. */
 import {
   MENU_ITEMS,
   MENU_LIKE_STATUS,

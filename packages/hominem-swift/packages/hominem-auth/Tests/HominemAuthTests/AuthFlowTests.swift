@@ -3,8 +3,6 @@ import Testing
 
 @testable import HominemAuth
 
-// A URLProtocol that answers every request from a closure, so the client is tested against its
-// real code path without a network. Tests that use it run one at a time (`.serialized`).
 final class StubProtocol: URLProtocol, @unchecked Sendable {
   nonisolated(unsafe) static var handler: (@Sendable (URLRequest) -> (Int, [String: String], Data))?
   nonisolated(unsafe) static var requests: [URLRequest] = []
@@ -210,6 +208,6 @@ struct KeychainStoreTests {
     #expect(try store.get("k") == "two")
     try store.delete("k")
     #expect(try store.get("k") == nil)
-    try store.delete("k")  // removing what is not there is fine
+    try store.delete("k")
   }
 }

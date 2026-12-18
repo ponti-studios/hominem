@@ -1,13 +1,3 @@
-// Bridges the pure state machine (./generation-machine) to real side effects.
-// The machine itself never calls a provider, writes to a DB, or emits an SSE
-// event directly — running it just returns GenerationCommands (declarative
-// instructions like "persist this event" or "open a provider turn"). This
-// file's GenerationAdapters are the injected implementations of each command
-// type, and createGenerationInterpreter turns a command back into the
-// machine's next input by awaiting the matching adapter. That split is what
-// lets the machine be tested with no I/O at all, and lets the same machine
-// run against different concrete adapters (e.g. real provider/DB in
-// services/api vs fake adapters in tests).
 import {
   runGeneration,
   type GenerationCommand,
@@ -78,11 +68,6 @@ export class EffectCommandTimeoutError extends Error {
   }
 }
 
-// Only the I/O-bound branches that can genuinely hang forever with nothing
-// left to emit are timed — `open-provider-turn`/`retry-provider` are already
-// covered by the OpenRouter provider's own idle timeout, and `emit`/
-// `stop-effects` are in-process, not arbitrary I/O, today. See
-// GENERATION_TIMING for the full timeout policy.
 const DEFAULT_EFFECT_TIMEOUTS_MS: Partial<Record<GenerationCommand['type'], number>> = {
   persist: GENERATION_TIMING.effectMs.persist,
   'execute-tool': GENERATION_TIMING.effectMs.executeTool,

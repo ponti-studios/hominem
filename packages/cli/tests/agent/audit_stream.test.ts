@@ -1,4 +1,3 @@
-/** Tests for brain/audit_stream.ts — the brain's MCP calls become events rows. */
 import { strict as assert } from 'node:assert';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -21,13 +20,10 @@ test.afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const text = (t: string) => ({ content: [{ type: 'text', text: t }] });
 
-/** A pi --mode json stream, shaped like the one recorded in the e2e proof. */
 function mockStream(): string[] {
   return [
     { type: 'session', id: 's1' },
-    // non-MCP tool: must NOT be audited as an MCP event
     { type: 'tool_execution_start', toolCallId: 't0', toolName: 'codemode', args: { code: '…' } },
-    // MCP call nested inside codemode
     {
       type: 'tool_execution_start',
       toolCallId: 't0/1',
@@ -50,7 +46,6 @@ function mockStream(): string[] {
       result: text('done'),
       isError: false,
     },
-    // a failing MCP call
     {
       type: 'tool_execution_start',
       toolCallId: 't1',

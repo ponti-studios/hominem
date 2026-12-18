@@ -1,9 +1,5 @@
 -- +goose Up
 
--- M1: Warehouse 1:1 — re-create finance_categories (dropped by cleanup
--- migration 20260728200105) with the warehouse-aligned schema. Old hominem
--- cruft had `kind`/`owner_userId`; warehouse has `name`/`parent_id` with
--- UNIQUE(name, parent_id) allowing same leaf name under different parents.
 
 CREATE TABLE app.finance_categories (
   id uuid PRIMARY KEY DEFAULT uuidv7(),

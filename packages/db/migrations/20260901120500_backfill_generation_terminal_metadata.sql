@@ -28,4 +28,3 @@ WHERE run.id = event.generation_id
 -- +goose StatementEnd
 
 -- +goose Down
--- This migration only backfills durable snapshots; it is intentionally irreversible.

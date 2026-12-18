@@ -2,18 +2,6 @@ import Foundation
 import HominemAuth
 import Observation
 
-/// Observable state + glue for driving the Hominem email-OTP flow from a
-/// SwiftUI app (iOS + macOS). Owns an `AuthClient` and exposes sign-in /
-/// sign-out actions and session state.
-///
-/// Usage (iOS 17+ / macOS 14+):
-/// ```swift
-/// @State private var auth = AuthController(configuration: .production)
-/// // ...
-/// .environment(auth)
-/// // ...
-/// @Environment(AuthController.self) private var auth
-/// ```
 @available(iOS 17, macOS 14, *)
 @Observable
 @MainActor
@@ -27,7 +15,6 @@ public final class AuthController {
   public private(set) var phase: Phase = .loading
   public private(set) var isBusy = false
   public var errorMessage: String?
-  /// Earliest date a new OTP may be requested (rate-limit UX).
   public private(set) var resendAvailableAt: Date?
 
   public let client: AuthClient
@@ -37,7 +24,6 @@ public final class AuthController {
     options: [.caseInsensitive]
   )
 
-  /// Resend cooldown after a successful `requestOTP`.
   public var resendCooldown: TimeInterval = 30
 
   public var canResend: Bool {
@@ -58,7 +44,6 @@ public final class AuthController {
     self.init(client: AuthClient(configuration: configuration))
   }
 
-  /// Confirms the stored session (if any) against the API.
   public func refreshSession() async {
     guard client.isAuthenticated else {
       if case .loading = phase { phase = .signedOut }
@@ -79,8 +64,6 @@ public final class AuthController {
     }
   }
 
-  /// Sends a verification code to `email`. Returns `false` for validation
-  /// failures or rate-limit cooldown without touching the network.
   @discardableResult
   public func requestOTP(email: String) async -> Bool {
     let trimmed = email.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -105,7 +88,6 @@ public final class AuthController {
     }
   }
 
-  /// Verifies an OTP and transitions to `.signedIn` on success.
   @discardableResult
   public func verifyOTP(email: String, otp: String) async -> Bool {
     let code = otp.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -126,7 +108,6 @@ public final class AuthController {
     }
   }
 
-  /// Signs out on the server and clears local state.
   public func signOut() async {
     isBusy = true
     defer { isBusy = false }

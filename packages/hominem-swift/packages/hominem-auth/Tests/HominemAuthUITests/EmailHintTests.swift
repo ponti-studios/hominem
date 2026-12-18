@@ -2,8 +2,6 @@ import Testing
 
 @testable import HominemAuthUI
 
-// The hint ladder the hosted login uses, ported from
-// `apps/omiro/components/auth/email-hint.ts`.
 struct EmailHintTests {
   @Test func emptyEmailAsksForOne() {
     #expect(EmailHint.text(for: "", valid: false) == "Type your email")

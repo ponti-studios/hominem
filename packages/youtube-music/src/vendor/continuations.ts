@@ -1,16 +1,7 @@
-/**
- * Pagination helpers. Port of ytmusicapi/continuations.py.
- *
- * Every style is exposed as an async generator that yields one parsed page at a time, so callers can
- * stream results (`for await`) or collect them with {@link collect}. The `get*` functions mirror the
- * upstream signatures and limit semantics.
- */
 import { nav } from './nav.ts';
 import type { JsonObject } from './types/json.ts';
 
-/** Sends a continuation request whose token goes in the query string. */
 export type RequestFn = (additionalParams: string) => Promise<any>;
-/** Sends a continuation request whose token goes in the body. */
 export type RequestBodyFn = (body: JsonObject) => Promise<any>;
 export type ParseFn = (items: any[]) => any[];
 
@@ -33,10 +24,6 @@ export const CONTINUATION_ITEMS = [
   'continuationItems',
 ] as const;
 
-/**
- * Collects pages until at least `limit` items were gathered (`null`/`undefined` = everything).
- * Like upstream, the result may contain more than `limit` items; callers trim where upstream does.
- */
 export async function collect<T>(pages: AsyncIterable<T[]>, limit?: number | null): Promise<T[]> {
   const items: T[] = [];
   if (limit != null && limit <= 0) return items;
@@ -47,19 +34,13 @@ export async function collect<T>(pages: AsyncIterable<T[]>, limit?: number | nul
   return items;
 }
 
-// ---- 2025-style continuations (continuationItemRenderer, token sent in the body) ----------------
-
-/** Token of a trailing `continuationItemRenderer`, if any. */
 export function getContinuationToken(results: readonly any[]): string | undefined {
-  // upstream indexes results[-1] unguarded and raises IndexError on an empty list
   const last = results.at(-1);
   if (last === undefined) return undefined;
 
   const token = nav(last, CONTINUATION_TOKEN, true);
   if (token) return token as string;
 
-  // continuation tokens may be nested in a commandExecutorCommand list
-  // (alongside playlistVotingRefreshPopupCommand, for example)
   const commands: any[] = nav(last, COMMAND_EXECUTOR_COMMANDS, true) ?? [];
   for (const command of commands) {
     if (
@@ -98,12 +79,8 @@ export function getContinuations2025(
   return collect(iterContinuations2025(results, requestFn, parseFn), limit);
 }
 
-// ---- legacy continuations (continuations[0].next<X>ContinuationData, token in the query string) --
-
 export interface ContinuationOptions {
-  /** Rarely used: reads the token from `next<ctokenPath>ContinuationData`. */
   ctokenPath?: string;
-  /** Fixed params for every request instead of the token from each response. */
   additionalParams?: string;
 }
 
@@ -127,9 +104,6 @@ export async function* iterContinuations(
   }
 }
 
-/**
- * @param limit minimum number of items to retrieve; `null`/`undefined` retrieves everything
- */
 export function getContinuations(
   results: any,
   continuationType: string,
@@ -141,10 +115,6 @@ export function getContinuations(
   return collect(iterContinuations(results, continuationType, requestFn, parseFn, options), limit);
 }
 
-/**
- * Reloadable continuations only exist on the playlist page (suggestions). Every request re-sends the
- * same reload token, and each response is a fresh batch.
- */
 export function iterReloadableContinuations(
   results: any,
   continuationType: string,
@@ -165,10 +135,6 @@ export function getReloadableContinuations(
   return collect(iterReloadableContinuations(results, continuationType, requestFn, parseFn), limit);
 }
 
-/**
- * Like {@link iterContinuations}, but re-sends a request (up to `maxRetries` times) while the page
- * holds fewer items than expected. YouTube sometimes returns short pages that a retry fills.
- */
 export async function* iterValidatedContinuations(
   results: any,
   continuationType: string,
@@ -198,8 +164,6 @@ export async function* iterValidatedContinuations(
     results = best.results;
     count += best.parsed.length;
     if (best.parsed.length === 0) {
-      // upstream has no guard: a server that keeps answering with empty pages plus a continuation
-      // token keeps it requesting indefinitely
       if (++emptyPages >= maxRetries) break;
       continue;
     }
@@ -246,7 +210,6 @@ export function getReloadableContinuationParams(results: any): string {
 }
 
 export function getContinuationString(ctoken: string): string {
-  // sent verbatim like upstream: tokens may already be percent-encoded
   return `&ctoken=${ctoken}&continuation=${ctoken}`;
 }
 

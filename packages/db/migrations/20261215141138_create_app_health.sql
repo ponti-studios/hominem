@@ -1,7 +1,3 @@
--- Health domain (see docs/tasks/health-domain.md): symptoms, visits, and the
--- shared kitchen. Replaces the retired standalone Health app's SQLCipher +
--- Supabase storage. Kitchen apply semantics (idempotent operations keyed by
--- a client UUID, meal deduct/undo) port from the Supabase SQL.
 
 -- +goose Up
 -- +goose StatementBegin

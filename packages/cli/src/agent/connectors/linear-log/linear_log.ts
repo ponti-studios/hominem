@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-/**
- * Logged wrapper for the Linear MCP CLI.
- *
- * Hominem TypeScript port of the tested Python port (original rule: Charlie,
- * 1 Nov 2026). Every Linear call goes through this wrapper; one audit row
- * per call in ~/.hominem/agent.db (events, connector "linear") — rows, not
- * log files. The original's `tool` and request fields fold into `params`.
- * Transparent passthrough of stdout, stderr and exit code.
- *
- * The real CLI resolves from the LINEAR_CLI environment variable (law 4);
- * a missing variable is a named error, not a guess.
- */
 import { spawnSync } from 'node:child_process';
 
 import { asRecord } from '../../guards.ts';
@@ -48,7 +36,6 @@ export function main(argv = process.argv.slice(2)): number {
   const stdout = proc.stdout ?? '';
   const stderr = proc.stderr ?? '';
 
-  // Request side
   let tool: string | null = null;
   let arguments_: unknown = null;
   const nameIdx = argv.indexOf('--name');
@@ -58,7 +45,6 @@ export function main(argv = process.argv.slice(2)): number {
     arguments_ = parseJson(argv[argsIdx + 1]!);
   }
 
-  // Response side
   const body = parseJson(stdout);
   const bodyRecord = asRecord(body);
   const result = asRecord(bodyRecord?.['result']);
@@ -66,9 +52,6 @@ export function main(argv = process.argv.slice(2)): number {
   const ok = bodyRecord ? bodyRecord['ok'] : null;
   const isError = result ? result['isError'] : null;
 
-  // Extract Linear's own error payload (carries status + requestId) when
-  // present. Require the "error" key: success payloads (e.g. an issue
-  // object, which has its own unrelated "status" field) must not match.
   let error: unknown = null;
   let httpStatus: number | null = null;
   if (result && Array.isArray(result['content'])) {

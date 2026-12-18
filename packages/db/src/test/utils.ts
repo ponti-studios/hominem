@@ -19,7 +19,6 @@ export const createDeterministicIdFactory = (prefix: string) => {
   };
 };
 
-// Works with bare table names or schema-qualified ones ('tags' or 'app.tags')
 export const tableExists = async (tableName: string): Promise<boolean> => {
   try {
     const { pool } = await import('../db');
@@ -40,7 +39,6 @@ export const tableExists = async (tableName: string): Promise<boolean> => {
   }
 };
 
-// Create users with specific IDs (for tests that need deterministic IDs)
 export const ensureIntegrationUsers = async (
   users: Array<{ id: string; name: string; email?: string }>,
 ): Promise<{ ownerId: string; otherUserId: string }> => {

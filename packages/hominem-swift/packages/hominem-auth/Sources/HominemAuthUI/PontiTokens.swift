@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// The studio's sand identity, in the shape a generated token file will
-/// eventually carry. Every colour a `HominemAuthUI` view draws comes from
-/// here; nothing outside this file names a colour or a radius.
 public enum PontiTokens {
   public struct ColorTheme {
     public let background: Color
@@ -76,9 +73,6 @@ public enum PontiTokens {
   }
 }
 
-// The hex init sits in one private extension on purpose: as a `private init`
-// member of an internal extension, the overload set makes `ColorTheme`'s
-// 17-colour literal too expensive to type-check.
 // swift-format-ignore: NoAccessLevelOnExtensionDeclaration
 private extension Color {
   init(pontiHex hex: UInt32) {

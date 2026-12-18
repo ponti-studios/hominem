@@ -1,4 +1,3 @@
-/** Port of ytmusicapi/parsers/search.py. */
 import { YTMusicError } from '../errors.ts';
 import {
   BADGE_LABEL,
@@ -41,7 +40,6 @@ export const API_RESULT_TYPES = ['single', 'ep', ...ALL_RESULT_TYPES] as const;
 
 export type SearchResultType = (typeof ALL_RESULT_TYPES)[number] | 'upload';
 
-/** Maps a localized result type label ("Künstler") to its canonical name ("artist"). */
 export function getSearchResultType(
   resultTypeLocal: string | null,
   resultTypesLocal: readonly string[],
@@ -49,7 +47,6 @@ export function getSearchResultType(
   if (!resultTypeLocal) return null;
   const local = resultTypeLocal.toLowerCase();
   const index = resultTypesLocal.indexOf(local);
-  // default to album since it's labeled with multiple values ('Single', 'EP', etc.)
   return index === -1 ? 'album' : ALL_RESULT_TYPES[index]!;
 }
 
@@ -58,7 +55,6 @@ export function parseTopResult(
   searchResultTypes: readonly string[],
 ): Record<string, any> {
   const resultType = getSearchResultType(nav(data, SUBTITLE), searchResultTypes);
-  // header element is missing in some edge cases (#799)
   const category = or(nav(data, CARD_SHELF_TITLE, true), 'Top result');
   const result: Record<string, any> = { category, resultType };
 
@@ -133,8 +129,6 @@ export function parseSearchResult(
     true,
   );
 
-  // determine result type based on browseId
-  //  if there was no category title (i.e. for extra results in Top Result)
   if (!resultType) {
     const browseId = nav(data, NAVIGATION_BROWSE_ID, true);
     if (browseId) {
@@ -178,7 +172,6 @@ export function parseSearchResult(
   } else if (resultType === 'upload') {
     const browseId = nav(data, NAVIGATION_BROWSE_ID, true);
     if (!browseId) {
-      // song result
       const flexItems = [0, 1].map((i) => nav(getFlexColumnItem(data, i), ['text', 'runs'], true));
       if (flexItems[0]?.length) {
         result.videoId = nav(flexItems[0][0], NAVIGATION_VIDEO_ID, true);
@@ -187,7 +180,6 @@ export function parseSearchResult(
       if (flexItems[1]?.length) Object.assign(result, parseSongRuns(flexItems[1]));
       result.resultType = 'song';
     } else {
-      // artist or album result
       result.browseId = browseId;
       if (browseId.includes('artist')) {
         result.resultType = 'artist';
@@ -197,7 +189,7 @@ export function parseSearchResult(
           ? (flexItem2.text.runs as any[]).filter((_, i) => i % 2 === 0).map((run) => run.text)
           : [];
         if (runs.length > 1) result.artist = runs[1];
-        if (runs.length > 2) result.releaseDate = runs[2]; // date may be missing
+        if (runs.length > 2) result.releaseDate = runs[2];
         result.resultType = 'album';
       }
     }
@@ -221,10 +213,9 @@ export function parseSearchResult(
     result.year = null;
     const flexItem = getFlexColumnItem(data, 1);
     if (!flexItem) throw new YTMusicError('Expected flex column item at index 1');
-    // copy: upstream extends the response's runs list in place
     const runs: any[] = [...flexItem.text.runs];
     const flexItem2 = getFlexColumnItem(data, 2);
-    if (flexItem2) runs.push({ text: '' }, ...flexItem2.text.runs); // first item is a dummy separator
+    if (flexItem2) runs.push({ text: '' }, ...flexItem2.text.runs);
     Object.assign(result, parseSongRuns(runs, true));
   }
 
@@ -255,7 +246,6 @@ export function parseSearchResults(
   return results.map((result) => parseSearchResult(nav(result, [MRLIR]), resultType, category));
 }
 
-/** Restricts {@link YTMusic.search} to one result type. */
 export type SearchFilter =
   | 'songs'
   | 'videos'
@@ -268,10 +258,8 @@ export type SearchFilter =
   | 'profiles'
   | 'podcasts'
   | 'episodes';
-/** Searches the user's library or uploads instead of the whole catalog (requires authentication). */
 export type SearchScope = 'library' | 'uploads';
 
-/** Search params for the search request, based on filter, scope and spelling correction. */
 export function getSearchParams(
   filter: string | null | undefined,
   scope: string | null | undefined,
@@ -302,7 +290,7 @@ export function getSearchParams(
       params += ignoreSpelling ? 'MABCAggBagoQBBADEAkQBRAK' : 'MABqChAEEAMQCRAFEAo%3D';
     } else if (filter.includes('playlists')) {
       param1 = 'EgeKAQQoA';
-      param2 = filter === 'featured_playlists' ? 'Dg' : 'EA'; // else community_playlists
+      param2 = filter === 'featured_playlists' ? 'Dg' : 'EA';
       param3 = ignoreSpelling ? 'BQgIIAWoMEA4QChADEAQQCRAF' : 'BagwQDhAKEAMQBBAJEAU%3D';
     } else {
       param1 = filteredParam1;

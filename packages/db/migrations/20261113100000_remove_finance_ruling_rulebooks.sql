@@ -25,5 +25,4 @@ ALTER TABLE app.finance_ruling_rulebooks FORCE ROW LEVEL SECURITY;
 CREATE POLICY finance_ruling_rulebooks_owner ON app.finance_ruling_rulebooks
   FOR ALL USING (auth.is_service_role() OR user_id = auth.current_user_id())
   WITH CHECK (auth.is_service_role() OR user_id = auth.current_user_id());
--- Rulebook rows and snapshot contents deleted by Up are not recoverable by Down.
 -- +goose StatementEnd

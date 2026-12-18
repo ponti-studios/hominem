@@ -140,9 +140,6 @@ export class ChatClient {
     });
   }
 
-  // Redoes the most recent attempt at a turn — whether it produced a reply
-  // worth replacing (target.messageId) or failed before producing one
-  // (target.generationId). Both are the same operation server-side.
   regenerate(input: {
     chatId: string;
     target: { messageId: string } | { generationId: string };
@@ -169,10 +166,6 @@ export class ChatClient {
     body: Record<string, unknown>;
     generationId?: string;
   }): ChatGenerationController {
-    // The server derives the generation to continue from messageId/toolCallId
-    // alone and rejects a client-supplied generationId in the body
-    // (ChatsToolCallRespondSchema is `.strict()` with no such field) — unlike
-    // send/start/regenerate, there's no valid client-known id to send here.
     return this.createGenerationWith({
       generationId: input.generationId,
       path: `/api/chats/${input.chatId}/messages/${input.messageId}/tool-calls/${input.toolCallId}/respond`,
@@ -203,8 +196,6 @@ export class ChatClient {
     });
   }
 
-  // Tells the server how much of a spoken reply was heard, so it can keep the audio of one that
-  // was heard to the end and only note the rest.
   async reportSpeechHeard(input: {
     chatId: string;
     generationId: string;
@@ -323,9 +314,6 @@ export class ChatClient {
             },
           })
           .catch((error: unknown) => {
-            // The idle timer's own abort races ahead of whatever rejection
-            // the transport produces from being cancelled — that rejection
-            // is expected and not the real failure, so swallow it here.
             if (idleController.signal.aborted) return undefined;
             throw error;
           });
@@ -337,12 +325,6 @@ export class ChatClient {
         process(finishSse<GenerationEvent>(sseState, (data) => JSON.parse(data)).outputs);
 
         await checkpointWrite;
-        // A failed generation's checkpoint is deliberately kept, not removed
-        // here alongside committed/cancelled: consumers (both web and Omiro)
-        // read it back after a reload/relaunch to offer retry on a
-        // generation that failed before the user had a chance to act on it.
-        // It's the consumer's job to clear it once superseded — by starting
-        // a new send/regenerate/retry, whose own checkpoint takes its place.
         if (current.phase === 'committed' || current.phase === 'cancelled') {
           await this.options.checkpointStore?.remove?.(current.generationId);
         }

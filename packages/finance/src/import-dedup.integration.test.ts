@@ -59,7 +59,6 @@ describeIntegration('finance import composite dedup integration', () => {
       expect(plan.transactions.map((transaction) => transaction.selected)).toEqual([false, true]);
       expect(plan.stats).toMatchObject({ total: 2, selected: 1, skipped: 1 });
 
-      // Even when re-selected after planning, the ledger row must not import twice.
       const forced = plan.transactions.map((transaction) => ({ ...transaction, selected: true }));
       const first = await applyCopilotImportBatch({
         currencyCode: 'USD',

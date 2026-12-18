@@ -1,7 +1,5 @@
 const { withPodfile } = require('expo/config-plugins');
 
-// CocoaPods cannot depend on a Swift package directly, so attach the Waveform Swift package
-// products to the WaveformOrb pod target during Expo prebuild.
 const SWIFT_PACKAGE_URL = 'https://github.com/charlesponti/waveform.git';
 const SWIFT_PACKAGE_VERSION = '0.5.4';
 const LOCAL_PATH = process.env.WAVEFORM_PACKAGE_PATH;

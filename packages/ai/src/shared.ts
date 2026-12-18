@@ -27,17 +27,9 @@ export type OpenRouterClientOptions = {
   httpReferer?: string;
   appTitle?: string;
   appCategories?: string;
-  // Only enable the supported OpenRouter features.
   client?: Pick<OpenRouter, 'chat' | 'embeddings' | 'tts' | 'generations' | 'models'>;
   responseHook?: (response: Response) => void;
-  // Composed with the request's own absolute deadline (see
-  // CHAT_REQUEST_TIMEOUT_MS in text.ts) via AbortSignal.any — passing a
-  // signal makes the OpenRouter SDK skip its own internal
-  // timeoutMs-derived AbortSignal.timeout(), so callers who want to cancel a
-  // stalled stream (e.g. an idle-chunk timeout) need this to still keep the
-  // absolute deadline.
   signal?: AbortSignal;
-  /** Disable SDK retries for callers that implement their own retry policy. */
   disableRetries?: boolean;
 };
 
@@ -172,11 +164,6 @@ function parseOpenRouterErrorDetails(body: unknown) {
   }
 }
 
-// The SDK maps a client-side `AbortSignal.timeout()` firing (or a failed
-// connection) to one of these error names before it ever reaches us — there's
-// no HTTP status code to read in that case, since no response was received.
-// We surface them as a `code` so callers (e.g. retry classification) can
-// treat a hung/dropped request as transient the same way they treat 429/503.
 const CLIENT_ERROR_CODES: Record<string, string> = {
   RequestTimeoutError: 'timeout',
   ConnectionError: 'connection_error',
@@ -242,15 +229,6 @@ export function createOpenRouterClient(options: OpenRouterClientOptions = {}) {
     httpReferer: options.httpReferer ?? DEFAULT_HTTP_REFERER,
     appTitle: options.appTitle ?? DEFAULT_APP_TITLE,
     appCategories: options.appCategories,
-    // The SDK's default retry (backoff up to a 1-hour maxElapsedTime on 5XX
-    // and connection errors) only ever fires before a stream starts, and
-    // only covers a subset of what we treat as transient (it skips 429).
-    // Callers (see isTransient/attempt handling in chat-generation-provider.ts)
-    // already retry transient failures at the turn level — a level the SDK's
-    // retry can't reach anyway, since a mid-stream error chunk arrives after
-    // the request already succeeded with a 200. Disabling it here keeps
-    // retry policy in one place instead of stacking a hidden, much longer
-    // backoff underneath our own bounded one.
     ...(options.disableRetries ? { retryConfig: { strategy: 'none' as const } } : {}),
     ...(httpClient ? { httpClient } : {}),
   });

@@ -1,8 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Better Auth native schema (public schema, native table/column names)
--- Do NOT manually edit these tables — they are owned by Better Auth.
 
 CREATE TABLE "user" (
   id TEXT PRIMARY KEY,

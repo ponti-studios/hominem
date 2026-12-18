@@ -7,9 +7,6 @@ import { toNumber } from './utils';
 const WEEKS_PER_MONTH = 365.25 / 12 / 7;
 const DAYS_PER_MONTH = 30.4375;
 
-// 'depository' is Plaid's umbrella for checking/savings-like accounts and is
-// also the type the Copilot import assigns every newly created account, so
-// leaving it out zeroes the projection for exactly the import-flow users.
 const DEFAULT_LIQUID_TYPES = ['cash', 'checking', 'savings', 'depository'];
 const DEFAULT_LOOKBACK_MONTHS = 3;
 const DEFAULT_PROJECTION_WEEKS = 16;
@@ -329,16 +326,6 @@ function addDays(date: string, days: number): string {
   return parsed.toISOString().slice(0, 10);
 }
 
-/**
- * Week-by-week cash-flow projection computed live from the ledger — the pfin
- * `runway` port. Three inputs: starting cash is the ledger sum over liquid
- * account types (excluded rows ignored, pending rows included — the
- * `account_summary` semantics, not the pending-filtered service balances);
- * recurring outflow is the trailing average of `recurring`-flagged debits
- * (adjustments never count); the variable allowance is the configured
- * monthly category caps converted to a flat weekly figure. Nothing is
- * stored; every call derives from current data.
- */
 export async function computeLedgerRunway(input: ComputeLedgerRunwayInput): Promise<LedgerRunway> {
   const asOfDate = checkedDate(input.asOf);
   const liquidTypes = input.liquidAccountTypes ?? DEFAULT_LIQUID_TYPES;
@@ -365,8 +352,6 @@ export async function computeLedgerRunway(input: ComputeLedgerRunwayInput): Prom
     .orderBy('name', 'asc')
     .execute();
 
-  // Summing balances across currencies would produce a meaningless total. Use the
-  // explicitly selected currency and disclose all other available currencies.
   const distinctCurrencies = [
     ...new Set(
       accountRows.flatMap(({ currencyCode, allowedCurrencies }) => [

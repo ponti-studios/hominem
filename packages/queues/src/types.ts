@@ -1,8 +1,5 @@
-// background job types shared across workers and the UI
-
 export type JobStatus = 'queued' | 'uploading' | 'processing' | 'done' | 'error' | 'cancelled';
 
-// everything's optional here since we send partial updates as a job progresses
 export interface JobStats {
   progress?: number;
   processingTime?: number;
@@ -58,8 +55,6 @@ export interface SpeechUsageReconciliationJob {
   speechRunId: string;
 }
 
-// stages for parsing a PDF resume and diffing it against the user's existing
-// career profile so they can review changes before they get applied
 export type ResumeAnalysisStage =
   | 'queued'
   | 'pdf-extraction'
@@ -80,7 +75,6 @@ export interface ResumeAnalysisQueuePayload {
   createdAt: number;
 }
 
-// a changed scalar field on the profile or social-links record
 export interface ResumeScalarFieldChange {
   field: string;
   group: 'basics' | 'social';
@@ -89,7 +83,6 @@ export interface ResumeScalarFieldChange {
   proposed: string | boolean | null;
 }
 
-// a new list-type record (work experience, skill, or project) parsed from the resume
 export interface ResumeListItemChange {
   key: string;
   group: 'workExperience' | 'skills' | 'projects';

@@ -13,14 +13,6 @@ export type ListFilesInput = InferRequestType<_FilesListEndpoint>['query'];
 export type ListFilesOutput = InferResponseType<_FilesListEndpoint, 200>;
 export type FileListItemDto = ListFilesOutput['files'][number];
 
-// ============================================================================
-// Client-normalized file types
-// ============================================================================
-// kept separate from UploadedFileDto on purpose: that's the raw RPC wire shape,
-// this is what apps/web and apps/omiro map it into via their own toUploadedFile()
-// (parsed dates, etc.) before rendering. it's shared just because both apps happen
-// to need the same shape right now -- if that stops being true, split them back apart
-
 export interface ProcessedFile {
   id: string;
   originalName: string;

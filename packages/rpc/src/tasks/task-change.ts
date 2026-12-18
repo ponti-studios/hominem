@@ -24,7 +24,6 @@ const FIELDS: [label: string, read: (task: Task) => string][] = [
   ['Notes', (task) => task.description ?? ''],
 ];
 
-/** What the person reads under the reply: one line per thing that is now different. */
 export function describeChange(change: Change): ChangeLine[] {
   const { task, before, kind } = change;
   if (kind === 'completed') return [{ what: task.title, from: '', to: 'done' }];
@@ -38,7 +37,6 @@ export function describeChange(change: Change): ChangeLine[] {
     return [{ what: task.title, from: '', to: when }];
   }
   return FIELDS.flatMap(([label, read]) => {
-    // A slot's own range already says how long it is.
     if (label === 'Length' && (before.scheduledStartAt || task.scheduledStartAt)) return [];
     const from = read(before);
     const to = read(task);
@@ -46,7 +44,6 @@ export function describeChange(change: Change): ChangeLine[] {
   });
 }
 
-/** Examples built from the person's own tasks. Each one does a single thing. */
 export function listSuggestions(openTitles: string[]) {
   const [first, second, third] = openTitles;
   return [
@@ -70,10 +67,6 @@ export function taskSuggestions(completed: boolean) {
 
 const GENERIC_FAILURE = 'That didn’t go through.';
 
-/**
- * What to tell someone when a request fails. Only a refusal (4xx) the API explained, which the
- * client puts in `reason`, has a sentence worth showing.
- */
 export function failureMessage(error: unknown): string {
   if (!(error instanceof Error) || !('status' in error) || !('reason' in error)) {
     return GENERIC_FAILURE;

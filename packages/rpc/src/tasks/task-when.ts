@@ -14,7 +14,6 @@ function startOfDay(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
-/** A due date saved at local midnight means "that day", not a time. */
 export function isDateOnly(date: Date) {
   return date.getHours() === 0 && date.getMinutes() === 0;
 }

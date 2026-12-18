@@ -1,18 +1,6 @@
 import Foundation
 import os
 
-/// A URLSession-backed client for Hominem's Better Auth API.
-///
-/// The API exposes a single auth surface: email OTP:
-///   1. `requestOTP(email:)`    → POST /api/auth/email-otp/send-verification-otp
-///   2. `verifyOTP(email:otp:)`  → POST /api/auth/sign-in/email-otp (stores session)
-///   3. `getSession()`           → GET  /api/auth/get-session
-///   4. `signOut()`               → POST /api/auth/sign-out
-///
-/// Session cookies (plain + `__Secure-` prefixed for prod HTTPS, plus optional
-/// `session_data` from Better Auth `cookieCache`) are stored in the Keychain
-/// and re-attached as a `Cookie` header. Native clients also send `Origin`
-/// (derived `scheme://host[:port]`) to satisfy Better Auth CSRF checks.
 public actor AuthClient {
   public let configuration: AuthConfiguration
   public var baseURL: URL { configuration.baseURL }
@@ -41,8 +29,6 @@ public actor AuthClient {
     }
   }
 
-  /// Backwards-compat init. No shared access group; use
-  /// `init(configuration:)` for prod + multi-app SSO.
   public init(baseURL: URL, store: SessionStore = SessionStore()) {
     self.configuration = AuthConfiguration(baseURL: baseURL)
     self.store = store
@@ -55,9 +41,6 @@ public actor AuthClient {
     self.urlSession = URLSession(configuration: config)
   }
 
-  // MARK: - Public API
-
-  /// Requests a verification code be emailed to `email` for sign-in.
   public func requestOTP(email: String) async throws {
     let request = try makeRequest(
       path: "email-otp/send-verification-otp",
@@ -74,7 +57,6 @@ public actor AuthClient {
     }
   }
 
-  /// Verifies an OTP and establishes a session, stored in the Keychain.
   @discardableResult
   public func verifyOTP(email: String, otp: String) async throws -> AuthSession {
     let request = try makeRequest(
@@ -92,15 +74,13 @@ public actor AuthClient {
     do {
       try validate(response: response, data: data)
     } catch let error as HominemAuthError {
-      // Wrong/expired code surfaces as 400 from Better Auth.
       if case .server(let status, let message) = error, status == 400 {
         throw HominemAuthError.invalidOTP(message: message)
       }
       throw error
     }
 
-    // Prefer the SIGNED cookie value — the raw body token is rejected
-    // when sent back. Keep values verbatim (URL-encoding and all).
+    // Prefer the SIGNED cookie value; the raw body token is rejected when sent back.
     let payload = try? JSONDecoder().decode(VerifyPayload.self, from: data)
     let nestedToken = (try? JSONDecoder().decode(VerifySessionWrapper.self, from: data))?.session?
       .token
@@ -118,13 +98,6 @@ public actor AuthClient {
     return session
   }
 
-  /// Confirms whether the stored session is still valid.
-  ///
-  /// - Returns the current user, or `nil` when there is no session or the server says it is
-  ///   over (a 401/403, or a 200 with no session). Those two cases also clear the Keychain.
-  /// - Throws for anything that says nothing about the session: no connection, a 5xx from the
-  ///   server, a Keychain failure. The stored session is kept, so a server hiccup is never
-  ///   mistaken for being signed out.
   public func getSession() async throws -> AuthUser? {
     guard let sentCredentials = cookieHeaderValue() else { return nil }
 
@@ -143,18 +116,13 @@ public actor AuthClient {
       clearIfUnchanged(sentCredentials)
       return nil
     }
-    // Everything else that is not a success keeps the session and keeps its category
-    // (rate limited with Retry-After, server error with its message).
     try validate(response: response, data: data)
     let payload = try? JSONDecoder().decode(SessionPayload.self, from: data)
     guard let user = payload?.user, payload?.session != nil else {
       clearIfUnchanged(sentCredentials)
       return nil
     }
-    // A newer sign-in replaced the session while this check was in flight: its answer is
-    // about the old session, so neither refresh the cache nor claim the new one is valid.
     guard cookieHeaderValue() == sentCredentials else { return try await getSession() }
-    // Refresh the cached user only; the token and cookies are never rewritten here.
     do {
       try store.updateCachedUser(user)
     } catch let error as KeychainError {
@@ -163,8 +131,6 @@ public actor AuthClient {
     return user
   }
 
-  /// Ends the session server-side and clears the Keychain. Always clears
-  /// locally, even if the server already considers the session dead (4xx).
   public func signOut() async throws {
     guard cookieHeaderValue() != nil else {
       store.clear()
@@ -191,27 +157,18 @@ public actor AuthClient {
     }
   }
 
-  /// Whether a session token is currently stored locally.
   public nonisolated var isAuthenticated: Bool {
     store.sessionToken != nil
   }
 
-  /// The cached user from the last successful sign-in / session check.
   public nonisolated func cachedUser() -> AuthUser? {
     store.cachedUser()
   }
-
-  // MARK: - Authenticated API access
 
   public func authenticatedRequest(path: String, method: String = "GET") async throws -> Data {
     try await authenticatedRequest(path: path, method: method, body: Optional<Data>.none)
   }
 
-  /// Authenticated request with a JSON-encodable body. A 401 clears the stored session and throws
-  /// `notAuthenticated`.
-  /// - Parameters:
-  ///   - path: Absolute API path, e.g. `/api/notes`. `/api/auth` calls should
-  ///     go through the dedicated methods above instead.
   public func authenticatedRequest<Body: Encodable>(
     path: String,
     method: String = "GET",
@@ -235,8 +192,6 @@ public actor AuthClient {
       try validate(response: response, data: data)
       return data
     } catch let error as HominemAuthError {
-      // The server no longer accepts this session: forget it here too, so the next launch
-      // does not show a signed-in screen for a session that is gone.
       if case .server(let status, _) = error, status == 401 {
         clearIfUnchanged(sentCredentials)
         throw HominemAuthError.notAuthenticated
@@ -246,8 +201,6 @@ public actor AuthClient {
       throw mapNetworkError(error)
     }
   }
-
-  // MARK: - Helpers
 
   private func makeRequest(
     path: String,
@@ -281,9 +234,6 @@ public actor AuthClient {
     }
   }
 
-  /// Builds the `Cookie` header from stored cookies, or legacy token.
-  /// When only a legacy token exists (no cookie names captured), sends both
-  /// plain + `__Secure-` variants so pre-migration sessions work in prod.
   private func cookieHeaderValue() -> String? {
     if let cookies = store.storedCookies() {
       return cookies.headerValue
@@ -292,8 +242,6 @@ public actor AuthClient {
     return "better-auth.session_token=\(token); __Secure-better-auth.session_token=\(token)"
   }
 
-  /// Clears the stored session only if it is still the one the rejected request was sent with,
-  /// so a late 401 for an old session cannot erase a newer sign-in.
   private func clearIfUnchanged(_ sentCredentials: String) {
     if cookieHeaderValue() == sentCredentials { store.clear() }
   }
@@ -331,7 +279,7 @@ public actor AuthClient {
   }
 
   private func logFailure(status: Int, url: URL?, data: Data) {
-    // Never log cookies, tokens, or emails. Status + path only.
+    // Never log cookies, tokens, or emails.
     logger.error(
       "request failed: \(status, privacy: .public) \(url?.path ?? "?", privacy: .public)")
     #if DEBUG
@@ -352,8 +300,6 @@ public actor AuthClient {
     return payload.message ?? payload.error
   }
 
-  // MARK: - Cookie parsing
-
   static let sessionTokenNames = [
     "better-auth.session_token",
     "__Secure-better-auth.session_token",
@@ -363,8 +309,6 @@ public actor AuthClient {
     "__Secure-better-auth.session_data",
   ]
 
-  /// Extracts signed session cookies via `HTTPCookie` parsing (handles
-  /// `Expires` commas correctly), with a manual `Set-Cookie` fallback.
   static func extractCookies(from response: URLResponse) -> SessionCookies? {
     guard let http = response as? HTTPURLResponse,
       let url = http.url
@@ -406,12 +350,8 @@ public actor AuthClient {
     {
       setCookieValues.append(value)
     }
-    // `allHeaderFields` may comma-join multiple Set-Cookie values; split
-    // conservatively on ";", then match known cookie names.
     var found: [String: String] = [:]
     for combined in setCookieValues {
-      // Split into individual cookie segments. Expires dates contain
-      // commas but not semicolons, so ";" is safe here.
       for part in combined.split(separator: ";") {
         let trimmed = part.trimmingCharacters(in: .whitespacesAndNewlines)
         let pieces = trimmed.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
@@ -433,8 +373,6 @@ public actor AuthClient {
     )
   }
 }
-
-// MARK: - Decodable payloads
 
 private struct VerifyPayload: Decodable {
   let token: String?

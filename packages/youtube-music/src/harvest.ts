@@ -1,15 +1,3 @@
-/**
- * Chrome cookie harvest: the only auth path for `hominem ytm`.
- *
- * Reads this Mac's Chrome Cookies database, decrypts the session cookies with
- * the "Chrome Safe Storage" Keychain key, and atomically writes a chmod-600
- * headers file for @hominem/youtube-music. Same behaviour as the Python
- * toolkit's `harvest_cookies()`, without browser_cookie3 or a venv.
- *
- * The first run may show a macOS Keychain prompt for "Chrome Safe Storage"
- * (one-time "Always Allow"). Cookie values never reach stdout, stderr, the
- * audit log, or error strings — only counts and file paths do.
- */
 import { execFileSync } from 'node:child_process';
 import { createDecipheriv, createHash, pbkdf2Sync } from 'node:crypto';
 import {
@@ -31,10 +19,8 @@ export const AUTH_PATH = join(homedir(), '.hominem', 'youtube-music-auth.json');
 const CHROME_UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36';
 const ORIGIN = 'https://music.youtube.com';
-/** Chrome's macOS cookie key: PBKDF2-HMAC-SHA1(password, "saltysalt", 1003, 16). */
 const SAFE_STORAGE_SALT = 'saltysalt';
 const SAFE_STORAGE_ITERATIONS = 1003;
-/** AES-128-CBC IV is 16 spaces. */
 const COOKIE_IV = Buffer.alloc(16, ' ');
 
 export type CookiePairs = Record<string, string>;
@@ -59,7 +45,6 @@ export const buildAuthHeaders = (
   };
 };
 
-/** The Chrome Safe Storage password from the login Keychain, via the `security` CLI. */
 const readSafeStorageKey = (): Buffer => {
   const password = execFileSync(
     '/usr/bin/security',
@@ -77,10 +62,6 @@ const readSafeStorageKey = (): Buffer => {
 const isPrintable = (value: Buffer): boolean =>
   value.length > 0 && value.every((byte) => byte >= 0x20 && byte <= 0x7e);
 
-/**
- * Decrypts one Chrome cookie value. Chrome prefixes `v10` and, since v80,
- * prepends a 32-byte SHA-256 host hash to the plaintext.
- */
 export const decryptCookieValue = (encrypted: Uint8Array, key: Buffer): string => {
   const buffer = Buffer.from(encrypted);
   if (buffer.subarray(0, 3).toString() !== 'v10') return buffer.toString('utf8');
@@ -100,7 +81,6 @@ const listDirs = (base: string): string[] => {
   }
 };
 
-/** Chrome Cookies DBs, freshest first (the profile in active use wins). */
 const cookieFileCandidates = (home = homedir()): string[] => {
   const base = join(home, 'Library/Application Support/Google/Chrome');
   const candidates = listDirs(base).flatMap((dir) => [
@@ -112,13 +92,6 @@ const cookieFileCandidates = (home = homedir()): string[] => {
     .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
 };
 
-/**
- * Decrypted cookies for the YouTube domain from one Chrome Cookies DB.
- *
- * Only `*.youtube.com` rows: Chrome's `.google.com` cookies can belong to a
- * different Google account, and a mixed jar reads the library fine but every
- * write returns 401 (found live 2026-11-28).
- */
 const isYouTubeHost = (host: string): boolean =>
   host === 'youtube.com' || host.endsWith('.youtube.com');
 
@@ -143,9 +116,7 @@ export const readCookieFile = (path: string, key: Buffer): CookiePairs => {
         try {
           const value = decryptCookieValue(row.encrypted_value, key);
           if (value) pairs[row.name] = value;
-        } catch {
-          // a single undecryptable cookie must not fail the harvest
-        }
+        } catch {}
       }
     }
     return pairs;
@@ -163,7 +134,6 @@ export interface HarvestOptions {
   writeStderr?: (text: string) => void;
 }
 
-/** Harvests Chrome's YouTube/Google cookies into the auth file; returns the cookie count. */
 export function harvestChromeCookies(options: HarvestOptions = {}): number {
   const authPath = options.authPath ?? AUTH_PATH;
   const readCookies = options.readCookies ?? readCookieFile;

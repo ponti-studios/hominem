@@ -1,17 +1,4 @@
 #!/usr/bin/env node
-/**
- * Logged wrapper for the Google Workspace CLI.
- *
- * Hominem TypeScript port of gws_log.py (Charlie's rule, 1 Nov 2026). Every
- * Google Workspace call (Gmail, Google Calendar, and the rest of the gws
- * surface) goes through this wrapper. It records ONE audit row per call in
- * ~/.hominem/agent.db (events, connector "gws") — rows, not log files.
- *
- * Transparent passthrough: the real CLI's stdout, stderr and exit code are
- * passed through unchanged. The real CLI binary resolves from the GWS_CLI
- * environment variable (law 4: no machine paths); a missing variable is a
- * named error, not a guess.
- */
 import { spawnSync } from 'node:child_process';
 
 import { asRecord } from '../../guards.ts';
@@ -58,7 +45,6 @@ export function main(argv = process.argv.slice(2)): number {
   const durationMs = Math.round(performance.now() - start);
   const tsRes = now();
 
-  // Service routing: first word, or schema <service>.<method>
   let service = 'other';
   if (argv.length > 0) {
     if (SERVICES.has(argv[0]!)) {

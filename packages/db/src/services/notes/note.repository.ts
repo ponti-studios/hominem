@@ -124,20 +124,13 @@ export interface ListNotesPageInput {
   userId: string;
   kind: NoteKind;
   limit?: number;
-  /** An opaque cursor from the previous page's `next`. */
   before?: string;
-  /** Only notes updated at or after this time. */
   since?: string;
 }
 
 export interface NotesPageRecord {
   notes: NoteRecord[];
-  /** Cursor for the following page, or null on the last page. */
   next: string | null;
-  /**
-   * The database time when the walk began. The first page reads it, every cursor carries it, and
-   * every page of the walk returns the same value, so a client can ask for `since` it next time.
-   */
   asOf: string;
 }
 
@@ -213,9 +206,6 @@ function decodeNoteSearchCursor(cursor: string): { updatedAt: string; id: string
   }
 }
 
-// A list page is ordered newest first by creation time, then id. The cursor keeps the creation time
-// as PostgreSQL wrote it (microseconds), not as a JavaScript Date would (milliseconds), so notes
-// made within the same millisecond are neither skipped nor repeated between pages.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PG_TIMESTAMP = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}(:?\d{2})?)$/;
 
@@ -403,7 +393,6 @@ export const NoteRepository = {
     return rows.map((row) => toNoteRecord(row, attachedFiles.get(row.id) ?? []));
   },
 
-  /** The database's clock, as an ISO time. Used as the watermark a client syncs from. */
   async databaseTime(handle: DbHandle): Promise<string> {
     const row = await handle
       .selectNoFrom(sql<string>`now()::text`.as('now'))
@@ -460,7 +449,6 @@ export const NoteRepository = {
     };
   },
 
-  /** Every id with its last update time, so a client can tell which of its copies were deleted. */
   async listStamps(
     handle: DbHandle,
     input: { userId: string; kind: NoteKind },
@@ -587,7 +575,6 @@ export const NoteRepository = {
     if (!deleted) throw new NotFoundError('Note', { noteId: command.noteId }, 'note.not_found');
   },
 
-  // Needs to run inside a transaction — it validates file ownership then replaces the whole set
   async syncFiles(handle: DbHandle, command: SyncNoteFilesCommand): Promise<void> {
     await NoteRepository.getOwnedOrThrow(handle, command.noteId, command.userId);
     const uniqueFileIds = [...new Set(command.fileIds)];

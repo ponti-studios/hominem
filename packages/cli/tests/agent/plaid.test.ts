@@ -19,7 +19,6 @@ let dbFile: string;
 let envFile: string;
 let server: Awaited<ReturnType<typeof startMockServer>>;
 
-/** The bank the fake Link hands over next, and every Link token request it saw. */
 let nextBank: { item: string; institution: string; mask: string } | undefined;
 let linkRequests: Array<Record<string, unknown>> = [];
 

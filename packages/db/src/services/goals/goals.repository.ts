@@ -68,7 +68,6 @@ export const GoalsRepository = {
     return rows.map(toGoalRecord);
   },
 
-  /** Owners with at least one active goal — the scheduled pass's work list. */
   async listActiveOwnerIds(handle: DbHandle): Promise<string[]> {
     const rows = await handle
       .selectFrom('app.goals')

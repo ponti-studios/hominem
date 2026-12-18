@@ -4,19 +4,9 @@ import VoiceTelemetry
 import WatchDecision
 import WatchLinkModel
 
-// Swift: WatchModel is the Watch twin of ConversationModel: the class SwiftUI watches, and the
-// only place the Watch app's state changes. `@MainActor` again pins it to the UI thread.
-// `@Published public private(set) var core` means: SwiftUI re-renders when it changes; anyone can
-// READ it; only this class can WRITE it. `private let link: WatchLink` etc. are the injected
-// ports from WatchPorts.swift.
-/// The Watch app's conversation with the person and the phone: record a clip, save it, send it,
-/// wait for the phone's snapshots, switch conversations. What it needs from the outside (the
-/// radio, the microphone, the disk, haptics) comes in through ports, so the whole flow is tested
-/// with fakes. What the screen says and how a snapshot is folded in is `WatchCore`.
 @MainActor
 public final class WatchModel: ObservableObject {
   @Published public private(set) var core = WatchCore()
-  /// A short message that replaces the hint, such as "Couldn't reach iPhone".
   @Published public private(set) var notice: String?
 
   private let link: WatchLink
@@ -27,9 +17,6 @@ public final class WatchModel: ObservableObject {
   private let log: @Sendable (String) -> Void
   private let telemetry: Telemetry
 
-  // Swift: `didSet { core.isRecording = recording != nil }` is a property observer: whenever
-  // `recording` is assigned, `core.isRecording` is updated to match. It keeps two values in sync
-  // without remembering to do it at every call site.
   private var recording: WatchMicRecording? {
     didSet { core.isRecording = recording != nil }
   }
@@ -38,11 +25,8 @@ public final class WatchModel: ObservableObject {
   }
   private var shouldRetryPhoneStopCommand = false
   private var listener: Task<Void, Never>?
-  /// When the launch check began, for how long it took.
   private var checkStarted: Date?
 
-  // Swift: `log: @escaping @Sendable (String) -> Void = { NSLog("...", $0) }` — a function-typed
-  // parameter with a default implementation, so tests can capture log lines and the app logs normally.
   public init(
     link: WatchLink,
     recorder: WatchRecorder,
@@ -63,7 +47,6 @@ public final class WatchModel: ObservableObject {
 
   deinit { listener?.cancel() }
 
-  /// Picks up a clip saved before the last launch, then starts listening to the phone link.
   public func start() {
     restorePendingTurn()
     guard link.info.isSupported else {
@@ -81,9 +64,6 @@ public final class WatchModel: ObservableObject {
     }
   }
 
-  /// A Watch that shows the phone's last state as if it were live can be wrong for as long as the
-  /// phone is out of reach. So at launch it shows only "Checking" until the phone confirms, or says
-  /// "Last seen" if it cannot. A saved clip is the one thing that is certainly true, so it skips this.
   private func beginLaunchCheck() {
     guard let giveUp = timing.checkGiveUp, pendingTurn == nil else { return }
     core.launchCheck = .checking
@@ -97,7 +77,6 @@ public final class WatchModel: ObservableObject {
     }
   }
 
-  /// Ends the check once the phone has told the Watch something current.
   private func confirmLaunchCheck(_ outcome: LaunchCheckOutcome) {
     guard core.launchCheck != .confirmed else { return }
     let wasChecking = core.launchCheck == .checking
@@ -110,22 +89,16 @@ public final class WatchModel: ObservableObject {
     telemetry.record(.watchLaunchChecked(outcome, ms: ms))
   }
 
-  /// A snapshot the phone stamped just now. A saved one carries the time it was made.
   private func isCurrent(_ status: WatchStatus) -> Bool {
     guard let revision = status.revision else { return false }
     return timing.now() - revision < timing.currentWithin * 1000
   }
 
-  /// Shows a made-up status, for screenshots and simulators with no phone behind them.
   public func showDemo(_ status: WatchStatus) {
     core.launchCheck = .confirmed
     core.status = status
   }
 
-  // MARK: What SwiftUI reads
-
-  // Swift: these one-line computed properties forward to `core`. SwiftUI views read `model.title`
-  // and don't need to know `WatchCore` exists.
   public var status: WatchStatus { core.status }
   public var state: ConversationState { core.state }
   public var linkState: PhoneLinkState { core.linkState }
@@ -137,17 +110,12 @@ public final class WatchModel: ObservableObject {
   public var recentConversations: [WatchConversation] { status.recentConversations }
   public var canSwitchConversation: Bool { core.canSwitchConversation }
   public var waitsForService: Bool { core.waitsForService }
-  /// The Watch microphone is open, so the screen offers Cancel.
   public var isRecording: Bool { core.isRecording }
   public var title: String { core.title }
   public var errorLine: String { core.errorLine }
   public var actionTitle: String { core.actionTitle }
   public var actionSymbol: String { core.actionSymbol }
 
-  // MARK: The orb
-
-  // Swift: the orb tap. A `switch state` decides what a tap means in each state: stop recording,
-  // interrupt, start, or retry. `case .thinking, .speaking:` shares one branch.
   public func tap() {
     log("action tapped in \(state.rawValue) (local recorder: \(recording == nil ? "no" : "yes"))")
     switch state {
@@ -155,8 +123,6 @@ public final class WatchModel: ObservableObject {
       if recording != nil {
         finishRecording()
       } else {
-        // Phone-microphone turns have no local recorder to stop. Reflect the tap now instead of
-        // waiting for the phone's snapshot.
         haptics.play(.stop)
         core.updateLocal(state: .thinking, phase: .stopping, error: nil)
         sendPhoneCommand("stop-phone-recording")
@@ -182,7 +148,6 @@ public final class WatchModel: ObservableObject {
     }
   }
 
-  /// Backs out of a recording made on the Watch: the clip is deleted and nothing is sent.
   public func cancelRecording() {
     guard let current = recording else { return }
     recording = nil
@@ -193,17 +158,13 @@ public final class WatchModel: ObservableObject {
     log("cancelled the recording")
   }
 
-  /// Pauses or resumes the phone's spoken reply. The phone answers with a fresh status.
   public func togglePause() {
     guard state == .speaking else { return }
     haptics.play(.click)
-    // Reflect it now; the phone's snapshot confirms or corrects it.
     core.status.playbackPaused.toggle()
     sendPhoneCommand("toggle-pause")
   }
 
-  /// Pulls the phone's current state. The Watch is often frozen while the phone works, and a pushed
-  /// snapshot can be missed or arrive late, so looking at the Watch asks the phone directly.
   public func refreshFromPhone() {
     guard link.info.isActivated else { return }
     if let latest = link.latestStatus { apply(latest) }
@@ -220,7 +181,6 @@ public final class WatchModel: ObservableObject {
         }
         self.log("status request failed")
         self.telemetry.record(.link(.statusPullFailed, source: .watch, phase: nil))
-        // While the launch check is open a missed answer is tried again soon, not at the next poll.
         guard self.core.isChecking, let delay = retries.popFirst() else { return }
         try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
         guard self.core.isChecking, self.link.info.isReachable else { return }
@@ -228,16 +188,8 @@ public final class WatchModel: ObservableObject {
     }
   }
 
-  // MARK: Recording
-
-  // Swift: `Task { [weak self] in guard let self else { return } ... }` is the standard idiom for
-  // "do async work that does not keep this object alive just by existing". The task does not own
-  // the model while it waits to start. Once the guard passes, `self` is a normal strong reference
-  // that holds the model until the end of that scope, including across any `await`s inside it.
-  /// Opens the Watch microphone, optionally cancelling phone playback first.
   private func beginRecording(interrupting: Bool) {
     guard !core.isPreparingToListen else { return }
-    // The person acted, so what the screen shows is now theirs, not a guess about the phone.
     core.launchCheck = .confirmed
     shouldRetryPhoneStopCommand = false
     core.deferredPhoneStatus = nil
@@ -245,7 +197,6 @@ public final class WatchModel: ObservableObject {
     core.localErrorMessage = nil
     core.status.deliveryState = .none
     core.status.errorKind = nil
-    // Acknowledge the tap before requesting permission or configuring audio.
     haptics.play(.click)
 
     if interrupting {
@@ -281,7 +232,6 @@ public final class WatchModel: ObservableObject {
     }
   }
 
-  /// Stops capture, saves a durable copy, then queues the transfer to the phone.
   private func finishRecording() {
     guard let current = recording else { return }
     recording = nil
@@ -321,9 +271,6 @@ public final class WatchModel: ObservableObject {
     core.status.errorMessage = "Your recording is safe on this Watch. Tap Retry send to deliver it."
   }
 
-  // MARK: Delivering the clip
-
-  // Swift: `[String: Any]` dictionaries are the messages WatchConnectivity understands.
   private func queuePendingTurn() {
     guard let pending = pendingTurn, clips.exists(pending.path) else {
       fail("The saved Watch recording could not be found.")
@@ -336,8 +283,6 @@ public final class WatchModel: ObservableObject {
     core.updateLocal(state: .thinking, phase: .stopping, error: nil)
     sendPhoneCommand("watch-delivery-queued")
     let url = URL(fileURLWithPath: pending.path)
-    // A retry keeps the first start: the person waited for all of it. It is saved with the clip, so
-    // a relaunch keeps it too.
     if pendingTurn?.sentAt == nil {
       pendingTurn?.sentAt = timing.now()
       pendingTurn?.reachableAtSend = link.info.isReachable
@@ -389,7 +334,6 @@ public final class WatchModel: ObservableObject {
     log("delivery error: \(message)")
   }
 
-  /// Forgets the saved clip once the phone has it. False if the note names a clip this Watch does not hold.
   private func acceptDelivery(_ turnId: String) -> Bool {
     guard pendingTurn?.id == turnId else { return false }
     if let pending = pendingTurn { clips.remove(pending.path) }
@@ -404,15 +348,10 @@ public final class WatchModel: ObservableObject {
       .clipDelivered(ms: timing.now() - sentAt, reachableAtSend: sent.reachableAtSend ?? false))
   }
 
-  // MARK: Commands to the phone
-
   private func isConversationCommand(_ command: String) -> Bool {
     command == "new-conversation" || command == "switch-conversation"
   }
 
-  // Swift: `if message["turnId"] == nil, let pendingTurn { ... }` mixes a check with an unwrap
-  // (`let pendingTurn` is shorthand for `let pendingTurn = pendingTurn`). The `switch result` at the
-  // end handles each `WatchSendResult` case.
   private func sendPhoneCommand(_ command: String, metadata: [String: Any] = [:]) {
     guard link.info.isActivated else {
       core.status.phoneLinkState = .connecting
@@ -455,8 +394,6 @@ public final class WatchModel: ObservableObject {
     }
   }
 
-  // MARK: Conversations
-
   public func startNewConversation() {
     requestConversationChange(isNew: true, command: "new-conversation", metadata: [:])
   }
@@ -467,15 +404,12 @@ public final class WatchModel: ObservableObject {
       isNew: false, command: "switch-conversation", metadata: ["conversationId": id])
   }
 
-  // Swift: `try? await Task.sleep(nanoseconds:)` is `await new Promise(r => setTimeout(r, ms))`
-  // whose error (cancellation) is ignored.
   private func requestConversationChange(isNew: Bool, command: String, metadata: [String: Any]) {
     guard core.canSwitchConversation else { return }
     haptics.play(.click)
     let request = PendingConversationChange(previousID: status.activeConversation?.id, isNew: isNew)
     core.pendingConversationChange = request
     sendPhoneCommand(command, metadata: metadata)
-    // If the phone never answers, say so instead of leaving the tap unexplained.
     let wait = timing.conversationChangeTimeout
     Task { [weak self] in
       try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
@@ -500,8 +434,6 @@ public final class WatchModel: ObservableObject {
     }
   }
 
-  // MARK: Failures
-
   private func showPhoneCommandFailure(_ message: String) {
     shouldRetryPhoneStopCommand = true
     core.localErrorMessage = message
@@ -525,9 +457,6 @@ public final class WatchModel: ObservableObject {
     log("error: \(message)")
   }
 
-  /// A background-timeout error remains in WatchConnectivity's last application context. Remember
-  /// when the person chooses to recover, so a cold relaunch does not replay that already-answered
-  /// error as its first screen.
   private func dismissCurrentProcessingError() {
     guard status.errorKind == .processing else { return }
     let revision = status.revision ?? core.lastPhoneStatusRevision
@@ -536,11 +465,6 @@ public final class WatchModel: ObservableObject {
     log("acknowledged processing error at status revision \(revisionLabel(revision))")
   }
 
-  // MARK: Snapshots and the link
-
-  /// Folds a phone snapshot into the Watch's state (`WatchCore` decides how) and carries out what it asks.
-  /// `answeredByPhone` is true for the reply to the Watch's own question, which is current however old
-  /// its stamp is: an idle phone that has not changed still says so.
   private func apply(_ incoming: WatchStatus, answeredByPhone: Bool = false) {
     let before = core.conversationChange
     perform(core.apply(incoming, dismissedErrorRevision: clips.dismissedErrorRevision))
@@ -563,7 +487,6 @@ public final class WatchModel: ObservableObject {
     }
   }
 
-  /// A confirmation the phone just sent stays up for a moment.
   private func showConversationChange(since before: ConversationChange?) {
     guard let change = core.conversationChange, change != before else { return }
     let shown = timing.conversationChangeShown
@@ -586,8 +509,6 @@ public final class WatchModel: ObservableObject {
     }
   }
 
-  // Swift: the Watch event dispatcher, same pattern as `ConversationModel.handle`. Each
-  // `case .name(let x)` binds the payload.
   private func handle(_ event: WatchLinkEvent) {
     switch event {
     case .activated(let failed):
@@ -596,7 +517,6 @@ public final class WatchModel: ObservableObject {
         core.status.phoneLinkState = .failed
       } else {
         refreshLinkState()
-        // The app asks as it comes forward, which can be before the session is up.
         refreshFromPhone()
       }
     case .reachabilityChanged:
@@ -625,8 +545,6 @@ public final class WatchModel: ObservableObject {
         telemetry.record(.link(.clipTransferFailed, source: .watch, phase: nil))
         markDeliveryFailed("Saved here · tap to retry")
       } else {
-        // The transfer finishing only means the transport is done; keep the saved copy until the
-        // phone confirms it copied the clip.
         core.status.deliveryState = .transferring
       }
     }

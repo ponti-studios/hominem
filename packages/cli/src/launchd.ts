@@ -56,8 +56,6 @@ export function renderPlist(input: {
 
 const domain = () => `gui/${process.getuid?.() ?? 501}`;
 
-// Point the agent at the compiled binary. macOS lists background items by the
-// executable name, so this must be the `hominem` binary, not `bun` or `node`.
 export async function installAgent(): Promise<string> {
   if (basename(process.execPath) !== 'hominem') {
     throw new Error('Run `agent install` from the compiled hominem binary, not via bun/node.');

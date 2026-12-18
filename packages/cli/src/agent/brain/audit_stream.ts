@@ -1,19 +1,4 @@
 #!/usr/bin/env node
-/**
- * Brain audit stream — law 1 for the brain's own MCP calls.
- *
- * The launcher runs pi with `--mode json` and pipes the event stream here.
- * Every MCP tool call the brain makes (seme, hominem, … — toolName
- * `mcp__<server>__<tool>`, including calls nested inside codemode) becomes
- * ONE `events` row, written by this wrapper — not left to the model's
- * discretion. The brain's final reply is printed to stdout, and the
- * launcher's `runs` row is closed with the outcome.
- *
- * Found by the e2e proof (2026-11-22): `remember` produced an events row
- * only because the model chose to write one; `recall` produced none.
- *
- * Usage: pi --print --mode json … | node brain/audit_stream.ts <run-id>
- */
 import { createInterface } from 'node:readline';
 
 import { asRecord, isRecord, records } from '../guards.ts';
@@ -44,7 +29,6 @@ function textOf(content: unknown): string {
     .join('');
 }
 
-/** Parse an MCP text payload as JSON when it is JSON; keep it raw otherwise. */
 function responseOf(result: unknown): unknown {
   const content = asRecord(result)?.['content'];
   const text = textOf(content);
@@ -55,7 +39,6 @@ function responseOf(result: unknown): unknown {
   }
 }
 
-/** Consume a pi JSON event stream; audit MCP calls; return the final reply. */
 export async function auditStream(
   lines: AsyncIterable<string>,
   opts: { path?: string } = {},
@@ -71,7 +54,7 @@ export async function auditStream(
       if (!isRecord(parsed)) continue;
       e = parsed;
     } catch {
-      continue; // non-JSON noise is not an event
+      continue;
     }
     const name = String(e['toolName'] ?? '');
     const match = MCP_TOOL.exec(name);
@@ -128,7 +111,7 @@ export async function auditStream(
   return out;
 }
 
-/** Loaded by path from tests/agent/run_module.ts, which knip can't see. @public */
+/** @public */
 export async function main(): Promise<void> {
   const runId = Number(process.argv[2]);
   const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });

@@ -10,15 +10,8 @@ import type {
 } from '../../types/database';
 
 /**
- * Possession containers form a forest per owner: a container may never sit inside itself or its own
- * descendants. The database enforces this, not callers. A CHECK rejects a self-parent, and a
- * BEFORE INSERT OR UPDATE OF parent_container_id trigger on app.possession_containers walks the
- * proposed parent's ancestors. The trigger takes a per-owner advisory lock
- * (`possession-containers:<owner_userId>`) so concurrent moves queue instead of each passing
- * against the other's uncommitted state. Any migration or repository change that touches the
- * hierarchy must keep both. This file only translates the rejection into a ValidationError.
- * Deleting a container never deletes contents: possessions become unplaced and child containers
- * become top-level.
+ * Containers form a per-owner forest enforced by a DB CHECK and trigger under a per-owner
+ * advisory lock. Keep both on hierarchy changes; deleting a container detaches its contents.
  */
 type PossessionRow = Selectable<AppPossessions>;
 type ContainerRow = Selectable<AppPossessionContainers>;
@@ -37,8 +30,6 @@ export const POSSESSION_STATUSES = [
 ] as const;
 export type PossessionStatus = (typeof POSSESSION_STATUSES)[number];
 
-// Lifecycle enums from the sheet (plan §3) stay free strings: the owner invents new values
-// live, so gating them on a deploy would rot. Zod caps their length; validate audits usage.
 export interface PossessionRecord {
   id: string;
   name: string;
@@ -221,7 +212,6 @@ function toContainer(row: ContainerRow & { itemCount?: string | number | null })
   };
 }
 
-// Kysely skips `undefined` values, so a PATCH only touches the keys the caller provided.
 function possessionValues(input: Partial<PossessionInput>): Updateable<AppPossessions> {
   return {
     name: input.name,
@@ -278,7 +268,6 @@ function containerValues(input: Partial<ContainerInput>): Updateable<AppPossessi
 
 const hasValues = (values: object) => Object.values(values).some((value) => value !== undefined);
 
-// Both checks run inside the caller's transaction so a rejected reference leaves nothing behind.
 async function assertOwnedContainer(handle: DbHandle, userId: string, containerId: string) {
   const found = await handle
     .selectFrom('app.possessionContainers')
@@ -289,10 +278,6 @@ async function assertOwnedContainer(handle: DbHandle, userId: string, containerI
   if (!found) throw new NotFoundError('Container');
 }
 
-// Cycles are impossible at the database level: a CHECK rejects a container as its own parent and a
-// trigger (see the prevent_possession_container_cycles migration) walks the ancestors under a
-// per-owner advisory lock. Here we only translate that rejection, so every write path -- including
-// imports -- reports it the same way.
 const CYCLE_CONSTRAINTS = [
   'possession_containers_no_cycle',
   'possession_containers_not_own_parent',
@@ -336,7 +321,6 @@ export interface PossessionSummary {
   unplaced: number;
   byStatus: Array<{ status: PossessionStatus | null; count: number }>;
   byCategory: Array<{ category: string | null; count: number }>;
-  // Currencies beyond VALUE_CURRENCY_LIMIT that valueByCurrency leaves out (0 = totals are complete).
   currenciesOmitted: number;
   valueByCurrency: Array<{
     currencyCode: string | null;
@@ -393,7 +377,6 @@ export interface ContainerImpact {
   childContainers: number;
 }
 
-// valueByCurrency lists at most this many currencies, most-used first, so the summary stays bounded.
 export const VALUE_CURRENCY_LIMIT = 20;
 
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
@@ -508,9 +491,6 @@ export const PossessionRepository = {
     return rows.map(toEvent);
   },
 
-  // Every live (non-archived) possession with the columns the weight report needs.
-  // Unbounded by design: the registry is hundreds of rows, and a capped read would silently
-  // drop weight from the rollup.
   async weighables(
     handle: DbHandle,
     userId: string,
@@ -530,7 +510,6 @@ export const PossessionRepository = {
     }));
   },
 
-  // Full rows for the integrity audit. Unbounded for the same reason as weighables.
   async auditables(handle: DbHandle, userId: string): Promise<PossessionRecord[]> {
     const rows = await handle
       .selectFrom('app.possessions')
@@ -541,7 +520,6 @@ export const PossessionRepository = {
     return rows.map(toPossession);
   },
 
-  // Moves many possessions at once. Returns the ids that belonged to the owner and were moved.
   async move(
     handle: DbHandle,
     userId: string,
@@ -635,7 +613,6 @@ export const PossessionRepository = {
     input: Partial<PossessionInput>,
   ): Promise<PossessionRecord> {
     if (input.containerId) await assertOwnedContainer(handle, userId, input.containerId);
-    // Metadata is merged, never replaced, so a client that only knows one key can't erase the rest.
     const plain = possessionValues({ ...input, metadata: undefined });
     const merged =
       input.metadata === undefined
@@ -671,11 +648,6 @@ export const PossessionRepository = {
     if (result.numDeletedRows === 0n) throw new NotFoundError('Possession');
   },
 
-  // For imports: same external id updates the row in place, so re-running never duplicates.
-  // The container reference is validated first (like create/update) so a bad id surfaces as a
-  // typed 404, not a raw foreign-key 500. `created` comes from the row's xmax, not a
-  // preceding read, so concurrent upserts of the same new externalId cannot both report
-  // created:true.
   async upsertByExternalId(
     handle: DbHandle,
     userId: string,
@@ -734,8 +706,6 @@ export const ContainerRepository = {
     return rows.map(toContainer);
   },
 
-  // Everything deleting this container would detach: all possessions (archived included) and
-  // direct child containers. Null when the container is not the caller's.
   async impact(handle: DbHandle, userId: string, id: string): Promise<ContainerImpact | null> {
     const row = await handle
       .selectFrom('app.possessionContainers as c')
@@ -797,7 +767,6 @@ export const ContainerRepository = {
     input: Partial<ContainerInput>,
   ): Promise<ContainerRecord> {
     if (input.parentContainerId) await assertOwnedParent(handle, userId, input.parentContainerId);
-    // Metadata is merged, never replaced, like possessions.
     const plain = containerValues({ ...input, metadata: undefined });
     const merged =
       input.metadata === undefined
@@ -868,8 +837,6 @@ const toNumberRecord = (value: Json): Record<string, number> => {
   return record;
 };
 
-// Per-owner weight-report config (plan §6.5): the tokens that name no vessel, and the
-// shared allowance per packing group. Owner-owned data, never hardcoded.
 export const VesselConfigRepository = {
   async get(handle: DbHandle, userId: string): Promise<VesselConfig> {
     const row = await handle

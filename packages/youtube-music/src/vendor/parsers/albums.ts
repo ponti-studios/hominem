@@ -1,4 +1,3 @@
-/** Port of ytmusicapi/parsers/albums.py. */
 import {
   DESCRIPTION_RUN_LIST,
   DESCRIPTION_SHELF,
@@ -24,7 +23,6 @@ import { has, or } from './py.ts';
 import { parseArtistsRuns, parseLikeStatus, parseSongRuns } from './songs.ts';
 import { parseDescriptionRuns, toInt } from './utils.ts';
 
-/** Legacy album header (`musicDetailHeaderRenderer`). */
 export function parseAlbumHeader(response: any): Record<string, any> {
   const header = nav(response, HEADER_DETAIL);
   const album: Record<string, any> = {
@@ -38,7 +36,6 @@ export function parseAlbumHeader(response: any): Record<string, any> {
   Object.assign(album, parseSongRuns(header.subtitle.runs.slice(2)));
   Object.assign(album, parseTrackCountAndDuration(header));
 
-  // add to library/uploaded
   const toplevel = nav(header, MENU).topLevelButtons;
   album.audioPlaylistId =
     nav(toplevel, [0, 'buttonRenderer', ...NAVIGATION_WATCH_PLAYLIST_ID], true) ||
@@ -48,7 +45,6 @@ export function parseAlbumHeader(response: any): Record<string, any> {
   return album;
 }
 
-/** Album header since 2024 (`musicResponsiveHeaderRenderer`). */
 export function parseAlbumHeader2024(response: any): Record<string, any> {
   const header = nav(response, [
     ...TWO_COLUMN_RENDERER,
@@ -74,7 +70,6 @@ export function parseAlbumHeader2024(response: any): Record<string, any> {
   Object.assign(album, albumInfo);
   Object.assign(album, parseTrackCountAndDuration(header));
 
-  // add to library/uploaded
   const buttons = header.buttons;
   const playButton = findObjectByKey(buttons, 'musicPlayButtonRenderer');
   album.audioPlaylistId = nav(
@@ -82,7 +77,6 @@ export function parseAlbumHeader2024(response: any): Record<string, any> {
     ['musicPlayButtonRenderer', 'playNavigationEndpoint', ...WATCH_PID],
     true,
   );
-  // remove this once A/B testing is finished and it is no longer covered
   if (album.audioPlaylistId === null) {
     album.audioPlaylistId = nav(
       playButton,
@@ -93,8 +87,6 @@ export function parseAlbumHeader2024(response: any): Record<string, any> {
   const toggle = findObjectByKey(buttons, 'toggleButtonRenderer');
   const service = nav(toggle, ['toggleButtonRenderer', 'defaultServiceEndpoint'], true);
   const isToggled = nav(toggle, ['toggleButtonRenderer', 'isToggled'], true);
-  // the toggle's default endpoint is always "like", saved or not, so upstream always reports
-  // INDIFFERENT; `isToggled` is the actual state (verified live 2026-11-09)
   if (typeof isToggled === 'boolean') album.likeStatus = isToggled ? 'LIKE' : 'INDIFFERENT';
   else album.likeStatus = service ? parseLikeStatus(service) : 'INDIFFERENT';
   return album;
@@ -106,7 +98,6 @@ function parseTrackCountAndDuration(header: any): { trackCount?: number | null; 
   return { duration: runs[0].text };
 }
 
-/** The content of the data changes based on whether the user is authenticated or not. */
 export function parseAlbumPlaylistIdIfExists(data: any): string | null {
   if (!data) return null;
   return nav(data, WATCH_PID, true) || nav(data, WATCH_PLAYLIST_ID, true);

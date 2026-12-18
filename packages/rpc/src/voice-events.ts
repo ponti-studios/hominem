@@ -50,8 +50,6 @@ export interface VoiceEventPayload {
   reason?: VoiceDiscardReason;
 }
 
-// this ties the RPC client to PostHog directly - if other domains need event
-// emission too, probably worth pulling this into its own analytics package
 interface PostHogClientLike {
   capture: (
     event: string,

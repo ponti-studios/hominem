@@ -123,7 +123,6 @@ describeIntegration('finance reconcile integration', () => {
   financeIntegrationTest(
     'measures the plug as of the reading date, ignoring later rows',
     async () => {
-      // Ledger: -100 on 01-10. Reading on 02-01 says -90, so the plug is +10.
       const posted = await postReconciliationAdjustment({
         userId: ownerId,
         accountId: ownerAccountId,
@@ -133,7 +132,6 @@ describeIntegration('finance reconcile integration', () => {
       expect(posted.plug).toBe(10);
       expect(posted.committed).toBe(true);
 
-      // A transaction after the reading date must not change the 02-01 gap.
       await insertTransaction({
         currencyCode: 'USD',
         userId: ownerId,
@@ -146,7 +144,6 @@ describeIntegration('finance reconcile integration', () => {
       const current = await getAccountLedgerBreakdown(ownerId, ownerAccountId);
       expect(current?.balance).toBe(-140);
 
-      // Same reading again on 02-01 is already reconciled — no second plug.
       const again = await postReconciliationAdjustment({
         userId: ownerId,
         accountId: ownerAccountId,
@@ -156,7 +153,6 @@ describeIntegration('finance reconcile integration', () => {
       expect(again.alreadyReconciled).toBe(true);
       expect(again.committed).toBe(false);
 
-      // A fresh reading on 03-15 plugs only the post-02-01 delta.
       const fresh = await postReconciliationAdjustment({
         userId: ownerId,
         accountId: ownerAccountId,

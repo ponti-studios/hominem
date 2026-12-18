@@ -545,9 +545,6 @@ export const AIUsageEventRepository = {
     }));
   },
 
-  // Most-expensive conversations of the period, keyed off the chatId each
-  // chat_stream event carries in its metadata JSON. Titles are joined from
-  // the chats table for a user-facing list.
   async getTopConversations(
     handle: DbHandle,
     input: AIUsageQueryRange,
@@ -602,7 +599,6 @@ export const AIUsageEventRepository = {
     }));
   },
 
-  // The single cheapest and most expensive billed calls of the period.
   async getExtremes(
     handle: DbHandle,
     input: AIUsageQueryRange,

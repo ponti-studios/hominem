@@ -1,4 +1,3 @@
-/** `ytm port`: scoring, resolution, and the write/verify contract. */
 import { strict as assert } from 'node:assert';
 
 import { test } from 'vitest';
@@ -21,7 +20,6 @@ import {
 import type { PlaylistDetail } from './types.ts';
 import { resetClientCache, runYtm, type YtmDeps } from './ytm.ts';
 
-/** The CLI adapter passes its audit log and Spotify read; tests keep the old call shape. */
 const main = (argv: string[], deps: Partial<YtmDeps>): Promise<number> =>
   runYtm(argv, { log: deps.log!, fetchSpotifyPlaylist: deps.fetchSpotifyPlaylist! }, deps);
 
@@ -73,8 +71,6 @@ const playlistOf = (tracks: PortTrack[], name = 'crate.test'): PortPlaylist => (
   tracks,
 });
 
-// ---- scoring ---------------------------------------------------------------------------------
-
 test('port scoring: exact title/artist/duration is a confident match', () => {
   assert.equal(titleScore('Song', 'Song'), 1);
   assert.equal(artistScore('Artist', 'Artist'), 1);
@@ -102,7 +98,6 @@ test('port scoring: a trailing version segment is stripped for the query, and no
   assert.equal(stripVersionSuffix('Song - Extended Mix'), 'Song');
   assert.equal(stripVersionSuffix('Song'), 'Song');
   assert.equal(stripVersionSuffix('Song - Live - Remix'), 'Song - Live');
-  // No version word, or a hyphen inside the segment: leave the title alone.
   assert.equal(stripVersionSuffix('Song - Part 2'), 'Song - Part 2');
   assert.equal(stripVersionSuffix('Song - Extended-Version'), 'Song - Extended-Version');
 });
@@ -135,8 +130,6 @@ test('port scoring: "Radio Edit" with the same length is the same recording', ()
   assert.ok(score.title > 0.8, `expected uncapped title score, got ${score.title}`);
   assert.ok(score.total >= 0.9, `expected confident total, got ${score.total}`);
 });
-
-// ---- resolution ------------------------------------------------------------------------------
 
 test('port resolve: accepts a clean match and reports the shape', async () => {
   const report = await resolvePlaylist(fakeYtm(), playlistOf([spotifyTrack()]), { pauseMs: 0 });
@@ -227,7 +220,6 @@ test('port resolve: a lower-ranked candidate that clears every gate wins the mat
   const [result] = report.results;
   assert.equal(result!.accepted, true);
   assert.equal(result!.match?.videoId, 'fits');
-  // The rejected top total is still reported, so the guess is visible.
   assert.equal(result!.best?.videoId, 'too-long');
 });
 
@@ -239,8 +231,6 @@ test('port resolve: duplicate videos are reported once', async () => {
   );
   assert.deepEqual(report.duplicateVideos, ['v1']);
 });
-
-// ---- write + verify --------------------------------------------------------------------------
 
 test('port title: strips invalid title characters and appends .port', () => {
   assert.equal(portTitle('crate.wolflamb'), 'crate.wolflamb.port');
@@ -362,8 +352,6 @@ const makeReport = (count: number): PortReport => ({
     alternates: [],
   })),
 });
-
-// ---- command wiring --------------------------------------------------------------------------
 
 const harness = (
   client: YTMusic = fakeYtm(),

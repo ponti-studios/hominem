@@ -6,7 +6,6 @@ import { applyEnvDefaults } from '../env.js';
 export default class Chat extends Command {
   static override summary = 'Run the personal agent';
   static override usage = 'chat "request"';
-  // The request is free text, so take however many words come in.
   static override strict = false;
 
   async run(): Promise<void> {

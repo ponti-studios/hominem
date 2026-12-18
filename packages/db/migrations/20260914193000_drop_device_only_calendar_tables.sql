@@ -1,6 +1,4 @@
 -- +goose Up
--- Calendar is now a device-only EventKit integration. Drop dependants before
--- their event and calendar parents so the migration remains safe to re-run.
 DROP TABLE IF EXISTS app.event_occurrences CASCADE;
 DROP TABLE IF EXISTS app.calendar_event_sources CASCADE;
 DROP TABLE IF EXISTS app.calendar_event_attendees;
@@ -8,8 +6,6 @@ DROP TABLE IF EXISTS app.calendar_events;
 DROP TABLE IF EXISTS app.calendars;
 
 -- +goose Down
--- This restores the former schema only. Calendar data is intentionally not
--- restored: a verified private database backup is the production recovery path.
 CREATE TABLE IF NOT EXISTS app.calendars (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   owner_userId text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,

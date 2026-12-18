@@ -8,7 +8,6 @@ import { afterAll, describe, expect, it } from 'vitest';
 const home = mkdtempSync(join(tmpdir(), 'hominem-cli-'));
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
-// Runs the real entry point with bun, against an empty home so nothing is signed in.
 function hominem(...args: string[]) {
   return spawnSync('bun', ['run', 'src/index.ts', ...args], {
     cwd: process.cwd(),
@@ -23,7 +22,6 @@ describe('hominem commands', () => {
       .map(String)
       .filter((file) => file.endsWith('.ts') && file !== 'index.ts')
       .map((file) => file.replace(/(\/index)?\.ts$/, '').replaceAll('/', ':'));
-    // Only bun can load the registry: commands import `.md` and `.py` files as text.
     const registry = spawnSync(
       'bun',
       [

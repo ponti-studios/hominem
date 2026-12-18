@@ -1,25 +1,4 @@
 -- +goose Up
--- Follow-up design pass on app.career_events (see 20260731170000):
---
--- 1. Index cleanup: 9 indexes -> 3. Every real query and every RLS policy on
---    this table filters by owner_userid first, so app_career_events_timeline_idx
---    (owner_userid, event_date, event_type) already covers owner-only and
---    owner+date lookups via leftmost-prefix matching. The other 6 indexes have
---    no query consumer today.
---
--- 2. Column consolidation: the ~20 nullable typed columns (title/level/salary/
---    comp/equity/bonus/performance fields) only ever populate a handful per
---    row depending on event_type -- the same sparse-column problem the table
---    already solved for achievements/skills_gained/career_goals/
---    market_salary_range by using jsonb. Folding them into one `details`
---    column matches that precedent and removes the need to ALTER TABLE for
---    every new event subtype field.
---
--- 3. skills_gained is dropped, not folded into `details`. Gaining a skill
---    should create/attribute a real row in app.skills via the new
---    app.skill_sources join table, not a free-text string on the event --
---    that's what actually lets skills tie back to a specific work_experience
---    or project.
 
 -- +goose StatementBegin
 

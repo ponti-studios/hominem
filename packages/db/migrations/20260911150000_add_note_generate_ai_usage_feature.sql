@@ -1,8 +1,4 @@
 -- +goose Up
--- recordAIUsageEvent accepts feature values that must match the DB check;
--- note_generate was added to the code enum (packages/db/src/services/ai)
--- without a constraint migration, so recording a note generation fell over
--- the CHECK. Bring the constraint up to the code's feature list.
 ALTER TABLE app.ai_usage_events
   DROP CONSTRAINT IF EXISTS app_ai_usage_events_feature_check;
 

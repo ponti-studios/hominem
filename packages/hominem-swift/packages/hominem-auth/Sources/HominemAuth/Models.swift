@@ -1,7 +1,5 @@
 import Foundation
 
-/// A serializable Hominem user, matching the shape Better Auth returns for a
-/// session (`/api/auth/get-session`, `/api/auth/sign-in/email-otp`).
 public struct AuthUser: Codable, Hashable, Sendable {
   public let id: String
   public let email: String
@@ -58,7 +56,6 @@ public struct AuthUser: Codable, Hashable, Sendable {
   private static func decodeDate(container: KeyedDecodingContainer<CodingKeys>, key: CodingKeys)
     -> Date?
   {
-    // Better Auth emits ISO-8601 strings; be lenient to timestamps too.
     if let date = try? container.decodeIfPresent(Date.self, forKey: key) {
       return date
     }
@@ -80,14 +77,9 @@ public struct AuthUser: Codable, Hashable, Sendable {
   }()
 }
 
-/// Session cookies captured from `Set-Cookie` (verbatim values).
-/// Supports both plain and `__Secure-` prefixed names for prod HTTPS.
 public struct SessionCookies: Codable, Sendable, Equatable {
-  /// Signed session token value (from `session_token` cookie).
   public let sessionToken: String
-  /// Cookie name that carried the token (for round-tripping).
   public let sessionTokenName: String
-  /// Optional cached session-data cookie (Better Auth `cookieCache`).
   public let sessionDataName: String?
   public let sessionData: String?
 
@@ -103,7 +95,6 @@ public struct SessionCookies: Codable, Sendable, Equatable {
     self.sessionData = sessionData
   }
 
-  /// `Cookie` header value, e.g. `a=1; b=2`.
   public var headerValue: String {
     var parts = ["\(sessionTokenName)=\(sessionToken)"]
     if let name = sessionDataName, let data = sessionData {
@@ -113,12 +104,9 @@ public struct SessionCookies: Codable, Sendable, Equatable {
   }
 }
 
-/// A validated session on the Hominem API.
 public struct AuthSession: Sendable, Equatable {
-  /// The signed session-token value (not the full cookie).
   public let token: String
   public let user: AuthUser?
-  /// Full cookies to send back (nil for legacy single-token sessions).
   public let cookies: SessionCookies?
 
   public init(token: String, user: AuthUser?, cookies: SessionCookies? = nil) {

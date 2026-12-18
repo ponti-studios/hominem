@@ -1,13 +1,3 @@
-// A generation state machine that doesn't know or care about the provider or
-// transport. It's deliberately synchronous and side-effect free — an adapter
-// turns its commands into actual provider, tool, persistence, and delivery
-// effects.
-//
-// `reduceGeneration` is just a dispatcher: each branch hands off to whichever
-// module owns that state — `lifecycle.ts` for start/cancel/terminal outcomes,
-// `provider.ts` for stream accumulation/retry, `tool-calls.ts` for the
-// tool-call queue (including turn-completed routing).
-
 import {
   reduceCancelRequested,
   reduceEffectStopped,
@@ -55,7 +45,6 @@ export function createGenerationState(generationId: string): GenerationState {
   };
 }
 
-/** Rebuild the machine state needed to continue from durable history. */
 export function restoreGenerationState(
   generationId: string,
   events: readonly GenerationHistoryEvent[],
@@ -195,9 +184,6 @@ function isAsyncInputs(value: object): value is AsyncIterable<GenerationInput> {
   return Symbol.asyncIterator in value && typeof value[Symbol.asyncIterator] === 'function';
 }
 
-// Runs machine commands one at a time. The effect interpreter handles all
-// the I/O; each effect's result gets fed back through the pure reducer
-// before the next command runs.
 export async function runGeneration(input: RunGenerationInput): Promise<GenerationState> {
   let state = input.initialState ?? createGenerationState(input.generationId);
   const inputs: GenerationInput[] = [
@@ -208,10 +194,6 @@ export async function runGeneration(input: RunGenerationInput): Promise<Generati
     },
   ];
 
-  // Runs one input through the reducer, then the commands it asks for. A command that streams
-  // (the model's reply) has each of its inputs handled the moment it arrives, so the text deltas
-  // go out while the model is still writing. Waiting for the whole stream first would hold every
-  // word back until the reply was finished.
   const handle = async (nextInput: GenerationInput): Promise<void> => {
     const step = reduceGeneration(state, nextInput);
     state = step.state;

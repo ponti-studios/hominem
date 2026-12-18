@@ -49,7 +49,6 @@ describe('wealth sync client', () => {
       expect(JSON.parse(String(output.mock.calls[0][0]))).toMatchObject({
         warnings: expect.arrayContaining([expect.stringContaining('still loading')]),
       });
-      // A row missing from a partial pull mustn't count as cancelled.
       expect(calls[0].arguments.plaid).not.toHaveProperty('present_ids');
       expect(await readSyncState(home)).not.toHaveProperty('plaid_max');
       status = 'HISTORICAL_UPDATE_COMPLETE';
@@ -67,7 +66,6 @@ describe('wealth sync client', () => {
     const rows = Array.from({ length: 1500 }, (_, index) => ({
       transaction_id: `p-${index}`,
       account_id: 'account-p',
-      // Pairs of equal amounts, 750 rows apart in the order Plaid sends them.
       amount: index % 750,
     }));
     const { calls } = stubWealthFetch(
@@ -140,7 +138,6 @@ describe('wealth sync client', () => {
     });
     expect(calls[0].arguments).toMatchObject({
       plaid: {
-        // The unread bank's accounts are still known, so its Hominem links aren't borrowed.
         known_account_ids: ['account-broken', 'account-working'],
         transactions: [{ transaction_id: 'p-1' }],
       },
@@ -164,7 +161,6 @@ describe('wealth sync client', () => {
       accounts: [{ account_id: 'account-new', name: 'Card', mask: '4242' }],
       pages: [[{ transaction_id: 'p-1', account_id: 'account-new' }]],
     });
-    // The bank from the env file has never been remembered, and it's down.
     const { calls } = stubWealthFetch({ finance_sync: () => emptySyncResponse }, (url, init) =>
       String(init?.body).includes('"fixture-plaid-access"')
         ? Response.json({ error_code: 'INSTITUTION_DOWN' }, { status: 400 })
@@ -202,7 +198,6 @@ describe('wealth sync client', () => {
         expect.stringContaining('Nothing was saved: none of the 1 transaction(s)'),
       ]),
     });
-    // Starling isn't set up here, so it gets no checkpoint.
     expect(await readSyncState(home)).not.toHaveProperty('starling_max');
   });
 
@@ -270,7 +265,6 @@ describe('wealth sync client', () => {
     vi.resetModules();
     const { sync } = await import('./wealth.js');
     expect(await sync()).toBe(0);
-    // Two Starling-or-Plaid batches, the transfer link, then the balance check.
     expect(calls).toHaveLength(4);
     expect(calls[0].arguments).toMatchObject({
       starling: [{ accountUid: 'bank-a', feedItems: [{ feedItemUid: 'feed-1' }] }],
@@ -322,7 +316,6 @@ describe('wealth sync client', () => {
     expect(await sync()).toBe(0);
     expect(JSON.parse(await readFile(pendingPath, 'utf8'))).toHaveLength(1);
     expect((await stat(pendingPath)).mode & 0o777).toBe(0o600);
-    // Rows stuck on hold don't drag the checkpoint further back each run.
     expect(JSON.parse(await readFile(join(home, 'wealth', stateFile), 'utf8'))).toMatchObject({
       starling_max: '2025-01-06',
     });
@@ -356,7 +349,6 @@ describe('wealth sync client', () => {
       '2026-02-04T00:00:00+00:00 2026-02-20T23:59:59.999+00:00',
       '2026-02-04T00:00:00+00:00 2026-02-20T23:59:59.999+00:00',
     ]);
-    // One batch, the transfer link, then the balance check.
     expect(calls).toHaveLength(3);
     expect(calls[0].arguments).toMatchObject({
       starling: [{ space: null }, { space: 'Space' }],
@@ -428,7 +420,6 @@ describe('wealth sync client', () => {
     expect(await sync({ bank: 'starling' })).toBe(0);
     expect(windows[0][0]).toBe('2019-03-04T00:00:00+00:00');
     expect(windows.at(-1)?.[1]).toBe('2026-01-05T23:59:59.999+00:00');
-    // Starling refuses a range of more than a year, so no window may be longer.
     for (const [from, to] of windows) {
       expect(Date.parse(to) - Date.parse(from)).toBeLessThanOrEqual(365 * 86_400_000);
     }
@@ -524,8 +515,6 @@ describe('wealth sync client', () => {
         .filter((feed) => feed.space === space)
         .flatMap((feed) => feed.feedItems)
         .filter((item) => item.feedItemUid.endsWith(':round-up'));
-    // Settled, pending and reversed purchases each moved their round-up out of the account;
-    // a declined purchase moved nothing.
     expect(roundUps(null).map((item) => [item.feedItemUid, item.amount.minorUnits])).toEqual([
       ['settled-1:round-up', 50],
       ['pending-1:round-up', 25],
@@ -537,7 +526,6 @@ describe('wealth sync client', () => {
       source: 'INTERNAL_TRANSFER',
       transactionTime: '2026-02-10T09:00:00.000Z',
     });
-    // The savings space already shows its credits, so nothing is added there.
     expect(roundUps('Holiday')).toEqual([]);
   });
 
@@ -587,7 +575,6 @@ describe('wealth sync client', () => {
       vi.resetModules();
       const { sync } = await import('./wealth.js');
       await sync({ bank: 'starling' });
-      // The purchase goes up; its round-up debit waits, or the total would read low.
       expect(mainFeedIds(calls)).toEqual(['purchase-1']);
       expect(JSON.parse(String(output.mock.calls[0][0]))).toMatchObject({
         warnings: expect.arrayContaining([
@@ -595,7 +582,6 @@ describe('wealth sync client', () => {
           expect.stringContaining('1 round-up(s) on bank-a were not added'),
         ]),
       });
-      // So the next run reads this window again and adds the pair.
       expect(await readSyncState(home)).toMatchObject({ starling_max: '2026-02-01' });
     });
 
@@ -667,7 +653,6 @@ describe('wealth sync client', () => {
           },
         },
       });
-      // The batches that carry rows come before it, so nothing is checked while rows still land.
       expect(calls.indexOf(sent[0])).toBeGreaterThan(0);
       expect(
         calls
@@ -691,7 +676,6 @@ describe('wealth sync client', () => {
       vi.resetModules();
       const { sync } = await import('./wealth.js');
       await sync({ bank: 'starling', from: '2026-02-01' });
-      // A row in a space we could not read would look as if the bank had dropped it.
       expect(checks(calls)).toHaveLength(0);
     });
 
@@ -716,7 +700,6 @@ describe('wealth sync client', () => {
         const { sync } = await import('./wealth.js');
         await sync();
         const sent = checks(calls);
-        // While history loads, a missing row proves nothing, so nothing is sent.
         expect(sent).toHaveLength(expected ? 1 : 0);
         if (expected) {
           expect(sent[0].arguments).toMatchObject({
@@ -855,7 +838,6 @@ describe('wealth sync client', () => {
     vi.resetModules();
     const { sync } = await import('./wealth.js');
     expect(await sync()).toBe(1);
-    // The bank that answered still went through.
     expect(calls).toHaveLength(2);
     expect(calls[0].arguments).toMatchObject({
       plaid: { transactions: [{ transaction_id: 'p-1' }] },
@@ -864,7 +846,6 @@ describe('wealth sync client', () => {
       ok: false,
       warnings: expect.arrayContaining([expect.stringContaining('Starling could not be read')]),
     });
-    // Nothing was read, so the checkpoint stays where it was.
     expect(await readSyncState(home)).toMatchObject({
       starling_max: '2026-01-01',
       plaid_max: '2026-01-04',
@@ -872,7 +853,6 @@ describe('wealth sync client', () => {
   });
 
   it('keeps the checkpoint on the UTC day when a UK-dated row is a day ahead', async ({ home }) => {
-    // 23:30 UTC on 1 July is 00:30 BST on 2 July, and the server dates the row 2 July.
     vi.stubEnv('WEALTH_SYNC_TODAY', '2026-07-01');
     stubStarlingCredentials();
     stubWealthFetch(
@@ -892,7 +872,6 @@ describe('wealth sync client', () => {
     const { sync } = await import('./wealth.js');
     expect(await sync({ bank: 'starling' })).toBe(0);
     expect(await readSyncState(home)).toMatchObject({ starling_max: '2026-07-01' });
-    // Syncing again before UTC midnight must not trip the checkpoint-after-end guard.
     expect(await sync({ bank: 'starling' })).toBe(0);
   });
 
@@ -940,9 +919,7 @@ describe('wealth sync client', () => {
     vi.resetModules();
     const { sync } = await import('./wealth.js');
     expect(await sync({ bank: 'starling', from: '2026-01-01' })).toBe(0);
-    // Two for the rate-limited read, one more for the balance check.
     expect(asked).toHaveLength(3);
-    // Asking again at once is what the one-second fallback is there to prevent.
     expect(asked[1] - asked[0]).toBeGreaterThanOrEqual(900);
   });
 
@@ -995,7 +972,6 @@ describe('wealth sync client', () => {
     } finally {
       vi.useRealTimers();
     }
-    // A first sync is several windows; the last one is the one that has to reach today.
     expect(ends.at(-1)).toBe('2026-02-21T23:59:59.999+00:00');
   });
 
@@ -1050,7 +1026,6 @@ describe('wealth sync client', () => {
           accounts: [
             {
               balance: { clearedBalance: { minorUnits: 12000 } },
-              // A spending space holds money too, so it's counted with the savings spaces.
               savingsGoalList: [
                 { name: 'Space', totalSaved: { minorUnits: 3000 } },
                 { savingsGoalUid: 'kite-1', name: 'Kite card', totalSaved: { minorUnits: 500 } },
@@ -1272,13 +1247,11 @@ describe('wealth report clients', () => {
 
   it('logs a failed run for every command without leaking the token', async ({ home }) => {
     stubStarlingCredentials();
-    // Every Hominem tool and Starling call fails.
     stubWealthFetch({}, () => new Response('', { status: 500 }));
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.resetModules();
     const wealth = await import('./wealth.js');
     const names = ['seed', 'balances', 'sync', 'brief', 'look', 'close', 'integrity'] as const;
-    // Integrity survives a provider outage, so it's the Hominem call that sinks it here.
     for (const name of names) await expect(wealth[name]()).rejects.toThrow();
     const dir = join(home, 'wealth');
     const log = (await readdir(dir)).find((file) => file.startsWith('runs-'))!;

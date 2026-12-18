@@ -1,6 +1,5 @@
 import Foundation
 
-/// Typed Keychain failures. Never surfaced as HTTP errors.
 public enum KeychainError: Error, LocalizedError, Sendable {
   case writeFailed(status: Int)
   case readFailed(status: Int)

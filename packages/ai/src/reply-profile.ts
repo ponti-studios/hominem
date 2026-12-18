@@ -1,33 +1,17 @@
 import type { ChatMessages } from '@openrouter/sdk/models';
 
-/**
- * Reply length, reply style, and output-cap policy, shared by every surface that talks to a chat
- * model (the API, Omiro, and Thames).
- *
- * The split that matters:
- * - The prompt (plus a reminder on the last user turn) sets how long a reply is.
- * - The output cap is only a ceiling for runaway generations. It is generous on purpose, because
- *   reasoning tokens count against it and thinking is fine. Never use it to shorten a reply: the
- *   model cannot see it, so a reply that hits it just stops mid-sentence.
- */
-
 export const REPLY_LENGTH_IDS = ['brief', 'standard', 'deep'] as const;
 
 export type ReplyLengthId = (typeof REPLY_LENGTH_IDS)[number];
 
 export type ReplyLengthProfile = {
-  /** The label and the one-line description people see in every picker. */
   name: string;
   note: string;
-  /** Appended to the system prompt. */
   guidance: string;
-  /** One line added to the end of the latest user message, in the request only. */
   reminder: string;
-  /** Rough target, for evals and dashboards. Not enforced at runtime. */
   targetWords: { min: number; max: number };
 };
 
-/** A model copies the length of the replies already in the conversation unless told not to. */
 const NOT_SET_BY_EARLIER_REPLIES = 'Earlier replies in this conversation do not set the length.';
 
 export const REPLY_LENGTHS: Record<ReplyLengthId, ReplyLengthProfile> = {
@@ -56,24 +40,17 @@ export const REPLY_LENGTHS: Record<ReplyLengthId, ReplyLengthProfile> = {
 
 export const DEFAULT_REPLY_LENGTH: ReplyLengthId = 'standard';
 
-/** Ids that older apps and stored settings still send. They map onto the current levels. */
 const LEGACY_REPLY_LENGTHS: Partial<Record<string, ReplyLengthId>> = {
   short: 'brief',
   medium: 'standard',
   long: 'deep',
 };
 
-/** The current id for a value that may be a current id or a legacy one. Undefined if neither. */
 export function normalizeReplyLength(value: string | null | undefined): ReplyLengthId | undefined {
   if (!value) return undefined;
   return REPLY_LENGTH_IDS.find((id) => id === value) ?? LEGACY_REPLY_LENGTHS[value];
 }
 
-/**
- * Add the length reminder to the end of the latest user message. A model follows the last thing it
- * reads best. The input is not mutated, and the result is meant for the request only: never save it
- * to the conversation. A conversation that does not end on a plain-text user turn is returned as is.
- */
 export function withLengthReminder(
   messages: ChatMessages[],
   length: ReplyLengthId | undefined,
@@ -87,15 +64,9 @@ export function withLengthReminder(
   ];
 }
 
-/**
- * The generation ceiling. Deliberately large: it exists to stop a runaway, not to shape replies, and
- * reasoning tokens count against it.
- */
 export const DEFAULT_MAX_OUTPUT_TOKENS = 32_000;
 
-/** Models whose provider rejects the default ceiling. Keep provider quirks here, not at call sites. */
 const MAX_OUTPUT_TOKEN_OVERRIDES: readonly { prefix: string; maxTokens: number }[] = [
-  // Muse Spark takes a smaller completion budget than the default.
   { prefix: 'meta/muse-spark-1.3', maxTokens: 1_600 },
 ];
 
@@ -106,15 +77,10 @@ export function getMaxOutputTokens(model: string): number {
   );
 }
 
-/** True when a stream ended because it ran into the output cap. */
 export function hitOutputCap(finishReasons: readonly string[]): boolean {
   return finishReasons.some((reason) => reason === 'length' || reason === 'max_output_tokens');
 }
 
-/**
- * Reply style: who the assistant sounds like. Length is a separate axis (above). Shared so every
- * surface that talks to a model gets the same personas.
- */
 export const REPLY_STYLE_IDS = ['partner', 'friend', 'straight'] as const;
 
 export type ReplyStyleId = (typeof REPLY_STYLE_IDS)[number];
@@ -122,7 +88,6 @@ export type ReplyStyleId = (typeof REPLY_STYLE_IDS)[number];
 export type ReplyStyleProfile = {
   name: string;
   note: string;
-  /** Appended to the system prompt. */
   guidance: string;
 };
 

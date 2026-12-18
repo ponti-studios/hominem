@@ -1,10 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Transfer linking: a transaction may point at its counterpart (the other leg of an internal
--- transfer). ON DELETE SET NULL means deleting one leg clears the link on the other with no
--- application code. The link is mirrored by the write path (both rows point at each other);
--- there is no auto-detection — a client proposes the pairing.
 ALTER TABLE app.finance_transactions
   ADD COLUMN IF NOT EXISTS counterpart_id uuid
     REFERENCES app.finance_transactions(id) ON DELETE SET NULL;

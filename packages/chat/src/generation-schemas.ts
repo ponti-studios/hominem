@@ -1,9 +1,3 @@
-// Runtime schemas for the generation machine's event contract. Each one is
-// `satisfies`-checked against the hand-written type it mirrors in
-// generation-machine/types.ts and generation-events.ts, so if either shape
-// changes you get a compile error here instead of silent drift. Exported
-// separately via the `./schemas` subpath so consumers can validate the wire
-// contract without pulling in the whole generation engine.
 import { z } from 'zod';
 
 import { generationPhaseSchema } from './generation-phase';
@@ -297,9 +291,6 @@ export const GenerationHistoryEventPayloadSchema = z.discriminatedUnion('type', 
   historySchemas['generation.failed'],
 ]) satisfies z.ZodType<GenerationHistoryEventPayload>;
 
-// Two small envelope factories — one per sequence shape — rather than one
-// generic with a runtime type check, so `sequence`'s type (number vs null)
-// stays a compile-time guarantee instead of a cast.
 const historyEventEnvelope = <TType extends GenerationHistoryEventPayload['type']>(
   type: TType,
   payload: z.ZodType<Extract<GenerationHistoryEventPayload, { type: TType }>>,
@@ -369,8 +360,6 @@ const GenerationDeltaEventSchema = z.discriminatedUnion('type', [
   deltaEventEnvelope('speech-chunk', deltaSchemas['speech-chunk']),
 ]);
 
-// The single canonical wire schema — every event this system can send,
-// persisted or ephemeral, in one envelope shape.
 export const GenerationEventSchema = z.union([
   GenerationHistoryEventSchema,
   GenerationDeltaEventSchema,
@@ -388,9 +377,6 @@ export function parseGenerationEvent(input: unknown): GenerationEvent {
   return GenerationEventSchema.parse(input);
 }
 
-// Kept as an alias — this used to be a real union of two distinct envelope
-// shapes; now it's just the canonical event schema/type under its
-// established name, so the many existing import sites don't need renaming.
 export function parseGenerationWireEvent(input: unknown): GenerationEvent {
   return GenerationEventSchema.parse(input);
 }
@@ -414,12 +400,8 @@ export function getGenerationFailureMessage(event: GenerationEvent): string | nu
   return null;
 }
 
-// The only part of a generation run the client reads when it restores an interrupted stream.
 export const generationRunStatusSchema = z.object({ status: z.string().optional() });
 
-// What the phone heard of a spoken reply, sent when it stops talking. `generatedClips` is how many
-// clips it received and `heardClips` how many it played to their end; `heardToEnd` means the whole
-// reply, up to its closing clip. The server stores the reply's audio only if all of it was heard.
 export const speechHeardReportSchema = z
   .object({
     generatedClips: z.number().int().min(0).max(10_000),

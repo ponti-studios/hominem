@@ -36,8 +36,6 @@ private enum OrbFeedError: LocalizedError {
   }
 }
 
-/// The microphone as a spectrum ring. Mirrors WaveformCore.LiveInput's tap without taking
-/// ownership of the app's audio session; the app configures its session as usual.
 private final class MicrophoneFeed: @unchecked Sendable {
   let spectrum = SpectrumRing(bands: orbBands, capacity: 8192)
   let clock = StreamClock()
@@ -96,7 +94,6 @@ private final class MicrophoneFeed: @unchecked Sendable {
   }
 }
 
-/// Quiet synthetic waveform for thinking and speaking states until real audio is provided.
 private final class AmbientFeed: @unchecked Sendable {
   let spectrum = SpectrumRing(bands: orbBands, capacity: 8192)
   let clock = StreamClock()
@@ -154,8 +151,6 @@ private final class AmbientFeed: @unchecked Sendable {
   }
 }
 
-/// Decodes a file into a spectrum and replays its columns at listening speed. It does not play
-/// audio; apps keep owning playback and pass the file they are playing.
 private final class FileFeed: @unchecked Sendable {
   let spectrum = SpectrumRing(bands: orbBands, capacity: 8192)
   let clock = StreamClock()

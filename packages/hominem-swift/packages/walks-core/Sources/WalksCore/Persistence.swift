@@ -2,8 +2,6 @@ import CloudKit
 import CoreData
 import Foundation
 
-// MARK: - Core Data entity
-
 @objc(PersistedWalk)
 public final class PersistedWalk: NSManagedObject {
   @NSManaged public var id: UUID
@@ -24,8 +22,6 @@ public final class PersistedWalk: NSManagedObject {
     return WalkRoute(id: id, startDate: startDate, endDate: endDate, locations: locations)
   }
 }
-
-// MARK: - Real store (Core Data + optional CloudKit)
 
 @MainActor
 public final class WalkStore: WalkLibraryDataSource {
@@ -157,8 +153,6 @@ public final class WalkStore: WalkLibraryDataSource {
     }
   }
 
-  // MARK: WalkLibraryDataSource
-
   public func fetchWalkMonths(calendar: Calendar = .current) async throws -> [WalkMonth] {
     if let loadError { throw loadError }
     let context = container.newBackgroundContext()
@@ -279,8 +273,6 @@ public final class WalkStore: WalkLibraryDataSource {
       return WalkRouteSummaryPage(summaries: summaries, nextCursor: nextCursor, hasMore: hasMore)
     }
   }
-
-  // MARK: Additional persistence API used by the app
 
   public func save(_ routes: [WalkRoute]) throws {
     guard !routes.isEmpty else { return }

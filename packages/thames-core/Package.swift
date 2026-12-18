@@ -3,7 +3,6 @@ import PackageDescription
 
 let package = Package(
   name: "ThamesCore",
-  // iOS 18, macOS 15 and watchOS 10: the shared Watch runtime/contracts and telemetry.
   platforms: [.iOS(.v18), .macOS(.v15), .watchOS(.v10)],
   products: [
     .library(name: "VoiceTelemetry", targets: ["VoiceTelemetry"]),

@@ -1,9 +1,5 @@
 -- +goose Up
 
--- M7: Warehouse 1:1 — add categorization, mask, and currency columns to
--- app.finance_transactions. `excluded` is already added by the pending
--- migration 20260803120000. `category_id` is an FK into the new
--- finance_categories table (M1).
 
 ALTER TABLE app.finance_transactions
   ADD COLUMN IF NOT EXISTS currency_code text NOT NULL DEFAULT 'USD',

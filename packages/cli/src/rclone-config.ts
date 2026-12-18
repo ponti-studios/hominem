@@ -1,6 +1,5 @@
 import type { TokenFile } from './google.js';
 
-// The token in the shape rclone's drive backend stores it.
 export function rcloneTokenJson(token: TokenFile): string {
   return JSON.stringify({
     access_token: token.token,
@@ -10,10 +9,6 @@ export function rcloneTokenJson(token: TokenFile): string {
   });
 }
 
-// Sets `fields` in the `[name]` section of an rclone.conf, creating the section if it's missing
-// and leaving every other key and section alone. We edit the file instead of calling
-// `rclone config update` because that would put the client secret and token in argv, where
-// `ps` can see them.
 export function upsertRcloneRemote(
   conf: string,
   name: string,
@@ -38,7 +33,6 @@ export function upsertRcloneRemote(
     pending.delete(key);
     return `${key} = ${value}`;
   });
-  // Insert new keys before any trailing blank lines so sections stay separated.
   let insertAt = section.length;
   while (insertAt > 0 && section[insertAt - 1] === '') insertAt -= 1;
   section.splice(insertAt, 0, ...[...pending].map(([key, value]) => `${key} = ${value}`));

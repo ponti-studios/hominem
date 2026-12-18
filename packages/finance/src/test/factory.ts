@@ -1,5 +1,3 @@
-// The one place finance test data gets written. Test files say what they need; this does the writing.
-// Everything takes overrides typed from the real tables, so a column rename breaks here, loudly.
 import { randomUUID } from 'node:crypto';
 
 import { authDb, db, type Insertable, sql, type Updateable } from '@hominem/db/core';
@@ -32,10 +30,6 @@ export async function seedUser(input: { id?: string; name?: string; email?: stri
   return user;
 }
 
-/**
- * Deletes the users and everything they own. Most tables cascade from `user`; rules hold a RESTRICT
- * reference to categories, and categories don't cascade, so those go by hand, in this order.
- */
 export async function removeUsers(...userIds: string[]): Promise<void> {
   if (userIds.length === 0) return;
   await db.transaction().execute(async (trx) => {
@@ -53,7 +47,6 @@ export async function removeUsers(...userIds: string[]): Promise<void> {
   await authDb.deleteFrom('user').where('id', 'in', userIds).execute();
 }
 
-/** For suites with fixed ids: wipes whatever a previous run left behind, then seeds fresh users. */
 export async function resetUsers(...userIds: string[]): Promise<void> {
   await removeUsers(...userIds);
   for (const id of userIds) await seedUser({ id });
@@ -67,7 +60,6 @@ export function seedAccount(input: With<AppFinanceAccounts, 'userId'>) {
     .executeTakeFirstOrThrow();
 }
 
-/** Seeds accounts in order, all owned by `userId` unless a row says otherwise. */
 export async function seedAccounts(
   userId: string,
   rows: Array<Partial<Insertable<AppFinanceAccounts>>>,
@@ -77,7 +69,6 @@ export async function seedAccounts(
   return created;
 }
 
-/** For suites sharing one long-lived user: seeds accounts with fixed ids unless they're already there. */
 export async function ensureAccounts(
   userId: string,
   rows: Array<Partial<Insertable<AppFinanceAccounts>> & { id: string }>,
@@ -91,7 +82,6 @@ export async function ensureAccounts(
   }
 }
 
-/** A throwaway category with one budget on it, plus the teardown for both. */
 export async function seedBudgetedCategory(userId: string, name = `Budgeted ${randomUUID()}`) {
   const category = await seedCategory({ userId, name });
   const budget = await seedBudget({
@@ -111,7 +101,6 @@ export async function seedBudgetedCategory(userId: string, name = `Budgeted ${ra
   };
 }
 
-/** For columns the production `updateAccount` doesn't expose, like allowed currencies. */
 export async function patchAccount(id: string, patch: Updateable<AppFinanceAccounts>) {
   await db.updateTable('app.financeAccounts').set(patch).where('id', '=', id).execute();
 }
@@ -128,12 +117,10 @@ type SeedTransactionInput = Omit<Parameters<typeof createTransaction>[0], 'curre
   currencyCode?: string;
 };
 
-/** Goes through the production `createTransaction`, so fixtures can't drift from the real write. */
 export function seedTransaction(input: SeedTransactionInput) {
   return createTransaction({ currencyCode: 'USD', ...input });
 }
 
-/** Seeds rows in order, all owned by `userId` unless a row says otherwise. */
 export async function seedTransactions(
   userId: string,
   rows: Array<Omit<SeedTransactionInput, 'userId'> & { userId?: string }>,
@@ -143,7 +130,6 @@ export async function seedTransactions(
   return created;
 }
 
-/** Bulk insert for scale cases, where one write per row would crawl. Returns the new ids. */
 export async function seedRepeatedTransactions(
   count: number,
   row: Omit<Insertable<AppFinanceTransactions>, 'id' | 'externalId'>,
@@ -161,7 +147,6 @@ export async function seedRepeatedTransactions(
   return rows.map((entry) => entry.id);
 }
 
-/** Debit rows sharing an owner, account, category and date, written in bulk for large merges. */
 export async function seedCategorizedRows(
   shared: Pick<
     Insertable<AppFinanceTransactions>,
@@ -210,17 +195,12 @@ export async function seedTagAssignments(
     .execute();
 }
 
-/** A tag plus its assignments in one go. */
 export async function seedTagOn(input: Parameters<typeof seedTag>[0], entityIds: string[]) {
   const tag = await seedTag(input);
   await seedTagAssignments(tag.id, entityIds);
   return tag;
 }
 
-/**
- * Remembers which transactions and tags these users own right now. The returned function deletes
- * anything added since, so cases can share one baseline without leaking into each other.
- */
 export async function keepBaseline(...userIds: string[]): Promise<() => Promise<void>> {
   const owned = async () => ({
     transactions: await db
@@ -247,12 +227,10 @@ export async function keepBaseline(...userIds: string[]): Promise<() => Promise<
       await db.deleteFrom('app.tagAssignments').where('entityId', 'in', transactionIds).execute();
       await removeTransactions(...transactionIds);
     }
-    // Assignments cascade with their tag.
     if (tagIds.length > 0) await db.deleteFrom('app.tags').where('id', 'in', tagIds).execute();
   };
 }
 
-/** Soft-removes a tag's assignments as of `removedAt`, the way an untag leaves them. */
 export async function removeTagAssignments(tagId: string, removedAt: string): Promise<void> {
   await db
     .updateTable('app.tagAssignments')
@@ -273,7 +251,6 @@ export function seedBill(input: Insertable<AppFinanceBills>) {
   return db.insertInto('app.financeBills').values(input).returningAll().executeTakeFirstOrThrow();
 }
 
-/** Empties these users' ledgers between cases. Users, accounts and categories stay put. */
 export async function clearLedger(...userIds: string[]): Promise<void> {
   await db.deleteFrom('app.financeBillBalanceEntries').where('userId', 'in', userIds).execute();
   await db.deleteFrom('app.financeBills').where('userId', 'in', userIds).execute();
@@ -282,7 +259,6 @@ export async function clearLedger(...userIds: string[]): Promise<void> {
   await db.deleteFrom('app.tags').where('ownerUserid', 'in', userIds).execute();
 }
 
-/** Puts users back to having no profile, so no primary currency either. */
 export async function removeProfiles(...userIds: string[]): Promise<void> {
   await db.deleteFrom('app.userProfiles').where('userId', 'in', userIds).execute();
 }
@@ -307,7 +283,6 @@ export function seedRunwayPreferences(input: Insertable<AppFinanceRunwayPreferen
   return db.insertInto('app.financeRunwayPreferences').values(input).execute();
 }
 
-/** Forces columns into states no production write allows, e.g. to simulate drift. */
 export async function patchTransactions(
   ids: string[],
   patch: Updateable<AppFinanceTransactions>,

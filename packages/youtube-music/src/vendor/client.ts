@@ -44,43 +44,21 @@ import {
 import { createTranslator, type Translator } from './i18n/index.ts';
 import type { JsonObject } from './types/json.ts';
 
-/** Receives non-fatal warnings, such as a failed visitor-data lookup. */
 export interface Logger {
-  /** Called with a human-readable warning. */
   warn(message: string): void;
 }
 
-/** Options of the {@link YTMusic} constructor. All are optional. */
 export interface YTMusicOptions {
-  /**
-   * Browser request headers of a logged-in YouTube Music session, as an object or JSON string.
-   * Hominem writes these to auth.json from its Chrome cookie harvest.
-   */
   auth?: AuthInput;
-  /** Language of returned data. Default: `"en"`. */
   language?: Language;
-  /** Location (`gl`) of the user. Default: determined by the server. */
   location?: Location;
-  /**
-   * Brand account user id, to send requests on behalf of a brand account.
-   * Found at https://myaccount.google.com/brandaccounts (the id in `/b/<user_id>/`).
-   */
   user?: string;
-  /**
-   * Visitor data to send as `X-Goog-Visitor-Id`. When omitted, it is fetched from the
-   * YouTube Music homepage once, on the first request.
-   */
   visitorData?: string;
-  /** Custom fetch implementation, e.g. for proxies (undici `ProxyAgent`), testing or recording. */
   fetch?: FetchLike;
-  /** Per-attempt timeout in milliseconds. Default: 30000. */
   timeoutMs?: number;
-  /** Retries on 429/5xx/network errors for read requests. A number sets the retry count. Default: disabled. */
   retry?: number | RetryOptions | false;
   hooks?: HttpHooks;
-  /** User-Agent header for unauthenticated requests (browser auth uses the browser's). Default: a recent desktop Firefox. */
   userAgent?: string;
-  /** Receives non-fatal warnings. Default: `console`. */
   logger?: Logger;
 }
 
@@ -88,19 +66,12 @@ const LANGUAGES: ReadonlySet<string> = new Set(SUPPORTED_LANGUAGES);
 const LOCATIONS: ReadonlySet<string> = new Set(SUPPORTED_LOCATIONS);
 const VISITOR_DATA_REGEX = /ytcfg\.set\s*\(\s*({.+?})\s*\)\s*;/;
 
-/**
- * Allows automated interactions with YouTube Music by emulating the web client's requests.
- * Permits both authenticated and unauthenticated requests.
- *
- * All methods are async. Every method accepts an `AbortSignal` through its options.
- */
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- methods are attached below
 export class YTMusic implements ClientContext {
   readonly language: Language;
   readonly location: Location | undefined;
   readonly user: string | undefined;
   readonly authType: AuthType;
-  /** @internal translator for localized section titles */
   readonly t: Translator;
 
   readonly #http: HttpConfig;
@@ -113,11 +84,6 @@ export class YTMusic implements ClientContext {
   #visitorData: Promise<string | undefined> | undefined;
   readonly #memo = new Map<string, { expires: number; value: Promise<unknown> }>();
 
-  /**
-   * Creates a client. Without `auth`, only public data is available. Nothing is requested until the
-   * first call.
-   * @throws {@link YTMusicUserError} for invalid `auth`, `language` or `location`
-   */
   constructor(options: YTMusicOptions = {}) {
     const language = options.language ?? 'en';
     if (!LANGUAGES.has(language)) {
@@ -165,10 +131,6 @@ export class YTMusic implements ClientContext {
     }
   }
 
-  /**
-   * Creates a client from an auth file written by the `browser` CLI command (compatible with
-   * ytmusicapi's `browser.json`). Node.js, Bun and Deno only.
-   */
   static async fromAuthFile(
     path: string,
     options: Omit<YTMusicOptions, 'auth'> = {},
@@ -177,15 +139,10 @@ export class YTMusic implements ClientContext {
     return new YTMusic({ ...options, auth: await fs.readFile(path, 'utf8') });
   }
 
-  /**
-   * Sends a raw InnerTube request, e.g. `ytm.request("browse", { browseId: "FEmusic_home" })`.
-   * Escape hatch for endpoints this library does not wrap (yet). Returns the parsed JSON response.
-   */
   request(endpoint: string, body: JsonObject = {}, options: RequestOptions = {}): Promise<any> {
     return this.sendRequest(endpoint, body, options);
   }
 
-  /** @internal POST to `youtubei/v1/<endpoint>`; `body` is not mutated. */
   async sendRequest(
     endpoint: string,
     body: JsonObject = {},
@@ -212,7 +169,6 @@ export class YTMusic implements ClientContext {
     return parseJsonResponse(response);
   }
 
-  /** @internal GET with the client's headers; the response is returned whatever its status. */
   async sendGetRequest(url: string, options: GetRequestOptions = {}): Promise<HttpResponse> {
     return send(this.#http, withParams(url, options.params), {
       method: 'GET',
@@ -222,7 +178,6 @@ export class YTMusic implements ClientContext {
     });
   }
 
-  /** @internal any request with the client's (auth) headers plus `options.headers`; `null` removes a header */
   async sendRawRequest(url: string, options: RawRequestOptions): Promise<HttpResponse> {
     const headers = await this.#headers(options.signal);
     for (const [name, value] of Object.entries(options.headers ?? {})) {
@@ -239,19 +194,16 @@ export class YTMusic implements ClientContext {
     });
   }
 
-  /** @internal a header from the user's browser auth headers */
   authHeader(name: string): string | null {
     return this.#authHeaders[name.toLowerCase()] ?? null;
   }
 
-  /** @internal throws if the client has no credentials */
   checkAuth(): void {
     if (this.authType === 'unauthorized') {
       throw new YTMusicUserError('Please provide authentication before using this function');
     }
   }
 
-  /** @internal per-client TTL cache, see {@link ClientContext.memo} */
   memo<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
     const cached = this.#memo.get(key);
     if (cached && cached.expires > Date.now()) return cached.value as Promise<T>;
@@ -263,10 +215,8 @@ export class YTMusic implements ClientContext {
     return value;
   }
 
-  /** Headers for unauthenticated requests (and the visitor id lookup). */
   #initHeaders(): Headers {
     const headers = new Headers({ ...YTMUSIC_INIT_HEADERS, 'user-agent': this.#userAgent });
-    // consent cookie, see https://policies.google.com/technologies/cookies
     headers.set('cookie', 'SOCS=CAI');
     return headers;
   }
@@ -281,17 +231,12 @@ export class YTMusic implements ClientContext {
       if (visitorData) headers.set('x-goog-visitor-id', visitorData);
     }
 
-    // the SAPISIDHASH contains a timestamp, so it is recomputed for every request
     if (this.authType === 'browser') {
       headers.set('authorization', await getAuthorization(`${this.#sapisid} ${this.#origin}`));
     }
     return headers;
   }
 
-  /**
-   * Fetches the visitor id once and shares the pending promise between concurrent first requests.
-   * A failed fetch is not cached, so the next request tries again.
-   */
   #getVisitorData(): Promise<string | undefined> {
     this.#visitorData ??= this.#fetchVisitorData().catch((error: unknown) => {
       this.#visitorData = undefined;
@@ -301,7 +246,6 @@ export class YTMusic implements ClientContext {
   }
 
   async #fetchVisitorData(): Promise<string | undefined> {
-    // not tied to any caller's signal: the result is shared between requests
     const response = await send(this.#http, YTM_DOMAIN, {
       method: 'GET',
       headers: this.#initHeaders(),
@@ -309,7 +253,6 @@ export class YTMusic implements ClientContext {
     });
     const visitorData = extractVisitorData(response.text);
     if (!visitorData) {
-      // upstream silently sends an empty X-Goog-Visitor-Id in this case
       this.#logger.warn(
         `yt-music-node: could not read visitor data from ${YTM_DOMAIN} (HTTP ${response.status}); ` +
           'continuing without X-Goog-Visitor-Id. Pass `visitorData` to skip this lookup.',
@@ -319,8 +262,6 @@ export class YTMusic implements ClientContext {
   }
 }
 
-// Endpoint methods live in src/endpoints/* and are attached to the prototype; declaration merging
-// adds their signatures to the class type.
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export interface YTMusic
   extends
@@ -353,7 +294,6 @@ for (const methods of [
   }
 }
 
-/** Extracts `VISITOR_DATA` from the first `ytcfg.set({...});` call in a YouTube Music page. */
 export function extractVisitorData(html: string): string | undefined {
   const match = VISITOR_DATA_REGEX.exec(html);
   if (!match) return undefined;

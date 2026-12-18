@@ -19,13 +19,6 @@ function persistedCategoryIds(categoryIds: string[]): string[] {
   return categoryIds.filter((id) => FINANCE_CATEGORY_UUID.test(id));
 }
 
-/**
- * Taxonomy under a category: tags are the drill-down layer. A category says *what bucket* a
- * transaction belongs to; the tags on that transaction say *which component of the bucket* it
- * came from. A merge preserves each absorbed category as a tag, so the bucket can always be
- * re-split along its former boundaries.
- */
-
 export interface CategoryRef {
   id: string;
   name: string;
@@ -37,29 +30,16 @@ export type FinanceCategoryMergeReason =
   | 'untagged_sources'
   | 'unrepointed_rules';
 
-/**
- * Which stage of the ordered merge to run. `all` (the default) is the whole preserve → repoint →
- * merge flow; the others run one stage so the ordering can be driven and inspected step by step.
- * Skipping a stage is never free: the merge stage refuses while a source is untagged or a rule
- * still names one.
- */
 export type CategoryMergeStage = 'all' | 'preserve' | 'repoint' | 'merge';
 
 export interface MergeCategoryInput {
-  /** One or more categories to fold away, by name or id. */
   from: string | string[];
-  /** The category to keep, by name or id. */
   into: string;
 }
 
 export interface PreservedCategoryTag {
   category: CategoryRef;
-  /**
-   * The tag that now identifies the source category's transactions. `id` is null on a dry run
-   * for a tag that would be created.
-   */
   tag: { id: string | null; name: string };
-  /** false when the user already had an equivalent tag (by name or slug). */
   tagCreated: boolean;
   transactionsTagged: number;
 }
@@ -72,21 +52,17 @@ export interface PreserveCategoryTagsResult {
 export interface CategoryRuleRef {
   id: string;
   name: string;
-  /** The category this rule pointed at when it was found. */
   category: CategoryRef;
 }
 
 export interface RepointCategoryRulesResult {
-  /** Rules that now file into the merge target, each with the category it used to name. */
   repointed: CategoryRuleRef[];
 }
 
 export interface MergeCategoryTransactionsResult {
   transactionsReassigned: number;
   removedCategories: CategoryRef[];
-  /** Sources whose transactions are not all marked with their preserving tag. */
   untaggedSources: CategoryRef[];
-  /** Rules that still name a source category. Non-empty means the merge refused to run. */
   blockedRules: CategoryRuleRef[];
   budgetMerge: FinanceCategoryBudgetMerge;
 }
@@ -106,13 +82,10 @@ export interface CategoryMergeSteps {
 export interface MergeFinanceCategoriesResult {
   transactionsReassigned: number;
   category: CategoryRef | null;
-  /** The first removed category, kept for callers that merged a single source. */
   removedCategory: CategoryRef | null;
   removedCategories: CategoryRef[];
   reason: FinanceCategoryMergeReason | null;
-  /** Sources still carrying untagged transactions when the merge refused; empty otherwise. */
   untaggedSources: CategoryRef[];
-  /** Rules still naming a source category when the merge refused; empty otherwise. */
   blockedRules: CategoryRuleRef[];
   steps: CategoryMergeSteps | null;
   currencyTotals: CategoryCurrencyTotal[];
@@ -143,9 +116,6 @@ async function resolveMerge(
       (await resolveFinanceCategory(userId, nameOrId)) ??
       (allowPreviewIds ? resolvePreviewFinanceCategoryId(userId, nameOrId) : null);
     if (!source) return { merge: null, reason: 'unknown_category' };
-    // Uncategorized is where unclassified rows collect; folding it away would rewrite the
-    // whole fallback bucket, so it may only ever be a target. Checked before the target so a
-    // merge out of Uncategorized is refused even when the target is gone.
     if (source.name.toLowerCase() === UNCATEGORIZED_NAME.toLowerCase()) {
       return { merge: null, reason: 'protected_category' };
     }
@@ -168,17 +138,10 @@ async function resolveMerge(
   };
 }
 
-/** The slug app.tags derives from a category name, so "equivalent tag" means the same thing. */
 function tagSlug(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
 
-/**
- * Two sources that resolve to the same tag cannot stay distinguishable after the merge — for
- * example `Food & Drink` and `Food Drink` share the slug `food-drink`, so the tag helper would
- * hand both the same tag and a tag filter would return their union. That is the one thing the
- * preserve stage exists to prevent, so it refuses and names the pair instead of merging.
- */
 async function assertDistinctSourceTags(
   executor: DbHandle,
   userId: string,
@@ -383,15 +346,6 @@ async function categoryCurrencyTotals(
   return totals;
 }
 
-/**
- * Stage 3 — the merge. Before moving a single row it re-scans rule references: a rule that still
- * names a source blocks the merge, and the caller gets the offending rules back by name. That
- * scan is what makes skipping the stages impossible — a merge attempted without repointing is
- * refused, never silently performed.
- *
- * Per-currency totals over the affected categories are captured before and after, and a mismatch
- * rolls the whole thing back: a merge may change classification, never the money.
- */
 export async function mergeCategoryTransactions(
   userId: string,
   input: MergeCategoryInput,
@@ -428,7 +382,6 @@ function emptyBudgetMerge(): FinanceCategoryBudgetMerge {
   return { budget: null, tagBudgets: [], sourceBudgetCount: 0, monthlyRunwayBudgets: [] };
 }
 
-/** Sources whose transactions are not all marked with the tag that would identify them. */
 async function findUntaggedSources(
   executor: DbHandle,
   userId: string,
@@ -469,8 +422,6 @@ async function mergeWith(
     };
   }
 
-  // Stage 1 first: sources that cannot be told apart, or that are not fully tagged, would lose
-  // the record of which transactions came from where — refuse rather than merge them.
   await assertDistinctSourceTags(executor, userId, sources);
   const untaggedSources = await findUntaggedSources(executor, userId, sources);
   if (untaggedSources.length > 0) {
@@ -482,7 +433,6 @@ async function mergeWith(
     };
   }
 
-  // Stage 2: an automation that still names a source would recreate it on the next import.
   const blockedRules = await findRulesReferencing(executor, userId, sourceIds);
   if (blockedRules.length > 0) {
     return {
@@ -542,12 +492,6 @@ async function mergeWith(
   };
 }
 
-/**
- * The safe category merge: preserve tags → repoint rules → merge, in one transaction and in that
- * order. `dryRun` reports all three stages without writing. `stage` runs one stage at a time for a
- * caller that needs to drive and inspect the ordering; the merge stage re-checks both earlier
- * stages, so a skipped one is refused with the offending categories or rules named.
- */
 export async function mergeFinanceCategories(
   userId: string,
   input: MergeCategoryInput,
@@ -664,7 +608,6 @@ export async function mergeFinanceCategories(
   }
 
   return db.transaction().execute(async (trx) => {
-    // Ordered on purpose: the guarantees only hold in this sequence.
     const preserveTags =
       stage === 'all' || stage === 'preserve'
         ? await preserveWith(trx, userId, sources, { dryRun: false })
@@ -712,7 +655,6 @@ async function countCategoryTransactionsFor(
 }
 
 export interface CategoryTagBreakdownRow {
-  /** null is the untagged bucket. */
   tagId: string | null;
   tagName: string;
   currencyCode: string;
@@ -724,10 +666,8 @@ export interface CategoryTagBreakdown {
   category: CategoryRef;
   from: string;
   to: string;
-  /** Set only when every matched transaction is in one currency. */
   currencyCode: string | null;
   tags: CategoryTagBreakdownRow[];
-  /** The category's true totals per currency, which tag buckets can exceed when tags overlap. */
   totals: Array<{ currencyCode: string; spentCents: number; transactionCount: number }>;
   warnings: string[];
 }
@@ -736,11 +676,6 @@ function fallbackDate(daysAgo: number, now: Date): string {
   return new Date(now.getTime() - daysAgo * 86_400_000).toISOString().slice(0, 10);
 }
 
-/**
- * Drill-down: one category's spending grouped by tag, so the components a merge folded together
- * can still be filtered and totalled. Spending filters match `getFinanceSpendingByCategory` so a
- * tag bucket is comparable with the category total.
- */
 export async function getCategoryTagBreakdown(
   userId: string,
   input: { category: string; from?: string; to?: string; limit?: number },

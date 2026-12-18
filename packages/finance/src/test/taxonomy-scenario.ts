@@ -10,7 +10,6 @@ export interface Fixture {
   transactions: Record<'coffee' | 'food' | 'groceries' | 'restaurants', string[]>;
 }
 
-// Placeholder taxonomy only: a bucket and three components that are folded into it.
 const ROWS = [
   { key: 'groceries', amount: -25.5, postedOn: '2026-05-01', description: 'Grocery row one' },
   { key: 'groceries', amount: -10, postedOn: '2026-05-02', description: 'Grocery row two' },

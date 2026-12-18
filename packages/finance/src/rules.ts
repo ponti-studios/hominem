@@ -4,12 +4,6 @@ import type { Updateable } from 'kysely';
 
 import { resolveFinanceCategory } from './sheet-import';
 
-/**
- * Owner-scoped automation rules: a description pattern that files a matching transaction into one
- * category. The merge flow repoints rules (see `taxonomy.ts`), which is why a rule addresses its
- * category by id and why the category foreign key is RESTRICT.
- */
-
 export const FINANCE_RULE_MATCH_MODES = ['exact', 'contains', 'regex'] as const;
 export type FinanceRuleMatchMode = (typeof FINANCE_RULE_MATCH_MODES)[number];
 
@@ -22,7 +16,6 @@ export interface FinanceRule {
   priority: number;
   matchMode: FinanceRuleMatchMode;
   matchPattern: string;
-  /** The category this rule files matched transactions into. */
   category: { id: string; name: string };
 }
 
@@ -55,8 +48,6 @@ function toRule(row: RuleRow): FinanceRule {
     name: row.name,
     enabled: row.enabled,
     priority: row.priority,
-    // The column is CHECK-constrained to these values; the fallback is unreachable but keeps the
-    // boundary total without a cast.
     matchMode: isMatchMode(row.matchMode) ? row.matchMode : 'contains',
     matchPattern: row.matchPattern,
     category: { id: row.categoryId, name: row.categoryName },
@@ -165,9 +156,6 @@ export interface UpdateFinanceRuleInput {
   dryRun?: boolean;
 }
 
-/**
- * Update a rule, including repointing it at another category — the move a blocked merge asks for.
- */
 export async function updateFinanceRule(
   userId: string,
   input: UpdateFinanceRuleInput,

@@ -109,7 +109,6 @@ final class WalksCoreTests: XCTestCase {
   }
 
   func testLegacyLocationsArrayDecodes() throws {
-    // Pre-snapshot archives stored a plain locations array.
     let legacy = """
       {"id":"11111111-1111-1111-1111-111111111111",
        "startDate":721692800.0,"endDate":721692860.0,

@@ -17,22 +17,14 @@ export interface VoiceOrbErrorEvent {
 }
 
 export interface VoiceOrbProps {
-  /** Which motion preset the orb shows; colour is supplied separately. */
   state?: VoiceOrbState;
-  /** What feeds the spectrum. Omiro uses `microphone` while listening. */
   input?: VoiceOrbInput;
-  /** Side length in points. */
   size?: number;
-  /** Dot colour. */
   tint?: string;
-  /** Pause drawing/input without unmounting. */
   paused?: boolean;
-  /** Optional layout styling for the square container. */
   style?: StyleProp<ViewStyle>;
   testID?: string;
-  /** Omit for a decorative orb; set to expose it to VoiceOver. */
   accessibilityLabel?: string;
-  /** Microphone/engine problems, e.g. permission lost or engine failed to start. */
   onError?: (event: VoiceOrbErrorEvent) => void;
 }
 

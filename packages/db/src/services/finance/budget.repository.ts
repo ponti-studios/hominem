@@ -6,7 +6,6 @@ import type { AppFinanceBudgets } from '../../types/database';
 
 type FinanceBudgetRow = Selectable<AppFinanceBudgets>;
 
-/** Fixed set for V1: a custom period (every 45 days, every 6 months) is not a cadence. */
 export const FINANCE_BUDGET_CADENCES = ['weekly', 'monthly', 'quarterly', 'annual'] as const;
 
 export type FinanceBudgetCadence = (typeof FINANCE_BUDGET_CADENCES)[number];
@@ -20,11 +19,6 @@ const PERIODS_PER_YEAR: Record<FinanceBudgetCadence, number> = {
 
 const MAX_BUDGET_CENTS = 2_147_483_647;
 
-/**
- * Converts an amount from one cadence to another (52 weekly, 12 monthly, 4 quarterly, 1 annual
- * period a year), rounded to the nearest cent. Nested budgets are summed in the category
- * budget's cadence, so a weekly tag budget can sit inside a monthly category budget.
- */
 export function budgetAmountInCadence(
   amountCents: number,
   sourceCadence: FinanceBudgetCadence,
@@ -35,16 +29,13 @@ export function budgetAmountInCadence(
   );
 }
 
-/** The finance transactions table `app.tag_assignments` names in `entity_table`. */
 const FINANCE_TRANSACTION_ENTITY_TABLE = 'app.finance_transactions';
 
-/** The budget as the API exposes it: flat, JSON-serializable, no row types. */
 export type FinanceBudgetRecord = {
   id: string;
   userId: string;
   categoryId: string;
   categoryName: string;
-  /** Null on a category budget; set on a tag budget nested inside that category. */
   tagId: string | null;
   tagName: string | null;
   amountCents: number;
@@ -57,7 +48,6 @@ export type FinanceBudgetWriteInput = {
   categoryId: string;
   amountCents: number;
   cadence: FinanceBudgetCadence;
-  /** Set to create or replace the budget for that tag inside the category. */
   tagId?: string | null;
 };
 
@@ -69,11 +59,8 @@ export type FinanceBudgetPatch = {
 export type FinanceBudgetSpendRange = {
   categoryId: string;
   primaryCurrency: string;
-  /** Inclusive first transaction date (YYYY-MM-DD). */
   from: string;
-  /** Exclusive last transaction date (YYYY-MM-DD). */
   to: string;
-  /** Count only transactions carrying this tag. Omitted counts the whole category. */
   tagId?: string;
 };
 
@@ -142,7 +129,6 @@ const BUDGET_COLUMNS = [
   'tag.name as tagName',
 ] as const;
 
-/** Category budgets join their category; tag budgets additionally join their own tag. */
 function budgetsQuery(handle: DbHandle) {
   return handle
     .selectFrom('app.financeBudgets as budget')
@@ -152,10 +138,6 @@ function budgetsQuery(handle: DbHandle) {
     );
 }
 
-/**
- * Budgets are owner-scoped rows joined to their category, and spend is never stored: the
- * transaction queries here are the only source of a budget's spent total.
- */
 export const FinanceBudgetRepository = {
   async mergeCategories(
     handle: DbHandle,
@@ -390,7 +372,6 @@ export const FinanceBudgetRepository = {
     };
   },
 
-  /** Category budgets only: tag budgets are read with their category. */
   async list(handle: DbHandle, ownerUserId: string, limit = 50): Promise<FinanceBudgetRecord[]> {
     const rows = await budgetsQuery(handle)
       .select(BUDGET_COLUMNS)
@@ -403,7 +384,6 @@ export const FinanceBudgetRepository = {
     return rows.map(toBudget);
   },
 
-  /** A category's budget and every tag budget nested inside it. */
   async listByCategory(
     handle: DbHandle,
     ownerUserId: string,
@@ -434,7 +414,6 @@ export const FinanceBudgetRepository = {
     return row ? toBudget(row) : null;
   },
 
-  /** The category budget of a category (never one of its tag budgets). */
   async getByCategory(
     handle: DbHandle,
     ownerUserId: string,
@@ -450,11 +429,6 @@ export const FinanceBudgetRepository = {
     return row ? toBudget(row) : null;
   },
 
-  /**
-   * Serialises every write that can change the nested-budget invariant: holding the category's
-   * row lock means two concurrent saves cannot each pass the check and together exceed it.
-   * Returns null when the category is not the caller's.
-   */
   async lockCategory(
     handle: DbHandle,
     ownerUserId: string,
@@ -484,11 +458,6 @@ export const FinanceBudgetRepository = {
     return row ?? null;
   },
 
-  /**
-   * One category budget per (user, category), and one budget per tag inside that category: a
-   * second create for the same scope updates the existing row. Runs inside the caller's
-   * transaction, which holds the category budget row's lock.
-   */
   async create(
     handle: DbHandle,
     ownerUserId: string,
@@ -559,10 +528,6 @@ export const FinanceBudgetRepository = {
     return { budget, created: !existing };
   },
 
-  /**
-   * Makes the category's tag budgets exactly `inputs`: existing rows are updated in place (so
-   * their tracking start is kept), rows for tags no longer listed are removed.
-   */
   async replaceTagBudgets(
     handle: DbHandle,
     ownerUserId: string,
@@ -613,7 +578,6 @@ export const FinanceBudgetRepository = {
     return FinanceBudgetRepository.get(handle, ownerUserId, id);
   },
 
-  /** Deleting a category budget also deletes the tag budgets nested inside it. */
   async remove(handle: DbHandle, ownerUserId: string, id: string): Promise<boolean> {
     const target = await handle
       .selectFrom('app.financeBudgets')
@@ -660,20 +624,11 @@ export const FinanceBudgetRepository = {
     return row.primaryCurrency;
   },
 
-  /**
-   * Spent in one category over [from, to), in the primary currency. A primary-currency
-   * transaction counts its own amount; a foreign one counts only its settled primary-currency
-   * amount, the amount actually charged. Anything else is reported as uncounted, never
-   * converted at an invented rate. Spending is negative transaction amounts only, matching
-   * the finance report tools.
-   */
   async getSpentTotal(
     handle: DbHandle,
     ownerUserId: string,
     range: FinanceBudgetSpendRange,
   ): Promise<FinanceSpendTotal> {
-    // A tag budget counts only the category's transactions carrying that tag, using the same
-    // spend rules as the category budget it sits inside.
     const tagFilter = range.tagId
       ? sql<boolean>`exists (
           select 1 from app.tag_assignments ta
@@ -714,11 +669,6 @@ export const FinanceBudgetRepository = {
     };
   },
 
-  /**
-   * Spent per calendar period in one category over [from, to), keyed by the period's start
-   * date. Used to fold rollover period by period; `date_trunc` matches the cadence's own
-   * calendar period (week starts Monday).
-   */
   async getSpendByPeriod(
     handle: DbHandle,
     ownerUserId: string,
@@ -753,8 +703,6 @@ export const FinanceBudgetRepository = {
       .where(sql<boolean>`t.amount < 0`)
       .where('t.postedOn', '>=', range.from)
       .where('t.postedOn', '<', range.to)
-      // Group by ordinal: the select's period expression is cast to text, so it is not
-      // textually identical to a repeated `date_trunc(...)::date` group expression.
       .groupBy(sql`1`)
       .execute();
     return new Map(rows.map((row) => [String(row.periodStart), toCurrencyCents(row.spent)]));

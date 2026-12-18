@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Mock Google Workspace CLI: echoes argv and returns a canned Calendar list.
 console.log(
   JSON.stringify({
     kind: 'calendar#events',

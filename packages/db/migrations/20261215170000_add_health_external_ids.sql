@@ -1,6 +1,3 @@
--- HealthKit sync: samples carry a stable external id so re-syncing the same
--- sample updates it instead of duplicating it. Weight lands in
--- app.health_observations, workouts in app.health_activities.
 
 -- +goose Up
 -- +goose StatementBegin

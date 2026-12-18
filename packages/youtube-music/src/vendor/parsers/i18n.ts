@@ -1,7 +1,3 @@
-/**
- * Port of ytmusicapi/parsers/i18n.py. Every function takes the client's translator explicitly
- * instead of reading a module-global `_`.
- */
 import type { Translator } from '../i18n/index.ts';
 import {
   CAROUSEL,
@@ -52,7 +48,6 @@ export interface ChannelSection {
   results: any[];
 }
 
-/** Parses the carousels of an artist/channel page into `albums`, `singles`, `videos`, … */
 export function parseChannelContents(
   results: readonly any[],
   t: Translator,
@@ -73,7 +68,6 @@ export function parseChannelContents(
       .filter(
         (r) =>
           has(r, 'musicCarouselShelfRenderer') &&
-          // some carousels have no header; they can't belong to a category
           String(nav(r, [...CAROUSEL, ...CAROUSEL_TITLE, 'text'], true)).toLowerCase() ===
             categoryLocal.toLowerCase(),
       )

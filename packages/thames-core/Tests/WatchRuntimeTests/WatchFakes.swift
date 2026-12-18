@@ -14,7 +14,6 @@ final class FakeLink: WatchLink, @unchecked Sendable {
   var statusReply: WatchStatus?
   var latest: WatchStatus?
   private var _statusRequests = 0
-  /// Whether `transfer` leaves the clip outstanding (as the real session does).
   var transfersStayOutstanding = true
 
   let events: AsyncStream<WatchLinkEvent>
@@ -172,7 +171,6 @@ final class WatchRig {
     return condition()
   }
 
-  /// A snapshot from the phone.
   func phone(
     _ state: ConversationState, _ phase: ProcessingPhase = .idle, revision: Double,
     error: WatchErrorKind? = nil, conversation: WatchConversation? = nil

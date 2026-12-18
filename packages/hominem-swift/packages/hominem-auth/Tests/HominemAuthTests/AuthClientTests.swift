@@ -3,8 +3,6 @@ import Testing
 
 @testable import HominemAuth
 
-// MARK: - Cookie parsing (prod secure-cookie support)
-
 private func httpResponse(url: URL, setCookie: String) -> HTTPURLResponse {
   HTTPURLResponse(
     url: url,
@@ -44,7 +42,6 @@ struct AuthClientTests {
   @Test("session_data cookie is captured alongside the token")
   func extractSessionData() async throws {
     let url = URL(string: "https://api.ponti.io/api/auth/sign-in/email-otp")!
-    // HTTPCookie parsing handles one header; exercise fallback via combined value.
     let response = httpResponse(
       url: url,
       setCookie:
@@ -110,7 +107,6 @@ struct AuthClientTests {
   }
 }
 
-// Mirrors the private SessionPayload shape so we can lock the contract in tests.
 struct SessionPayloadFixture: Decodable {
   struct Session: Decodable {
     let id: String

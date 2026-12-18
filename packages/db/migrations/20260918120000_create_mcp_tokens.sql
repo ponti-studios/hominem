@@ -1,11 +1,5 @@
 -- +goose Up
 -- +goose StatementBegin
--- Personal access tokens for the MCP server (/api/mcp). The API mints a raw
--- `hmt_` token once and stores only its SHA-256 hash; the raw value is never
--- retrievable again. `scopes` is an allow-list from MCP_SCOPES; an empty array
--- means "all scopes" (resolved against the live scope set at request time), so
--- new scopes reach existing tokens automatically and a scoped token later only
--- needs a non-empty array.
 CREATE TABLE app.mcp_tokens (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   owner_userId text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,

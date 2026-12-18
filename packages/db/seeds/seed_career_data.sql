@@ -1,7 +1,3 @@
--- Career dev seed — realistic test data for all new career tables.
--- Finds the first existing user and seeds data under that user.
--- Safe to re-run: inserts guarded by existence checks.
--- Usage: psql -d hominem -f packages/db/seeds/seed_career_data.sql
 
 BEGIN;
 
@@ -14,7 +10,6 @@ BEGIN
     RAISE EXCEPTION 'No users found — create a user first before seeding career data';
   END IF;
 
-  -- ── Profile ────────────────────────────────────────────────────────────────
 
   INSERT INTO app.career_profile (
     id, owner_userid, slug, title, first_name, last_name, initials,
@@ -53,7 +48,6 @@ BEGIN
     SELECT 1 FROM app.career_profile WHERE owner_userid = target_uid
   );
 
-  -- ── Work engagements ───────────────────────────────────────────────────────
 
   INSERT INTO app.career_engagements (
     id, owner_userid, company, title, description, location,
@@ -92,7 +86,6 @@ BEGIN
     SELECT 1 FROM app.career_engagements WHERE owner_userid = target_uid
   );
 
-  -- ── Education ──────────────────────────────────────────────────────────────
 
   INSERT INTO app.career_education (
     id, owner_userid, school, degree, field_of_study,
@@ -121,7 +114,6 @@ BEGIN
     SELECT 1 FROM app.career_education WHERE owner_userid = target_uid
   );
 
-  -- ── Applications ───────────────────────────────────────────────────────────
 
   INSERT INTO app.career_applications (
     id, owner_userid, company, title, location, source,
@@ -155,7 +147,6 @@ BEGIN
     SELECT 1 FROM app.career_applications WHERE owner_userid = target_uid
   );
 
-  -- ── Application Stages ─────────────────────────────────────────────────────
 
   INSERT INTO app.career_application_stages (
     id, application_id, stage, stage_kind, stage_order, entered_at, notes
@@ -212,7 +203,6 @@ BEGIN
   )
   WHERE id = '00000000-0000-4000-8000-000000000031';
 
-  -- ── Application Notes ──────────────────────────────────────────────────────
 
   INSERT INTO app.career_application_notes (id, application_id, content)
   SELECT '00000000-0000-4000-8000-000000000050',
@@ -223,7 +213,6 @@ BEGIN
     WHERE application_id = '00000000-0000-4000-8000-000000000030'
   );
 
-  -- ── Application Files ──────────────────────────────────────────────────────
 
   INSERT INTO app.career_application_files (id, application_id, file_name, file_url, file_type)
   SELECT '00000000-0000-4000-8000-000000000055',
@@ -236,7 +225,6 @@ BEGIN
     WHERE application_id = '00000000-0000-4000-8000-000000000030'
   );
 
-  -- ── Skills ─────────────────────────────────────────────────────────────────
 
   INSERT INTO app.career_skills (
     id, owner_userid, name, category, level, years_of_experience, description, sort_order
@@ -258,7 +246,6 @@ BEGIN
     SELECT 1 FROM app.career_skills WHERE owner_userid = target_uid
   );
 
-  -- ── Projects ───────────────────────────────────────────────────────────────
 
   INSERT INTO app.career_projects (
     id, owner_userid, organization, title, description, short_description,
@@ -298,7 +285,6 @@ BEGIN
   WHERE project.owner_userid = target_uid
   ON CONFLICT DO NOTHING;
 
-  -- ── Testimonials ───────────────────────────────────────────────────────────
 
   INSERT INTO app.career_testimonials (
     id, owner_userid, name, title, company, content, rating, is_verified, sort_order
@@ -314,7 +300,6 @@ BEGIN
     SELECT 1 FROM app.career_testimonials WHERE owner_userid = target_uid
   );
 
-  -- ── Certifications ─────────────────────────────────────────────────────────
 
   INSERT INTO app.career_certifications (
     id, owner_userid, name, issuing_organization,
@@ -331,7 +316,6 @@ BEGIN
     SELECT 1 FROM app.career_certifications WHERE owner_userid = target_uid
   );
 
-  -- ── Social Links ───────────────────────────────────────────────────────────
 
   INSERT INTO app.career_social_links (
     id, owner_userid, github, linkedin, twitter, website

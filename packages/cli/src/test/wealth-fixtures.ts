@@ -1,4 +1,3 @@
-// Fake HOMINEM_HOME, Hominem API, Starling and Plaid for the wealth client cases.
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,7 +6,6 @@ import { test, vi } from 'vitest';
 
 const API_ORIGIN = 'https://api.test';
 
-/** An unsigned JWT-shaped access token; the CLI only reads who it's for. */
 export function fakeAccessToken(sub = 'synthetic-user'): string {
   const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
   return `${part({ alg: 'none' })}.${part({ sub })}.fixture-signature`;
@@ -16,7 +14,6 @@ export function fakeAccessToken(sub = 'synthetic-user'): string {
 type Handler = (url: URL, init?: RequestInit) => Response | undefined;
 type Tools = Record<string, (args: Record<string, unknown>) => unknown>;
 
-/** A signed-in, throwaway HOMINEM_HOME per test. Stubs and mocks get undone with it. */
 export const wealthTest = test.extend<{ home: string }>({
   home: async ({ task: _task }, use) => {
     const home = await mkdtemp(join(tmpdir(), 'hominem-wealth-test-'));
@@ -61,7 +58,6 @@ export const emptySyncResponse = {
   warnings: [],
 };
 
-/** The checkpoint file of the signed-in synthetic user. */
 async function syncStatePath(home: string): Promise<string> {
   vi.resetModules();
   const { accountKey } = await import('../wealth-state.js');
@@ -89,10 +85,6 @@ export function stubPlaidCredentials() {
   vi.stubEnv('PLAID_ENV', 'sandbox');
 }
 
-/**
- * Replaces `fetch`: provider handlers get first dibs, then the Hominem MCP endpoint answers with
- * `tools`. Anything else is "offline". Returns the tool calls made and the fetch mock.
- */
 export function stubWealthFetch(tools: Tools = {}, ...providers: Handler[]) {
   const calls: Array<{ name: string; arguments: Record<string, unknown> }> = [];
   const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
@@ -124,13 +116,9 @@ export function fakeStarling(data: {
   balance?: object;
   savingsGoals?: object[];
   spendingSpaces?: object[];
-  /** Answers every request with this status instead, like an expired token or a rate limit. */
   failWith?: number;
-  /** Answers only the spaces request with this status; the feeds and balances still work. */
   failSpaces?: number;
-  /** Rate-limits this many requests first, then answers normally. */
   rateLimitFirst?: number;
-  /** The Retry-After those rate-limited answers carry; null leaves the header out. Default "0". */
   rateLimitRetryAfter?: string | null;
   onRequest?: (url: URL, init?: RequestInit) => void;
 }): Handler {
@@ -147,7 +135,6 @@ export function fakeStarling(data: {
       );
     }
     if (data.failWith) {
-      // Retry-After 0 keeps a rate-limit case from sleeping through the retries.
       return Response.json(
         { error: 'fixture' },
         { status: data.failWith, headers: { 'retry-after': '0' } },
@@ -174,12 +161,10 @@ export function fakeStarling(data: {
   };
 }
 
-/** `pages` come back in offset order; liabilities are refused, like an item without the product. */
 export function fakePlaid(data: {
   accounts: object[];
   pages: object[][];
   onTransactions?: (body: Record<string, unknown>) => void;
-  /** Plaid's loading status; history is complete unless a test says otherwise. */
   status?: () => string;
 }): Handler {
   const total = data.pages.reduce((sum, page) => sum + page.length, 0);

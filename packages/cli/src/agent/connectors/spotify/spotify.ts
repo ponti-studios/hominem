@@ -1,47 +1,4 @@
 #!/usr/bin/env node
-/**
- * Spotify connector — official Web API (REST) over OAuth PKCE.
- *
- * The durable route, per the salvage ruling (2026-11-22): the official
- * Spotify Web API with a registered app, not the old mirror hack (that
- * connector died on playlists stuck public, edit-locked, no
- * remove/reorder).
- *
- * Auth is PKCE, no client secret: `hominem spotify auth` runs the whole
- * flow (authorize URL → localhost callback → code exchange → store the
- * refresh token in the machine env file). The app's redirect URIs must
- * include the callback (dashboard fix if the authorize step says so);
- * SPOTIFY_REDIRECT_URI pins a different one. Every API invocation first
- * refreshes the access token, then makes the call.
- *
- * Laws: every external HTTP call lands ONE events row in
- * ~/.hominem/agent.db (connector "spotify") — the token refresh included;
- * token values NEVER reach an events row (sanitized to grant_type +
- * expires_in). Secrets live in the environment (law 4): SPOTIFY_CLIENT_ID
- * and SPOTIFY_REFRESH_TOKEN; a missing variable is a named error, not
- * a guess.
- *
- * Usage (through the launcher):
- *   hominem spotify me
- *   hominem spotify playlists
- *   hominem spotify playlist <playlistId>
- *   hominem spotify search <query...>
- *   hominem spotify create <title> [--public]     # PRIVATE unless --public
- *   hominem spotify add <playlistId> <trackUri...>
- *   hominem spotify remove <playlistId> <trackUri...>
- *   hominem spotify auth                           # PKCE flow, localhost callback
- *   hominem spotify auth --url-only                # print URL + verifier, exit
- *   hominem spotify auth --code <code> --verifier <v>   # manual redirect paste
- *
- * Env (defaults in parens; SPOTIFY_ENV_FILE is where auth stores the
- * token line, replacing any existing line — idempotent, law 3):
- *   SPOTIFY_CLIENT_ID, SPOTIFY_REFRESH_TOKEN,
- *   SPOTIFY_API_URL (https://api.spotify.com/v1),
- *   SPOTIFY_ACCOUNTS_URL (https://accounts.spotify.com),
- *   SPOTIFY_REDIRECT_URI (http://127.0.0.1:8943/callback),
- *   SPOTIFY_SCOPES (read/profile + playlists read/modify),
- *   SPOTIFY_ENV_FILE (~/.hominem/env)
- */
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -59,7 +16,6 @@ const DEFAULT_SCOPES =
   'user-read-email user-read-private playlist-read-private playlist-modify-public playlist-modify-private';
 const AUTH_TIMEOUT_MS = 5 * 60_000;
 
-/** API/HTTP failure — the events row is already written when it throws. */
 class HttpError extends Error {
   readonly status: number;
   readonly body: unknown;
@@ -71,13 +27,8 @@ class HttpError extends Error {
   }
 }
 
-/** Env/config failure — nothing external happened, nothing is logged. */
 class NamedError extends Error {}
 
-/**
- * The most human-readable message an error carries: for API failures
- * that's the service's own error text, not just "HTTP 404".
- */
 function errorMessage(err: unknown): string {
   if (err instanceof HttpError) {
     if (typeof err.body === 'string') return err.body;
@@ -131,12 +82,6 @@ interface TokenResult {
   scope: string | null;
 }
 
-/**
- * POST to the token endpoint, logged with sanitized params/response —
- * grant_type is all the row ever says about the request; the response
- * row is {token_refreshed|token_stored, expires_in/scope}, never token
- * values (law: secrets never reach events rows).
- */
 async function tokenPost(
   form: Record<string, string>,
   rowShape: Record<string, unknown>,
@@ -216,8 +161,6 @@ async function refreshAccessToken(
       grant_type: 'refresh_token',
       refresh_token: refreshToken,
       client_id: clientId,
-      // Confidential apps refresh with their secret; PKCE public apps
-      // have none and the form just omits it. Never logged either way.
       ...(process.env.SPOTIFY_CLIENT_SECRET
         ? { client_secret: process.env.SPOTIFY_CLIENT_SECRET }
         : {}),
@@ -263,11 +206,6 @@ async function exchangeCode(
   return { refresh_token: refresh, scope: optionalString(body['scope']) ?? null };
 }
 
-/**
- * Store the refresh token in the machine env file — replace an existing
- * SPOTIFY_REFRESH_TOKEN line, else append (idempotent, law 3). The
- * value is never echoed to stdout or an events row.
- */
 function storeRefreshToken(value: string): string {
   const file = process.env.SPOTIFY_ENV_FILE ?? join(homedir(), '.hominem', 'env');
   const line = `export SPOTIFY_REFRESH_TOKEN="${value}"`;
@@ -290,7 +228,6 @@ interface ApiOpts {
   body?: unknown;
 }
 
-/** One logged API call (law 1) — the shared transport for every subcommand. */
 async function apiCall(
   token: string,
   apiBase: string,
@@ -412,8 +349,6 @@ async function cmdAuth(flags: string[]): Promise<number> {
     return 0;
   }
 
-  // Default: full PKCE flow with a localhost listener. The URL goes to
-  // stderr so stdout stays pure JSON for the final result.
   const verifier = verifierArg ?? newVerifier();
   const url = authorizeUrl(clientId, redirect, challengeFor(verifier), scopes, accountsBase);
   const ru = new URL(redirect);
@@ -465,7 +400,6 @@ async function cmdAuth(flags: string[]): Promise<number> {
   });
 }
 
-/** One authenticated Spotify session; throws NamedError when the env is incomplete. */
 async function spotifySession(): Promise<{ token: string; apiBase: string }> {
   const clientId = process.env.SPOTIFY_CLIENT_ID;
   if (!clientId) {
@@ -485,7 +419,6 @@ async function spotifySession(): Promise<{ token: string; apiBase: string }> {
   return { token: await refreshAccessToken(clientId, refreshToken, accountsBase), apiBase };
 }
 
-/** A track as the connectors exchange it. */
 interface SpotifyTrack {
   title: string | null;
   artists: string;
@@ -501,7 +434,6 @@ export interface SpotifyPlaylistRead {
   tracks: SpotifyTrack[];
 }
 
-/** Reads every item of a playlist (the API paginates at 100). */
 async function readPlaylistItems(
   token: string,
   apiBase: string,
@@ -528,7 +460,6 @@ async function readPlaylistItems(
   return tracks;
 }
 
-/** Playlist metadata + every track. Used by `spotify playlist` and `ytm port`. */
 export async function fetchPlaylist(playlistId: string): Promise<SpotifyPlaylistRead> {
   const { token, apiBase } = await spotifySession();
   const meta = await apiCall(
@@ -579,7 +510,6 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
       process.stderr.write(`${err.message}\n`);
       return 2;
     }
-    // token failures already logged their own row
     out({ ok: false, error: errorText(err).slice(0, 300) });
     return 2;
   }
@@ -607,7 +537,6 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
           name: p['name'] ?? null,
           id: p['id'] ?? null,
           public: p['public'] ?? null,
-          // Spotify renamed the playlist summary object tracks -> items (2025 API).
           tracks_total: asRecord(p['items'] ?? p['tracks'])?.['total'] ?? null,
         })),
       );
@@ -663,7 +592,6 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
         throw new NamedError(`spotify ${cmd}: needs <playlistId> and at least one track uri`);
       }
       const method = cmd === 'add' ? 'POST' : 'DELETE';
-      // New items endpoint: add sends `uris`, remove sends `items: [{ uri }]`.
       const body = await apiCall(
         token,
         apiBase,

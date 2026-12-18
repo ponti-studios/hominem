@@ -1,28 +1,8 @@
-/**
- * Navigation helpers and commonly used paths into InnerTube renderer trees.
- * Port of ytmusicapi/navigation.py.
- */
 import { YTMusicNavigationError } from './errors.ts';
 
-/** A key or array index in a {@link Path}. */
 export type PathSegment = string | number;
-/** A path into a JSON response, as used by {@link nav}. */
 export type Path = readonly PathSegment[];
 
-/**
- * Access a nested value by path.
- *
- * Unlike optional chaining, the strict form throws {@link YTMusicNavigationError} when a segment is
- * missing, so YouTube layout changes surface as errors instead of silently producing `undefined`.
- *
- * - Negative array indices count from the end (`-1` is the last item), as in Python.
- * - A `null` value at an intermediate segment counts as "absent". (Upstream raises an uncaught
- *   TypeError here even when `none_if_absent=True`.)
- * - Like upstream, a `null`/`undefined` root returns `null` in both modes.
- * - Absent values are `null` (Python `None`), so parsed results serialize like upstream's.
- *
- * Returns `any` on purpose: parsers walk untyped JSON and validate shape at their own boundaries.
- */
 export function nav(root: unknown, path: Path, noneIfAbsent?: false): any;
 export function nav(root: unknown, path: Path, noneIfAbsent: true): any | null;
 export function nav(root: unknown, path: Path, noneIfAbsent = false): any {
@@ -52,7 +32,6 @@ function step(value: unknown, key: PathSegment): unknown {
   return Object.hasOwn(value, k) ? (value as Record<string, unknown>)[k] : MISSING;
 }
 
-/** Returns the first item containing `key` (optionally inside `item[nested]`). Port of `find_object_by_key`. */
 export function findObjectByKey(
   objectList: readonly any[],
   key: string,
@@ -66,7 +45,6 @@ export function findObjectByKey(
   return null;
 }
 
-/** Returns all items containing `key` (optionally inside `item[nested]`). Port of `find_objects_by_key`. */
 export function findObjectsByKey(objectList: readonly any[], key: string, nested?: string): any[] {
   const objects: any[] = [];
   for (let item of objectList) {
@@ -79,10 +57,6 @@ export function findObjectsByKey(objectList: readonly any[], key: string, nested
 function isObject(value: unknown): value is Record<string, any> {
   return value !== null && typeof value === 'object';
 }
-
-// ---------------------------------------------------------------------------------------------
-// Commonly used navigation paths (names match upstream navigation.py)
-// ---------------------------------------------------------------------------------------------
 
 export const CONTENT = ['contents', 0] as const;
 export const RUN_TEXT = ['runs', 0, 'text'] as const;

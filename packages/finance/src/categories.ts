@@ -170,6 +170,5 @@ export async function getBudgetTrackingData(
 export async function bulkCreateBudgetCategoriesFromTransactions(
   _ownerUserid: string,
 ): Promise<Selectable<AppTags>[]> {
-  // categories are gone now, tags do this job, so nothing to backfill
   return [];
 }

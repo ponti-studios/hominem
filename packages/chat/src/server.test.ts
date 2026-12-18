@@ -126,8 +126,6 @@ describe('generation runner', () => {
     expect(result.state.assistantText).toBe('Hello');
     expect(store.appendEvent).toHaveBeenCalled();
     expect(published).toEqual(store.events);
-    // The runner forwards onUsage untouched: accumulation is the caller's job,
-    // so there is exactly one accumulator per generation.
     expect(onUsage).toHaveBeenCalledWith({
       promptTokens: 1,
       outputTokens: 1,

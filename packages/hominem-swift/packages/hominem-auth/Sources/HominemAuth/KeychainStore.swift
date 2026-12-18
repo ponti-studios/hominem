@@ -1,16 +1,7 @@
 import Foundation
 import Security
 
-/// Keychain wrapper for the auth session, iOS + macOS.
-///
-/// Supports a shared `accessGroup` so multiple apps (e.g. Geo + future iOS
-/// app) backed by the same Apple Developer Team can share one session.
-/// Requires the Keychain Sharing entitlement + capability in each app when
-/// `accessGroup` is non-nil. Nil = app-private, no entitlement needed.
-///
-/// On macOS a shared access group only works in the data-protection keychain; the older
-/// file-based keychain ignores the group without an error. So when a group is given, the
-/// data-protection keychain is used on macOS (the app must then be signed with the entitlement).
+/// On macOS a shared access group only works in the data-protection keychain.
 public struct KeychainStore: Sendable {
   private let service: String
   private let accessGroup: String?
@@ -38,13 +29,9 @@ public struct KeychainStore: Sendable {
     return query
   }
 
-  /// Saves `value`, replacing any existing one. Updates in place when the item exists, so a
-  /// failed write never leaves the key empty.
   public func set(_ value: String, forKey key: String) throws {
     let data = Data(value.utf8)
     let base = baseQuery(forKey: key)
-    // Available after first unlock, never syncs to iCloud. Works for
-    // shared groups on the same device without extra setup.
     let attributes: [String: Any] = [
       kSecValueData as String: data,
       kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
@@ -80,7 +67,6 @@ public struct KeychainStore: Sendable {
     return String(data: data, encoding: .utf8)
   }
 
-  /// Removes the item. A missing item is not an error.
   public func delete(_ key: String) throws {
     let status = SecItemDelete(baseQuery(forKey: key) as CFDictionary)
     guard status == errSecSuccess || status == errSecItemNotFound else {

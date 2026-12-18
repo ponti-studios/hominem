@@ -3,7 +3,6 @@ import Testing
 import VoiceTelemetry
 import WatchLinkModel
 
-/// How long a clip takes to reach the phone, measured on the Watch from sending to the phone's note.
 @MainActor
 struct WatchTransferTests {
   private func send(_ rig: WatchRig) async {
@@ -68,7 +67,6 @@ struct WatchTransferTests {
   }
 
   @Test func aRelaunchKeepsTheFirstSendTimeAndReachability() async {
-    // The clip was sent 2 s ago with the phone out of reach, then the Watch app was relaunched.
     var timing = WatchTiming()
     timing.checkGiveUp = nil
     timing.now = { 10_000 }

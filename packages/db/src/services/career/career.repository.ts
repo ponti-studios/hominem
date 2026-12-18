@@ -47,10 +47,6 @@ export interface CareerApplicationsPage {
   next: string | null;
 }
 
-// Applications are listed by applied date, newest first, with applications that have no applied
-// date last. `applied_at` is a DATE, so applications made on the same day tie constantly; `id` is
-// the tiebreaker that gives a keyset walk a total order. The cursor is opaque to clients, the same
-// shape `NoteRepository` uses for memory pages.
 const APPLICATION_CURSOR_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const APPLICATION_CURSOR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -75,22 +71,15 @@ function decodeCareerApplicationsCursor(cursor: string, route?: string): CareerA
   }
   if (!isRecord(parsed)) throw bad();
   const { appliedAt, id, r } = parsed;
-  // A cursor is only valid on the surface that issued it: the wishlist list tags its cursors so
-  // the applications list (whose cursor has never been tagged) rejects them.
   if (r !== route) throw bad();
   if (typeof id !== 'string' || !APPLICATION_CURSOR_UUID.test(id)) throw bad();
   if (appliedAt === null) return { appliedAt, id };
   if (typeof appliedAt !== 'string' || !APPLICATION_CURSOR_DATE.test(appliedAt)) throw bad();
-  // A real calendar date, not just the shape: PG's ::date cast rejects 2026-02-29, so reject it
-  // here as a 400 rather than letting it surface as a database error.
   const date = new Date(`${appliedAt}T00:00:00.000Z`);
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== appliedAt) throw bad();
   return { appliedAt, id };
 }
 
-// Engagements and education are listed by end date, then start date, newest first. PostgreSQL's
-// `desc` puts NULLs first, which is the established order for both routes, so the keyset compares
-// the tuple with NULL folded to `infinity` (where `desc` sorts it) and `id` breaks remaining ties.
 function dateDescNullsFirstKeyset(cursor: {
   endDate: string | null;
   startDate: string | null;
@@ -208,7 +197,6 @@ export const CareerRepository = {
     return deleted !== undefined;
   },
 
-  /** The unpaged list used by the career app's server loaders and the MCP delete previews. */
   async listEngagements(
     handle: DbHandle,
     ownerUserId: string,
@@ -218,7 +206,6 @@ export const CareerRepository = {
     return page.items;
   },
 
-  // Ordered by end date then start date, newest first, with `id` as the unique tiebreaker.
   async listEngagementsPage(
     handle: DbHandle,
     ownerUserId: string,
@@ -315,7 +302,6 @@ export const CareerRepository = {
     return deleted !== undefined;
   },
 
-  /** The unpaged list used by the career app's server loaders. */
   async listEducation(
     handle: DbHandle,
     ownerUserId: string,
@@ -325,7 +311,6 @@ export const CareerRepository = {
     return page.items;
   },
 
-  // Ordered by end date then start date, newest first, with `id` as the unique tiebreaker.
   async listEducationPage(
     handle: DbHandle,
     ownerUserId: string,
@@ -423,7 +408,6 @@ export const CareerRepository = {
       status?: AppCareerApplications['status'];
       limit?: number;
       before?: string;
-      /** Tags cursors for a surface other than the applications list itself (the wishlist). */
       route?: string;
     },
   ): Promise<CareerApplicationsPage> {
@@ -625,7 +609,6 @@ export const CareerRepository = {
       .executeTakeFirstOrThrow();
   },
 
-  /** Every application that came from a posting, so callers can match on normalized keys. */
   async listApplicationsWithPosting(
     handle: DbHandle,
     ownerUserId: string,

@@ -1,7 +1,5 @@
 import Foundation
 
-// MARK: - Data source protocol (platform capability passed via constructor)
-
 @MainActor
 public protocol WalkLibraryDataSource: AnyObject {
   func waitUntilReady() async
@@ -15,8 +13,6 @@ public protocol WalkLibraryDataSource: AnyObject {
   func fetchRoute(id: UUID) async throws -> WalkRoute?
 }
 
-// MARK: - In-memory fixture store (used by CLI + tests; no network, no device)
-
 @MainActor
 public final class InMemoryWalkStore: WalkLibraryDataSource {
   private let summaries: [WalkRouteSummary]
@@ -26,7 +22,6 @@ public final class InMemoryWalkStore: WalkLibraryDataSource {
   public init(summaries: [WalkRouteSummary] = [], routes: [UUID: WalkRoute] = [:]) {
     self.summaries = summaries.sorted { $0.startDate > $1.startDate }
     self.routes = routes
-    // group months from summaries
     let dates = summaries.map(\.startDate)
     self.months = WalkMonth.group(startDates: dates)
   }

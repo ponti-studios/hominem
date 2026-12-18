@@ -6,7 +6,6 @@ import { applyEnvDefaults } from '../env.js';
 export default class Recall extends Command {
   static override summary = 'Search durable memory';
   static override usage = 'recall "query"';
-  // The request is free text, so take however many words come in.
   static override strict = false;
 
   async run(): Promise<void> {

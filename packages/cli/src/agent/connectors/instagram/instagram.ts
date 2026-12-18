@@ -1,30 +1,4 @@
 #!/usr/bin/env node
-/**
- * Logged wrapper for the Instagram CLI (Mac-local ~/ig-tools).
- *
- * Hominem's Instagram connector, FINAL architecture (2026-11-22): there is
- * no official personal API, and the session cookie is HttpOnly — so the
- * YTM-style cookie harvest is impossible here. The Mac-local toolkit
- * (~/ig-tools/ig) speaks MCP stdio to the Browser MCP daemon, which
- * drives the signed-in Chrome; reads run in-page on the instagram.com
- * origin where the HttpOnly cookies ride along. The retired extension
- * route (archived custom.playwright-chrome) died with the Chrome
- * extension — see README.md.
- *
- * Transparent passthrough (the ytm pattern): the real CLI's stdout,
- * stderr and exit code pass through unchanged, and every invocation
- * records ONE audit row in ~/.hominem/agent.db (events, connector
- * "instagram"). The CLI resolves from the IG_CLI environment variable
- * (law 4: no machine paths); a missing variable is a named error, not
- * a guess.
- *
- * v1 is read-only (profile / me). Mutations land v1.1 behind an
- * explicit irreversible-command guard, same as ytm delete.
- *
- * Usage (through the launcher):
- *   hominem instagram profile <handle>
- *   hominem instagram me
- */
 import { spawnSync } from 'node:child_process';
 
 import { asRecord } from '../../guards.ts';
@@ -67,7 +41,6 @@ export function main(argv = process.argv.slice(2)): number {
   const stderr = proc.stderr ?? '';
   const body = parseJson(stdout);
 
-  // Error triage: a nonzero exit, or an in-band {ok:false} payload.
   let isError = false;
   let error: unknown = null;
   if (proc.status !== 0) {

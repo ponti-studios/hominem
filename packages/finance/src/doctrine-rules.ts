@@ -1,8 +1,3 @@
-/**
- * Set-based doctrine jobs: learn rules from history and apply them to rows nobody has
- * categorized. Each is one server operation however long the history is, so no caller
- * ever has to page through transactions to do either.
- */
 import crypto from 'node:crypto';
 
 import { db } from '@hominem/db/core';
@@ -14,7 +9,6 @@ import { categorize, classifyRow, normalizeMerchant, tagsFor } from './ingest';
 import { ensureTagIds, UNCATEGORIZED_NAME } from './sheet-import';
 import { sqlValueList, toCents, toNumber } from './utils';
 
-/** Row classes have their own doctrine lists, so a name alone never proposes them. */
 const ROW_CLASS_CATEGORIES = new Set(['transfers', 'income']);
 const WRITE_CHUNK = 5000;
 
@@ -25,7 +19,6 @@ type CategoryCount = { name: string; count: number };
 type MerchantHistory = {
   categories: Map<string, number>;
   tags: Map<string, Map<string, number>>;
-  /** Uncategorized rows, kept per amount and account because row-class rules read both. */
   open: Array<{ merchant: string; amountCents: number; accountName: string; count: number }>;
 };
 
@@ -68,7 +61,6 @@ async function merchantHistory(userId: string, from?: string) {
         merchantColumn.as('merchant'),
         'c.name as category',
         'a.name as accountName',
-        // Only uncategorized rows need their amount; everything else groups by name.
         sql<
           string | null
         >`case when c.name is null or lower(btrim(c.name)) = 'uncategorized' then t.amount end`.as(
@@ -133,10 +125,6 @@ async function merchantHistory(userId: string, from?: string) {
   return merchants;
 }
 
-/**
- * Exact-match rules for merchants whose history agrees with itself and that the doctrine
- * doesn't already cover. Merchants that disagree come back as `mixed` for a person to rule on.
- */
 export async function suggestDoctrineRules(
   userId: string,
   doctrine: SyncDoctrine,
@@ -245,10 +233,6 @@ export type RecategorizeOptions = {
 const openForRules = sql<SqlBool>`t.category_set_by is distinct from 'person'
   and (c.id is null or lower(btrim(c.name)) = 'uncategorized')`;
 
-/**
- * Applies the doctrine to uncategorized rows. A value a person set is never replaced, and a
- * rule naming a category that doesn't exist is reported instead of creating one.
- */
 export async function recategorizeTransactions(
   userId: string,
   doctrine: SyncDoctrine,
@@ -276,7 +260,6 @@ export async function recategorizeTransactions(
       .orderBy('createdAt', 'desc')
       .execute(),
   ]);
-  // Oldest wins when old duplicates share a name, so it goes into the map last.
   const categoryByName = new Map(categories.map((c) => [c.name.trim().toLowerCase(), c]));
   const unknown = new Map<string, number>();
   const matches = rows.flatMap((row) => {
@@ -300,7 +283,6 @@ export async function recategorizeTransactions(
       for (const [categoryId, group] of byCategory) {
         for (let start = 0; start < group.length; start += WRITE_CHUNK) {
           const ids = group.slice(start, start + WRITE_CHUNK).map((match) => match.id);
-          // Re-checked at write time, so a hand edit saved while we were matching still wins.
           const written = await trx
             .updateTable('app.financeTransactions')
             .set({ categoryId, categorySetBy: 'rule' })

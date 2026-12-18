@@ -199,7 +199,6 @@ describeIntegration('finance accounts integration', () => {
       });
       if (!primary.id) throw new Error('Expected account creation to return an id');
 
-      // Identity wins over a renamed request — the stored name is what comes back.
       const renamed = await createOrGetAccount({
         userId: ownerId,
         name: 'Renamed Request',
@@ -209,7 +208,6 @@ describeIntegration('finance accounts integration', () => {
       });
       expect(renamed).toMatchObject({ created: false, id: primary.id, name: 'Primary Checking' });
 
-      // A name match never stamps the requested identity onto the existing account.
       const card = await createOrGetAccount({
         userId: ownerId,
         name: 'Card Account',
@@ -229,7 +227,6 @@ describeIntegration('finance accounts integration', () => {
         providerAccountId: null,
       });
 
-      // Re-applying the identity it already holds is a no-op, not a change.
       const update = await applyAccountUpdate(ownerId, primary.id, {
         provider: 'starling',
         providerAccountId: 'it-primary-uid',
@@ -264,7 +261,6 @@ describeIntegration('finance accounts integration', () => {
       });
       expect(dangling).toMatchObject({ updated: false, reason: 'identity_requires_provider' });
 
-      // Uniqueness is per owner: the same identity may exist under another user.
       const theirs = await createOrGetAccount({
         userId: otherUserId,
         name: 'Their Checking',

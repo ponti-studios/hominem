@@ -3,7 +3,6 @@ import XCTest
 
 @testable import TransitCore
 
-/// URLProtocol stub so the TfL client is tested offline.
 private final class StubURLProtocol: URLProtocol {
   nonisolated(unsafe) static var handler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
 
@@ -140,8 +139,6 @@ final class TransitCoreTests: XCTestCase {
   }
 }
 
-/// Captures the outgoing request without races between the URLSession
-/// queue and the test thread.
 private final class LockedRequest: @unchecked Sendable {
   private let lock = NSLock()
   private var stored: URLRequest?

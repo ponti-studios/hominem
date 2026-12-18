@@ -35,7 +35,6 @@ export const CertificationRepository = {
       .execute();
   },
 
-  // Sorted by sort order, with `id` as the tiebreaker that gives the keyset walk a total order.
   async listPage(
     handle: DbHandle,
     ownerUserId: string,

@@ -1,10 +1,3 @@
-/**
- * The narrow surface `hominem ytm` is allowed to use.
- *
- * Everything below delegates to the vendored yt-music-node client
- * (`./vendor`, upstream 13bd449); this file only adapts result shapes to the
- * JSON the connector has always printed and enforces the auth-file rules.
- */
 import { open } from 'node:fs/promises';
 
 import type {
@@ -71,9 +64,7 @@ export class YTMusic {
     this.#client = client;
   }
 
-  /** Reads a chmod-600 headers file produced by the Chrome harvest. Never logs its contents. */
   static async fromAuthFile(path: string, options: YTMusicOptions = {}): Promise<YTMusic> {
-    // One handle for the permission check and the read, so the checked file is the read file.
     const file = await open(path, 'r');
     try {
       const { mode } = await file.stat();
@@ -83,7 +74,6 @@ export class YTMusic {
       try {
         auth = JSON.parse(raw);
       } catch {
-        // Never surface the parser's snippet: it can quote cookie values.
         throw new YTMusicUserError(`auth file is not valid JSON: ${path}`);
       }
       return new YTMusic(new VendorClient({ ...options, auth }));

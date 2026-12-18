@@ -6,7 +6,6 @@ import { applyEnvDefaults } from '../env.js';
 export default class Remember extends Command {
   static override summary = 'Save a durable memory';
   static override usage = 'remember "fact"';
-  // The request is free text, so take however many words come in.
   static override strict = false;
 
   async run(): Promise<void> {

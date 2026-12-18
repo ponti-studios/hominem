@@ -1,14 +1,6 @@
 import HominemAuth
 import SwiftUI
 
-/// Email/OTP sign-in sheet for the Hominem API, on the studio's sand identity.
-/// Two steps:
-///   1. enter email → request a code
-///   2. enter the 6-digit code → verify
-///
-/// In non-prod (`NODE_ENV != production`) the API uses a scripted email
-/// provider — read the code from `~/.hominem/scripted-mailbox.jsonl`.
-/// In prod a real 6-digit code is emailed via Resend.
 @available(iOS 17, macOS 14, *)
 public struct SignInView: View {
   private static let codeLength = 6
@@ -155,8 +147,6 @@ public struct SignInView: View {
     #endif
   }
 
-  /// One hidden field behind six tiles: iOS can autofill a one-time code into
-  /// it, and the tiles only mirror what it holds.
   private var codeTiles: some View {
     ZStack {
       TextField("", text: $otp)
@@ -212,8 +202,6 @@ public struct SignInView: View {
       TimelineView(.periodic(from: .now, by: 1)) { context in
         let seconds = resendSecondsLeft(at: context.date)
         ZStack {
-          // The widest the label ever gets sizes the button, so the countdown
-          // ticking down never nudges the two links around.
           Text("Resend code in \(Int(controller.resendCooldown.rounded(.up)))s")
             .font(.callout.weight(.semibold))
             .hidden()
@@ -281,7 +269,6 @@ public struct SignInView: View {
       .accessibilityFocused($errorFocused)
   }
 
-  /// Focus is one crisp outline, never a halo.
   private func fieldBorder(focused: Bool) -> some View {
     RoundedRectangle(cornerRadius: PontiTokens.Radius.control)
       .strokeBorder(focused ? theme.focusRing : theme.controlBorder, lineWidth: 1)

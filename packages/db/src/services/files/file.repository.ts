@@ -116,9 +116,6 @@ export const FileRepository = {
     return files.map(toFileRecord);
   },
 
-  // Listed by upload time, newest first, with `id` as the tiebreaker that gives the keyset walk a
-  // total order. The cursor carries PostgreSQL's own microsecond timestamp text, not the
-  // millisecond ISO `uploadedAt`, so files uploaded in the same millisecond are not skipped.
   async listPage(
     handle: DbHandle,
     userId: string,
@@ -210,7 +207,6 @@ export const FileRepository = {
     return Boolean(file);
   },
 
-  // Called after an upload finishes
   async upsert(handle: DbHandle, input: UpsertFileInput): Promise<FileRecord> {
     const now = new Date().toISOString();
 
@@ -250,9 +246,6 @@ export const FileRepository = {
     return FileRepository.getOwnedOrThrow(handle, input.id, input.userId);
   },
 
-  // An upload that has been handed a presigned URL but not yet verified. Never shown to the user
-  // (every read above filters on status = ready). `url` stays empty: it is not a public URL
-  // anymore, reads are signed on demand from storageKey.
   async createPending(handle: DbHandle, input: CreatePendingFileInput): Promise<void> {
     await handle
       .insertInto('app.files')
@@ -290,8 +283,6 @@ export const FileRepository = {
       : null;
   },
 
-  // Flips a verified upload to ready and records its final (promoted) key and stored url. Only touches rows that
-  // are still pending, so completing twice can't resurrect a different object.
   async markReady(
     handle: DbHandle,
     fileId: string,
@@ -325,8 +316,6 @@ export const FileRepository = {
       .execute();
   },
 
-  // Uploads that were started and never finished, across all users. Returns their storage keys so
-  // the caller can delete whatever landed in quarantine.
   async deleteStalePending(handle: DbHandle, createdBefore: Date): Promise<string[]> {
     const rows = await handle
       .deleteFrom('app.files')
@@ -338,8 +327,6 @@ export const FileRepository = {
     return rows.map((row) => row.storageKey);
   },
 
-  // Saves what processing learned about a file. Update only: a file removed while its job was
-  // running must stay removed.
   async saveProcessed(handle: DbHandle, input: SaveProcessedFileInput): Promise<void> {
     await handle
       .updateTable('app.files')
@@ -354,10 +341,6 @@ export const FileRepository = {
       .execute();
   },
 
-  // Of `fileIds`, drops the rows nothing points at anymore and returns their ids so the caller can
-  // delete the stored objects after commit. Call it in the same transaction that removed the link.
-  // The row lock makes a concurrent attach (whose foreign key needs the row) wait for us.
-  // Anything new that links to files has to be listed in the check below.
   async deleteUnreferenced(
     handle: TransactionHandle,
     userId: string,
@@ -375,7 +358,6 @@ export const FileRepository = {
 
     const deleted: string[] = [];
     for (const file of locked) {
-      // A fresh statement after the lock, so it sees links other transactions just committed.
       const { rows } = await sql<{ referenced: boolean }>`
         SELECT
           EXISTS (SELECT 1 FROM app.possession_images WHERE file_id = ${file.id}::uuid)

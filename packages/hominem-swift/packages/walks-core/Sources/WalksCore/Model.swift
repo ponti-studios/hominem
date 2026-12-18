@@ -2,8 +2,6 @@ import CoreLocation
 import Foundation
 import GeoCore
 
-// MARK: - Route model (pure, no UI, no device deps)
-
 public struct WalkRoute: Identifiable, Codable, Hashable, Sendable {
   public let id: UUID
   public let startDate: Date

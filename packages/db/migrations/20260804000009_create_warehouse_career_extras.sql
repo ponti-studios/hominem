@@ -1,6 +1,5 @@
 -- +goose Up
 
--- 1. app.career_skills
 CREATE TABLE app.career_skills (
   id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_userId        TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -28,7 +27,6 @@ CREATE TRIGGER set_updated_at_career_skills
   BEFORE UPDATE ON app.career_skills
   FOR EACH ROW EXECUTE FUNCTION set_updated_at_snake();
 
--- 2. app.career_projects
 CREATE TABLE app.career_projects (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_userId      TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -63,7 +61,6 @@ CREATE TRIGGER set_updated_at_career_projects
   BEFORE UPDATE ON app.career_projects
   FOR EACH ROW EXECUTE FUNCTION set_updated_at_snake();
 
--- 3. app.career_testimonials
 CREATE TABLE app.career_testimonials (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_userId  TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -92,7 +89,6 @@ CREATE TRIGGER set_updated_at_career_testimonials
   BEFORE UPDATE ON app.career_testimonials
   FOR EACH ROW EXECUTE FUNCTION set_updated_at_snake();
 
--- 4. app.career_certifications
 CREATE TABLE app.career_certifications (
   id                   UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_userId         TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -122,7 +118,6 @@ CREATE TRIGGER set_updated_at_career_certifications
   BEFORE UPDATE ON app.career_certifications
   FOR EACH ROW EXECUTE FUNCTION set_updated_at_snake();
 
--- 5. app.career_social_links
 CREATE TABLE app.career_social_links (
   id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_userId  TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -145,7 +140,6 @@ CREATE TRIGGER set_updated_at_career_social_links
   BEFORE UPDATE ON app.career_social_links
   FOR EACH ROW EXECUTE FUNCTION set_updated_at_snake();
 
--- 6. app.career_application_notes
 CREATE TABLE app.career_application_notes (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   application_id  UUID NOT NULL REFERENCES app.career_applications(id) ON DELETE CASCADE,
@@ -165,7 +159,6 @@ CREATE POLICY career_application_notes_owner ON app.career_application_notes
     )
   );
 
--- 7. app.career_application_files
 CREATE TABLE app.career_application_files (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   application_id  UUID NOT NULL REFERENCES app.career_applications(id) ON DELETE CASCADE,

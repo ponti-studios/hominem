@@ -81,7 +81,6 @@ struct WatchCoreTests {
     #expect(core.state == .listening)
   }
 
-  /// The phone finishes before the Watch hears its clip arrived: hold the final idle, then show it.
   @Test func anIdleThatArrivesBeforeTheDeliveryNoteIsHeldThenShown() {
     var core = WatchCore()
     core.hasPendingTransfer = true
@@ -103,7 +102,6 @@ struct WatchCoreTests {
     core.updateLocal(state: .thinking, phase: .stopping, error: nil)
     _ = core.clipDelivered(ofPendingClip: true, dismissedErrorRevision: 0)
     #expect(core.status.deliveryState == .received)
-    // Only the phone says when transcription starts; until it does the Watch still says Sending.
     #expect(core.status.processingPhase == .stopping)
   }
 
@@ -112,18 +110,15 @@ struct WatchCoreTests {
     core.hasPendingTurn = true
     core.updateLocal(state: .thinking, phase: .stopping, error: nil)
     _ = core.clipDelivered(ofPendingClip: true, dismissedErrorRevision: 0)
-    // A snapshot from before the acknowledgement arrives after it.
     _ = core.apply(
       snapshot(.thinking, .stopping, revision: 3, delivery: .transferring),
       dismissedErrorRevision: 0)
     #expect(core.status.deliveryState == .received)
-    // The phone moving on shows its own state.
     _ = core.apply(snapshot(.thinking, .transcribing, revision: 4), dismissedErrorRevision: 0)
     #expect(core.status.processingPhase == .transcribing)
     #expect(core.status.deliveryState == .none)
   }
 
-  /// A note about some other clip leaves things as they are; the held snapshot waits for the right one.
   @Test func aNoteAboutAClipTheWatchDoesNotHoldChangesNothing() {
     var core = WatchCore()
     core.hasPendingTransfer = true
@@ -149,7 +144,6 @@ struct WatchCoreTests {
     let replay = core.apply(
       snapshot(.error, error: .processing, revision: 7), dismissedErrorRevision: 7)
     #expect(core.state == .idle)
-    // A log line, and the telemetry that says it was ignored.
     #expect(replay.count == 2)
     _ = core.apply(snapshot(.error, error: .processing, revision: 8), dismissedErrorRevision: 7)
     #expect(core.state == .error)
@@ -224,7 +218,6 @@ struct WatchCoreTests {
     #expect(core.actionTitle == "Retry send")
   }
 
-  /// Phone revisions are epoch milliseconds, far past a 32-bit `Int` (the Watch's).
   @Test func aRevisionInMillisecondsIsLoggedWithoutNarrowingIt() {
     #expect(revisionLabel(1_790_000_000_000) == "1790000000000")
     var core = WatchCore()

@@ -21,10 +21,8 @@ struct CheckingDotsTests {
   }
 
   @Test func driftSlidesTheStripesDownAndWraps() {
-    // Drifting by one stripe puts the red stripe where the orange one was.
     let drifted = CheckingDots.color(style: .rainbow, height: 0.2, drift: 1.0 / 6)
     #expect(drifted == CheckingDots.stripes[0])
-    // At the top, the stripe that left the bottom comes back in.
     let wrapped = CheckingDots.color(style: .rainbow, height: 0.05, drift: 0.2)
     #expect(wrapped == CheckingDots.stripes[5])
   }

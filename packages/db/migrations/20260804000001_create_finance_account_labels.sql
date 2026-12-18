@@ -1,10 +1,5 @@
 -- +goose Up
 
--- M2: Warehouse 1:1 — create finance_account_labels for account
--- alias/renaming history. Used during import to fuzzy-match raw
--- institution+account name strings to the correct finance_accounts row.
--- At most one active resolution per lowercased label (partial unique index
--- WHERE resolves_to_account = true AND effective_to IS NULL).
 
 CREATE TABLE app.finance_account_labels (
   id uuid PRIMARY KEY DEFAULT uuidv7(),

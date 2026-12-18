@@ -1,14 +1,3 @@
--- DESTRUCTIVE: drops the portfolio-scoped app.social_links table.
--- Superseded by app.user_social_links (user-scoped), created and backfilled in
--- 20260707210000_create_app_user_social_links.sql and 20260707210100_backfill_app_user_social_links.sql.
--- Data cannot be recovered after this migration applies.
--- Verified safe: no application code reads/writes app.social_links as of 2026-07-07;
--- all reads/writes moved to CareerRepository.getUserSocialLinks/saveUserSocialLinks.
---
--- DEPLOYMENT NOTE: do not run this against production until the application code that
--- reads/writes app.user_social_links (this commit) has been deployed and verified there.
--- Migrations must run before the app code that depends on them, and this is the reverse
--- case: dropping app.social_links depends on app code already having stopped using it.
 
 -- +goose Up
 -- +goose StatementBegin

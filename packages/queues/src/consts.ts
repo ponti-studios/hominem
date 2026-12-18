@@ -10,8 +10,6 @@ export const QUEUE_NAMES = {
   MESSAGING_INBOUND: 'messaging-inbound',
 } as const;
 
-// Applied to every queue so completed/failed jobs cannot accumulate forever.
-// A per-job option at an .add() call site still wins over these defaults.
 export const DEFAULT_JOB_OPTIONS = {
   removeOnComplete: { age: 86_400, count: 1_000 },
   removeOnFail: { age: 604_800, count: 1_000 },

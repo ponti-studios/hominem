@@ -35,8 +35,6 @@ export const SkillRepository = {
       .execute();
   },
 
-  // Skills are listed by sort order; `id` breaks the ties that sort order alone leaves, so a
-  // keyset walk sees every row exactly once.
   async listPage(
     handle: DbHandle,
     ownerUserId: string,
@@ -83,7 +81,6 @@ export const SkillRepository = {
     return row ?? null;
   },
 
-  /** The skills that point at one worklog entry — the detail tool's `linkedSkillIds`. */
   async listIdsByWorklogEntryId(
     handle: DbHandle,
     ownerUserId: string,
@@ -150,7 +147,6 @@ export const SkillRepository = {
     return deleted !== undefined;
   },
 
-  /** Diff-based replace: deletes skills no longer present, upserts the rest by name. */
   async replaceSkills(
     handle: DbHandle,
     ownerUserId: string,

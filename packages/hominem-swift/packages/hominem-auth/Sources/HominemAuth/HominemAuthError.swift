@@ -1,6 +1,5 @@
 import Foundation
 
-/// Errors surfaced by the Hominem auth client.
 public enum HominemAuthError: Error, LocalizedError, Sendable {
   case invalidURL
   case notAuthenticated
@@ -10,7 +9,6 @@ public enum HominemAuthError: Error, LocalizedError, Sendable {
   case server(status: Int, message: String?)
   case network(underlying: String)
   case keychain(KeychainError)
-  /// Backwards compat for `badResponse(status:message:)`.
   case badResponse(status: Int, message: String?)
 
   public var errorDescription: String? {
@@ -40,23 +38,15 @@ public enum HominemAuthError: Error, LocalizedError, Sendable {
   }
 }
 
-/// The few things an app screen cares about, so every app words them the same way. Words are the
-/// app's own; this is only the category.
 public enum AuthProblem: Sendable, Equatable {
-  /// The code is wrong or expired.
   case badCode
-  /// Too many tries; wait.
   case tooManyAttempts
-  /// No connection, or the server is down or overloaded (502, 503, 504). Calm, and worth retrying.
   case noService
-  /// There is no session, or the server ended it. Sign in again.
   case signedOut
-  /// Anything else.
   case other
 }
 
 extension HominemAuthError {
-  /// The category of this error for a screen.
   public var problem: AuthProblem {
     switch self {
     case .invalidOTP: return .badCode

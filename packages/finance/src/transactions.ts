@@ -44,7 +44,6 @@ export async function queryTransactions(userId: string): Promise<TransactionRow[
   return queryTransactionsByContract({ userId });
 }
 
-/** Copilot-sourced external ids already in the ledger for one user. */
 export async function listCopilotExternalIds(userId: string): Promise<Set<string>> {
   const rows = await db
     .selectFrom('app.financeTransactions')
@@ -56,11 +55,6 @@ export async function listCopilotExternalIds(userId: string): Promise<Set<string
   return new Set(rows.flatMap((row) => (row.externalId ? [row.externalId] : [])));
 }
 
-/**
- * Every ledger row's composite identity for one user, for cross-source
- * import dedup. Canonicalized identically to the import planner's keys so
- * a fresh export can never re-import a row the books already hold.
- */
 export async function listTransactionCompositeKeys(userId: string): Promise<Set<string>> {
   const rows = await db
     .selectFrom('app.financeTransactions')
@@ -166,7 +160,6 @@ export async function replaceTransactionTags(
   transactionId: string,
   userId: string,
   tagIds: string[],
-  /** Join the caller's transaction, so a check it made stays true while the tags change. */
   within?: Transaction<DB>,
 ): Promise<string[]> {
   const uniqueTagIds = [...new Set(tagIds)];
@@ -238,7 +231,6 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
   return db.transaction().execute(async (trx) => {
     await trx
       .insertInto('app.financeTransactions')
-      // The input type is the table's columns, so spread it: nothing the caller passes gets dropped.
       .values({
         ...input,
         id,
@@ -338,12 +330,6 @@ export interface DeleteTransactionsResult {
   notFound: string[];
 }
 
-/**
- * Hard-delete the caller's transactions by id. Returns a snapshot of each deleted row (the
- * operator's audit record) plus the ids that did not resolve — an unknown id is reported, not
- * fatal. Tag assignments for the deleted rows are removed too: they key on entity id and would
- * otherwise be left orphaned.
- */
 export async function deleteTransactionsByIds(
   userId: string,
   ids: string[],

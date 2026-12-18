@@ -1,12 +1,3 @@
-// Reducers for the tool-call queue: routing a completed provider turn's
-// requested calls (either straight through or paused for confirmation),
-// running them one at a time, and folding results back in before the next
-// provider turn opens.
-//
-// `reduceProviderTurnCompleted` lives here instead of `provider.ts` because
-// it's entirely about the tool-call queue — it just reads
-// `state.requestedToolCalls`, which `provider.ts` already built up.
-
 import { persistCommand, phaseCommands, toolCallIdempotencyKey } from './shared';
 import { trimToLastSentence } from './truncation';
 import type {
@@ -18,20 +9,11 @@ import type {
   ToolResult,
 } from './types';
 
-// Bounds how many tool calls a single generation may queue. A model that keeps
-// re-invoking a tool instead of producing a final answer would otherwise drive
-// the machine through thousands of calls over many minutes before the provider
-// request deadline finally fails it. The cap degrades to a committed reply so
-// the user gets a clear explanation instead of a generic failure.
 export const MAX_TOOL_CALLS_PER_GENERATION = 50;
 
 export const TOOL_CALL_LIMIT_REACHED_MESSAGE =
   "I couldn't finish that request because it needed too many lookups. Please rephrase or narrow it.";
 
-// Terminates the generation with an explanatory reply instead of executing the
-// tool call that would exceed the cap. Mirrors reduceProviderTurnCompleted's
-// "unwanted answer beats no answer" degrade path: `assistantText` becomes the
-// committed message via save-generation.
 function toolCallLimitReached(state: GenerationState): GenerationStep {
   return {
     state: {
@@ -46,7 +28,6 @@ function toolCallLimitReached(state: GenerationState): GenerationStep {
   };
 }
 
-// Kicks off the next queued call as a running effect — not a dispatch-table entry itself
 function runNextToolCall(state: GenerationState, call: GenerationToolCall): GenerationStep {
   if (state.toolCallCount >= MAX_TOOL_CALLS_PER_GENERATION) {
     return toolCallLimitReached(state);
@@ -75,13 +56,6 @@ export function reduceProviderTurnCompleted(
 ): GenerationStep {
   const calls = state.requestedToolCalls.filter((call) => call.name);
   if (calls.length === 0) {
-    // A required lookup that the model didn't honor (routing over-triggered,
-    // or the provider ignored a forced tool_choice) degrades to a normal
-    // reply instead of failing the whole generation — an unwanted answer
-    // beats no answer, and the router's classification is a heuristic, not
-    // a guarantee.
-    // A reply cut off by the output cap ends on its last complete sentence. If there is none,
-    // keep the text as is: half a reply beats no reply.
     const assistantText = input.outputTruncated
       ? trimToLastSentence(state.assistantText) || state.assistantText
       : state.assistantText;

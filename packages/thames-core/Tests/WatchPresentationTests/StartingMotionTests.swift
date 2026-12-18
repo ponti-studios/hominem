@@ -27,7 +27,6 @@ struct StartingMotionTests {
     let warm = frame(StartingMotion.warmSeconds).color
     #expect(early.red < warm.red && early.green < warm.green)
     #expect(warm == StartingMotion.listening)
-    // Nothing is known about the microphone, so a long wait changes nothing.
     #expect(frame(1.5) == frame(1.5))
     #expect(frame(1.5).color == frame(4).color)
     #expect(frame(1.5).sphereOpacity == frame(4).sphereOpacity)

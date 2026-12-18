@@ -1,4 +1,3 @@
-/** Mirrors the sync's normalized key; processor prefixes are removed conservatively. */
 export function normalizeRulingMerchant(description: string): string {
   return description
     .toLowerCase()

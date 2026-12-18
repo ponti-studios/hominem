@@ -1,9 +1,7 @@
-// Read-backs that assertions need and no production service exposes in this shape.
 import { db, sql } from '@hominem/db/core';
 
 import { FINANCE_TRANSACTION_ENTITY_TYPE } from '../contracts';
 
-/** Integer cents per currency, which is how the totals invariant is stated. */
 export async function currencyTotals(userId: string, categoryIds: string[]) {
   const rows = await db
     .selectFrom('app.financeTransactions')

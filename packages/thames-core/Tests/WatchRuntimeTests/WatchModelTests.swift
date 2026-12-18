@@ -5,14 +5,11 @@ import WatchLinkModel
 
 @MainActor
 struct WatchModelTests {
-  /// Taps once to start and waits until the Watch is listening.
   private func startListening(_ rig: WatchRig) async {
     rig.start()
     rig.model.tap()
     #expect(await rig.until { rig.model.state == .listening })
   }
-
-  // MARK: Recording
 
   @Test func aTapFromIdleOpensTheMicrophoneAndTellsThePhone() async {
     let rig = WatchRig()
@@ -45,8 +42,6 @@ struct WatchModelTests {
   @Test func aStartRequestWhileListeningDoesNotEndTheRecording() async {
     let rig = WatchRig()
     await startListening(rig)
-    // The Action button and Siri ask to start talking. While a recording is running that must not
-    // behave like the orb's second tap, which stops and sends it.
     rig.model.requestRecording()
     try? await Task.sleep(nanoseconds: 100_000_000)
     #expect(rig.model.state == .listening)
@@ -73,7 +68,6 @@ struct WatchModelTests {
     #expect(await rig.until { rig.link.commands.contains("watch-recording-cancelled") })
     #expect(rig.link.transfers.isEmpty)
     #expect(rig.clips.saved == nil)
-    // Without a recording there is nothing to cancel.
     rig.model.cancelRecording()
     #expect(rig.recorder.discarded == ["T1"])
   }
@@ -189,8 +183,6 @@ struct WatchModelTests {
     #expect(rig.link.transfers.isEmpty)
   }
 
-  // MARK: Interrupting
-
   @Test func tappingWhileTheReplyPlaysInterruptsAndRecords() async {
     let rig = WatchRig()
     rig.start()
@@ -213,8 +205,6 @@ struct WatchModelTests {
     let interrupt = rig.link.sent.first { $0["command"] as? String == "interrupt-and-record" }
     #expect(interrupt?["cancelTurnId"] as? String == "T1")
   }
-
-  // MARK: Phone-microphone turns
 
   @Test func tappingWhilethePhoneListensStopsThePhonesRecording() async {
     let rig = WatchRig()
@@ -266,8 +256,6 @@ struct WatchModelTests {
     #expect(await rig.until { rig.link.commands.contains("toggle-pause") })
   }
 
-  // MARK: Relaunching
-
   @Test func aClipSavedBeforeARelaunchComesBackReadyToRetry() async {
     let rig = WatchRig()
     rig.clips.seed(
@@ -309,7 +297,6 @@ struct WatchModelTests {
     rig.model.tap()
     #expect(rig.clips.dismissedErrorRevision == 7)
     #expect(await rig.until { rig.model.state == .listening })
-    // The phone replays the same durable error after a relaunch: it stays quiet.
     let again = WatchRig()
     again.clips.dismissedErrorRevision = 7
     again.start()
@@ -317,8 +304,6 @@ struct WatchModelTests {
     try? await Task.sleep(nanoseconds: 30_000_000)
     #expect(again.model.state == .idle)
   }
-
-  // MARK: The link
 
   @Test func theLinkStateFollowsActivationAndReachability() async {
     let rig = WatchRig()
@@ -371,8 +356,6 @@ struct WatchModelTests {
     #expect(await rig.until { rig.model.state == .speaking })
   }
 
-  // MARK: Conversations
-
   private let first = WatchConversation(id: "a", title: "First")
   private let second = WatchConversation(id: "b", title: "Second")
 
@@ -390,7 +373,6 @@ struct WatchModelTests {
         rig.model.conversationChange == ConversationChange(title: "Second", isNew: true)
       })
     #expect(rig.haptics.played.contains(.success))
-    // The confirmation goes away by itself.
     #expect(await rig.until { rig.model.conversationChange == nil })
   }
 
@@ -403,7 +385,6 @@ struct WatchModelTests {
     #expect(await rig.until { rig.link.commands.contains("switch-conversation") })
     let sent = rig.link.sent.first { $0["command"] as? String == "switch-conversation" }
     #expect(sent?["conversationId"] as? String == "b")
-    // Asking for the one already open does nothing.
     rig.model.switchConversation(to: "a")
     #expect(rig.link.commands.filter { $0 == "switch-conversation" }.count == 1)
   }

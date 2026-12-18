@@ -81,8 +81,6 @@ describe('checkLive', () => {
     save: async () => undefined,
   });
 
-  // loadToken reads the real token path, so give accessToken a fresh token through a temp HOME-less
-  // route: stub readFile via the fetch path instead by testing send()'s mapping directly.
   it('maps being offline to unreachable, not dead', async () => {
     const offline: typeof fetch = async () => {
       throw new TypeError('fetch failed');

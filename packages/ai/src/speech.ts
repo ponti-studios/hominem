@@ -101,14 +101,10 @@ export async function getSpeechUsageEstimate(
   };
 }
 
-// TTS-only models aren't chat models, so this goes through the SDK's dedicated
-// `tts.createSpeech` client rather than `chat()`.
 export async function synthesizeSpeechStream(
   input: SynthesizeSpeechInput,
 ): Promise<SynthesizeSpeechStreamResult> {
   let generationId: string | null = null;
-  // No SDK retry: its backoff has no short ceiling, and a reply cannot commit while a clip is still
-  // retrying. A failed clip drops the reply to text-only instead (see StreamedReplySpeech).
   const client = createOpenRouterClient({
     ...input,
     disableRetries: true,

@@ -1,7 +1,3 @@
-// The page the browser lands on after sign-in. Self-contained (it's served from a throwaway
-// loopback server) and matched to the monochrome Hominem account pages. Fixed text only: nothing
-// from the redirect's query string ever gets echoed back into it.
-
 export type SignInProvider = 'Google' | 'Hominem';
 
 const COPY = {

@@ -15,7 +15,6 @@ describe('hominem auth setup', () => {
       .mockResolvedValueOnce('not a url')
       .mockResolvedValueOnce('https://api.test/');
 
-    // The fake refuses registration, which proves sign-in carried on with the new URL.
     await expect(
       signInWithSetup({ envFile, ask, fetchImpl: fakeHominemApi('https://api.test') }),
     ).rejects.toThrow('Hominem client registration failed (HTTP 503).');

@@ -1,6 +1,3 @@
-// Intl.NumberFormat construction costs far more than format(), and these run
-// per row and per chart tick in the finance UIs — hold one formatter per
-// distinct options key.
 const formatters = new Map<string, Intl.NumberFormat>();
 
 function formatterFor(key: string, make: () => Intl.NumberFormat): Intl.NumberFormat {

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Validates the filename and Goose section structure of every SQL migration.
 set -euo pipefail
 
 migrations_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../migrations" && pwd)"

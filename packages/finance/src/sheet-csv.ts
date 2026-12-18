@@ -49,9 +49,6 @@ interface SheetCsvRecord {
   line: number;
 }
 
-// Split the document into records with quote state tracked across line
-// breaks, so a quoted Notes cell containing \n stays one record. The line is
-// the record's start line, keeping invalid-row reports accurate.
 function splitRecords(csv: string): SheetCsvRecord[] {
   const normalized = csv.replace(/\r\n?/g, '\n');
   const records: SheetCsvRecord[] = [];

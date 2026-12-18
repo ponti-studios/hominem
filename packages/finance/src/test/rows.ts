@@ -1,4 +1,3 @@
-// Plain input rows for the pure (no database) finance cases.
 import type { ParsedRow } from '../import/types';
 import type { SheetTransactionInput } from '../sheet-import';
 

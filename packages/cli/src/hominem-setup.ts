@@ -16,13 +16,11 @@ type AuthOptions = NonNullable<Parameters<typeof hominemAuth>[0]>;
 
 export type SetupOptions = AuthOptions & {
   envFile?: string;
-  /** Asks one question. Leave it out when nobody is there to answer. */
   ask?: (question: string) => Promise<string>;
 };
 
 async function askInTerminal(question: string): Promise<string> {
   const terminal = createInterface({ input: process.stdin, output: process.stdout });
-  // Ctrl+C closes the interface; turn that into a clean cancel instead of a hung promise.
   const cancel = new AbortController();
   terminal.on('SIGINT', () => cancel.abort());
   try {
@@ -39,7 +37,6 @@ export function terminalAsk(): SetupOptions['ask'] {
   return process.stdin.isTTY && process.stdout.isTTY ? askInTerminal : undefined;
 }
 
-/** Why the configured API can't be used, or `undefined` when it answers like a Hominem API. */
 async function apiProblem(fetchImpl: typeof fetch): Promise<unknown> {
   try {
     await discoverHominem(hominemApiUrl(), fetchImpl);
@@ -55,13 +52,8 @@ function explain(problem: unknown): string {
   return "That address didn't answer like a Hominem API.";
 }
 
-/**
- * `hominem auth`: if the API URL doesn't work, ask for one that does, save it to the machine env
- * file, then sign in. Without anyone to ask, the original failure goes straight to the caller.
- */
 export async function signInWithSetup(options: SetupOptions = {}): Promise<void> {
   const { ask, envFile = envFilePath(), ...auth } = options;
-  // Checked before the env file loads: a value that's already exported beats whatever we save.
   const exported = process.env[KEY] !== undefined;
   applyEnvDefaults(envFile);
   const fetchImpl = auth.fetchImpl ?? fetch;

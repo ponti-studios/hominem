@@ -46,7 +46,6 @@ export class HominemAuthError extends Error {
   }
 }
 
-/** Who an access token belongs to. Only for naming local files: the API does the verifying. */
 export function hominemSubject(accessToken: string): string {
   try {
     const payload = Buffer.from(accessToken.split('.')[1] ?? '', 'base64url').toString();
@@ -139,7 +138,6 @@ export async function getHominemAccessToken(): Promise<HominemToken> {
   return refreshHominemToken(token);
 }
 
-/** Reads the API's OAuth discovery document; throws when the address isn't a working Hominem API. */
 export async function discoverHominem(apiUrl: string, fetchImpl: typeof fetch = fetch) {
   return metadataSchema.parse(
     await json(

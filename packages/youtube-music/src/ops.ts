@@ -20,7 +20,6 @@ export type YtmCommand = (typeof YTM_COMMANDS)[number];
 export const isYtmCommand = (value: string | undefined): value is YtmCommand =>
   YTM_COMMANDS.some((command) => command === value);
 
-/** Python track_line(): raw track -> CLI output shape. */
 export const trackLine = (t: Partial<Track> | null | undefined): Track => ({
   title: t?.title ?? null,
   artists: t?.artists ?? '',
@@ -44,7 +43,6 @@ export const isAuthError = (error: unknown): boolean => {
   );
 };
 
-/** Python call(): one retry with a forced (re-harvested) client on auth errors, else rethrow. */
 export const callWithRetry = async <TClient, TResult>(
   fn: (client: TClient) => Promise<TResult> | TResult,
   getClient: (force?: boolean) => Promise<TClient> | TClient,

@@ -1,4 +1,3 @@
-/** spotify connector: mock-backend tests (stdlib HTTP server). */
 import { strict as assert } from 'node:assert';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,7 +15,6 @@ let dbFile: string;
 let server: ReturnType<typeof createServer>;
 let port: number;
 
-/** Synthetic track fixture — no real catalog data anywhere in tests. */
 const track = (name: string, id: string) => ({
   name,
   artists: [{ name: 'Synthetic Artist' }],
@@ -102,7 +100,6 @@ beforeEach(async () => {
       return;
     }
     if (req.method === 'GET' && url.pathname === '/v1/playlists/PL2/items') {
-      // two pages: the second has no `next`
       if (url.searchParams.get('offset') === '0') {
         send(res, 200, {
           items: [{ item: track('Page One', 'P1') }],
@@ -163,8 +160,6 @@ function apiEnv(): Record<string, string> {
 }
 
 test('spotify: missing SPOTIFY_CLIENT_ID is a named error, nothing external', async () => {
-  // Blanked explicitly: runWrapper merges the ambient process env, and
-  // this Mac's agent env carries the salvage-era app credentials.
   const p = await runWrapper(SPOTIFY, { HOMINEM_AGENT_DB: dbFile, SPOTIFY_CLIENT_ID: '' }, ['me']);
   assert.equal(p.status, 2);
   assert.match(p.stderr, /SPOTIFY_CLIENT_ID/);
@@ -190,7 +185,7 @@ test('spotify: me refreshes then reads; token row carries no token values', asyn
   assert.equal(body.display_name, 'Test User');
 
   const all = rows(dbFile, 'events');
-  assert.equal(all.length, 2); // token + me, one row per external call
+  assert.equal(all.length, 2);
   const tokenRow = all.find((r) => r['service'] === 'token')!;
   assert.equal(tokenRow['ok'], 1);
   assert.equal(tokenRow['is_error'], 0);
@@ -251,7 +246,7 @@ test('spotify: create resolves the user id, then posts (3 rows, PRIVATE default)
   assert.ok(body.url.includes('NEWPL'));
 
   const all = rows(dbFile, 'events');
-  assert.equal(all.length, 3); // token + me + create
+  assert.equal(all.length, 3);
   const createRow = all.find((r) => j(r['command'])[1]?.includes('playlists'))!;
   assert.equal(createRow['http_status'], 201);
   assert.deepEqual(j(createRow['json_body']), { name: 'New List', public: false });
@@ -294,7 +289,7 @@ test('spotify: a dead refresh token fails the whole invocation at the token row'
   assert.equal(p.status, 2);
   assert.equal(JSON.parse(p.stdout).ok, false);
   const all = rows(dbFile, 'events');
-  assert.equal(all.length, 1); // only the token call happened
+  assert.equal(all.length, 1);
   assert.equal(all[0]!['service'], 'token');
   assert.equal(all[0]!['is_error'], 1);
   assert.equal(all[0]!['http_status'], 400);
@@ -311,7 +306,6 @@ test('spotify: auth --url-only builds a correct PKCE URL with no external calls'
   assert.equal(u.searchParams.get('code_challenge_method'), 'S256');
   assert.equal(u.searchParams.get('redirect_uri'), 'http://127.0.0.1:8943/callback');
   assert.match(u.searchParams.get('scope') ?? '', /playlist-modify-private/);
-  // the challenge is the S256 of the printed verifier
   const expect = createHash('sha256').update(body.verifier).digest().toString('base64url');
   assert.equal(u.searchParams.get('code_challenge'), expect);
   assert.equal(rows(dbFile, 'events').length, 0);
