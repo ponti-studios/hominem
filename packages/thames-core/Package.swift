@@ -17,9 +17,11 @@ let package = Package(
     .target(name: "WatchLinkModel"),
     .target(name: "WatchDecision", dependencies: ["WatchLinkModel"]),
     .target(name: "VoiceTelemetry", dependencies: ["WatchLinkModel"]),
-    .target(name: "WatchRuntime", dependencies: ["WatchLinkModel", "WatchDecision", "VoiceTelemetry"]),
+    .target(
+      name: "WatchRuntime", dependencies: ["WatchLinkModel", "WatchDecision", "VoiceTelemetry"]),
     .testTarget(
-      name: "VoiceTelemetryTests", dependencies: ["VoiceTelemetry", "WatchDecision", "WatchLinkModel"]),
+      name: "VoiceTelemetryTests",
+      dependencies: ["VoiceTelemetry", "WatchDecision", "WatchLinkModel"]),
     .testTarget(name: "WatchPresentationTests", dependencies: ["WatchPresentation"]),
     .testTarget(name: "WatchLinkModelTests", dependencies: ["WatchLinkModel"]),
     .testTarget(name: "WatchDecisionTests", dependencies: ["WatchDecision", "WatchLinkModel"]),

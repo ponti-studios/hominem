@@ -1,8 +1,8 @@
-import VoiceTelemetry
-import WatchLinkModel
-import WatchDecision
 import Combine
 import Foundation
+import VoiceTelemetry
+import WatchDecision
+import WatchLinkModel
 
 // Swift: WatchModel is the Watch twin of ConversationModel: the class SwiftUI watches, and the
 // only place the Watch app's state changes. `@MainActor` again pins it to the UI thread.

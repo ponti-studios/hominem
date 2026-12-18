@@ -1,5 +1,5 @@
-import WatchLinkModel
 import Foundation
+import WatchLinkModel
 
 // Swift: this file is the Watch's BRAIN with no hardware in it, so it is easy to unit test. It is
 // a pure state machine: `apply(incomingStatus)` changes the struct and returns a list of effects

@@ -15,9 +15,9 @@ Products:
 
 The package has no external dependencies and platforms iOS 18 / macOS 15 / watchOS 10.
 
-Icons, palettes and glyphs are no longer generated into this package. Omiro apps/Watch should use SF
-Symbols or SVG assets (see the migration handoff); real-time visuals such as the orb stay in drawing
-code.
+Icons, palettes and glyphs are no longer generated into this package. Omiro uses Lucide icons
+through `AppIcon`; Watch surfaces choose SVG assets or SF Symbols when ported, and real-time visuals
+such as the orb stay in drawing code.
 
 ```bash
 swift test

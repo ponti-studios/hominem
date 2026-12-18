@@ -1,8 +1,7 @@
-import WatchLinkModel
-import WatchDecision
 import Foundation
 import Testing
-
+import WatchDecision
+import WatchLinkModel
 
 struct WatchCoreTests {
   private func snapshot(

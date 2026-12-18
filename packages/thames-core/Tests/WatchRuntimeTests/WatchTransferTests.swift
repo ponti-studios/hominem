@@ -1,8 +1,7 @@
-import VoiceTelemetry
-import WatchLinkModel
 import Foundation
 import Testing
-
+import VoiceTelemetry
+import WatchLinkModel
 
 /// How long a clip takes to reach the phone, measured on the Watch from sending to the phone's note.
 @MainActor

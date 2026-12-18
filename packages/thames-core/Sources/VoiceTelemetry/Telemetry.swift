@@ -1,5 +1,5 @@
-import WatchLinkModel
 import Foundation
+import WatchLinkModel
 
 // Swift: this file is a "port": a protocol that says what the app needs from the outside world
 // (here, somewhere to send diagnostics) without saying how. The real sender (Sentry) lives in the

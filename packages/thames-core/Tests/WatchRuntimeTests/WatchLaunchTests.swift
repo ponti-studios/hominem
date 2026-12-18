@@ -1,8 +1,7 @@
-import VoiceTelemetry
-import WatchLinkModel
 import Foundation
 import Testing
-
+import VoiceTelemetry
+import WatchLinkModel
 import WatchPresentation
 
 /// What the Watch shows while it checks its saved state against the phone, and how it ends.

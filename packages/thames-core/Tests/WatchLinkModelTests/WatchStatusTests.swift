@@ -1,6 +1,6 @@
-import WatchLinkModel
 import Foundation
 import Testing
+import WatchLinkModel
 
 struct WatchStatusTests {
   private let validPayload: [String: Any] = [
@@ -70,7 +70,10 @@ struct WatchStatusTests {
     var payload = validPayload
     payload["conversation"] = ["id": "c1", "title": "Autism and dismissal"]
     payload["conversations"] = [
-      ["id": "c1", "title": "Autism and dismissal", "updatedAt": NSNumber(value: 1_700_000_000_000)],
+      [
+        "id": "c1", "title": "Autism and dismissal",
+        "updatedAt": NSNumber(value: 1_700_000_000_000),
+      ],
       ["id": "c2", "title": "River tides"],
       ["title": "No id"],
       ["id": "", "title": "Empty id"],

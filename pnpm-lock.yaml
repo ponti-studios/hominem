@@ -252,8 +252,8 @@ importers:
         specifier: 5.108.4
         version: 5.108.4(@tanstack/react-query@5.104.5(@types/react@19.2.18)(react@19.2.8))(@types/react@19.2.18)(react@19.2.8)
       '@thecharlesponti/waveform-react-native':
-        specifier: file:../../../waveform/react-native
-        version: file:../waveform/react-native(expo@58.0.19)(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)
+        specifier: workspace:*
+        version: link:../../packages/waveform-react-native
       expo:
         specifier: ^58.0.19
         version: 58.0.19(70202ebe25340ee9c28a07415b2e7417)
@@ -902,6 +902,18 @@ importers:
         version: 3.0.0(@opentelemetry/api@1.10.0)
 
   packages/utils: {}
+
+  packages/waveform-react-native:
+    dependencies:
+      expo:
+        specifier: '>=58'
+        version: 58.0.19(70202ebe25340ee9c28a07415b2e7417)
+      react:
+        specifier: 19.2.8
+        version: 19.2.8
+      react-native:
+        specifier: '>=0.76'
+        version: 0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1)
 
   packages/youtube-music:
     devDependencies:
@@ -6719,13 +6731,6 @@ packages:
     engines: {node: '>=12', npm: '>=6'}
     peerDependencies:
       '@testing-library/dom': '>=7.21.4'
-
-  '@thecharlesponti/waveform-react-native@file:../waveform/react-native':
-    resolution: {directory: ../waveform/react-native, type: directory}
-    peerDependencies:
-      expo: '>=58'
-      react: 19.2.8
-      react-native: '>=0.76'
 
   '@tmcp/adapter-valibot@0.1.7':
     resolution: {integrity: sha512-MkY4yiyx6k/eeft7Ktnp3RSWrflwWF2PvhmVBSSSGjclJLdIOhhIY1wgp7LVKWwHKiYjOnaL8fQqx1kfdk4xkA==}
@@ -18723,12 +18728,6 @@ snapshots:
   '@testing-library/user-event@14.6.8(@testing-library/dom@10.4.1)':
     dependencies:
       '@testing-library/dom': 10.4.1
-
-  '@thecharlesponti/waveform-react-native@file:../waveform/react-native(expo@58.0.19)(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)':
-    dependencies:
-      expo: 58.0.19(70202ebe25340ee9c28a07415b2e7417)
-      react: 19.2.8
-      react-native: 0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1)
 
   '@tmcp/adapter-valibot@0.1.7(tmcp@1.20.1(typescript@7.0.2))(valibot@1.5.0(typescript@7.0.2))':
     dependencies:

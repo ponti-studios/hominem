@@ -1,8 +1,7 @@
-import WatchDecision
-import WatchLinkModel
 import Foundation
 import Testing
-
+import WatchDecision
+import WatchLinkModel
 
 @MainActor
 struct WatchModelTests {

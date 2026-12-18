@@ -1,8 +1,8 @@
+import Foundation
+import Testing
 import VoiceTelemetry
 import WatchDecision
 import WatchLinkModel
-import Foundation
-import Testing
 
 private final class Clock: @unchecked Sendable {
   private let lock = NSLock()

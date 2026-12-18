@@ -1,8 +1,7 @@
-import WatchRuntime
+import Foundation
 import VoiceTelemetry
 import WatchLinkModel
-import Foundation
-
+import WatchRuntime
 
 final class FakeLink: WatchLink, @unchecked Sendable {
   private let lock = NSLock()

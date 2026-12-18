@@ -18,4 +18,9 @@ cd "$APP_DIR"
     find ../../packages/hominem-swift/packages -type f \
       -not -path '*/.build/*' -not -path '*/.swiftpm/*' -not -name '.DS_Store' | sort | xargs cat
   fi
+  # The local waveform binding owns the WaveformOrb pod and its Swift package attachment.
+  if [[ -d ../../packages/waveform-react-native ]]; then
+    find ../../packages/waveform-react-native -type f \
+      -not -name '.DS_Store' | sort | xargs cat
+  fi
 } | shasum -a 256 | cut -d' ' -f1

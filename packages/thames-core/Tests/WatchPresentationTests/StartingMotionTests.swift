@@ -1,5 +1,4 @@
 import Testing
-
 import WatchPresentation
 
 struct StartingMotionTests {
