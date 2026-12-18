@@ -49,7 +49,8 @@ export function ProjectEditor({
   );
   const [sheetOpen, setSheetOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const selected = engagements.filter((e) => selectedIds.includes(e.id));
+  const selectedIdSet = new Set(selectedIds);
+  const selected = engagements.filter((e) => selectedIdSet.has(e.id));
   const visible = query.trim()
     ? engagements.filter((e) =>
         `${e.title} ${e.company}`.toLowerCase().includes(query.trim().toLowerCase()),
@@ -163,7 +164,7 @@ export function ProjectEditor({
                   >
                     <input
                       type="checkbox"
-                      checked={selectedIds.includes(engagement.id)}
+                      checked={selectedIdSet.has(engagement.id)}
                       onChange={() => toggle(engagement.id)}
                       className="size-4 accent-primary"
                     />

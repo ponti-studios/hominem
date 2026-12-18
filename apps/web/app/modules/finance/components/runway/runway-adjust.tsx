@@ -45,7 +45,9 @@ function CapRow({ budget }: { budget: Budget }) {
           defaultValue={budget.amount}
           inputMode="decimal"
           onBlur={(event) => {
-            const amount = Number(event.currentTarget.value);
+            const raw = event.currentTarget.value.trim();
+            if (!raw) return;
+            const amount = Number(raw);
             if (!Number.isFinite(amount) || amount < 0 || amount === budget.amount) return;
             fetcher.submit(
               {

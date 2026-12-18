@@ -262,6 +262,11 @@ export function useChatGeneration({
     [bindController],
   );
 
+  const resumeGenerationRef = useRef(resumeGeneration);
+  useEffect(() => {
+    resumeGenerationRef.current = resumeGeneration;
+  }, [resumeGeneration]);
+
   useEffect(() => {
     if (handoff) {
       if (adoptedHandoffRef.current === handoff.controller) {
@@ -305,9 +310,9 @@ export function useChatGeneration({
       return;
     }
     if (generationRef.current) {
-      void resumeGeneration().catch(() => undefined);
+      void resumeGenerationRef.current().catch(() => undefined);
     }
-  }, [adoptHandoff, chatId, handoff, resumeGeneration, setGeneration]);
+  }, [adoptHandoff, chatId, handoff, setGeneration]);
 
   const cancelGeneration = useCallback(async () => {
     const current = generationRef.current;

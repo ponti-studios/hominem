@@ -25,6 +25,13 @@ import type { AppEnv } from '../../server';
 
 export const billingRoutes = new Hono<AppEnv>();
 
+const DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' });
+const RESET_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
 const PLAN_NAMES: Record<Plan, string> = {
   taster: 'Taster',
   core: 'Core',
@@ -55,7 +62,7 @@ function dateLabel(iso: string | null | undefined): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' }).format(date);
+  return DATE_FORMATTER.format(date);
 }
 
 function escapeHtml(value: string): string {
@@ -306,7 +313,7 @@ function aiAllowanceCard(input: {
 function usageResetLabel(periodStart: string): string {
   const reset = new Date(periodStart);
   reset.setUTCMonth(reset.getUTCMonth() + 1);
-  return `Resets ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(reset)} · UTC`;
+  return `Resets ${RESET_FORMATTER.format(reset)} · UTC`;
 }
 
 function billingPage(input: { state: BillingState; name: string }): string {

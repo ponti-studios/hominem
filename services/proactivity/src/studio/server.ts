@@ -1,7 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { access, stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { extname, join, resolve } from 'node:path';
+import { extname, isAbsolute, join, relative, resolve } from 'node:path';
 
 import { createStudioService, StudioError } from './service.js';
 
@@ -153,7 +153,8 @@ async function serveStatic(response: ServerResponse, pathname: string): Promise<
   const base = resolve(studioRoot, 'dist');
   const requested = pathname === '/' ? '/index.html' : pathname;
   const candidate = resolve(base, `.${requested}`);
-  if (!candidate.startsWith(base)) {
+  const relativeCandidate = relative(base, candidate);
+  if (relativeCandidate.startsWith('..') || isAbsolute(relativeCandidate)) {
     sendJson(response, 403, { error: 'Forbidden.' });
     return;
   }

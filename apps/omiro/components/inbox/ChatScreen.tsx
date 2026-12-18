@@ -9,6 +9,7 @@ import { ChatGenerationFailedBar, getToolCallPhase, ToolApprovalContext } from '
 import { useChatActionsMenu } from '~/components/chat/chat-actions-menu';
 import {
   ChatActionsSheet,
+  type ChatActionsSection,
   type ChatActionsSheetHandle,
 } from '~/components/chat/chat-actions-sheet';
 import { useComposerDockMetrics } from '~/components/composer/ComposerDock';
@@ -31,6 +32,7 @@ import {
   useAutoUpdateChatTitle,
   useEditChatMessage,
 } from '~/services/chat';
+import type { ChatGenerationState } from '~/services/chat/chat-generation';
 import { useChatScreenGeneration } from '~/services/chat/use-chat-screen-generation';
 import { useIsPinned, usePin } from '~/services/inbox/use-sidebar';
 import {
@@ -50,16 +52,48 @@ function isNotFoundError(error: unknown): boolean {
   return isObject(error) && 'status' in error && error.status === 404;
 }
 
-export function ChatScreen({ id }: { id: string }) {
-  const router = useRouter();
-  const { data: activeChat, error: activeChatError } = useActiveChat(id);
-  const chatId = activeChat?.id ?? id;
-  const { restingInset } = useComposerDockMetrics();
-  const [dockHeight, setDockHeight] = useState(0);
+function findPendingToolCall(messages: ReturnType<typeof useChatData>['messages']) {
+  return messages
+    .flatMap((message) =>
+      (message.toolCalls ?? []).map((toolCall) => ({ messageId: message.id, toolCall })),
+    )
+    .find(({ toolCall }) => getToolCallPhase(toolCall) === 'asking');
+}
+
+function getFailedMessageText(
+  generation: ChatGenerationState | null,
+  messages: ReturnType<typeof useChatData>['messages'],
+) {
+  if (generation?.stage !== 'failed' || !generation.userMessageId) {
+    return undefined;
+  }
+  return messages.find((message) => message.id === generation.userMessageId)?.message;
+}
+
+function getListStatus({
+  isConversationGone,
+  isMessagesLoading,
+  isMessagesRefreshing,
+  messagesError,
+}: {
+  isConversationGone: boolean;
+  isMessagesLoading: boolean;
+  isMessagesRefreshing: boolean;
+  messagesError: unknown;
+}): { phase: 'loading' | 'refreshing' | 'ready'; error: 'missing' | 'load' | null } {
+  let phase: 'loading' | 'refreshing' | 'ready' = 'ready';
+  if (isMessagesLoading) {
+    phase = 'loading';
+  } else if (isMessagesRefreshing) {
+    phase = 'refreshing';
+  }
+  const error = isConversationGone ? 'missing' : messagesError ? 'load' : null;
+  return { phase, error };
+}
+
+function useChatScreenStyles() {
   const headerHeight = useFloatingHeaderHeight();
-  const [showDebug, setShowDebug] = useState(false);
-  const { isOnline } = useNetworkStatus();
-  const styles = useStyles((theme) => ({
+  return useStyles((theme) => ({
     container: { flex: 1 },
     body: { flex: 1 },
     dockFloat: { bottom: 0, left: 0, position: 'absolute', right: 0 },
@@ -77,6 +111,18 @@ export function ChatScreen({ id }: { id: string }) {
       color: theme.colors.mutedForeground,
     },
   }));
+}
+
+export function ChatScreen({ id }: { id: string }) {
+  const router = useRouter();
+  const { data: activeChat, error: activeChatError } = useActiveChat(id);
+  const chatId = activeChat?.id ?? id;
+  const { restingInset } = useComposerDockMetrics();
+  const [dockHeight, setDockHeight] = useState(0);
+  const headerHeight = useFloatingHeaderHeight();
+  const [showDebug, setShowDebug] = useState(false);
+  const { isOnline } = useNetworkStatus();
+  const styles = useChatScreenStyles();
 
   const chatGeneration = useChatScreenGeneration(chatId);
   useStreamBenchTrigger(chatId);
@@ -85,7 +131,6 @@ export function ChatScreen({ id }: { id: string }) {
     clearLastThread(id);
     router.replace(NEW_CHAT_ROUTE);
   }, [id, router]);
-  const handleChatArchive = leaveChat;
 
   const { messages, messagesError, isMessagesLoading, isMessagesRefreshing, refetchMessages } =
     useChatData({ chatId });
@@ -117,10 +162,7 @@ export function ChatScreen({ id }: { id: string }) {
     [editMessage],
   );
 
-  const failedMessageText =
-    generation?.stage === 'failed' && generation.userMessageId
-      ? messages.find((message) => message.id === generation.userMessageId)?.message
-      : undefined;
+  const failedMessageText = getFailedMessageText(generation, messages);
   const [draftRevision, setDraftRevision] = useState(0);
   const editFailedMessage = useCallback(() => {
     if (failedMessageText) {
@@ -130,11 +172,7 @@ export function ChatScreen({ id }: { id: string }) {
     dismissGeneration();
   }, [chatId, dismissGeneration, failedMessageText]);
 
-  const pendingToolCall = messages
-    .flatMap((message) =>
-      (message.toolCalls ?? []).map((toolCall) => ({ messageId: message.id, toolCall })),
-    )
-    .find(({ toolCall }) => getToolCallPhase(toolCall) === 'asking');
+  const pendingToolCall = findPendingToolCall(messages);
   const respondToToolCall = async (approved: boolean) => {
     if (!pendingToolCall) {
       return;
@@ -216,29 +254,31 @@ export function ChatScreen({ id }: { id: string }) {
     canTransform: messages.length > 0,
     isConversationGone,
     messages,
-    onChatArchive: handleChatArchive,
+    onChatArchive: leaveChat,
     onExportChat: handleExportChat,
     onOpenSearch: search.handleOpenSearch,
     onToggleDebug: handleToggleDebug,
     showDebug,
   });
 
-  const menuSections = isConversationGone
-    ? chatMenuSections
-    : [
-        {
-          key: 'pin',
-          items: [
-            {
-              key: 'pin',
-              label: isPinned ? t.sidebar.unpin : t.sidebar.pin,
-              icon: isPinned ? ('pin.slash' as const) : ('pin' as const),
-              onPress: () => pin({ kind: 'chat', id: chatId, pinned: !isPinned }),
-            },
-          ],
-        },
-        ...chatMenuSections,
-      ];
+  const pinSection: ChatActionsSection = {
+    key: 'pin',
+    items: [
+      {
+        key: 'pin',
+        label: isPinned ? t.sidebar.unpin : t.sidebar.pin,
+        icon: isPinned ? ('pin.slash' as const) : ('pin' as const),
+        onPress: () => pin({ kind: 'chat', id: chatId, pinned: !isPinned }),
+      },
+    ],
+  };
+  const menuSections = isConversationGone ? chatMenuSections : [pinSection, ...chatMenuSections];
+  const listStatus = getListStatus({
+    isConversationGone,
+    isMessagesLoading,
+    isMessagesRefreshing,
+    messagesError,
+  });
 
   return (
     <>
@@ -289,14 +329,7 @@ export function ChatScreen({ id }: { id: string }) {
                     />
                   ) : null
                 }
-                status={{
-                  phase: isMessagesLoading
-                    ? 'loading'
-                    : isMessagesRefreshing
-                      ? 'refreshing'
-                      : 'ready',
-                  error: isConversationGone ? 'missing' : messagesError ? 'load' : null,
-                }}
+                status={listStatus}
                 refetchMessages={refetchMessages}
                 onGoBack={leaveChat}
                 search={search}

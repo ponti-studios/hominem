@@ -10,7 +10,7 @@ import {
 } from '../../testkit/chat-generation-harness';
 import { MAX_CALLS_PER_TOOL } from '../chat-generation-provider';
 
-const inputSchema = z.object({}).strict();
+const inputSchema = z.strictObject({});
 
 function lookupTool(onRun: () => void): TestTool {
   return {
@@ -19,7 +19,7 @@ function lookupTool(onRun: () => void): TestTool {
       title: 'Lookup',
       description: 'Looks something up.',
       inputSchema,
-      outputSchema: z.object({ found: z.boolean() }).strict(),
+      outputSchema: z.strictObject({ found: z.boolean() }),
       readOnly: true,
       scopes: ['memory:read'],
       resultCap: 1,

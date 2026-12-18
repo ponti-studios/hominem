@@ -35,12 +35,10 @@ export function useWatchTranscriptSender(
   const queue = state[target] ?? EMPTY_QUEUE;
   const inFlightRef = useRef(new Set<string>());
   const attemptsRef = useRef(new Map<string, number>());
-  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const retryEntryRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
   const sendRef = useRef(send);
   const failureRef = useRef(onFailure);
-  const [retryTick, setRetryTick] = useState(0);
+  const [retry, setRetry] = useState<{ entryId: string; delay: number } | null>(null);
 
   useEffect(() => {
     sendRef.current = send;
@@ -51,17 +49,27 @@ export function useWatchTranscriptSender(
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      if (retryTimerRef.current) {
-        clearTimeout(retryTimerRef.current);
-        retryTimerRef.current = null;
-      }
-      retryEntryRef.current = null;
     };
   }, []);
 
   useEffect(() => {
+    if (!retry) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setRetry(null);
+    }, retry.delay);
+    return () => clearTimeout(timer);
+  }, [retry]);
+
+  useEffect(() => {
     const entry = queue[0];
-    if (!entry || inFlightRef.current.has(entry.id) || retryEntryRef.current === entry.id) {
+    if (
+      !entry ||
+      inFlightRef.current.has(entry.id) ||
+      retry?.entryId === entry.id ||
+      !mountedRef.current
+    ) {
       return;
     }
     inFlightRef.current.add(entry.id);
@@ -87,12 +95,7 @@ export function useWatchTranscriptSender(
           error: error instanceof Error ? error.message : String(error),
         });
         if (attempts < MAX_WATCH_SEND_ATTEMPTS) {
-          retryEntryRef.current = entry.id;
-          retryTimerRef.current = setTimeout(() => {
-            retryTimerRef.current = null;
-            retryEntryRef.current = null;
-            setRetryTick((tick) => tick + 1);
-          }, watchSendRetryDelay(attempts));
+          setRetry({ entryId: entry.id, delay: watchSendRetryDelay(attempts) });
           return;
         }
         failureRef.current?.(entry, error);
@@ -101,5 +104,5 @@ export function useWatchTranscriptSender(
         }
       },
     );
-  }, [queue, retryTick, target]);
+  }, [queue, retry, target]);
 }

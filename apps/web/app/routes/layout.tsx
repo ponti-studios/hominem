@@ -32,8 +32,7 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
   }, [location.pathname]);
 
   useEffect(() => {
-    let pendingG = false;
-    let gSequenceTimer: ReturnType<typeof setTimeout> | undefined;
+    let pendingGAt: number | null = null;
     function onKeyDown(event: KeyboardEvent) {
       const target = event.target;
       const typing =
@@ -45,27 +44,25 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
         return;
       }
       if (typing || paletteOpen) return;
-      if (pendingG) {
-        pendingG = false;
-        clearTimeout(gSequenceTimer);
-        const path = GO_SEQUENCES[event.key.toLowerCase()];
-        if (path) {
-          event.preventDefault();
-          void navigate(path, { viewTransition: true });
+      if (pendingGAt !== null) {
+        const elapsed = Date.now() - pendingGAt;
+        pendingGAt = null;
+        if (elapsed <= 800) {
+          const path = GO_SEQUENCES[event.key.toLowerCase()];
+          if (path) {
+            event.preventDefault();
+            void navigate(path, { viewTransition: true });
+          }
+          return;
         }
-        return;
       }
       if (event.key.toLowerCase() === 'g' && !event.metaKey && !event.ctrlKey && !event.altKey) {
-        pendingG = true;
-        gSequenceTimer = setTimeout(() => {
-          pendingG = false;
-        }, 800);
+        pendingGAt = Date.now();
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
-      clearTimeout(gSequenceTimer);
     };
   }, [navigate, paletteOpen]);
 

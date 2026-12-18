@@ -25,24 +25,23 @@ async function run(input: ProactivityTrigger, dependencies: ProactivityDependenc
     .map((goal) => goalSchema.parse(goal))
     .filter((goal) => goal.ownerId === trigger.ownerId && goal.status === 'active');
   const candidates = selectGoals(goals, trigger);
-  const outcomes: GoalOutcome[] = [];
   const evaluatedAt = dependencies.clock.now();
-  const evaluations: Evaluation[] = [];
-
-  for (const goal of candidates) {
-    const context = goalContextSchema.parse(await dependencies.contexts.load(goal, trigger));
-    assertContextMatches(context, goal, trigger);
-    const decision = proactivityDecisionSchema.parse(await dependencies.slot.evaluate(context));
-    assertEvidenceReferences(decision, context);
-    outcomes.push({ context, decision });
-    evaluations.push({
-      ownerId: trigger.ownerId,
-      triggerId: trigger.id,
-      goalId: goal.id,
-      evaluatedAt,
-      decision,
-    });
-  }
+  const outcomes: GoalOutcome[] = await Promise.all(
+    candidates.map(async (goal) => {
+      const context = goalContextSchema.parse(await dependencies.contexts.load(goal, trigger));
+      assertContextMatches(context, goal, trigger);
+      const decision = proactivityDecisionSchema.parse(await dependencies.slot.evaluate(context));
+      assertEvidenceReferences(decision, context);
+      return { context, decision };
+    }),
+  );
+  const evaluations: Evaluation[] = outcomes.map(({ context, decision }) => ({
+    ownerId: trigger.ownerId,
+    triggerId: trigger.id,
+    goalId: context.goal.id,
+    evaluatedAt,
+    decision,
+  }));
 
   const deliveryIntents = (await dependencies.deliveryPolicy.plan({ trigger, outcomes })).map(
     (intent) => deliveryIntentSchema.parse(intent),

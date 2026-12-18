@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
@@ -29,10 +29,9 @@ interface ActionMenuProps {
   testID?: string;
 }
 
-export function ActionMenu({ visible, onClose, sections, testID }: ActionMenuProps) {
+function useActionMenuStyles() {
   const { top } = useSafeAreaInsets();
-  const { destructive } = useAppTheme().colors;
-  const styles = useStyles((theme) => ({
+  return useStyles((theme) => ({
     backdrop: { flex: 1, backgroundColor: withAlpha(theme.colors.overlayScrim, 0.45) },
     card: {
       position: 'absolute',
@@ -65,6 +64,11 @@ export function ActionMenu({ visible, onClose, sections, testID }: ActionMenuPro
     label: { flex: 1, color: theme.colors.foreground, fontSize: 17, fontWeight: '600' },
     destructiveLabel: { color: theme.colors.destructive },
   }));
+}
+
+export function ActionMenu({ visible, onClose, sections, testID }: ActionMenuProps) {
+  const { destructive } = useAppTheme().colors;
+  const styles = useActionMenuStyles();
 
   const select = useCallback(
     (item: ActionMenuItem) => {
@@ -72,6 +76,18 @@ export function ActionMenu({ visible, onClose, sections, testID }: ActionMenuPro
       setTimeout(item.onPress, 220);
     },
     [onClose],
+  );
+  const renderSection = useCallback(
+    ({ item: section }: { item: ActionMenuSection }) => (
+      <ActionMenuSection
+        destructive={destructive}
+        section={section}
+        select={select}
+        styles={styles}
+        testID={testID}
+      />
+    ),
+    [destructive, select, styles, testID],
   );
 
   return (
@@ -83,40 +99,59 @@ export function ActionMenu({ visible, onClose, sections, testID }: ActionMenuPro
         testID={testID ? `${testID}-backdrop` : undefined}
       />
       <View style={styles.card} testID={testID}>
-        <ScrollView bounces={false}>
-          {sections.map((section) => (
-            <View key={section.key}>
-              {section.title ? <Text style={styles.sectionTitle}>{section.title}</Text> : null}
-              {section.items.map((item) => (
-                <Pressable
-                  accessibilityLabel={item.label}
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: item.disabled, selected: item.isOn }}
-                  disabled={item.disabled}
-                  key={item.key}
-                  onPress={() => select(item)}
-                  style={({ pressed }) => [
-                    styles.row,
-                    pressed && styles.rowPressed,
-                    item.disabled && styles.rowDisabled,
-                  ]}
-                  testID={testID ? `${testID}-${item.key}` : undefined}
-                >
-                  <AppIcon
-                    name={item.icon}
-                    size={22}
-                    tintColor={item.destructive ? destructive : undefined}
-                  />
-                  <Text style={[styles.label, item.destructive && styles.destructiveLabel]}>
-                    {item.label}
-                  </Text>
-                  {item.isOn ? <AppIcon name="checkmark" size={18} /> : null}
-                </Pressable>
-              ))}
-            </View>
-          ))}
-        </ScrollView>
+        <FlatList
+          bounces={false}
+          data={sections}
+          keyExtractor={(section) => section.key}
+          renderItem={renderSection}
+        />
       </View>
     </Modal>
+  );
+}
+
+function ActionMenuSection({
+  destructive,
+  section,
+  select,
+  styles,
+  testID,
+}: {
+  destructive: string;
+  section: ActionMenuSection;
+  select: (item: ActionMenuItem) => void;
+  styles: ReturnType<typeof useActionMenuStyles>;
+  testID?: string;
+}) {
+  return (
+    <View>
+      {section.title ? <Text style={styles.sectionTitle}>{section.title}</Text> : null}
+      {section.items.map((item) => (
+        <Pressable
+          accessibilityLabel={item.label}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: item.disabled, selected: item.isOn }}
+          disabled={item.disabled}
+          key={item.key}
+          onPress={() => select(item)}
+          style={({ pressed }) => [
+            styles.row,
+            pressed && styles.rowPressed,
+            item.disabled && styles.rowDisabled,
+          ]}
+          testID={testID ? `${testID}-${item.key}` : undefined}
+        >
+          <AppIcon
+            name={item.icon}
+            size={22}
+            tintColor={item.destructive ? destructive : undefined}
+          />
+          <Text style={[styles.label, item.destructive && styles.destructiveLabel]}>
+            {item.label}
+          </Text>
+          {item.isOn ? <AppIcon name="checkmark" size={18} /> : null}
+        </Pressable>
+      ))}
+    </View>
   );
 }

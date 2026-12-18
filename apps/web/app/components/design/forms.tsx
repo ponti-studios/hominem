@@ -324,6 +324,43 @@ type PrefixInputProps = {
   'name' | 'value' | 'defaultValue' | 'onChange' | 'placeholder' | 'required' | 'className'
 >;
 
+function changeHandler(
+  field: FieldBinding | undefined,
+  onChange: ((value: string) => void) | undefined,
+) {
+  if (field) {
+    return (event: React.ChangeEvent<HTMLInputElement>) => field.onChange(event.target.value);
+  }
+  if (onChange) {
+    return (event: React.ChangeEvent<HTMLInputElement>) => onChange(event.target.value);
+  }
+  return undefined;
+}
+
+function PrefixFieldNote({
+  error,
+  hint,
+  id,
+}: {
+  error: string | null | undefined;
+  hint: string | undefined;
+  id: string;
+}) {
+  if (error) {
+    return (
+      <p id={`${id}-note`} role="alert" className="text-[13px] text-destructive-text">
+        {error}
+      </p>
+    );
+  }
+  if (!hint) return null;
+  return (
+    <p id={`${id}-note`} className="text-[13px] text-muted-foreground">
+      {hint}
+    </p>
+  );
+}
+
 /**
  * Input with a fixed URL-style prefix and optional trailing status icon.
  * Serves profile slugs and social usernames — one component instead of
@@ -368,13 +405,7 @@ export function PrefixInput({
             name={field?.name ?? name}
             value={field?.value ?? value}
             defaultValue={field || value !== undefined ? undefined : defaultValue}
-            onChange={
-              field
-                ? (e) => field.onChange(e.target.value)
-                : onChange
-                  ? (e) => onChange(e.target.value)
-                  : undefined
-            }
+            onChange={changeHandler(field, onChange)}
             onBlur={field?.onBlur}
             placeholder={placeholder}
             required={required}
@@ -390,16 +421,7 @@ export function PrefixInput({
           ) : null}
         </span>
       </span>
-      {hint && !error ? (
-        <p id={`${id}-note`} className="text-[13px] text-muted-foreground">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={`${id}-note`} role="alert" className="text-[13px] text-destructive-text">
-          {error}
-        </p>
-      ) : null}
+      <PrefixFieldNote error={error} hint={hint} id={id} />
     </div>
   );
 }

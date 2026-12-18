@@ -70,17 +70,17 @@ export function mapParsedBlockToDraftPatch(block: TimeBlock): ParsedWhenResult {
 
 export function useTaskWhenParser() {
   const client = useApiClient();
-  return useMutation({
-    mutationFn: async (transcript: string) => {
-      const response = await client.api.tasks.parse.$post({
-        json: {
-          transcript,
-          referenceDate: new Date().toISOString(),
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        },
-      });
-      if (!response.ok) throw new Error("Couldn't parse that.");
-      return response.json();
-    },
-  });
+  // Pure preview: parses the transcript without changing cached data.
+  const previewTaskWhen = async (transcript: string) => {
+    const response = await client.api.tasks.parse.$post({
+      json: {
+        transcript,
+        referenceDate: new Date().toISOString(),
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      },
+    });
+    if (!response.ok) throw new Error("Couldn't parse that.");
+    return response.json();
+  };
+  return useMutation({ mutationFn: previewTaskWhen });
 }

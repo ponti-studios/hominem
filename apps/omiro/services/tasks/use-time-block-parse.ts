@@ -1,9 +1,11 @@
 import { useApiClient } from '@hominem/rpc/react';
 import type { TasksParseInput, TasksParseOutput } from '@hominem/rpc/types';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { parseApiError } from '~/services/api/parse-api-error';
 import { localTimeZone } from '~/services/date/format-date';
+
+import { taskKeys } from './query-keys';
 
 function localISOString(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -22,6 +24,7 @@ function localISOString(date: Date): string {
 
 export function useTimeBlockParse() {
   const client = useApiClient();
+  const queryClient = useQueryClient();
 
   return useMutation<TasksParseOutput, Error, Pick<TasksParseInput, 'transcript'>>({
     mutationFn: async ({ transcript }) => {
@@ -40,5 +43,6 @@ export function useTimeBlockParse() {
       }
       return res.json();
     },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.all }),
   });
 }

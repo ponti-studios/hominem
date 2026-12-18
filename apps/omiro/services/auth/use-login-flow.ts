@@ -56,6 +56,11 @@ export function useLoginFlow({
   });
   const { handleVerifyOtp, setError: setCodeError, setOtp } = auth;
   const normalizedEmail = normalizeEmail(email);
+  const [handledLinkKey, setHandledLinkKey] = useState<string | null>(null);
+  if (linkInput && handledLinkKey !== linkInput.key) {
+    setHandledLinkKey(linkInput.key);
+    setOtp(linkInput.token);
+  }
 
   useEffect(() => {
     if (!linkInput || linkSubmitKeyRef.current === linkInput.key) {
@@ -63,9 +68,8 @@ export function useLoginFlow({
     }
     linkSubmitKeyRef.current = linkInput.key;
     onLinkOpened?.();
-    setOtp(linkInput.token);
     void handleVerifyOtp(linkInput.email, linkInput.token);
-  }, [handleVerifyOtp, linkInput, onLinkOpened, setOtp]);
+  }, [handleVerifyOtp, linkInput, onLinkOpened]);
 
   useEffect(() => {
     if (!succeeded) {

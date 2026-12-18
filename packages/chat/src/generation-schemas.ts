@@ -8,54 +8,45 @@ export const chatMessageJsonObjectSchema = z.record(z.string(), z.json());
 export type ChatMessageJsonObject = z.infer<typeof chatMessageJsonObjectSchema>;
 
 export const chatGenerationKindSchema = z.enum(['send', 'start', 'regenerate']);
-export const generationClientCheckpointSchema = z
-  .object({
-    generationId: z.string().min(1),
-    phase: generationPhaseSchema,
-    lastDurableSequence: z.number().int().nonnegative().safe(),
-  })
-  .strict();
+export const generationClientCheckpointSchema = z.strictObject({
+  generationId: z.string().min(1),
+  phase: generationPhaseSchema,
+  lastDurableSequence: z.number().int().nonnegative().safe(),
+});
 
 export type GenerationClientCheckpoint = z.infer<typeof generationClientCheckpointSchema>;
 
-export const providerToolCallDeltaSchema = z
-  .object({
-    index: z.number().int().nonnegative(),
-    id: z.string().nullable().optional(),
-    type: z.literal('function').optional(),
-    function: z
-      .object({
-        name: z.string().nullable().optional(),
-        arguments: z.string().nullable().optional(),
-      })
-      .strict()
-      .nullable()
-      .optional(),
-  })
-  .strict();
+export const providerToolCallDeltaSchema = z.strictObject({
+  index: z.number().int().nonnegative(),
+  id: z.string().nullable().optional(),
+  type: z.literal('function').optional(),
+  function: z
+    .strictObject({
+      name: z.string().nullable().optional(),
+      arguments: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+});
 
-export const providerChunkSchema = z
-  .object({
-    content: z.string().nullable().optional(),
-    reasoning: z.string().nullable().optional(),
-    toolCalls: z.array(providerToolCallDeltaSchema).optional(),
-  })
-  .strict();
+export const providerChunkSchema = z.strictObject({
+  content: z.string().nullable().optional(),
+  reasoning: z.string().nullable().optional(),
+  toolCalls: z.array(providerToolCallDeltaSchema).optional(),
+});
 
-export const chatMessageFileSchema = z
-  .object({
-    type: z.enum(['image', 'file', 'audio']),
-    fileId: z.string().optional(),
-    url: z.string().optional(),
-    filename: z.string().optional(),
-    mimeType: z.string().optional(),
-    size: z.number().finite().nonnegative().optional(),
-    metadata: chatMessageJsonObjectSchema.optional(),
-  })
-  .strict();
+export const chatMessageFileSchema = z.strictObject({
+  type: z.enum(['image', 'file', 'audio']),
+  fileId: z.string().optional(),
+  url: z.string().optional(),
+  filename: z.string().optional(),
+  mimeType: z.string().optional(),
+  size: z.number().finite().nonnegative().optional(),
+  metadata: chatMessageJsonObjectSchema.optional(),
+});
 
 export const chatMessageToolCallSchema = z
-  .object({
+  .strictObject({
     toolName: z.string().min(1),
     type: z.literal('tool-call'),
     toolCallId: z.string().min(1),
@@ -64,7 +55,6 @@ export const chatMessageToolCallSchema = z
     executionStatus: z.enum(['pending', 'running', 'completed', 'failed']).optional(),
     preview: chatMessageJsonObjectSchema.nullable().optional(),
   })
-  .strict()
   .superRefine((value, ctx) => {
     if (
       value.confirmationStatus === 'pending' &&
@@ -89,32 +79,28 @@ export const chatMessageToolCallsSchema = z.array(chatMessageToolCallSchema).nul
 export type ChatMessageFileRecord = z.infer<typeof chatMessageFileSchema>;
 export type ChatMessageToolCallRecord = z.infer<typeof chatMessageToolCallSchema>;
 
-export const chatSnapshotSchema = z
-  .object({
-    id: z.string().min(1),
-    userId: z.string().min(1),
-    title: z.string(),
-    archivedAt: z.string().nullable(),
-    createdAt: z.string(),
-    updatedAt: z.string(),
-  })
-  .strict();
+export const chatSnapshotSchema = z.strictObject({
+  id: z.string().min(1),
+  userId: z.string().min(1),
+  title: z.string(),
+  archivedAt: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
 
-export const chatMessageSnapshotSchema = z
-  .object({
-    id: z.string().min(1),
-    chatId: z.string().min(1),
-    userId: z.string().min(1),
-    role: z.enum(['system', 'user', 'assistant', 'tool']),
-    content: z.string(),
-    files: chatMessageFilesSchema,
-    toolCalls: chatMessageToolCallsSchema,
-    reasoning: z.string().nullable(),
-    parentMessageId: z.string().nullable(),
-    createdAt: z.string(),
-    updatedAt: z.string(),
-  })
-  .strict();
+export const chatMessageSnapshotSchema = z.strictObject({
+  id: z.string().min(1),
+  chatId: z.string().min(1),
+  userId: z.string().min(1),
+  role: z.enum(['system', 'user', 'assistant', 'tool']),
+  content: z.string(),
+  files: chatMessageFilesSchema,
+  toolCalls: chatMessageToolCallsSchema,
+  reasoning: z.string().nullable(),
+  parentMessageId: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
 
 export type ChatSnapshot = z.infer<typeof chatSnapshotSchema>;
 export type ChatMessageSnapshot = z.infer<typeof chatMessageSnapshotSchema>;
@@ -402,12 +388,10 @@ export function getGenerationFailureMessage(event: GenerationEvent): string | nu
 
 export const generationRunStatusSchema = z.object({ status: z.string().optional() });
 
-export const speechHeardReportSchema = z
-  .object({
-    generatedClips: z.number().int().min(0).max(10_000),
-    heardClips: z.number().int().min(0).max(10_000),
-    heardToEnd: z.boolean(),
-    reason: z.enum(['finished', 'stopped', 'replaced', 'failed', 'cancelled', 'interrupted']),
-  })
-  .strict();
+export const speechHeardReportSchema = z.strictObject({
+  generatedClips: z.number().int().min(0).max(10_000),
+  heardClips: z.number().int().min(0).max(10_000),
+  heardToEnd: z.boolean(),
+  reason: z.enum(['finished', 'stopped', 'replaced', 'failed', 'cancelled', 'interrupted']),
+});
 export type SpeechHeardReport = z.infer<typeof speechHeardReportSchema>;

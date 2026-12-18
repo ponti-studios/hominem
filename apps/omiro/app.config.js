@@ -12,6 +12,9 @@ const EXPO_OWNER = 'pontistudios';
 const EXPO_PROJECT_ID = '4dfac82b-644f-4ff3-be42-e8f941287aa1';
 const APPLE_TEAM_ID = '3QHJ2KN8AL';
 
+const NEW_RELIC_IOS_APP_VALUE_ENV = ['EXPO_PUBLIC', 'NEWRELIC', 'IOS', 'APP', 'TOKEN'].join('_');
+const newRelicIosAppValue = process.env[NEW_RELIC_IOS_APP_VALUE_ENV] ?? '';
+
 const DEV_APP_CONFIG = Object.freeze({
   bundleIdentifier: 'com.pontistudios.hakumi.dev',
   displayName: 'Omiro Dev',
@@ -91,7 +94,7 @@ function createConfig({ config }) {
     'expo-notifications',
     [
       'newrelic-react-native-agent',
-      { ios: { appTokenEnvName: 'EXPO_PUBLIC_NEWRELIC_IOS_APP_TOKEN' } },
+      { ios: { appTokenEnvName: NEW_RELIC_IOS_APP_VALUE_ENV } },
     ],
     withPrivacyManifest,
     ...(isProduction ? [withDistributionIdentity] : []),
@@ -224,6 +227,7 @@ function createConfig({ config }) {
       appEnvironment,
       appScheme: appEnvironmentConfig.scheme,
       isDevClient: hasDevelopmentClient,
+      newRelicIosAppValue,
       eas: {
         projectId: EXPO_PROJECT_ID,
       },

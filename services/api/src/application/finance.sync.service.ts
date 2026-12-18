@@ -71,7 +71,10 @@ async function linkTransfers(
         !linkedIds.has(other.id) &&
         Math.abs(Date.parse(other.postedOn) - Date.parse(transaction.postedOn)) <= 3 * 86_400_000,
     );
-  for (const transaction of transactions) {
+  let transactionIndex = 0;
+  while (transactionIndex < transactions.length) {
+    const transaction = transactions[transactionIndex]!;
+    transactionIndex += 1;
     if (linked.length === 1000) {
       return {
         linked,
@@ -163,10 +166,11 @@ async function reportChangedBankRows(
 ): Promise<string[]> {
   const check = input.bank_check;
   if (!check || input.dryRun) return [];
-  const messages: string[] = [];
+  const requests: Promise<string[]>[] = [];
   if (check.starling) {
-    messages.push(
-      ...(await reportChangedPosted(userId, {
+    const starlingAccountIds = new Set(check.starling.accounts);
+    requests.push(
+      reportChangedPosted(userId, {
         source: 'starling',
         bankName: 'Starling',
         accountIds: accounts
@@ -174,14 +178,14 @@ async function reportChangedBankRows(
             (account) =>
               account.provider === 'starling' &&
               account.providerAccountId !== null &&
-              check.starling?.accounts.includes(account.providerAccountId),
+              starlingAccountIds.has(account.providerAccountId),
           )
           .map((account) => account.id),
         from: input.windows.starling_since,
         to: input.windows.until,
         presentIds: check.starling.present_ids,
         ended: check.starling.ended,
-      })),
+      }),
     );
   }
   for (const bank of check.plaid ?? []) {
@@ -203,18 +207,18 @@ async function reportChangedBankRows(
       );
       return routed.account ? [routed.account.id] : [];
     });
-    messages.push(
-      ...(await reportChangedPosted(userId, {
+    requests.push(
+      reportChangedPosted(userId, {
         source: 'plaid',
         bankName: 'Plaid',
         accountIds: [...new Set(accountIds)],
         from: bank.since,
         to: input.windows.until,
         presentIds: bank.present_ids,
-      })),
+      }),
     );
   }
-  return messages;
+  return (await Promise.all(requests)).flat();
 }
 
 export async function financeSync(userId: string, input: z.output<typeof financeSyncInputSchema>) {

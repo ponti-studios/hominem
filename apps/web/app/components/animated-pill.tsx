@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import type { HTMLAttributes, ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { Button } from '~/components/ui/button';
 import { cn } from '~/lib/utils';
@@ -26,16 +26,17 @@ export function AnimatedPill({
   resetKey,
   ...props
 }: AnimatedPillProps) {
-  const [isDismissed, setIsDismissed] = useState(false);
+  const [state, setState] = useState({ isOpen, resetKey, dismissed: false });
+  const resetChanged = state.isOpen !== isOpen || !Object.is(state.resetKey, resetKey);
+  if (resetChanged) {
+    setState({ isOpen, resetKey, dismissed: false });
+  }
+  const isDismissed = resetChanged ? false : state.dismissed;
   const hiddenTransform = direction === 'down' ? '-translate-y-full' : 'translate-y-full';
   const isVisible = isOpen && !isDismissed;
 
-  useEffect(() => {
-    setIsDismissed(false);
-  }, [isOpen, resetKey]);
-
   function handleDismiss() {
-    setIsDismissed(true);
+    setState((current) => ({ ...current, dismissed: true }));
     onDismiss?.();
   }
 

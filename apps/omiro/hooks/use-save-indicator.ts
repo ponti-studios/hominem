@@ -50,7 +50,7 @@ export function useSaveIndicator(saveStatus: NoteSaveStatus, isOnline: boolean):
       } else {
         show('saving');
       }
-      return undefined;
+      return clearTimers;
     }
 
     clearTimers();
@@ -61,20 +61,8 @@ export function useSaveIndicator(saveStatus: NoteSaveStatus, isOnline: boolean):
         show('none');
       }, SAVE_INDICATOR_LINGER_MS);
     }
-    return undefined;
+    return clearTimers;
   }, [saveStatus]);
-
-  useEffect(
-    () => () => {
-      if (graceTimer.current) {
-        clearTimeout(graceTimer.current);
-      }
-      if (lingerTimer.current) {
-        clearTimeout(lingerTimer.current);
-      }
-    },
-    [],
-  );
 
   if (!isOnline && saveStatus !== 'saved') {
     return 'offline';

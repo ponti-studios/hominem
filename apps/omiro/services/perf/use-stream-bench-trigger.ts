@@ -13,11 +13,16 @@ export function useStreamBenchTrigger(chatId: string) {
       return;
     }
     let cancelled = false;
-    const timer = setTimeout(async () => {
+    const timer = setTimeout(() => {
       const count = Math.max(1, Number(runs) || 1);
-      for (let run = 0; run < count && !cancelled; run += 1) {
+      const runNext = async (remaining: number): Promise<void> => {
+        if (remaining <= 0 || cancelled) {
+          return;
+        }
         await runStreamBench({ queryClient, chatId, scenario: bench });
-      }
+        await runNext(remaining - 1);
+      };
+      void runNext(count);
     }, 1500);
     return () => {
       cancelled = true;

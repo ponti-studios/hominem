@@ -26,8 +26,8 @@ function Settings() {
   const { data: monthlyUsage } = useMonthlyUsage();
   const initialName = currentUser?.name ?? '';
   const [name, setName] = useState(initialName);
-  const [preventScreenshots, setPreventScreenshotsState] = useState(getPreventScreenshots());
-  const [appLock, setAppLockState] = useState(getAppLockEnabled());
+  const [preventScreenshots, setPreventScreenshotsState] = useState(() => getPreventScreenshots());
+  const [appLock, setAppLockState] = useState(() => getAppLockEnabled());
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [saveError, setSaveError] = useState<string | null>(null);
   const { tertiary: tertiaryColor } = useAppTheme().colors;

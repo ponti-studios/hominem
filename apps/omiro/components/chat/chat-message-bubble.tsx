@@ -25,6 +25,52 @@ type ChatMessageBubbleProps = {
   onActivate?: (messageId: string) => void;
   onRetry?: (messageId: string) => void;
 };
+
+function getBannerAnimations(reducedMotion: boolean, isNewlyFailed: boolean) {
+  if (!isNewlyFailed) {
+    return {
+      bannerEntering: undefined,
+      bannerExiting: reducedMotion
+        ? nativeMotionAnimations.fadeOutQuick
+        : nativeMotionAnimations.fadeOutUpQuick,
+    };
+  }
+  return {
+    bannerEntering: reducedMotion
+      ? nativeMotionAnimations.fadeInQuick
+      : nativeMotionAnimations.fadeInDownQuick,
+    bannerExiting: reducedMotion
+      ? nativeMotionAnimations.fadeOutQuick
+      : nativeMotionAnimations.fadeOutUpQuick,
+  };
+}
+
+function MessageImages({
+  images,
+  styles,
+}: {
+  images: ChatMessageItem['images'];
+  styles: ChatMessageStyles;
+}) {
+  if (!images?.length) {
+    return null;
+  }
+  return (
+    <View style={styles.imageRow}>
+      {images.map((image) => (
+        <Image
+          accessibilityLabel={t.chat.attachedPhotoA11y}
+          contentFit="cover"
+          key={image.id}
+          source={{ uri: image.url }}
+          style={styles.image}
+          testID={`chat-message-image-${image.id}`}
+        />
+      ))}
+    </View>
+  );
+}
+
 export function ChatMessageBubble({
   message,
   styles,
@@ -41,15 +87,9 @@ export function ChatMessageBubble({
     () => (enableMarkdown ? parseReplySchedule(message.message) : null),
     [enableMarkdown, message.message],
   );
-  const bannerEntering = isNewlyFailed
-    ? reducedMotion
-      ? nativeMotionAnimations.fadeInQuick
-      : nativeMotionAnimations.fadeInDownQuick
-    : undefined;
-  const bannerExiting = reducedMotion
-    ? nativeMotionAnimations.fadeOutQuick
-    : nativeMotionAnimations.fadeOutUpQuick;
+  const { bannerEntering, bannerExiting } = getBannerAnimations(reducedMotion, isNewlyFailed);
   const textStyle = isUser ? styles.userText : styles.assistantText;
+  const hideUserText = isUser && !message.message.trim();
 
   return (
     <Pressable
@@ -60,21 +100,8 @@ export function ChatMessageBubble({
       testID={`chat-message-${message.id}`}
     >
       <View style={styles.content}>
-        {message.images?.length ? (
-          <View style={styles.imageRow}>
-            {message.images.map((image) => (
-              <Image
-                accessibilityLabel={t.chat.attachedPhotoA11y}
-                contentFit="cover"
-                key={image.id}
-                source={{ uri: image.url }}
-                style={styles.image}
-                testID={`chat-message-image-${image.id}`}
-              />
-            ))}
-          </View>
-        ) : null}
-        {isUser && !message.message.trim() ? null : (
+        <MessageImages images={message.images} styles={styles} />
+        {hideUserText ? null : (
           <MessageContent
             content={message.message}
             enableMarkdown={enableMarkdown}
@@ -117,10 +144,60 @@ function AssistantThinkingIndicator({
   isUser: boolean;
 }) {
   const streamedText = useStreamingMessageText(id);
-  if (isUser || !isStreaming || hasCommittedText || streamedText.trim()) {
+  const hidden = isUser || !isStreaming || hasCommittedText || Boolean(streamedText.trim());
+  if (hidden) {
     return null;
   }
   return <ChatThinkingIndicator />;
+}
+
+function UserRetryNotice({
+  bannerEntering,
+  bannerExiting,
+  message,
+  onRetry,
+  styles,
+}: {
+  bannerEntering: ReturnType<typeof getBannerAnimations>['bannerEntering'];
+  bannerExiting: ReturnType<typeof getBannerAnimations>['bannerExiting'];
+  message: ChatMessageItem;
+  onRetry?: (messageId: string) => void;
+  styles: ChatMessageStyles;
+}) {
+  return (
+    <Animated.View entering={bannerEntering} exiting={bannerExiting}>
+      <Pressable
+        accessibilityLabel={t.chat.retryMessageA11y}
+        accessibilityRole="button"
+        style={styles.retryRow}
+        onPress={() => onRetry?.(message.id)}
+      >
+        <AppIcon name="exclamationmark.circle.fill" size={13} tintColor={styles.retryText.color} />
+        <Text style={styles.retryText}>
+          {message.error || t.chat.failedToSend} · {t.chat.tapToRetry}
+        </Text>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+function AssistantInterruptedNotice({
+  bannerEntering,
+  bannerExiting,
+  styles,
+}: {
+  bannerEntering: ReturnType<typeof getBannerAnimations>['bannerEntering'];
+  bannerExiting: ReturnType<typeof getBannerAnimations>['bannerExiting'];
+  styles: ChatMessageStyles;
+}) {
+  return (
+    <Animated.View entering={bannerEntering} exiting={bannerExiting}>
+      <View style={styles.interruptedRow}>
+        <AppIcon name="exclamationmark.circle" size={13} tintColor={styles.interruptedText.color} />
+        <Text style={styles.interruptedText}>{t.chat.responseInterrupted}</Text>
+      </View>
+    </Animated.View>
+  );
 }
 
 function MessageFailureNotice({
@@ -134,13 +211,8 @@ function MessageFailureNotice({
   message: ChatMessageItem;
   isUser: boolean;
   onRetry?: (messageId: string) => void;
-  bannerEntering:
-    | typeof nativeMotionAnimations.fadeInQuick
-    | typeof nativeMotionAnimations.fadeInDownQuick
-    | undefined;
-  bannerExiting:
-    | typeof nativeMotionAnimations.fadeOutQuick
-    | typeof nativeMotionAnimations.fadeOutUpQuick;
+  bannerEntering: ReturnType<typeof getBannerAnimations>['bannerEntering'];
+  bannerExiting: ReturnType<typeof getBannerAnimations>['bannerExiting'];
   styles: ChatMessageStyles;
 }) {
   if (!message.failed) {
@@ -148,32 +220,21 @@ function MessageFailureNotice({
   }
   if (isUser) {
     return (
-      <Animated.View entering={bannerEntering} exiting={bannerExiting}>
-        <Pressable
-          accessibilityLabel={t.chat.retryMessageA11y}
-          accessibilityRole="button"
-          style={styles.retryRow}
-          onPress={() => onRetry?.(message.id)}
-        >
-          <AppIcon
-            name="exclamationmark.circle.fill"
-            size={13}
-            tintColor={styles.retryText.color}
-          />
-          <Text style={styles.retryText}>
-            {message.error || t.chat.failedToSend} · {t.chat.tapToRetry}
-          </Text>
-        </Pressable>
-      </Animated.View>
+      <UserRetryNotice
+        bannerEntering={bannerEntering}
+        bannerExiting={bannerExiting}
+        message={message}
+        onRetry={onRetry}
+        styles={styles}
+      />
     );
   }
   return (
-    <Animated.View entering={bannerEntering} exiting={bannerExiting}>
-      <View style={styles.interruptedRow}>
-        <AppIcon name="exclamationmark.circle" size={13} tintColor={styles.interruptedText.color} />
-        <Text style={styles.interruptedText}>{t.chat.responseInterrupted}</Text>
-      </View>
-    </Animated.View>
+    <AssistantInterruptedNotice
+      bannerEntering={bannerEntering}
+      bannerExiting={bannerExiting}
+      styles={styles}
+    />
   );
 }
 

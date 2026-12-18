@@ -13,7 +13,7 @@ export async function clearStaleUploads(now = new Date()): Promise<number> {
     new Date(now.getTime() - STALE_AFTER_MS),
   );
   // Best effort, and usually a no-op: most abandoned uploads never sent any bytes.
-  for (const key of keys) await fileStorageService.deleteByKey(key);
+  await Promise.all(keys.map((key) => fileStorageService.deleteByKey(key)));
   return keys.length;
 }
 

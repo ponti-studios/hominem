@@ -80,13 +80,13 @@ export function createCustomFetch(
 
     const timeoutMs = init?.timeoutMs ?? defaultTimeoutMs;
     const requestSignal = createRequestSignal(init?.signal, timeoutMs);
-    const requestInit = {
+    const requestInit: RequestInit & { dispatcher?: unknown } = {
       ...init,
       headers,
       credentials: config.request ? 'omit' : 'include',
       signal: requestSignal.signal,
       ...(dispatcher ? { dispatcher } : {}),
-    } as RequestInit;
+    };
 
     try {
       const response = await fetchImpl(input, requestInit);

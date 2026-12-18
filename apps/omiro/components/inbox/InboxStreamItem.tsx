@@ -38,22 +38,15 @@ const ACTION_WIDTH = 88;
 const COMMIT_DISTANCE = 160;
 const COMMIT_VELOCITY = 900;
 const REVEAL_VELOCITY = 500;
-
 const EXIT_FLY_DISTANCE = 400;
-
 const EXIT_COMMIT_DELAY_MS = nativeMotionTiming.exit.duration + 10;
-
 const SWIPE_CORNER_RADIUS = 16;
 const SWIPE_DARKEN_OPACITY = 0.18;
-
 const ACTION_PILL_SIZE = 25;
 const ACTION_PILL_RADIUS = 4;
-
 // iOS drops an Alert presented synchronously from another alert's button; defer until dismissal settles.
 const ALERT_CONFIRM_DEFER_MS = 350;
-
 const TITLE_LINE_HEIGHT = 22;
-
 const PRESS_SCALE_ROW = 0.98;
 
 function instantOr(config: WithTimingConfig, reducedMotion: boolean): WithTimingConfig {
@@ -61,15 +54,25 @@ function instantOr(config: WithTimingConfig, reducedMotion: boolean): WithTiming
   return reducedMotion ? { duration: 0 } : config;
 }
 
-export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStreamItemProps) => {
-  const reducedMotion = useReducedMotion();
-  const titleText = cleanText(item.title);
-  const previewText = cleanText(item.preview ? stripPreviewMarkdown(item.preview) : item.preview);
-  const primaryText = titleText ?? previewText ?? t.inbox.item.untitled;
-  const isChat = item.kind === 'chat';
-  const { background, destructive, destructiveForeground, primary, primaryForeground } =
-    useAppTheme().colors;
-  const styles = useStyles((theme) => ({
+function cleanText(value: string | null): string | null {
+  const trimmed = value?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : null;
+}
+
+function shouldCommitSwipe(dragX: number, velocityX: number) {
+  return dragX <= -COMMIT_DISTANCE || velocityX <= -COMMIT_VELOCITY;
+}
+
+function shouldRevealSwipe(dragX: number, velocityX: number) {
+  return dragX <= -ACTION_WIDTH / 2 || velocityX <= -REVEAL_VELOCITY;
+}
+
+function nextDragOffset(startOffset: number, translationX: number) {
+  return Math.min(0, Math.max(startOffset + translationX, -ACTION_WIDTH * 1.3));
+}
+
+function useInboxStreamItemStyles() {
+  return useStyles((theme) => ({
     row: {
       backgroundColor: theme.colors.background,
       borderBottomColor: theme.colors.border,
@@ -143,6 +146,195 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
       minWidth: 22,
     },
   }));
+}
+
+type ItemStyles = ReturnType<typeof useInboxStreamItemStyles>;
+
+function InboxItemActionPanel({
+  animatedStyle,
+  commitAction,
+  isChat,
+  styles,
+}: {
+  animatedStyle: ReturnType<typeof useAnimatedStyle>;
+  commitAction: () => void;
+  isChat: boolean;
+  styles: ItemStyles;
+}) {
+  const { destructive, destructiveForeground, primary, primaryForeground } = useAppTheme().colors;
+  const label = isChat ? t.inbox.item.archiveChat : t.inbox.item.deleteNote.menu;
+  const icon = isChat ? 'archivebox' : 'trash';
+  return (
+    <Reanimated.View style={[styles.actionPanel, animatedStyle]}>
+      <Pressable
+        accessibilityLabel={label}
+        accessibilityRole="button"
+        onPress={commitAction}
+        style={styles.actionButton}
+        testID={`inbox-item-${isChat ? 'chat' : 'note'}-${isChat ? 'archive' : 'delete'}`}
+      >
+        <View style={[styles.actionPill, { backgroundColor: isChat ? primary : destructive }]}>
+          <AppIcon
+            name={icon}
+            size={16}
+            tintColor={isChat ? primaryForeground : destructiveForeground}
+          />
+        </View>
+        <Text style={styles.actionLabel}>{label}</Text>
+      </Pressable>
+    </Reanimated.View>
+  );
+}
+
+function InboxItemMenu({
+  background,
+  isChat,
+  onShare,
+  onAccessibilityAction,
+}: {
+  background: string;
+  isChat: boolean;
+  onShare: () => void;
+  onAccessibilityAction: () => void;
+}) {
+  return (
+    <>
+      <Link.Preview style={{ backgroundColor: background }} />
+      <Link.Menu>
+        <Link.MenuAction icon="square.and.arrow.up" onPress={onShare}>
+          {t.inbox.item.share}
+        </Link.MenuAction>
+        <Link.MenuAction
+          destructive={!isChat}
+          icon={isChat ? 'archivebox' : 'trash'}
+          onPress={onAccessibilityAction}
+        >
+          {isChat ? t.inbox.item.archiveChat : t.inbox.item.deleteNote.menu}
+        </Link.MenuAction>
+      </Link.Menu>
+    </>
+  );
+}
+
+function InboxItemText({
+  isChat,
+  number,
+  previewText,
+  primaryText,
+  styles,
+  titleText,
+  updatedAt,
+}: {
+  isChat: boolean;
+  number?: number;
+  previewText: string | null;
+  primaryText: string;
+  styles: ItemStyles;
+  titleText: string | null;
+  updatedAt: string;
+}) {
+  const showNumber = !isChat && number !== undefined;
+  const showPreview = isChat && Boolean(titleText && previewText);
+  return (
+    <>
+      {showNumber ? <Text style={styles.noteNumber}>{String(number).padStart(2, '0')}</Text> : null}
+      <View style={isChat ? styles.body : [styles.body, styles.noteBody]}>
+        <Text
+          ellipsizeMode="tail"
+          numberOfLines={1}
+          style={isChat ? styles.title : [styles.title, styles.noteTitle]}
+        >
+          {primaryText}
+        </Text>
+        {showPreview ? (
+          <Text ellipsizeMode="tail" numberOfLines={1} style={styles.preview}>
+            {previewText}
+          </Text>
+        ) : null}
+      </View>
+      {isChat ? (
+        <Text style={styles.meta}>{formatRelativeAge(updatedAt).replace(' ago', '')}</Text>
+      ) : null}
+    </>
+  );
+}
+
+function InboxItemContent({
+  background,
+  item,
+  isChat,
+  number,
+  onAccessibilityAction,
+  onOpen,
+  onShare,
+  previewText,
+  primaryText,
+  styles,
+  titleText,
+}: {
+  background: string;
+  item: InboxStreamItemData;
+  isChat: boolean;
+  number?: number;
+  onAccessibilityAction: () => void;
+  onOpen: (event: { preventDefault: () => void }) => void;
+  onShare: () => void;
+  previewText: string | null;
+  primaryText: string;
+  styles: ItemStyles;
+  titleText: string | null;
+}) {
+  const actionLabel = isChat ? t.inbox.item.archiveChat : t.inbox.item.deleteNote.menu;
+  const accessibilityLabel = isChat
+    ? [primaryText, titleText ? previewText : null, formatRelativeAge(item.updatedAt)]
+        .filter(Boolean)
+        .join(', ')
+    : primaryText;
+  return (
+    <Link asChild href={item.route} onPress={onOpen}>
+      <Link.Trigger withAppleZoom>
+        <Pressable
+          accessibilityActions={[
+            {
+              name: isChat ? 'archive' : 'delete',
+              label: actionLabel,
+            },
+          ]}
+          accessibilityLabel={accessibilityLabel}
+          accessibilityRole="button"
+          onAccessibilityAction={onAccessibilityAction}
+          style={isChat ? styles.row : { ...styles.row, ...styles.noteRow }}
+          testID={`inbox-item-${isChat ? 'chat' : 'note'}-open`}
+        >
+          <InboxItemText
+            isChat={isChat}
+            number={number}
+            previewText={previewText}
+            primaryText={primaryText}
+            styles={styles}
+            titleText={titleText}
+            updatedAt={item.updatedAt}
+          />
+        </Pressable>
+      </Link.Trigger>
+      <InboxItemMenu
+        background={background}
+        isChat={isChat}
+        onAccessibilityAction={onAccessibilityAction}
+        onShare={onShare}
+      />
+    </Link>
+  );
+}
+
+export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStreamItemProps) => {
+  const reducedMotion = useReducedMotion();
+  const titleText = cleanText(item.title);
+  const previewText = cleanText(item.preview ? stripPreviewMarkdown(item.preview) : item.preview);
+  const primaryText = titleText ?? previewText ?? t.inbox.item.untitled;
+  const isChat = item.kind === 'chat';
+  const { background } = useAppTheme().colors;
+  const styles = useInboxStreamItemStyles();
 
   const leaving = useSharedValue(1);
   const pressed = useSharedValue(0);
@@ -278,29 +470,32 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
     .enabled(!isPending && !isLeaving)
     .activeOffsetX([-10, 10])
     .failOffsetY([-10, 10])
+    .onBegin(() => {
+      'worklet';
+      pressed.set(withSpring(1, nativeMotionSprings.snappy));
+    })
     .onStart(() => {
       'worklet';
       startOffset.set(dragX.value);
     })
     .onUpdate((event) => {
       'worklet';
-      const next = startOffset.value + event.translationX;
-      dragX.set(Math.min(0, Math.max(next, -ACTION_WIDTH * 1.3)));
+      dragX.set(nextDragOffset(startOffset.value, event.translationX));
     })
     .onEnd((event) => {
       'worklet';
-      const shouldCommit = dragX.value <= -COMMIT_DISTANCE || event.velocityX <= -COMMIT_VELOCITY;
-      if (shouldCommit) {
+      if (shouldCommitSwipe(dragX.value, event.velocityX)) {
         scheduleOnRN(commitAction);
         return;
       }
-      const shouldReveal = dragX.value <= -ACTION_WIDTH / 2 || event.velocityX <= -REVEAL_VELOCITY;
+      const reveal = shouldRevealSwipe(dragX.value, event.velocityX);
       dragX.set(
-        withTiming(
-          shouldReveal ? -ACTION_WIDTH : 0,
-          instantOr(nativeMotionTiming.enter, reducedMotion),
-        ),
+        withTiming(reveal ? -ACTION_WIDTH : 0, instantOr(nativeMotionTiming.enter, reducedMotion)),
       );
+    })
+    .onFinalize(() => {
+      'worklet';
+      pressed.set(withSpring(0, nativeMotionSprings.snappy));
     });
 
   const handleAccessibilityAction = useCallback(() => {
@@ -314,93 +509,27 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
   return (
     <Reanimated.View entering={entering} testID={`inbox-item-${item.kind}`}>
       <Reanimated.View style={[leavingStyle, styles.wrapper]}>
-        <Reanimated.View style={[styles.actionPanel, actionPanelStyle]}>
-          <Pressable
-            accessibilityLabel={isChat ? t.inbox.item.archiveChat : t.inbox.item.deleteNote.menu}
-            accessibilityRole="button"
-            onPress={commitAction}
-            style={styles.actionButton}
-            testID={`inbox-item-${isChat ? 'chat' : 'note'}-${isChat ? 'archive' : 'delete'}`}
-          >
-            <View style={[styles.actionPill, { backgroundColor: isChat ? primary : destructive }]}>
-              <AppIcon
-                name={isChat ? 'archivebox' : 'trash'}
-                size={16}
-                tintColor={isChat ? primaryForeground : destructiveForeground}
-              />
-            </View>
-            <Text style={styles.actionLabel}>
-              {isChat ? t.inbox.item.archiveChat : t.inbox.item.deleteNote.menu}
-            </Text>
-          </Pressable>
-        </Reanimated.View>
+        <InboxItemActionPanel
+          animatedStyle={actionPanelStyle}
+          commitAction={commitAction}
+          isChat={isChat}
+          styles={styles}
+        />
         <GestureDetector gesture={swipe}>
           <Reanimated.View style={[styles.dragSurface, dragStyle]}>
-            <Link asChild href={item.route} onPress={onOpen}>
-              <Link.Trigger withAppleZoom>
-                <Pressable
-                  accessibilityActions={[
-                    {
-                      name: isChat ? 'archive' : 'delete',
-                      label: isChat ? t.inbox.item.archiveChat : t.inbox.item.deleteNote.menu,
-                    },
-                  ]}
-                  accessibilityLabel={
-                    isChat
-                      ? [
-                          primaryText,
-                          titleText ? previewText : null,
-                          formatRelativeAge(item.updatedAt),
-                        ]
-                          .filter(Boolean)
-                          .join(', ')
-                      : primaryText
-                  }
-                  accessibilityRole="button"
-                  onAccessibilityAction={handleAccessibilityAction}
-                  onPressIn={() => pressed.set(withSpring(1, nativeMotionSprings.snappy))}
-                  onPressOut={() => pressed.set(withSpring(0, nativeMotionSprings.snappy))}
-                  style={isChat ? styles.row : { ...styles.row, ...styles.noteRow }}
-                  testID={`inbox-item-${isChat ? 'chat' : 'note'}-open`}
-                >
-                  {!isChat && number !== undefined ? (
-                    <Text style={styles.noteNumber}>{String(number).padStart(2, '0')}</Text>
-                  ) : null}
-                  <View style={isChat ? styles.body : [styles.body, styles.noteBody]}>
-                    <Text
-                      ellipsizeMode="tail"
-                      numberOfLines={1}
-                      style={isChat ? styles.title : [styles.title, styles.noteTitle]}
-                    >
-                      {primaryText}
-                    </Text>
-                    {isChat && titleText && previewText ? (
-                      <Text ellipsizeMode="tail" numberOfLines={1} style={styles.preview}>
-                        {previewText}
-                      </Text>
-                    ) : null}
-                  </View>
-                  {isChat ? (
-                    <Text style={styles.meta}>
-                      {formatRelativeAge(item.updatedAt).replace(' ago', '')}
-                    </Text>
-                  ) : null}
-                </Pressable>
-              </Link.Trigger>
-              <Link.Preview style={{ backgroundColor: background }} />
-              <Link.Menu>
-                <Link.MenuAction icon="square.and.arrow.up" onPress={handleShare}>
-                  {t.inbox.item.share}
-                </Link.MenuAction>
-                <Link.MenuAction
-                  destructive={!isChat}
-                  icon={isChat ? 'archivebox' : 'trash'}
-                  onPress={handleAccessibilityAction}
-                >
-                  {isChat ? t.inbox.item.archiveChat : t.inbox.item.deleteNote.menu}
-                </Link.MenuAction>
-              </Link.Menu>
-            </Link>
+            <InboxItemContent
+              background={background}
+              isChat={isChat}
+              item={item}
+              number={number}
+              onAccessibilityAction={handleAccessibilityAction}
+              onOpen={onOpen}
+              onShare={handleShare}
+              previewText={previewText}
+              primaryText={primaryText}
+              styles={styles}
+              titleText={titleText}
+            />
             <Reanimated.View
               pointerEvents="none"
               style={[StyleSheet.absoluteFill, styles.swipeScrim, swipeScrimStyle]}
@@ -412,8 +541,3 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
   );
 });
 InboxStreamItem.displayName = 'InboxStreamItem';
-
-function cleanText(value: string | null): string | null {
-  const trimmed = value?.trim();
-  return trimmed && trimmed.length > 0 ? trimmed : null;
-}

@@ -1,8 +1,9 @@
 import { useApiClient } from '@hominem/rpc/react';
 import type { TasksCommandInput, TaskStep } from '@hominem/rpc/types';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { askForReminders } from './notifications/reminder-access';
+import { taskKeys } from './query-keys';
 import { getTaskService } from './task-service-instance';
 
 async function pushLocalEdits() {
@@ -14,6 +15,7 @@ async function pushLocalEdits() {
 
 export function useTaskCommand() {
   const client = useApiClient();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: Omit<TasksCommandInput, 'timezone'>) => {
       await pushLocalEdits();
@@ -29,6 +31,7 @@ export function useTaskCommand() {
       }
       return result;
     },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.all }),
     networkMode: 'always',
     retry: false,
   });
@@ -36,6 +39,7 @@ export function useTaskCommand() {
 
 export function useTaskSteps() {
   const client = useApiClient();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (steps: TaskStep[]) => {
       await pushLocalEdits();
@@ -44,6 +48,7 @@ export function useTaskSteps() {
       await getTaskService().sync();
       return result;
     },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.all }),
     networkMode: 'always',
     retry: false,
   });

@@ -223,6 +223,7 @@ export async function planChatTools(input: {
   const definitions = listTools();
   const projected = getChatToolProjection(definitions);
   const coreDefinitions = selectCoreDefinitions(definitions);
+  const coreDefinitionSet = new Set(coreDefinitions);
   const toolsFor = (selected: readonly CapabilityDefinition[]) =>
     selected.map((definition) => projected.get(definition.name)!);
   if (!getModelCapabilityProfile(input.model).structuredPlanning) {
@@ -232,7 +233,7 @@ export async function planChatTools(input: {
     const capabilities = inferMuseCapabilities(input.messages);
     const selectedDefinitions = definitions.filter(
       (definition) =>
-        coreDefinitions.includes(definition) ||
+        coreDefinitionSet.has(definition) ||
         getToolCapabilities(definition).some((capability) => capabilities.has(capability)),
     );
     const tools: ChatFunctionTool[] = toolsFor(selectedDefinitions);

@@ -78,7 +78,7 @@ export async function regenerate(
   // a target that may no longer exist.
   const existingRun = await ChatRepository.getGenerationRun(
     db,
-    input.chatId,
+    chat.id,
     input.generationId,
     input.userId,
   );
@@ -202,28 +202,30 @@ export async function startMessage(
     input.responseLength,
   );
   // Tool planning reads text; only the model request carries the images.
-  const [toolPlan, messages] = await Promise.all([
+  const { toolPlan, messages, created } = await Promise.all([
     planTools(dependencies, textMessages),
     attachImagesToLastUserMessage(textMessages, files, input.userId),
-  ]);
-  const created = await runInTransaction(async (trx) => {
-    const chat = await ChatRepository.create(trx, { userId: input.userId, title: input.title });
-    const userMessage = await ChatRepository.insertMessage(trx, {
-      chatId: chat.id,
-      authorUserId: input.userId,
-      role: 'user',
-      content: storedContent,
-      files: files.length > 0 ? files : null,
+  ]).then(async ([toolPlan, messages]) => {
+    const created = await runInTransaction(async (trx) => {
+      const chat = await ChatRepository.create(trx, { userId: input.userId, title: input.title });
+      const userMessage = await ChatRepository.insertMessage(trx, {
+        chatId: chat.id,
+        authorUserId: input.userId,
+        role: 'user',
+        content: storedContent,
+        files: files.length > 0 ? files : null,
+      });
+      await ChatRepository.touchLastMessage(trx, chat.id);
+      await ChatRepository.createGenerationRun(trx, {
+        id: input.generationId,
+        chatId: chat.id,
+        ownerUserId: input.userId,
+        kind: 'start',
+        userMessageId: userMessage.id,
+      });
+      return { chat, userMessageId: userMessage.id };
     });
-    await ChatRepository.touchLastMessage(trx, chat.id);
-    await ChatRepository.createGenerationRun(trx, {
-      id: input.generationId,
-      chatId: chat.id,
-      ownerUserId: input.userId,
-      kind: 'start',
-      userMessageId: userMessage.id,
-    });
-    return { chat, userMessageId: userMessage.id };
+    return { toolPlan, messages, created };
   });
   return start(dependencies, {
     chat: created.chat,
@@ -251,8 +253,8 @@ export async function sendMessage(
   await assertChatAllowed(input.userId);
   const chat = await ChatRepository.getOwnedOrThrow(db, input.chatId, input.userId);
   const [history, notes, resolvedFiles] = await Promise.all([
-    ChatRepository.getMessages(db, input.chatId, 30, 0),
-    ChatRepository.getChatSourceContext(db, input.chatId),
+    ChatRepository.getMessages(db, chat.id, 30, 0),
+    ChatRepository.getChatSourceContext(db, chat.id),
     ChatRepository.resolveChatFiles(db, input.userId, input.fileIds),
   ]);
   const files = await awaitDocumentAnalysis(resolvedFiles, input.userId);
@@ -277,28 +279,29 @@ export async function sendMessage(
     buildChatSystemPrompt(input.responseLength, undefined, input.replyStyle),
     input.responseLength,
   );
-  const [toolPlan, messages] = await Promise.all([
+  const { toolPlan, messages, userMessageId } = await Promise.all([
     planTools(dependencies, textMessages),
     attachImagesToLastUserMessage(textMessages, files, input.userId),
-  ]);
-
-  const userMessageId = await runInTransaction(async (trx): Promise<string> => {
-    const userMessage = await ChatRepository.insertMessage(trx, {
-      chatId: input.chatId,
-      authorUserId: input.userId,
-      role: 'user',
-      content: storedContent,
-      files: files.length > 0 ? files : null,
+  ]).then(async ([toolPlan, messages]) => {
+    const userMessageId = await runInTransaction(async (trx): Promise<string> => {
+      const userMessage = await ChatRepository.insertMessage(trx, {
+        chatId: input.chatId,
+        authorUserId: input.userId,
+        role: 'user',
+        content: storedContent,
+        files: files.length > 0 ? files : null,
+      });
+      await ChatRepository.touchLastMessage(trx, input.chatId);
+      await ChatRepository.createGenerationRun(trx, {
+        id: input.generationId,
+        chatId: input.chatId,
+        ownerUserId: input.userId,
+        kind: 'send',
+        userMessageId: userMessage.id,
+      });
+      return userMessage.id;
     });
-    await ChatRepository.touchLastMessage(trx, input.chatId);
-    await ChatRepository.createGenerationRun(trx, {
-      id: input.generationId,
-      chatId: input.chatId,
-      ownerUserId: input.userId,
-      kind: 'send',
-      userMessageId: userMessage.id,
-    });
-    return userMessage.id;
+    return { toolPlan, messages, userMessageId };
   });
   return send(dependencies, {
     chat,
@@ -390,7 +393,7 @@ export async function respondToConfirmation(
 ): Promise<AsyncIterable<GenerationEvent>> {
   await assertChatAllowed(input.userId);
   const chat = await ChatRepository.getOwnedOrThrow(db, input.chatId, input.userId);
-  const message = await ChatRepository.getMessageById(db, input.chatId, input.messageId);
+  const message = await ChatRepository.getMessageById(db, chat.id, input.messageId);
   const pendingCall = message?.toolCalls?.find((call) => call.toolCallId === input.toolCallId);
   if (!message || message.role !== 'assistant' || !pendingCall) {
     throw new ChatGenerationInputError('Tool call not found');

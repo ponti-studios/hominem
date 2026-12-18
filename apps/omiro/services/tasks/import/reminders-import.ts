@@ -141,23 +141,30 @@ export function createRemindersImporter({
         return;
       }
       const remaining: PendingRemoval[] = [];
-      for (const entry of pending) {
+      const settleEntry = async (index: number): Promise<void> => {
+        const entry = pending[index];
+        if (!entry) {
+          return;
+        }
         const ops = tasks.outboxFor(entry.taskId);
         if (ops.some((op) => op.status === 'failed')) {
-          continue;
+          await settleEntry(index + 1);
+          return;
         }
         if (ops.length > 0) {
           remaining.push(entry);
-          continue;
-        }
-        try {
-          await reminders.deleteReminder(entry.reminderId);
-        } catch (error) {
-          if (!isNotFound(error)) {
-            remaining.push(entry);
+        } else {
+          try {
+            await reminders.deleteReminder(entry.reminderId);
+          } catch (error) {
+            if (!isNotFound(error)) {
+              remaining.push(entry);
+            }
           }
         }
-      }
+        await settleEntry(index + 1);
+      };
+      await settleEntry(0);
       writePending(remaining);
     },
   };

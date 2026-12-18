@@ -197,11 +197,9 @@ export async function runProactivityEvalSuite(
   slot: ProactivitySlot,
   options: { onResult?: (result: ProactivityEvalResult) => void } = {},
 ): Promise<ProactivityEvalResult[]> {
-  const results: ProactivityEvalResult[] = [];
-  for (const input of cases) {
-    const result = await runProactivityEvalCase(input, slot);
+  const results = await Promise.all(cases.map((input) => runProactivityEvalCase(input, slot)));
+  for (const result of results) {
     options.onResult?.(result);
-    results.push(result);
   }
   return results;
 }

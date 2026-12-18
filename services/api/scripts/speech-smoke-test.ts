@@ -22,10 +22,7 @@ if (!response.ok || !response.body) {
   fail(`speech request returned HTTP ${response.status}`);
 }
 
-let audioBytes = 0;
-for await (const chunk of response.body as AsyncIterable<Uint8Array>) {
-  audioBytes += chunk.byteLength;
-}
+const audioBytes = (await response.arrayBuffer()).byteLength;
 
 if (audioBytes === 0) fail('speech response contained no audio bytes');
 
@@ -34,9 +31,9 @@ const usageResponse = await fetch(`${apiUrl}/api/usage`, {
 });
 if (!usageResponse.ok) fail(`usage request returned HTTP ${usageResponse.status}`);
 
-const report = (await usageResponse.json()) as {
+const report: {
   byFeature?: Array<{ feature: string; requestCount: number; usageAvailableCount: number }>;
-};
+} = await usageResponse.json();
 const speech = report.byFeature?.find((row) => row.feature === 'chat_speech');
 if (!speech || speech.requestCount < 1) fail('usage report has no chat_speech request');
 

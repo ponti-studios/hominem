@@ -85,7 +85,7 @@ export function useNoteEditor(initialNoteId: string, onCreated?: (noteId: string
       });
       return res.json();
     },
-    [initialNoteId, client],
+    [createdId, initialNoteId, client, onCreatedHolder],
   );
 
   const handleSaveError = useCallback(
@@ -112,7 +112,7 @@ export function useNoteEditor(initialNoteId: string, onCreated?: (noteId: string
       saveErrorShown.latch();
       Alert.alert(t.notes.editor.saveErrorTitle, t.notes.editor.saveErrorMessage);
     },
-    [initialNoteId, queryClient, saveErrorShown],
+    [createdId, initialNoteId, queryClient, saveErrorShown],
   );
 
   const saver = useMemo(
@@ -172,7 +172,7 @@ export function useNoteEditor(initialNoteId: string, onCreated?: (noteId: string
           : prev,
       );
     },
-    [queryClient, initialNoteId],
+    [createdId, initialNoteId, queryClient],
   );
 
   const detachFile = useCallback(

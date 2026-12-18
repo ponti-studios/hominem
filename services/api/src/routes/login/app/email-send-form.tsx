@@ -91,7 +91,6 @@ export function EmailSendForm({ email, error, resumeQuery, onEmailChange }: Emai
         </div>
         <input
           autoComplete="email"
-          autoFocus
           className={styles.input}
           id="email"
           name="email"

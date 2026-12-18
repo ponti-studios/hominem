@@ -1,4 +1,3 @@
-import { logger } from '@hominem/telemetry';
 import { createElement, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -6,32 +5,11 @@ import { fontFamilies, useAppTheme } from '~/components/theme';
 import { useStreamingMessageText } from '~/services/chat/streaming-text-store';
 import { countRender } from '~/services/perf/stream-perf';
 
+import { getMarkdownComponent } from './chat-markdown-loader';
 import type { parseReplySchedule } from './reply-schedule';
 import { ReplySchedule } from './ReplySchedule';
 
 type MarkdownComponent = typeof import('react-native-markdown-display').default;
-
-async function loadMarkdown() {
-  const mod = await import('react-native-markdown-display');
-  return mod.default;
-}
-
-let markdownPromise: Promise<MarkdownComponent | null> | null = null;
-
-function getMarkdownComponent(): Promise<MarkdownComponent | null> {
-  if (!markdownPromise) {
-    markdownPromise = loadMarkdown().catch((error) => {
-      markdownPromise = null;
-      logger.warn('[MessageContent] Failed to load react-native-markdown-display', { error });
-      return null;
-    });
-  }
-  return markdownPromise;
-}
-
-export function preloadMarkdown(): void {
-  void getMarkdownComponent();
-}
 
 function useMarkdownComponent(): MarkdownComponent | null {
   const [Markdown, setMarkdown] = useState<MarkdownComponent | null>(null);

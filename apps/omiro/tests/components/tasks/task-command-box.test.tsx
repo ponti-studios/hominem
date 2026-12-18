@@ -42,6 +42,7 @@ const Box = ({ children, testID }: { children?: React.ReactNode; testID?: string
 );
 
 vi.mock('react-native', () => ({
+  FlatList: Box,
   Pressable: Press,
   ScrollView: Box,
   Text: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,

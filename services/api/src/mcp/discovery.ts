@@ -3,13 +3,11 @@ import { z } from 'zod';
 import type { CapabilityDefinition } from '../application/capability';
 import { describeCapability } from './tool-planner';
 
-export const searchToolsInputSchema = z
-  .object({
-    query: z.string().trim().min(1).max(200),
-    limit: z.number().int().min(1).max(20).default(10),
-    offset: z.number().int().min(0).default(0),
-  })
-  .strict();
+export const searchToolsInputSchema = z.strictObject({
+  query: z.string().trim().min(1).max(200),
+  limit: z.number().int().min(1).max(20).default(10),
+  offset: z.number().int().min(0).default(0),
+});
 
 export const searchToolsOutputSchema = z.object({
   tools: z.array(
@@ -25,9 +23,9 @@ export const searchToolsOutputSchema = z.object({
   hasMore: z.boolean(),
 });
 
-export const getToolDetailsInputSchema = z
-  .object({ name: z.string().trim().min(1).max(128) })
-  .strict();
+export const getToolDetailsInputSchema = z.strictObject({
+  name: z.string().trim().min(1).max(128),
+});
 
 export const getToolDetailsOutputSchema = z.object({
   name: z.string(),
@@ -45,12 +43,10 @@ export const getToolDetailsOutputSchema = z.object({
   outputSchema: z.record(z.string(), z.unknown()),
 });
 
-export const callToolInputSchema = z
-  .object({
-    name: z.string().trim().min(1).max(128),
-    arguments: z.record(z.string(), z.unknown()).default({}),
-  })
-  .strict();
+export const callToolInputSchema = z.strictObject({
+  name: z.string().trim().min(1).max(128),
+  arguments: z.record(z.string(), z.unknown()).default({}),
+});
 
 export type DiscoveredTool = Pick<
   CapabilityDefinition,
@@ -145,6 +141,10 @@ function tokens(text: string): string[] {
   return (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).map(stem);
 }
 
+function containsTerm(text: string, term: string): boolean {
+  return text.includes(term);
+}
+
 export function searchTools(
   query: string,
   definitions: readonly DiscoveredTool[],
@@ -169,14 +169,14 @@ export function searchTools(
   const matches = definitions
     .map((tool, index) => {
       const fields = fieldsByTool[index]!;
-      const nameTokens = tokens(fields.name);
-      const titleTokens = tokens(fields.title);
+      const nameTokens = new Set(tokens(fields.name));
+      const titleTokens = new Set(tokens(fields.title));
       const score = terms.reduce((total, term) => {
         const idf = weight(term);
-        if (nameTokens.includes(term)) return total + 12 * idf;
+        if (nameTokens.has(term)) return total + 12 * idf;
         if (fields.name.includes(term)) return total + 8 * idf;
-        if (titleTokens.includes(term)) return total + 5 * idf;
-        if (fields.description.includes(term)) return total + 1 * idf;
+        if (titleTokens.has(term)) return total + 5 * idf;
+        if (containsTerm(fields.description, term)) return total + 1 * idf;
         return total;
       }, 0);
       return { tool, score };

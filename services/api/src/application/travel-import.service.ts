@@ -59,7 +59,7 @@ const EMPTY: Record<Entity, Row[]> = {
   stays: [],
   ideas: [],
 };
-const quotedTable = (name: Table) => sql.raw(`app.${name}`);
+const quotedTable = (name: Table) => sql.id('app', name);
 function snakeCaseRow(row: StoredRow): StoredRow {
   const normalized: StoredRow = { id: String(row.id) };
   for (const [key, value] of Object.entries(row)) {

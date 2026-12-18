@@ -132,20 +132,21 @@ async function loadCollectionSummary(collectionId: string): Promise<CollectionSu
 
   if (!row) return null;
 
-  const { count } = await db
-    .selectFrom('app.collectionItems')
-    .select((eb) => eb.fn.countAll<string>().as('count'))
-    .where('collectionId', '=', collectionId)
-    .executeTakeFirstOrThrow();
-
-  const collaborator = await db
-    .selectFrom('app.collectionMembers')
-    .select('id')
-    .where('collectionId', '=', collectionId)
-    .where('userId', '!=', row.ownerUserid)
-    .where('acceptedAt', 'is not', null)
-    .limit(1)
-    .executeTakeFirst();
+  const [{ count }, collaborator] = await Promise.all([
+    db
+      .selectFrom('app.collectionItems')
+      .select((eb) => eb.fn.countAll<string>().as('count'))
+      .where('collectionId', '=', collectionId)
+      .executeTakeFirstOrThrow(),
+    db
+      .selectFrom('app.collectionMembers')
+      .select('id')
+      .where('collectionId', '=', collectionId)
+      .where('userId', '!=', row.ownerUserid)
+      .where('acceptedAt', 'is not', null)
+      .limit(1)
+      .executeTakeFirst(),
+  ]);
 
   return {
     id: row.id,

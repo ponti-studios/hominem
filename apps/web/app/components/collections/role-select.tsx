@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import {
   Select,
@@ -19,15 +19,13 @@ export function RoleSelect({
   role: 'editor' | 'viewer';
 }) {
   const updateRole = useUpdateMemberRole(collectionId);
-  const [value, setValue] = useState(role);
-
-  useEffect(() => setValue(role), [role]);
+  const [optimistic, setOptimistic] = useState<{ from: string; value: string } | null>(null);
+  const value = optimistic?.from === role ? optimistic.value : role;
 
   function handleChange(next: string) {
     if (!isInvitableRole(next) || next === value) return;
-    const previous = value;
-    setValue(next);
-    updateRole.mutate({ memberId, role: next }, { onError: () => setValue(previous) });
+    setOptimistic({ from: role, value: next });
+    updateRole.mutate({ memberId, role: next }, { onError: () => setOptimistic(null) });
   }
 
   return (

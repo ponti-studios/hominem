@@ -5,11 +5,12 @@ import type {
   AccountWithTransactions,
   TransactionListOutput,
 } from '@hominem/rpc/finance';
-import { useQueryClient } from '@tanstack/react-query';
+import { useApiClient } from '@hominem/rpc/react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 
 import type { TransactionListQuery } from '~/modules/finance/hooks/use-transaction-filters';
-import { useFinanceMutation, useFinanceQuery } from '~/modules/finance/lib/api';
+import { useFinanceQuery } from '~/modules/finance/lib/api';
 
 type RawAccountWithTransactions = {
   id: string;
@@ -51,10 +52,10 @@ export const useFinanceAccounts = ({ initialData }: UseFinanceAccountsOptions = 
     initialData ? { initialData } : {},
   );
 
-  const accountsData = data?.accounts ?? [];
+  const accountsData = data?.accounts;
 
   const accountsMap = useMemo(() => {
-    return new Map(accountsData.map((account) => [account.id, account]));
+    return new Map((accountsData ?? []).map((account) => [account.id, account]));
   }, [accountsData]);
 
   return {
@@ -111,12 +112,17 @@ export function useAccountById(id: string, options?: { initialData?: AccountGetO
 }
 
 export function useSetAccountArchived() {
+  const client = useApiClient();
   const queryClient = useQueryClient();
 
-  return useFinanceMutation<void, { id: string; archived: boolean }>(async ({ finance }, json) => {
-    const response = await finance.accounts.update.$post({ json });
-    if (!response.ok) throw new Error('Could not update the account');
-    await queryClient.invalidateQueries({ queryKey: ['finance', 'accounts'] });
+  return useMutation({
+    mutationFn: async (json: { id: string; archived: boolean }) => {
+      const response = await client.api.finance.accounts.update.$post({ json });
+      if (!response.ok) throw new Error('Could not update the account');
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['finance', 'accounts'] });
+    },
   });
 }
 

@@ -21,7 +21,7 @@ type NamedStyles = Record<string, ViewStyle | TextStyle | ImageStyle>;
 
 export function useStyles<T extends NamedStyles>(factory: (theme: Theme) => T): T {
   const theme = useAppTheme();
-  return useMemo(() => StyleSheet.create(factory(theme)), [theme]);
+  return useMemo(() => StyleSheet.create(factory(theme)), [factory, theme]);
 }
 
 export function withAlpha(color: ColorValue, alpha: number): string {

@@ -74,6 +74,51 @@ function workoutTrailing(workout: HealthWorkout) {
   return workout.calories !== null ? `${Math.round(workout.calories)} kcal` : null;
 }
 
+function bodyWeightValue(
+  summary: ReturnType<typeof weightSummary>,
+  isStatusError: boolean,
+  connected: boolean,
+) {
+  if (summary) {
+    return formatKg(summary.kg);
+  }
+  if (isStatusError) {
+    return 'Not responding';
+  }
+  return connected ? 'No readings' : 'Not connected';
+}
+
+function bodySubtitle(summary: ReturnType<typeof weightSummary>) {
+  return summary && summary.deltaKg !== null
+    ? `${formatDelta(summary.deltaKg)} this week`
+    : undefined;
+}
+
+function WorkoutRow({ workout, trailingColor }: { workout: HealthWorkout; trailingColor: string }) {
+  const trailing = workoutTrailing(workout);
+  return (
+    <HealthRow
+      subtitle={workoutSubtitle(workout)}
+      testID={`health-workout-${workout.id}`}
+      title={workoutTitle(workout.activityType)}
+      trailing={trailing ? <Text style={{ color: trailingColor }}>{trailing}</Text> : undefined}
+    />
+  );
+}
+
+function WorkoutsGroup({ workouts }: { workouts: HealthWorkout[] }) {
+  const styles = useStyles((theme) => ({
+    trailing: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
+  }));
+  return (
+    <HealthGroup title={workouts.length > 0 ? 'Workouts' : undefined} testID="health-body-workouts">
+      {workouts.map((workout) => (
+        <WorkoutRow key={workout.id} workout={workout} trailingColor={styles.trailing.color} />
+      ))}
+    </HealthGroup>
+  );
+}
+
 export function BodyScreen() {
   const status = useHealthKitStatus();
   const weightsQuery = useHealthWeights();
@@ -82,10 +127,6 @@ export function BodyScreen() {
   const connect = useHealthKitConnect();
   const [dismissed, setDismissed] = useState(false);
   useAutoHealthKitSync(status.data);
-  const styles = useStyles((theme) => ({
-    hint: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
-    trailing: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
-  }));
 
   const weights = weightsQuery.data ?? [];
   const workouts = workoutsQuery.data ?? [];
@@ -118,21 +159,9 @@ export function BodyScreen() {
       <HealthHero
         muted={!summary}
         overline="Weight"
-        sub={
-          summary && summary.deltaKg !== null
-            ? `${formatDelta(summary.deltaKg)} this week`
-            : undefined
-        }
+        sub={bodySubtitle(summary)}
         testID="health-body-weight"
-        value={
-          summary
-            ? formatKg(summary.kg)
-            : status.isError
-              ? 'Not responding'
-              : connected
-                ? 'No readings'
-                : 'Not connected'
-        }
+        value={bodyWeightValue(summary, status.isError, connected)}
       />
 
       {failed ? (
@@ -155,23 +184,7 @@ export function BodyScreen() {
         />
       )}
 
-      <HealthGroup
-        title={workouts.length > 0 ? 'Workouts' : undefined}
-        testID="health-body-workouts"
-      >
-        {workouts.map((workout) => {
-          const trailing = workoutTrailing(workout);
-          return (
-            <HealthRow
-              key={workout.id}
-              subtitle={workoutSubtitle(workout)}
-              testID={`health-workout-${workout.id}`}
-              title={workoutTitle(workout.activityType)}
-              trailing={trailing ? <Text style={styles.trailing}>{trailing}</Text> : undefined}
-            />
-          );
-        })}
-      </HealthGroup>
+      <WorkoutsGroup workouts={workouts} />
     </HealthScreen>
   );
 }

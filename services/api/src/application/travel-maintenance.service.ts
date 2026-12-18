@@ -10,6 +10,18 @@ import { resolveAirportSelection } from './airport-catalogue.service';
 
 type Row = Record<string, unknown>;
 type WriteAction = 'created' | 'updated' | 'unchanged';
+const DOSSIER_TABLES = new Set([
+  'travel_journeys',
+  'travel_journey_segments',
+  'travel_transport',
+  'travel_stays',
+]);
+
+function dossierTable(tableName: string) {
+  if (!DOSSIER_TABLES.has(tableName)) throw new Error(`Unknown dossier table: ${tableName}`);
+  return sql.id('app', tableName);
+}
+
 const shiftDate = (value: unknown, delta: number) => {
   if (typeof value !== 'string') return value;
   const date = new Date(`${value.slice(0, 10)}T00:00:00Z`);
@@ -30,7 +42,7 @@ async function upsertDossierRow(
     (column) => sql`${sql.ref(column)} IS NOT DISTINCT FROM ${fields[column] ?? null}`,
   );
   const existing =
-    await sql<Row>`SELECT * FROM ${sql.raw(`app.${tableName}`)} WHERE owner_userid = ${owner} AND ${id ? sql`id=${id}` : sql.join(where, sql` AND `)} LIMIT 1`.execute(
+    await sql<Row>`SELECT * FROM ${dossierTable(tableName)} WHERE owner_userid = ${owner} AND ${id ? sql`id=${id}` : sql.join(where, sql` AND `)} LIMIT 1`.execute(
       trx,
     );
   const current = existing.rows[0];
@@ -53,14 +65,14 @@ async function upsertDossierRow(
     const assignments = Object.entries(fields).map(
       ([column, value]) => sql`${sql.ref(column)} = ${value}`,
     );
-    await sql`UPDATE ${sql.raw(`app.${tableName}`)} SET ${sql.join(assignments)} WHERE owner_userid = ${owner} AND id = ${String(current.id)}`.execute(
+    await sql`UPDATE ${dossierTable(tableName)} SET ${sql.join(assignments)} WHERE owner_userid = ${owner} AND id = ${String(current.id)}`.execute(
       trx,
     );
     return { action: 'updated', row: { ...current, ...fields } };
   }
   const columns = ['owner_userid', ...Object.keys(fields)];
   const inserted =
-    await sql<Row>`INSERT INTO ${sql.raw(`app.${tableName}`)} (${sql.join(columns.map((column) => sql.ref(column)))} ) VALUES (${sql.join([owner, ...Object.values(fields)].map((value) => sql.val(value)))}) RETURNING *`.execute(
+    await sql<Row>`INSERT INTO ${dossierTable(tableName)} (${sql.join(columns.map((column) => sql.ref(column)))} ) VALUES (${sql.join([owner, ...Object.values(fields)].map((value) => sql.val(value)))}) RETURNING *`.execute(
       trx,
     );
   return { action: 'created', row: inserted.rows[0] };

@@ -16,6 +16,7 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
+  timeZone: 'UTC',
 });
 
 export function CollectionsPage({ view }: { view: 'all' | 'shared' }) {

@@ -57,7 +57,10 @@ export async function persistExtractedTasks(
 
   return runInTransaction(async (trx) => {
     const persistedGroups: PersistedTaskGroup[] = [];
-    for (const group of groups) {
+    let groupIndex = 0;
+    while (groupIndex < groups.length) {
+      const group = groups[groupIndex]!;
+      groupIndex += 1;
       persistedGroups.push(
         await TaskRepository.createBatch(trx, {
           userId,
@@ -68,7 +71,10 @@ export async function persistExtractedTasks(
     }
 
     const persistedStandalone: TaskRecord[] = [];
-    for (const draft of standalone) {
+    let draftIndex = 0;
+    while (draftIndex < standalone.length) {
+      const draft = standalone[draftIndex]!;
+      draftIndex += 1;
       persistedStandalone.push(
         await TaskRepository.create(trx, {
           artifactType: 'task',

@@ -23,7 +23,7 @@ import {
   SafeAreaView,
 } from 'react-native-safe-area-context';
 
-import { preloadMarkdown } from '~/components/chat/chat-message-content';
+import { preloadMarkdown } from '~/components/chat/chat-markdown-loader';
 import { logError } from '~/components/error-boundary/log-error';
 import { RootErrorBoundary } from '~/components/error-boundary/RootErrorBoundary';
 import { LaunchOverlay } from '~/components/launch/LaunchOverlay';

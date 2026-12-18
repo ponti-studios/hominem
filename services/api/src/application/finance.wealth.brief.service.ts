@@ -163,10 +163,36 @@ async function sectionBudgetPacing(
     ]),
   );
   const categoryBudgets = budgets.storedBudgets.filter((budget) => budget.tagId === null);
+  const categoryBudgetsByName = new Map<string, (typeof categoryBudgets)[number]>();
+  for (const budget of categoryBudgets) {
+    if (!categoryBudgetsByName.has(budget.categoryName))
+      categoryBudgetsByName.set(budget.categoryName, budget);
+  }
   const breachedCats = new Set(budgets.breaches.map((breach) => breach.categoryName));
   const entries: PacingRow[] = [];
   const detail: Record<string, PacingRow> = {};
-  for (const budgetRow of categoryBudgets) {
+  const componentsByRow = await Promise.all(
+    categoryBudgets.map((budgetRow) => {
+      if (budgetRow.cadence !== 'monthly') return Promise.resolve(null);
+      const tagBudgets = budgets.storedBudgets.filter(
+        (candidate) => candidate.categoryId === budgetRow.categoryId && candidate.tagId !== null,
+      );
+      if (!tagBudgets.length) return Promise.resolve(null);
+      return tagComposition(
+        reads,
+        budgetRow.categoryName,
+        tagBudgets,
+        monthStart,
+        yesterday,
+        currency,
+      );
+    }),
+  );
+  let budgetIndex = 0;
+  while (budgetIndex < categoryBudgets.length) {
+    const budgetRow = categoryBudgets[budgetIndex]!;
+    const components = componentsByRow[budgetIndex];
+    budgetIndex += 1;
     if (budgetRow.cadence !== 'monthly') continue;
     const budget = budgetRow.amountCents / 100;
     const mtd = spent.get(`${budgetRow.categoryName}|${currency}`) ?? 0;
@@ -183,18 +209,8 @@ async function sectionBudgetPacing(
       day_of_month: dayOfMonth,
       days_in_month: daysInMonth,
     };
-    const tagBudgets = budgets.storedBudgets.filter(
-      (candidate) => candidate.categoryId === budgetRow.categoryId && candidate.tagId !== null,
-    );
-    if (tagBudgets.length) {
-      row.components = await tagComposition(
-        reads,
-        budgetRow.categoryName,
-        tagBudgets,
-        monthStart,
-        yesterday,
-        currency,
-      );
+    if (components) {
+      row.components = components;
       const over = Object.entries(row.components)
         .filter(([, component]) => component.over_tag_budget)
         .map(([name]) => name);
@@ -212,7 +228,7 @@ async function sectionBudgetPacing(
   }
   for (const breach of budgets.breaches) {
     if (entries.some((entry) => entry.category === breach.categoryName)) continue;
-    const stored = categoryBudgets.find((budget) => budget.categoryName === breach.categoryName);
+    const stored = categoryBudgetsByName.get(breach.categoryName);
     entries.push({
       category: breach.categoryName,
       currency,
@@ -224,6 +240,59 @@ async function sectionBudgetPacing(
   }
   diagnostics.pacing_all = detail;
   return entries;
+}
+
+async function anomalyHistoryFlags(
+  reads: ReportReads,
+  merchant: string,
+  todays: HominemSearchRow[],
+  yesterday: string,
+): Promise<{ flags: BriefFlag[]; error: string | null }> {
+  const first = todays[0];
+  if (!first) return { flags: [], error: null };
+  try {
+    const result = await reads.searchTransactions({
+      query: displayName(first),
+      from: isoMinusDays(yesterday, HISTORY_DAYS),
+      to: isoMinusDays(yesterday, 1),
+      limit: 50,
+    });
+    const prior = result.transactions
+      .filter((row) => merchantKey(row) === merchant && !row.excluded && !row.pending)
+      .map((row) => Math.abs(row.amount));
+    const flags: BriefFlag[] = [];
+    for (const row of todays) {
+      const amount = Math.abs(row.amount);
+      if (!prior.length && amount > LARGE_THRESHOLD) {
+        flags.push({
+          type: 'first_seen_merchant',
+          merchant: displayName(row),
+          amount: row.amount,
+          currency: row.currencyCode,
+          detail: `no occurrence in prior ${HISTORY_DAYS} days and over the £50/$50 threshold`,
+        });
+      } else if (prior.length >= 3) {
+        const med = median(prior);
+        const mad = median(prior.map((value) => Math.abs(value - med)));
+        const overDouble = amount > 2 * med;
+        const overMad = mad > 0 && amount > med + 3 * 1.4826 * mad;
+        if (overDouble || overMad) {
+          flags.push({
+            type: 'amount_anomaly',
+            merchant: displayName(row),
+            amount: row.amount,
+            currency: row.currencyCode,
+            detail:
+              `prior ${prior.length} charges: median ${med.toFixed(2)}, MAD ${mad.toFixed(2)}; ` +
+              `today ${amount.toFixed(2)} breaches ${overDouble ? '2x median' : 'median+3*MAD'}`,
+          });
+        }
+      }
+    }
+    return { flags, error: null };
+  } catch (error) {
+    return { flags: [], error: message(error) };
+  }
 }
 
 async function sectionAnomalies(
@@ -272,51 +341,18 @@ async function sectionAnomalies(
     }
   }
   const merchants = [...new Set(rows.map(merchantKey).filter(Boolean))];
-  for (const merchant of merchants.slice(0, MAX_HISTORY_MERCHANTS)) {
-    const todays = rows.filter((row) => merchantKey(row) === merchant);
-    const first = todays[0];
-    if (!first) continue;
-    try {
-      const result = await reads.searchTransactions({
-        query: displayName(first),
-        from: isoMinusDays(yesterday, HISTORY_DAYS),
-        to: isoMinusDays(yesterday, 1),
-        limit: 50,
-      });
-      const prior = result.transactions
-        .filter((row) => merchantKey(row) === merchant && !row.excluded && !row.pending)
-        .map((row) => Math.abs(row.amount));
-      for (const row of todays) {
-        const amount = Math.abs(row.amount);
-        if (!prior.length && amount > LARGE_THRESHOLD) {
-          flags.push({
-            type: 'first_seen_merchant',
-            merchant: displayName(row),
-            amount: row.amount,
-            currency: row.currencyCode,
-            detail: `no occurrence in prior ${HISTORY_DAYS} days and over the £50/$50 threshold`,
-          });
-        } else if (prior.length >= 3) {
-          const med = median(prior);
-          const mad = median(prior.map((value) => Math.abs(value - med)));
-          const overDouble = amount > 2 * med;
-          const overMad = mad > 0 && amount > med + 3 * 1.4826 * mad;
-          if (overDouble || overMad) {
-            flags.push({
-              type: 'amount_anomaly',
-              merchant: displayName(row),
-              amount: row.amount,
-              currency: row.currencyCode,
-              detail:
-                `prior ${prior.length} charges: median ${med.toFixed(2)}, MAD ${mad.toFixed(2)}; ` +
-                `today ${amount.toFixed(2)} breaches ${overDouble ? '2x median' : 'median+3*MAD'}`,
-            });
-          }
-        }
-      }
-    } catch (error) {
-      sourceErrors[`history:${merchant}`] = message(error);
-    }
+  const histories = await Promise.all(
+    merchants.slice(0, MAX_HISTORY_MERCHANTS).map((merchant) => {
+      const todays = rows.filter((row) => merchantKey(row) === merchant);
+      return anomalyHistoryFlags(reads, merchant, todays, yesterday).then((outcome) => ({
+        merchant,
+        ...outcome,
+      }));
+    }),
+  );
+  for (const { merchant, flags: merchantFlags, error } of histories) {
+    if (error) sourceErrors[`history:${merchant}`] = error;
+    flags.push(...merchantFlags);
   }
   return flags;
 }

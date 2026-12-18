@@ -21,8 +21,8 @@ const nodeEntries =
         ['src/worker.ts', 'dist/worker.mjs'],
       ];
 
-await Promise.all([
-  ...nodeEntries.map(([input, file]) =>
+await Promise.all(
+  nodeEntries.map(([input, file]) =>
     build({ ...sharedConfig, input, output: { file, format: 'esm', codeSplitting: false } }),
   ),
-]);
+);

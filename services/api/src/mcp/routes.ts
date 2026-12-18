@@ -46,6 +46,7 @@ function createMcpAuthorizationMiddleware(dependencies: McpDependencies) {
     }
 
     if (c.req.method === 'POST') {
+      const grantedScopes = new Set(auth.scopes);
       try {
         const request: unknown = await c.req.raw.clone().json();
         const calls = Array.isArray(request) ? request : [request];
@@ -64,7 +65,7 @@ function createMcpAuthorizationMiddleware(dependencies: McpDependencies) {
             params && 'name' in params && typeof params.name === 'string' ? params.name : null;
           const tool = toolName ? listTools().find(({ name }) => name === toolName) : null;
           if (!tool) continue;
-          const missingScopes = tool.scopes.filter((scope) => !auth.scopes.includes(scope));
+          const missingScopes = tool.scopes.filter((scope) => !grantedScopes.has(scope));
           if (missingScopes.length > 0) {
             return insufficientScope(missingScopes);
           }

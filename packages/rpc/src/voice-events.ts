@@ -9,7 +9,7 @@ export const VOICE_ERROR_CODES = [
 export type VoiceErrorCode = (typeof VOICE_ERROR_CODES)[number];
 
 export function isVoiceErrorCode(code: string | undefined): code is VoiceErrorCode {
-  return typeof code === 'string' && (VOICE_ERROR_CODES as readonly string[]).includes(code);
+  return typeof code === 'string' && VOICE_ERROR_CODES.some((known) => known === code);
 }
 
 export const VOICE_TRANSPORTS = ['hono-rpc'] as const;
@@ -57,11 +57,25 @@ interface PostHogClientLike {
   ) => void;
 }
 
+function isPostHogClientLike(value: unknown): value is PostHogClientLike {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'capture' in value &&
+    typeof value.capture === 'function'
+  );
+}
+
+function readProperty(value: unknown, key: string): unknown {
+  if (typeof value !== 'object' || value === null) return undefined;
+  return Reflect.get(value, key);
+}
+
 function getBrowserPostHog(): PostHogClientLike | null {
   if (typeof globalThis === 'undefined') return null;
 
-  const maybeWindow = globalThis as { window?: { posthog?: PostHogClientLike } };
-  return maybeWindow.window?.posthog ?? null;
+  const posthog = readProperty(readProperty(globalThis, 'window'), 'posthog');
+  return isPostHogClientLike(posthog) ? posthog : null;
 }
 
 function toCaptureProperties(

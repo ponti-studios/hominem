@@ -196,14 +196,14 @@ describe('ChatGenerationHarness', () => {
   });
 
   it('executes a fragmented tool call through the injected test tool runtime', async () => {
-    const inputSchema = z.object({ value: z.string() }).strict();
+    const inputSchema = z.strictObject({ value: z.string() });
     const tool: TestTool = {
       definition: {
         name: 'sdk_echo',
         title: 'SDK echo',
         description: 'Echoes a value for integration tests.',
         inputSchema,
-        outputSchema: z.object({ value: z.string() }).strict(),
+        outputSchema: z.strictObject({ value: z.string() }),
         readOnly: true,
         scopes: ['memory:read'],
         resultCap: 1,
@@ -226,7 +226,7 @@ describe('ChatGenerationHarness', () => {
   });
 
   it('executes multiple provider tool calls in order through the real tool boundary', async () => {
-    const inputSchema = z.object({ value: z.string() }).strict();
+    const inputSchema = z.strictObject({ value: z.string() });
     const executions: string[] = [];
     const makeTool = (name: string): TestTool => ({
       definition: {
@@ -234,7 +234,7 @@ describe('ChatGenerationHarness', () => {
         title: name,
         description: `Executes ${name} for integration tests.`,
         inputSchema,
-        outputSchema: z.object({ value: z.string() }).strict(),
+        outputSchema: z.strictObject({ value: z.string() }),
         readOnly: true,
         scopes: ['memory:read'],
         resultCap: 1,
@@ -360,14 +360,14 @@ describe('ChatGenerationHarness', () => {
   });
 
   it('checkpoints confirmation and resumes the same generation after approval', async () => {
-    const inputSchema = z.object({ value: z.string() }).strict();
+    const inputSchema = z.strictObject({ value: z.string() });
     const tool: TestTool = {
       definition: {
         name: 'sdk_confirm',
         title: 'SDK confirmation',
         description: 'Requires approval for an integration test.',
         inputSchema,
-        outputSchema: z.object({ value: z.string() }).strict(),
+        outputSchema: z.strictObject({ value: z.string() }),
         readOnly: false,
         scopes: ['memory:write'],
         resultCap: 1,
@@ -464,14 +464,14 @@ describe('ChatGenerationHarness', () => {
   });
 
   it('persists a failed tool effect and continues with the provider result', async () => {
-    const inputSchema = z.object({ value: z.string() }).strict();
+    const inputSchema = z.strictObject({ value: z.string() });
     const tool: TestTool = {
       definition: {
         name: 'sdk_failing_tool',
         title: 'SDK failing tool',
         description: 'Fails deterministically for integration tests.',
         inputSchema,
-        outputSchema: z.object({ value: z.string() }).strict(),
+        outputSchema: z.strictObject({ value: z.string() }),
         readOnly: true,
         scopes: ['memory:read'],
         resultCap: 1,
@@ -499,14 +499,14 @@ describe('ChatGenerationHarness', () => {
   // A model that sends invalid arguments must be told which argument is wrong, or it
   // retries the identical call: it only ever saw a generic "Tool call failed".
   it('tells the model which tool argument was invalid', async () => {
-    const inputSchema = z.object({ query: z.string().trim().min(1).optional() }).strict();
+    const inputSchema = z.strictObject({ query: z.string().trim().min(1).optional() });
     const tool: TestTool = {
       definition: {
         name: 'sdk_picky_tool',
         title: 'SDK picky tool',
         description: 'Rejects a blank query.',
         inputSchema,
-        outputSchema: z.object({ ok: z.boolean() }).strict(),
+        outputSchema: z.strictObject({ ok: z.boolean() }),
         readOnly: true,
         scopes: ['memory:read'],
         resultCap: 1,
@@ -534,7 +534,7 @@ describe('ChatGenerationHarness', () => {
   });
 
   it('records confirmation rejection and does not execute the tool', async () => {
-    const inputSchema = z.object({ value: z.string() }).strict();
+    const inputSchema = z.strictObject({ value: z.string() });
     let executions = 0;
     const tool: TestTool = {
       definition: {
@@ -542,7 +542,7 @@ describe('ChatGenerationHarness', () => {
         title: 'SDK rejected tool',
         description: 'Requires approval for integration tests.',
         inputSchema,
-        outputSchema: z.object({ value: z.string() }).strict(),
+        outputSchema: z.strictObject({ value: z.string() }),
         readOnly: false,
         scopes: ['memory:write'],
         resultCap: 1,

@@ -1,84 +1,21 @@
 import type { AccountListOutput, TransactionListOutput } from '@hominem/rpc/finance';
-import { ArrowUpRight, Check, CornerDownLeft, Search, Wallet } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { buildPaletteIndex, searchPalette, type PaletteItem } from '~/lib/navigation';
-import { cn } from '~/lib/utils';
+import { buildPaletteIndex, searchPalette } from '~/lib/navigation';
 import { useFinanceQuery } from '~/modules/finance/lib/api';
-import { formatCurrency } from '~/modules/finance/lib/number.utils';
 
-type FinanceResult = {
-  key: string;
-  label: string;
-  detail: string;
-  path: string;
-  kind: 'account' | 'transaction';
-};
-type PaletteResult = PaletteItem | FinanceResult;
-
-const KIND_LABEL: Record<string, string> = {
-  account: 'Accounts',
-  transaction: 'Transactions',
-  domain: 'Domains',
-  page: 'Pages',
-  action: 'Actions',
-};
-
-function normalize(value: string) {
-  return value
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase()
-    .trim();
-}
-
-function editDistance(left: string, right: string) {
-  const previous = Array.from({ length: right.length + 1 }, (_, index) => index);
-  for (let row = 1; row <= left.length; row += 1) {
-    let diagonal = previous[0] ?? 0;
-    previous[0] = row;
-    for (let column = 1; column <= right.length; column += 1) {
-      const above = previous[column] ?? 0;
-      previous[column] = Math.min(
-        above + 1,
-        (previous[column - 1] ?? 0) + 1,
-        diagonal + (left[row - 1] === right[column - 1] ? 0 : 1),
-      );
-      diagonal = above;
-    }
-  }
-  return previous[right.length] ?? Number.POSITIVE_INFINITY;
-}
-
-function fuzzyIncludes(text: string, query: string) {
-  if (text.includes(query)) return true;
-  if (query.length < 4) return false;
-  const threshold = query.length >= 8 ? 2 : 1;
-  return text.split(/\s+/).some((token) => editDistance(token, query) <= threshold);
-}
-
-function parseAmountSearch(query: string) {
-  const match = query.match(
-    /^\$?([\d,]+(?:\.\d{1,2})?)(?:\s*(?:-|to)\s*\$?([\d,]+(?:\.\d{1,2})?))?$/i,
-  );
-  if (!match) return null;
-  const first = Number(match[1]?.replaceAll(',', ''));
-  const second = match[2] ? Number(match[2].replaceAll(',', '')) : first;
-  return Number.isFinite(first) && Number.isFinite(second)
-    ? { min: Math.min(first, second), max: Math.max(first, second) }
-    : null;
-}
-
-function isPaletteItem(result: PaletteResult): result is PaletteItem {
-  return result.kind === 'domain' || result.kind === 'page' || result.kind === 'action';
-}
-
-function getEmptyMessage(query: string) {
-  if (query.trim().length < 2) return 'Search transactions, accounts, or anything to jump to.';
-  return `No matches for “${query}”.`;
-}
+import {
+  buildResults,
+  buildTransactionParams,
+  handlePaletteKeyDown,
+  normalize,
+  parseAmountSearch,
+  searchAccounts,
+  selectTransactions,
+} from './command-palette-helpers';
+import { PaletteFooter, PaletteResults, PaletteSearchInput } from './command-palette-parts';
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
   const navigate = useNavigate();
@@ -123,43 +60,19 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         .then((response) => response.json()),
     { enabled: open && financeSearch.length >= 2, staleTime: 30_000 },
   );
-  const accounts = useMemo(() => {
-    if (!readyToSearch || amountSearch) return [];
-    return (accountsQuery.data?.accounts ?? []).filter((account) =>
-      fuzzyIncludes(normalize(`${account.name} ${account.accountType}`), financeQuery),
-    );
-  }, [accountsQuery.data?.accounts, amountSearch, financeQuery, readyToSearch]);
-  const transactions =
-    readyToSearch && financeSearch === financeQuery ? (transactionsQuery.data?.data ?? []) : [];
-  const transactionParams = new URLSearchParams();
-  if (amountSearch) {
-    transactionParams.set('min', String(amountSearch.min));
-    transactionParams.set('max', String(amountSearch.max));
-  } else if (financeSearch) {
-    transactionParams.set('search', financeSearch);
-  }
+  const accounts = useMemo(
+    () => searchAccounts(accountsQuery.data?.accounts, readyToSearch, amountSearch, financeQuery),
+    [accountsQuery.data?.accounts, amountSearch, financeQuery, readyToSearch],
+  );
+  const transactions = selectTransactions(
+    readyToSearch,
+    financeSearch,
+    financeQuery,
+    transactionsQuery.data,
+  );
+  const transactionParams = buildTransactionParams(amountSearch, financeSearch);
   const navigation = searchPalette(index, query);
-  const results: PaletteResult[] = [
-    ...accounts.map((account) => ({
-      key: `account:${account.id}`,
-      label: account.name,
-      detail: `${account.accountType} · ${account.currencyCode}`,
-      path: `/finance/accounts/${account.id}`,
-      kind: 'account' as const,
-    })),
-    ...transactions.map((transaction) => {
-      const params = new URLSearchParams(transactionParams);
-      params.set('transactionId', transaction.id);
-      return {
-        key: `transaction:${transaction.id}`,
-        label: transaction.merchantName || transaction.description || 'Transaction',
-        detail: `${transaction.postedOn.slice(0, 10)} · ${transaction.accountName} · ${formatCurrency(transaction.amount, transaction.currencyCode)}`,
-        path: `/finance/transactions?${params.toString()}`,
-        kind: 'transaction' as const,
-      };
-    }),
-    ...navigation,
-  ];
+  const results = buildResults(accounts, transactions, transactionParams, navigation);
 
   // Reset transient state the moment the palette opens (render-time
   // adjustment, not an effect, per React's "you might not need an effect").
@@ -207,21 +120,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      if (results.length) setActive((current) => Math.min(current + 1, results.length - 1));
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      if (results.length) setActive((current) => Math.max(current - 1, 0));
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      const result = results[activeIndex];
-      if (result) go(result.path);
-      else if (query.trim()) go(`/finance/transactions?search=${encodeURIComponent(query.trim())}`);
-    }
+    handlePaletteKeyDown({ activeIndex, event, go, query, results, setActive });
   }
-
-  let lastKind = '';
 
   return (
     <AnimatePresence>
@@ -248,118 +148,32 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             aria-label="Search and commands"
             transition={{ type: 'spring', stiffness: 480, damping: 36 }}
           >
-            <div className="flex items-center gap-3 px-4">
-              <Search aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-              <input
-                ref={inputRef}
-                aria-label="Search transactions, accounts, pages, and actions"
-                autoComplete="off"
-                className="h-16 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setActive(0);
-                }}
-                onKeyDown={onKeyDown}
-                placeholder="Search transactions, accounts, pages…"
-                role="combobox"
-                aria-expanded="true"
-                aria-controls="palette-list"
-                aria-activedescendant={results.length ? `palette-item-${activeIndex}` : undefined}
-                spellCheck={false}
-                value={query}
-              />
-            </div>
-
-            <div
-              ref={listRef}
-              id="palette-list"
-              role="listbox"
-              className="max-h-[46vh] min-h-0 flex-1 overflow-y-auto border-t border-border p-2"
-            >
-              {readyToSearch &&
-              (financeSearch !== financeQuery ||
-                accountsQuery.isLoading ||
-                transactionsQuery.isLoading) ? (
-                <p role="status" className="px-3 py-2 text-sm text-muted-foreground">
-                  Searching Finance…
-                </p>
-              ) : null}
-              {accountsQuery.error || transactionsQuery.error ? (
-                <p role="status" className="px-3 py-2 text-sm text-muted-foreground">
-                  Some Finance results are unavailable right now.
-                </p>
-              ) : null}
-              {results.length === 0 && (query.trim().length < 2 || !transactionsQuery.isLoading) ? (
-                <p className="px-3 py-8 text-center text-sm text-muted-foreground">
-                  {getEmptyMessage(query)}
-                </p>
-              ) : null}
-              {results.map((result, position) => {
-                const header =
-                  result.kind !== lastKind ? (
-                    <p
-                      key={`header-${result.kind}`}
-                      className="px-3 pt-3 pb-1 font-mono text-[10px] tracking-[0.16em] text-muted-foreground uppercase"
-                    >
-                      {KIND_LABEL[result.kind]}
-                    </p>
-                  ) : null;
-                lastKind = result.kind;
-                const financeResult = !isPaletteItem(result);
-                return (
-                  <div key={result.key}>
-                    {header}
-                    <button
-                      aria-selected={position === activeIndex}
-                      className={cn(
-                        'flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors',
-                        position === activeIndex ? 'bg-muted' : 'bg-transparent',
-                      )}
-                      data-index={position}
-                      id={`palette-item-${position}`}
-                      onClick={() => go(result.path)}
-                      onMouseMove={() => setActive(position)}
-                      role="option"
-                      type="button"
-                    >
-                      <span
-                        aria-hidden
-                        className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
-                      >
-                        {result.kind === 'account' ? <Wallet className="size-4" /> : null}
-                        {result.kind === 'transaction' ? <Check className="size-4" /> : null}
-                        {isPaletteItem(result) ? (
-                          <span className="size-1.5 rounded-full bg-primary" />
-                        ) : null}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium text-foreground">
-                          {result.label}
-                        </span>
-                        {financeResult ? (
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {result.detail}
-                          </span>
-                        ) : null}
-                      </span>
-                      {position === activeIndex ? (
-                        <CornerDownLeft aria-hidden className="size-4 shrink-0 text-foreground" />
-                      ) : (
-                        <ArrowUpRight
-                          aria-hidden
-                          className="size-4 shrink-0 text-muted-foreground"
-                        />
-                      )}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-2.5 font-mono text-[10px] tracking-wider text-muted-foreground uppercase sm:px-5">
-              <span>↑↓ navigate</span>
-              <span>↵ open</span>
-              <span className="ml-auto">esc close</span>
-            </div>
+            <PaletteSearchInput
+              activeIndex={activeIndex}
+              inputRef={inputRef}
+              onChange={(value) => {
+                setQuery(value);
+                setActive(0);
+              }}
+              onKeyDown={onKeyDown}
+              resultCount={results.length}
+              value={query}
+            />
+            <PaletteResults
+              accountsLoading={accountsQuery.isLoading}
+              activeIndex={activeIndex}
+              financeQuery={financeQuery}
+              financeSearch={financeSearch}
+              hasError={Boolean(accountsQuery.error || transactionsQuery.error)}
+              listRef={listRef}
+              onHover={setActive}
+              onSelect={go}
+              query={query}
+              readyToSearch={readyToSearch}
+              results={results}
+              transactionsLoading={transactionsQuery.isLoading}
+            />
+            <PaletteFooter />
           </m.div>
         </m.div>
       ) : null}

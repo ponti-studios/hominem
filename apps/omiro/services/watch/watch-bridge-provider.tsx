@@ -85,7 +85,7 @@ export function WatchBridgeProvider() {
   );
   const pathnameRef = useRef(pathname);
   const routerRef = useRef(router);
-  const recordingQueueRef = useRef(Promise.resolve());
+  const recordingQueueRef = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
     pathnameRef.current = pathname;
@@ -241,7 +241,7 @@ export function WatchBridgeProvider() {
   }, []);
 
   const handleRecording = useCallback((recordingEvent: WatchBridgeRecordingEvent) => {
-    recordingQueueRef.current = recordingQueueRef.current
+    recordingQueueRef.current = (recordingQueueRef.current ?? Promise.resolve())
       .then(async () => {
         setProcessingError(null);
         setTranscribingWatch(true);

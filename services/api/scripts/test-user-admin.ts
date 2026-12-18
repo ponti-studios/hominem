@@ -38,7 +38,9 @@ function writeEnvVar(file: string, name: string, value: string): void {
   try {
     text = readFileSync(file, 'utf8');
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
+    if (code !== 'ENOENT') throw error;
   }
   const line = `${name}=${value}`;
   const pattern = new RegExp(`^(export\\s+)?${name}=.*$`, 'm');

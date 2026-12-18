@@ -23,7 +23,6 @@ import { execFile } from 'node:child_process';
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { parseArgs } from 'node:util';
 
 const { values: args } = parseArgs({
@@ -57,6 +56,34 @@ const PREFERRED_READ_TOOLS = [
 
 type Json = Record<string, unknown>;
 
+function isJson(value: unknown): value is Json {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseJson(text: string): Json {
+  const parsed: unknown = JSON.parse(text);
+  if (!isJson(parsed)) throw new Error('Expected a JSON object');
+  return parsed;
+}
+
+async function responseJson(response: Response): Promise<Json> {
+  return parseJson(await response.text());
+}
+
+function stringValue(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+}
+
+function jsonArray(value: unknown): Json[] {
+  return Array.isArray(value) ? value.filter(isJson) : [];
+}
+
 // Node's global fetch accepts an undici `dispatcher`; an Agent with allowH2 upgrades to HTTP/2.
 const dispatcher = args.h2 ? new (await import('undici')).Agent({ allowH2: true }) : undefined;
 
@@ -81,7 +108,7 @@ function fail(step: string, detail: string): never {
 async function getJson(step: string, url: string): Promise<Json> {
   const response = await http(url, { headers: { accept: 'application/json' } });
   if (!response.ok) fail(step, `GET ${url} returned HTTP ${response.status}`);
-  return (await response.json()) as Json;
+  return responseJson(response);
 }
 
 /** MCP responses may be plain JSON or a single SSE `data:` event. */
@@ -98,9 +125,9 @@ async function readMcpBody(response: Response): Promise<Json> {
       .at(-1)
       ?.slice(5)
       .trim();
-    return JSON.parse(data ?? '{}') as Json;
+    return parseJson(data ?? '{}');
   }
-  return JSON.parse(text) as Json;
+  return parseJson(text);
 }
 
 function base64Url(buffer: Buffer) {
@@ -144,8 +171,15 @@ function listenForCallback(expectedState: string) {
     }
   });
 
-  const ready = new Promise<number>((resolve) => {
-    server.listen(0, '127.0.0.1', () => resolve((server.address() as AddressInfo).port));
+  const ready = new Promise<number>((resolve, reject) => {
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      if (!address || typeof address === 'string') {
+        reject(new Error('callback server has no TCP address'));
+        return;
+      }
+      resolve(address.port);
+    });
   });
 
   return { ready, codePromise, close: () => server.close() };
@@ -157,9 +191,11 @@ async function obtainOAuthToken(): Promise<string> {
     mcpUrl.origin,
   ).href;
   const resource = await getJson('protected-resource metadata', resourceMetadataUrl);
-  const authServer = (resource.authorization_servers as string[] | undefined)?.[0];
+  const authServer = stringList(resource.authorization_servers)[0];
   if (!authServer) fail('protected-resource metadata', 'no authorization_servers listed');
-  const scopes = (resource.scopes_supported as string[] | undefined) ?? [];
+  const resourceUrl = stringValue(resource.resource);
+  if (!resourceUrl) fail('protected-resource metadata', 'no resource identifier listed');
+  const scopes = stringList(resource.scopes_supported);
   pass('protected-resource metadata', `authorization server ${authServer}`);
 
   // RFC 8414 puts the well-known segment between host and path; fall back to the
@@ -173,19 +209,19 @@ async function obtainOAuthToken(): Promise<string> {
   for (const candidate of candidates) {
     const response = await http(candidate, { headers: { accept: 'application/json' } });
     if (response.ok) {
-      metadata = (await response.json()) as Json;
+      metadata = await responseJson(response);
       break;
     }
   }
   if (!metadata) fail('authorization-server metadata', `none of ${candidates.join(', ')} resolved`);
 
-  const authorizationEndpoint = metadata.authorization_endpoint as string | undefined;
-  const tokenEndpoint = metadata.token_endpoint as string | undefined;
-  const registrationEndpoint = metadata.registration_endpoint as string | undefined;
+  const authorizationEndpoint = stringValue(metadata.authorization_endpoint);
+  const tokenEndpoint = stringValue(metadata.token_endpoint);
+  const registrationEndpoint = stringValue(metadata.registration_endpoint);
   if (!authorizationEndpoint || !tokenEndpoint || !registrationEndpoint) {
     fail('authorization-server metadata', 'missing authorize/token/registration endpoint');
   }
-  const methods = (metadata.code_challenge_methods_supported as string[] | undefined) ?? [];
+  const methods = stringList(metadata.code_challenge_methods_supported);
   if (!methods.includes('S256')) fail('authorization-server metadata', 'PKCE S256 not supported');
   pass('authorization-server metadata', 'authorize + token + register + S256');
 
@@ -208,19 +244,19 @@ async function obtainOAuthToken(): Promise<string> {
         scope: scopes.join(' '),
       }),
     });
-    const registered = (await registration.json()) as Json;
-    if (!registration.ok || typeof registered.client_id !== 'string') {
+    const registered = await responseJson(registration);
+    const clientId = stringValue(registered.client_id);
+    if (!registration.ok || !clientId) {
       fail(
         'dynamic client registration',
         `HTTP ${registration.status} ${JSON.stringify(registered)}`,
       );
     }
-    const clientId = registered.client_id as string;
     pass('dynamic client registration', `client_id ${clientId}`);
 
     const verifier = base64Url(randomBytes(32));
     const challenge = base64Url(createHash('sha256').update(verifier).digest());
-    const authorize = new URL(authorizationEndpoint as string);
+    const authorize = new URL(authorizationEndpoint);
     authorize.search = new URLSearchParams({
       response_type: 'code',
       client_id: clientId,
@@ -229,7 +265,7 @@ async function obtainOAuthToken(): Promise<string> {
       state,
       code_challenge: challenge,
       code_challenge_method: 'S256',
-      resource: resource.resource as string,
+      resource: resourceUrl,
     }).toString();
 
     console.log(`\n  Sign in and approve access in the browser:\n  ${authorize.href}\n`);
@@ -245,7 +281,7 @@ async function obtainOAuthToken(): Promise<string> {
     clearTimeout(timer);
     pass('authorization code received');
 
-    const tokenResponse = await http(tokenEndpoint as string, {
+    const tokenResponse = await http(tokenEndpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
       body: new URLSearchParams({
@@ -254,15 +290,16 @@ async function obtainOAuthToken(): Promise<string> {
         redirect_uri: redirectUri,
         client_id: clientId,
         code_verifier: verifier,
-        resource: resource.resource as string,
+        resource: resourceUrl,
       }),
     });
-    const tokens = (await tokenResponse.json()) as Json;
-    if (!tokenResponse.ok || typeof tokens.access_token !== 'string') {
+    const tokens = await responseJson(tokenResponse);
+    const accessToken = stringValue(tokens.access_token);
+    if (!tokenResponse.ok || !accessToken) {
       fail('token exchange', `HTTP ${tokenResponse.status} ${JSON.stringify(tokens)}`);
     }
-    pass('token exchange', `scope "${tokens.scope ?? ''}"`);
-    return tokens.access_token as string;
+    pass('token exchange', `scope "${stringValue(tokens.scope) ?? ''}"`);
+    return accessToken;
   } finally {
     callback.close();
   }
@@ -274,10 +311,7 @@ async function rpc(
   body: Json,
   includeProtocolVersion = true,
 ) {
-  const params =
-    typeof body.params === 'object' && body.params !== null && !Array.isArray(body.params)
-      ? (body.params as Json)
-      : {};
+  const params = isJson(body.params) ? body.params : {};
   const requestBody =
     includeProtocolVersion && body.id !== undefined
       ? {
@@ -376,11 +410,15 @@ async function main() {
   if (!init.ok) fail('initialize', `HTTP ${init.status} ${(await init.text()).slice(0, 300)}`);
   const sessionId = init.headers.get('mcp-session-id') ?? undefined;
   const initBody = await readMcpBody(init);
-  const serverInfo = (initBody.result as Json | undefined)?.serverInfo as Json | undefined;
-  if (!serverInfo) fail('initialize', `no serverInfo in ${JSON.stringify(initBody).slice(0, 300)}`);
+  const initResult = isJson(initBody.result) ? initBody.result : {};
+  const serverInfoValue = initResult.serverInfo;
+  if (!isJson(serverInfoValue)) {
+    fail('initialize', `no serverInfo in ${JSON.stringify(initBody).slice(0, 300)}`);
+  }
+  const serverInfo = serverInfoValue;
   pass(
     'initialize',
-    `${serverInfo.name} ${serverInfo.version ?? ''}${sessionId ? ' (session)' : ' (stateless)'}`.trim(),
+    `${String(serverInfo.name)} ${String(serverInfo.version ?? '')}${sessionId ? ' (session)' : ' (stateless)'}`.trim(),
   );
 
   await rpc(accessToken, sessionId, { jsonrpc: '2.0', method: 'notifications/initialized' });
@@ -388,12 +426,14 @@ async function main() {
   const list = await rpc(accessToken, sessionId, { jsonrpc: '2.0', id: 2, method: 'tools/list' });
   if (!list.ok) fail('tools/list', `HTTP ${list.status} ${(await list.text()).slice(0, 300)}`);
   const listBody = await readMcpBody(list);
-  const tools =
-    ((listBody.result as Json | undefined)?.tools as Array<{ name: string }> | undefined) ?? [];
+  const listResult = isJson(listBody.result) ? listBody.result : {};
+  const tools = jsonArray(listResult.tools).flatMap((tool) =>
+    typeof tool.name === 'string' ? [tool.name] : [],
+  );
   if (tools.length === 0)
     fail('tools/list', `no tools returned: ${JSON.stringify(listBody).slice(0, 300)}`);
   pass('tools/list', `${tools.length} tools`);
-  for (const tool of tools) console.log(`          - ${tool.name}`);
+  for (const toolName of tools) console.log(`          - ${toolName}`);
 
   let nextId = 3;
   async function call(step: string, method: string, params?: Json): Promise<Json> {
@@ -407,10 +447,10 @@ async function main() {
       fail(step, `HTTP ${response.status} ${(await response.text()).slice(0, 300)}`);
     const body = await readMcpBody(response);
     if (body.error) fail(step, `JSON-RPC error ${JSON.stringify(body.error).slice(0, 300)}`);
-    return (body.result as Json | undefined) ?? {};
+    return isJson(body.result) ? body.result : {};
   }
 
-  const toolNames = new Set(tools.map((tool) => tool.name));
+  const toolNames = new Set(tools);
   const readTool = PREFERRED_READ_TOOLS.find((name) => toolNames.has(name));
   if (readTool) {
     const result = await call(`tools/call ${readTool}`, 'tools/call', {
@@ -423,26 +463,28 @@ async function main() {
         `tool returned isError: ${JSON.stringify(result.content).slice(0, 300)}`,
       );
     }
-    if (!result.structuredContent) {
+    const structuredContent = isJson(result.structuredContent) ? result.structuredContent : null;
+    if (!structuredContent) {
       fail(`tools/call ${readTool}`, 'result has no structuredContent');
     }
-    pass(
-      `tools/call ${readTool}`,
-      `keys: ${Object.keys(result.structuredContent as Json).join(', ')}`,
-    );
+    pass(`tools/call ${readTool}`, `keys: ${Object.keys(structuredContent).join(', ')}`);
   } else {
     console.log('  skip  tools/call - none of the preferred read tools are granted to this token');
   }
 
   const resources = await call('resources/list', 'resources/list');
-  const resourceList = (resources.resources as Array<{ uri: string }> | undefined) ?? [];
+  const resourceList = jsonArray(resources.resources).flatMap((resource) =>
+    typeof resource.uri === 'string' ? [resource.uri] : [],
+  );
   pass('resources/list', `${resourceList.length} resources`);
-  for (const resource of resourceList.slice(0, 5)) console.log(`          - ${resource.uri}`);
+  for (const resourceUri of resourceList.slice(0, 5)) console.log(`          - ${resourceUri}`);
 
   const prompts = await call('prompts/list', 'prompts/list');
-  const promptList = (prompts.prompts as Array<{ name: string }> | undefined) ?? [];
+  const promptList = jsonArray(prompts.prompts).flatMap((prompt) =>
+    typeof prompt.name === 'string' ? [prompt.name] : [],
+  );
   pass('prompts/list', `${promptList.length} prompts`);
-  for (const prompt of promptList) console.log(`          - ${prompt.name}`);
+  for (const promptName of promptList) console.log(`          - ${promptName}`);
 
   console.log(`\nmcp smoke test passed against ${mcpUrl.href}`);
 }

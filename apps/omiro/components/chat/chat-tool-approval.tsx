@@ -1,5 +1,5 @@
 import type { ChatMessageItem } from '@hominem/chat';
-import { createContext, useContext } from 'react';
+import { useContext } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useAppTheme } from '~/components/theme';
@@ -7,17 +7,10 @@ import AppIcon from '~/components/ui/icon';
 import t from '~/translations';
 
 import { useToolCardStyles } from './chat-card.styles';
+import { ToolApprovalContext } from './chat-tool-approval-context';
 import { describeToolArgs, formatToolName, getToolIcon } from './chat-tool-call.helpers';
 
 type ToolCall = NonNullable<ChatMessageItem['toolCalls']>[number];
-
-interface ToolApproval {
-  toolCallId?: string;
-  disabled: boolean;
-  respond: (approved: boolean) => void;
-}
-
-export const ToolApprovalContext = createContext<ToolApproval | null>(null);
 
 export function ToolApprovalCard({ toolCall }: { toolCall: ToolCall }) {
   const approval = useContext(ToolApprovalContext);
