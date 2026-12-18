@@ -11,6 +11,8 @@ updated: 2026-12-18
 
 # Thames to Omiro migration handoff
 
+> Current app-level map: [`apps/omiro/docs/README.md`](../../apps/omiro/docs/README.md) covers the feature set, architecture, and concise migration state. This file remains the detailed session handoff and evidence log.
+
 **Status: incomplete. Do not retire Thames.** The shared Swift modules were copied/split into `packages/thames-core` and cleaned of the legacy engine; the former published `hominem-swift` package now lives in `packages/hominem-swift`. The Omiro Watch app target and phone WatchConnectivity bridge are now generated/wired through the Expo config plugin and authenticated chat path, and build for simulators. Physical paired-Watch validation, a Watch widget/complication target, durable outbox recovery and the remaining product checks are still outstanding. A Swift package build or simulator build is not a physical Watch test.
 
 This is the current handoff. The older `../Thames/docs/omiro-migration-inventory.md` and `../Thames/docs/thames-core-split.md` are useful inventories, but contain historical options and statements such as “nothing has been moved yet.” Where they conflict with this document, use the decisions and observed state below. Paths below are relative to the Hominem repository root unless prefixed with `../`.
