@@ -177,8 +177,10 @@ export function combineNotes(
 export function extractOrderNumber(notes: string | null | undefined): string | null {
   if (!notes) return null;
   for (const line of notes.split('\n')) {
-    const match = /^Order #:\s*(.+)$/.exec(line.trim());
-    if (match?.[1]) return match[1].trim();
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('Order #:')) continue;
+    const value = trimmed.slice('Order #:'.length).trim();
+    if (value) return value;
   }
   return null;
 }
