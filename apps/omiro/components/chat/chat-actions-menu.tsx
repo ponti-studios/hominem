@@ -17,6 +17,9 @@ function getConversationActionIcon(kind: string, type?: string): ChatActionsItem
   if (kind === 'toggle-debug') {
     return 'ladybug';
   }
+  if (kind === 'export') {
+    return 'square.and.arrow.up';
+  }
   if (kind === 'settings') {
     return 'slider.horizontal.3';
   }
@@ -42,12 +45,11 @@ interface ChatActionsMenuInput {
   canTransform: boolean;
   showDebug: boolean;
   onChatArchive: () => void;
+  onExportChat: () => void;
   onOpenSearch: () => void;
   onToggleDebug: () => void;
 }
 
-// Builds the sections the designed `ActionMenu` renders from the shared
-// conversation-actions model.
 export function useChatActionsMenu({
   chatId,
   messages,
@@ -55,6 +57,7 @@ export function useChatActionsMenu({
   canTransform,
   showDebug,
   onChatArchive,
+  onExportChat,
   onOpenSearch,
   onToggleDebug,
 }: ChatActionsMenuInput): ChatActionsSection[] {
@@ -72,7 +75,6 @@ export function useChatActionsMenu({
       Alert.alert(t.chat.noteDraft.emptyChat);
       return;
     }
-    // The note editor writes the note from this chat; see use-chat-note-draft.
     setChatNoteSeed({ transcript: draft.transcript, title: draft.title });
     router.push(NEW_NOTE_ROUTE);
   };
@@ -90,6 +92,8 @@ export function useChatActionsMenu({
           return { ...base, onPress: onOpenSearch };
         case 'toggle-debug':
           return { ...base, isOn: showDebug, onPress: onToggleDebug };
+        case 'export':
+          return { ...base, onPress: onExportChat };
         case 'settings':
           return { ...base, opens: 'settings', onPress: () => {} };
         case 'sources':

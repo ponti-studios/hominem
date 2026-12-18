@@ -23,7 +23,6 @@ interface CheckboxProps {
   testID?: string;
 }
 
-// Web's round checkbox: a hairline ring when open, primary with a tick when done.
 export function Checkbox({ accessibilityLabel, checked, onToggle, testID }: CheckboxProps) {
   const { primary, primaryForeground, input } = useAppTheme().colors;
   const scale = useSharedValue(1);

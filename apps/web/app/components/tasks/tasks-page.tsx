@@ -188,6 +188,7 @@ export function TasksPage({ view }: { view: View }) {
   const filtered = found
     ? found.tasks.map((match) => tasks.find((task) => task.id === match.id) ?? match)
     : inView;
+  const freshIds = new Set(fresh);
   const openTitles = tasks
     .filter((task) => task.status !== 'completed')
     .sort(byNextMoment)
@@ -248,7 +249,7 @@ export function TasksPage({ view }: { view: View }) {
         <SurfacePanel className="overflow-hidden p-0">
           <ul aria-label="Tasks" className="divide-y divide-border">
             {filtered.map((task, index) => (
-              <TaskRow fresh={fresh.includes(task.id)} index={index} key={task.id} task={task} />
+              <TaskRow fresh={freshIds.has(task.id)} index={index} key={task.id} task={task} />
             ))}
           </ul>
         </SurfacePanel>

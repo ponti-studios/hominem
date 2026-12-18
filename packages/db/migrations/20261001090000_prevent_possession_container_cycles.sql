@@ -1,7 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Refuse to proceed if the data already holds a loop; adding the guard on top of one would hide it.
 DO $$
 DECLARE
   looped uuid[];
@@ -26,10 +25,6 @@ ALTER TABLE app.possession_containers
   ADD CONSTRAINT possession_containers_not_own_parent
   CHECK (parent_container_id IS NULL OR parent_container_id <> id);
 
--- A container may not sit inside itself or any of its own descendants: walk up from the proposed
--- parent and reject if the walk reaches the row being written. The per-owner advisory lock makes
--- hierarchy changes queue up, so two concurrent moves (A under B, B under A) cannot both pass the
--- check against each other's uncommitted state. It is released when the transaction ends.
 CREATE OR REPLACE FUNCTION app.reject_possession_container_cycle() RETURNS trigger
 LANGUAGE plpgsql AS $fn$
 BEGIN

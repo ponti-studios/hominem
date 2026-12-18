@@ -1,14 +1,11 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Row-level security, as on the other owner-scoped tables (see app.mcp_tokens).
 ALTER TABLE app.possession_containers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.possession_containers FORCE ROW LEVEL SECURITY;
 ALTER TABLE app.possessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.possessions FORCE ROW LEVEL SECURITY;
 
--- References between a user's rows must stay inside that user: a plain FK on the container id
--- would accept another user's container. Composite keys make Postgres enforce the owner too.
 ALTER TABLE app.possession_containers
   ADD CONSTRAINT uq_app_possession_containers_owner_id UNIQUE (owner_userId, id);
 

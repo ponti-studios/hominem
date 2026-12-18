@@ -1,8 +1,5 @@
 import { useSyncExternalStore } from 'react';
 
-// While the login screen plays its success moment the session is already signed in, and the route
-// guards would cut the animation short by redirecting to the inbox. Holding the redirect for a beat
-// lets the screen finish; releasing it lets the guards move on.
 let holding = false;
 const listeners = new Set<() => void>();
 

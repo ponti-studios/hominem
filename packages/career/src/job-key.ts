@@ -1,9 +1,3 @@
-/**
- * Dedupe keys for job postings pushed in by agents. Same posting, different tracking junk in the
- * URL, should land on the same key. When in doubt we keep a query param: a duplicate is visible
- * and fixable, a wrongly merged job just disappears.
- */
-
 const TRACKING_PARAM =
   /^(utm_.*|mc_.*|ref|ref_?id|referrer|referral|src|source|gh_src|lever-source|lever-origin|fbclid|gclid|msclkid|igshid|trk|trk_?info|tracking.*|campaign|medium|channel|via|from|origin|share.*|_hs.*|cid|sid|session.*)$/i;
 
@@ -29,7 +23,6 @@ export function jobPostingUrlKey(raw: string): string | null {
   return `${host}${path}${kept.length > 0 ? `?${kept.join('&')}` : ''}`;
 }
 
-/** The board's own id for the posting (Ashby/Greenhouse JSON-LD `identifier`, Lever UUID, ...). */
 export function jobExternalKey(
   source: string | null | undefined,
   externalId: string | null | undefined,

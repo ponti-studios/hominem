@@ -1,37 +1,4 @@
 #!/usr/bin/env bash
-# Flags DROP statements in migrations that aren't schema-qualified.
-#
-# Postgres resolves an unqualified object name against `search_path`
-# (default "$user", public), not against whatever schema the rest of the
-# migration operates on. `DROP INDEX IF EXISTS foo` silently no-ops if `foo`
-# lives in `app` but isn't found in `public` -- IF EXISTS swallows the
-# "doesn't exist" error, so the migration reports success without doing
-# anything. This bit us for real: 20260731180000_normalize_career_events_and_
-# skill_sources.sql shipped with six unqualified DROP INDEX statements that
-# silently no-op'd on first apply.
-#
-# Auditing the full migration history turned up the same pattern scattered
-# across many pre-existing Down blocks (unqualified `DROP INDEX
-# app_..._idx`) -- those are long-applied and rewriting them is its own,
-# separate decision, not something to retroactively block on here. By
-# default this script only checks migration files that are new or modified
-# relative to a base ref, so it guards future migrations without treating
-# existing history as a build failure. Pass --all to audit everything.
-#
-# Usage:
-#   check-schema-qualified-drops.sh              # changed files vs origin/main
-#   check-schema-qualified-drops.sh --since REF  # changed files vs REF
-#   check-schema-qualified-drops.sh --all        # every migration file
-#   check-schema-qualified-drops.sh FILE...      # explicit file list
-#
-# DROP TRIGGER / DROP POLICY are exempt: their syntax is
-# `DROP ... name ON [schema.]table`, so they're already schema-scoped via
-# the table reference, not via search_path resolution of the object name.
-#
-# Only files that reference a non-public schema (app./auth.) are checked --
-# plenty of legitimate migrations drop unqualified names that really do
-# live in `public` (e.g. Better Auth's passkey/jwks/session tables), and
-# those aren't the risk this guards against.
 
 set -euo pipefail
 

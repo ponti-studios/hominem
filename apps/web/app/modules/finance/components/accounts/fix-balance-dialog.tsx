@@ -24,6 +24,44 @@ function signed(gap: number, currency: string) {
   return `${gap > 0 ? '+' : '−'}${formatExactCurrency(Math.abs(gap), currency)}`;
 }
 
+function GapResult({ gap, currency }: { gap: number; currency: string }) {
+  if (gap === 0) {
+    return <ResultPanel.Value tone="ok">Matches</ResultPanel.Value>;
+  }
+  return (
+    <>
+      <ResultPanel.Value tone="warning">{signed(gap, currency)}</ResultPanel.Value>
+      <ResultPanel.Label>gap</ResultPanel.Label>
+    </>
+  );
+}
+
+function GapPreview({
+  edited,
+  gap,
+  currency,
+}: {
+  edited: boolean;
+  gap: number | null;
+  currency: string;
+}) {
+  if (!edited) return null;
+  return (
+    <ResultPanel className="mt-4">
+      {gap === null ? null : <GapResult gap={gap} currency={currency} />}
+    </ResultPanel>
+  );
+}
+
+function FixBalanceError({ data }: { data: { ok: boolean; error?: string } | undefined }) {
+  if (!data || data.ok) return null;
+  return (
+    <p className="mt-3 text-sm text-destructive-text" role="alert">
+      {data.error}
+    </p>
+  );
+}
+
 /**
  * Type what the bank says, see how far off the ledger is, press Fix balance. Posting is one dated
  * adjustment that closes the gap, so nothing already recorded changes.
@@ -72,20 +110,7 @@ export function FixBalanceDialog({ account, ledger, open, onOpenChange, onFixed 
         value={bank}
       />
 
-      {edited ? (
-        <ResultPanel className="mt-4">
-          {gap === null ? null : matched ? (
-            <ResultPanel.Value tone="ok">Matches</ResultPanel.Value>
-          ) : (
-            <>
-              <ResultPanel.Value tone="warning">
-                {signed(gap, account.currencyCode)}
-              </ResultPanel.Value>
-              <ResultPanel.Label>gap</ResultPanel.Label>
-            </>
-          )}
-        </ResultPanel>
-      ) : null}
+      <GapPreview edited={edited} gap={gap} currency={account.currencyCode} />
 
       <Button
         className="mt-4 h-11 w-full rounded-xl text-[15px]"
@@ -95,11 +120,7 @@ export function FixBalanceDialog({ account, ledger, open, onOpenChange, onFixed 
       >
         {edited && matched ? 'Done' : pending ? 'Fixing…' : 'Fix balance'}
       </Button>
-      {fetcher.data && !fetcher.data.ok ? (
-        <p className="mt-3 text-sm text-destructive-text" role="alert">
-          {fetcher.data.error}
-        </p>
-      ) : null}
+      <FixBalanceError data={fetcher.data} />
     </ActionDialog>
   );
 }

@@ -118,9 +118,6 @@ public enum CalendarAvailability {
   }
 }
 
-// Ranks calendar events against the title the user typed ("cancel my dentist
-// appointment") without any model: lowercase, fold diacritics, drop command
-// words, then score by the share of query words that start a title word.
 public enum CalendarEventMatcher {
   private static let ignoredWords: Set<String> = [
     "a", "an", "the", "my", "to", "for", "of", "at", "on", "in", "with",

@@ -1,10 +1,5 @@
 -- +goose Up
 -- +goose StatementBegin
--- Note node kind: notes are nodes with typed identity. `source` was a
--- free-text provenance column, used exclusively as the 'memory' discriminant
--- by the memory MCP/RPC surfaces. Add the typed `kind` column, backfill it
--- from the existing sentinel, then drop `source` — a one-value column with no
--- remaining readers.
 ALTER TABLE app.notes
   ADD COLUMN kind text NOT NULL DEFAULT 'note';
 

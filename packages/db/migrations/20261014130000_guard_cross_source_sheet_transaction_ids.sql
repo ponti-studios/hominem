@@ -1,7 +1,4 @@
 -- +goose Up
--- Sheet transaction hashes intentionally omit source so the same ledger row can be
--- matched across bank feeds. Serialize inserts for that identity without rewriting
--- existing ledger rows or changing provider-scoped external-id uniqueness.
 -- +goose StatementBegin
 CREATE OR REPLACE FUNCTION app.guard_sheet_transaction_external_id()
 RETURNS trigger

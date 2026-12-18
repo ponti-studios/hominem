@@ -19,8 +19,6 @@ import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { nativeMotionContracts } from '~/services/motion/native-motion';
 import t from '~/translations';
 
-// Theme adapter over the shared ShimmerText: the sweep erases glyphs to `fade`
-// (the surface the label sits on), defaulting to the page background.
 export function ShimmerText({
   fade,
   label,
@@ -37,8 +35,6 @@ export function ShimmerText({
 const LOGO_WIDTH = 24;
 const BOB_MS = 900;
 
-// The logo, bobbing gently while the reply is on its way. Off a shared value, so it runs on the UI
-// thread; under Reduce Motion it just sits there.
 function ThinkingLogo({ reduced }: { reduced: boolean }) {
   const bob = useSharedValue(0);
 

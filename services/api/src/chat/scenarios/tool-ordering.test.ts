@@ -9,7 +9,7 @@ import {
   type TestTool,
 } from '../../testkit/chat-generation-harness';
 
-const noInput = z.object({}).strict();
+const noInput = z.strictObject({});
 
 function tool(
   name: string,
@@ -23,7 +23,7 @@ function tool(
       title: name,
       description: `Runs ${name}.`,
       inputSchema: noInput,
-      outputSchema: z.object({ ok: z.boolean() }).strict(),
+      outputSchema: z.strictObject({ ok: z.boolean() }),
       readOnly,
       scopes: [readOnly ? 'memory:read' : 'task:write'],
       resultCap: 1,

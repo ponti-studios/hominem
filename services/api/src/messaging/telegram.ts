@@ -50,13 +50,17 @@ export function createTelegramClient(input: { botToken: string; fetchImpl?: type
   return {
     sendText: async (chatId: string, text: string, keyboard?: InlineKeyboard) => {
       const chunks = splitTelegramText(text || 'I could not produce a text reply.');
-      for (const [index, chunk] of chunks.entries()) {
-        await request('sendMessage', {
-          chat_id: chatId,
-          text: chunk,
-          ...(keyboard && index === chunks.length - 1 ? { reply_markup: keyboard } : {}),
-        });
-      }
+      await chunks.reduce<Promise<void>>(
+        (previous, chunk, index) =>
+          previous.then(() =>
+            request('sendMessage', {
+              chat_id: chatId,
+              text: chunk,
+              ...(keyboard && index === chunks.length - 1 ? { reply_markup: keyboard } : {}),
+            }),
+          ),
+        Promise.resolve(),
+      );
     },
     answerCallback: async (callbackQueryId: string, text = '') =>
       request('answerCallbackQuery', {

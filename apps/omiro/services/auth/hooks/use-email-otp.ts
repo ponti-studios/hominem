@@ -4,7 +4,11 @@ import type { HominemAuthUser } from '~/modules/hominem-auth-bridge';
 import { captureAuthAnalyticsEvent, captureAuthAnalyticsFailure } from '~/services/auth/analytics';
 import { authClient } from '~/services/auth/auth-client';
 
-export function useEmailOtp(onAuthenticated: (user: HominemAuthUser) => void = () => {}) {
+const noopOnAuthenticated = () => {};
+
+export function useEmailOtp(
+  onAuthenticated: (user: HominemAuthUser) => void = noopOnAuthenticated,
+) {
   const requestEmailOtp = useCallback(async (email: string) => {
     const startedAt = Date.now();
 

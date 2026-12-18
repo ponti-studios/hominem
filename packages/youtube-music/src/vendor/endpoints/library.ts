@@ -1,5 +1,4 @@
 import type { CallOptions, ClientContext } from '../context.ts';
-/** Port of ytmusicapi/mixins/library.py and mixins/_utils.py. */
 import { getContinuations, getValidatedContinuations } from '../continuations.ts';
 import { YTMusicGatedError, YTMusicServerError, YTMusicUserError } from '../errors.ts';
 import type { HttpResponse } from '../http.ts';
@@ -34,25 +33,16 @@ import type {
   SongPlayerResponse,
 } from '../types/results.ts';
 
-/** Sort order of library listings. */
 export type LibraryOrder = 'a_to_z' | 'z_to_a' | 'recently_added';
 const ORDERS: readonly LibraryOrder[] = ['a_to_z', 'z_to_a', 'recently_added'];
-// from `.contents.singleColumnBrowseResultsRenderer.tabs[0].tabRenderer.content.sectionListRenderer.contents[1]
-// .itemSectionRenderer.header.itemSectionTabbedHeaderRenderer.endItems[1].dropdownRenderer.entries[]
-// .dropdownItemRenderer.onSelectCommand.browseEndpoint.params` of a library browse response
 const ORDER_PARAMS = ['ggMGKgQIARAA', 'ggMGKgQIARAB', 'ggMGKgQIABAB'];
 
-/** Options of the library listings. */
 export interface LibraryOptions extends CallOptions {
-  /** Number of items to aim for; `null` returns everything. Default: 25. */
   limit?: number | null;
-  /** Sort order. Default: the library's own order. */
   order?: LibraryOrder;
 }
 
-/** Options of {@link YTMusic.getLibrarySongs}. */
 export interface LibrarySongsOptions extends LibraryOptions {
-  /** Re-request pages that come back short (slower, more reliable). Default: `false`. */
   validateResponses?: boolean;
 }
 
@@ -81,10 +71,6 @@ export function prepareLikeEndpoint(rating: string): string {
   }
 }
 
-/**
- * Checks that YTM performed a write request instead of answering with a dialog. A gated request
- * returns HTTP 200 with only a `showEngagementPanelEndpoint` action carrying the original request.
- */
 export function validateWriteResponse(response: any): void {
   const panel = nav(response, ['actions', 0, 'showEngagementPanelEndpoint'], true);
   if (panel === null) return;
@@ -95,7 +81,6 @@ export function validateWriteResponse(response: any): void {
   );
 }
 
-/** Characters of the client playback nonce (`cpn`). */
 const CPN_ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_';
 
 export function generateCpn(): string {
@@ -109,7 +94,6 @@ function libraryBody(browseId: string, order?: LibraryOrder): Record<string, str
 }
 
 export const libraryMethods = {
-  /** Playlists in the user's library. */
   async getLibraryPlaylists(
     this: ClientContext,
     options: Omit<LibraryOptions, 'order'> = {},
@@ -121,7 +105,6 @@ export const libraryMethods = {
     const results = getLibraryContents(response, GRID);
     if (results === null) return [];
     const parseFn = (contents: any[]) => parseContentList(contents, parsePlaylist);
-    // skip the first item ("New playlist")
     const playlists = parseFn(results.items.slice(1));
     if (has(results, 'continuations')) {
       const requestFn = (additionalParams: string) =>
@@ -134,9 +117,6 @@ export const libraryMethods = {
     return playlists as LibraryPlaylist[];
   },
 
-  /**
-   * Songs in the user's library.
-   */
   async getLibrarySongs(
     this: ClientContext,
     options: LibrarySongsOptions = {},
@@ -194,7 +174,6 @@ export const libraryMethods = {
     return songs as PlaylistItem[];
   },
 
-  /** Albums in the user's library. */
   async getLibraryAlbums(
     this: ClientContext,
     options: LibraryOptions = {},
@@ -211,7 +190,6 @@ export const libraryMethods = {
     )) as AlbumSummary[];
   },
 
-  /** Artists of the songs in the user's library. */
   async getLibraryArtists(
     this: ClientContext,
     options: LibraryOptions = {},
@@ -219,7 +197,6 @@ export const libraryMethods = {
     return libraryArtists(this, 'FEmusic_library_corpus_track_artists', options);
   },
 
-  /** Artists the user is subscribed to. */
   async getLibrarySubscriptions(
     this: ClientContext,
     options: LibraryOptions = {},
@@ -227,7 +204,6 @@ export const libraryMethods = {
     return libraryArtists(this, 'FEmusic_library_corpus_artists', options);
   },
 
-  /** Podcasts in the user's library. */
   async getLibraryPodcasts(
     this: ClientContext,
     options: LibraryOptions = {},
@@ -244,7 +220,6 @@ export const libraryMethods = {
     )) as PodcastSummary[];
   },
 
-  /** Podcast channels the user is subscribed to. */
   async getLibraryChannels(
     this: ClientContext,
     options: LibraryOptions = {},
@@ -252,7 +227,6 @@ export const libraryMethods = {
     return libraryArtists(this, 'FEmusic_library_non_music_audio_channels_list', options);
   },
 
-  /** The user's play history, newest first; each item has `played` (e.g. "Today"). */
   async getHistory(this: ClientContext, options: CallOptions = {}): Promise<HistoryItem[]> {
     this.checkAuth();
     const response = await this.sendRequest(
@@ -264,7 +238,6 @@ export const libraryMethods = {
     for (const content of nav(response, [...SINGLE_COLUMN_TAB, ...SECTION_LIST]) as any[]) {
       const data = nav(content, [...MUSIC_SHELF, 'contents'], true);
       if (!truthy(data)) {
-        // upstream passes the whole run object as the error message
         const error = nav(content, ['musicNotifierShelfRenderer', ...TITLE, 'text'], true);
         throw new YTMusicServerError(error ?? 'Unexpected history response', { body: content });
       }
@@ -274,10 +247,6 @@ export const libraryMethods = {
     return songs;
   },
 
-  /**
-   * Adds a song to the play history, using the `playbackTracking` URL from {@link getSong}.
-   * Use the same client instance as for `getSong`. Status 204 means success.
-   */
   async addHistoryItem(
     this: ClientContext,
     song: Pick<SongPlayerResponse, 'playbackTracking'>,
@@ -285,7 +254,6 @@ export const libraryMethods = {
   ): Promise<HttpResponse> {
     this.checkAuth();
     const url = nav(song, ['playbackTracking', 'videostatsPlaybackUrl', 'baseUrl']);
-    // a write: a retried ping could record the play twice
     return this.sendGetRequest(url, {
       params: { ver: 2, c: 'WEB_REMIX', cpn: generateCpn() },
       signal: options.signal,
@@ -293,10 +261,6 @@ export const libraryMethods = {
     });
   },
 
-  /**
-   * Removes items from the play history, using `feedbackToken`s from {@link getHistory}.
-   * Does not work with brand accounts.
-   */
   async removeHistoryItems(
     this: ClientContext,
     feedbackTokens: readonly string[],
@@ -310,7 +274,6 @@ export const libraryMethods = {
     );
   },
 
-  /** Rates a song: `"LIKE"`, `"DISLIKE"` or `"INDIFFERENT"` (removes the rating). */
   async rateSong(
     this: ClientContext,
     videoId: string,
@@ -327,10 +290,6 @@ export const libraryMethods = {
     return response;
   },
 
-  /**
-   * Adds or removes songs from the library, using `feedbackTokens.add`/`.remove` from results
-   * such as {@link getAlbum} tracks or {@link getLibrarySongs}.
-   */
   async editSongLibraryStatus(
     this: ClientContext,
     feedbackTokens: readonly string[],
@@ -346,7 +305,6 @@ export const libraryMethods = {
     return response;
   },
 
-  /** Rates a playlist or album: `"LIKE"` saves it to the library, `"INDIFFERENT"` removes it. */
   async ratePlaylist(
     this: ClientContext,
     playlistId: string,
@@ -363,7 +321,6 @@ export const libraryMethods = {
     return response;
   },
 
-  /** Subscribes to an artist (adds them to the library). */
   async subscribeArtist(
     this: ClientContext,
     channelId: string,
@@ -377,7 +334,6 @@ export const libraryMethods = {
     );
   },
 
-  /** Unsubscribes from artists. */
   async unsubscribeArtists(
     this: ClientContext,
     channelIds: readonly string[],
@@ -391,7 +347,6 @@ export const libraryMethods = {
     );
   },
 
-  /** Name, channel handle and photo of the authenticated account. */
   async getAccountInfo(this: ClientContext, options: CallOptions = {}): Promise<AccountInfo> {
     this.checkAuth();
     const response = await this.sendRequest('account/account_menu', {}, { signal: options.signal });
@@ -429,5 +384,4 @@ async function libraryArtists(
   )) as LibraryArtist[];
 }
 
-/** Library, rating, subscription, history and account methods of {@link YTMusic}. */
 export type LibraryMethods = typeof libraryMethods;

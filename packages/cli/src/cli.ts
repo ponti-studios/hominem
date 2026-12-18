@@ -15,14 +15,11 @@ async function loadConfig(): Promise<Config> {
       ...packageJson,
       oclif: {
         ...packageJson.oclif,
-        // TypeScript reads JSON strings as plain `string`, so spell out the literals here.
         topicSeparator: ' ',
         commands: { ...packageJson.oclif.commands, strategy: 'explicit' },
       },
     },
   });
-  // oclif would import the commands file from disk, which a compiled binary doesn't have.
-  // Seeding its cache hands it the bundled classes instead.
   plugin['commandCache'] = COMMANDS;
   await plugin.load();
   return Config.load({
@@ -45,13 +42,11 @@ function report(error: unknown, command: string | undefined): void {
     return;
   }
   if (process.env.HOMINEM_DEBUG) console.error(error);
-  // oclif's own errors (bad flag, unknown command) already say what's wrong.
   const usage = error instanceof Errors.CLIError ? error : undefined;
   const message = usage ? usage.message : describeError(error);
   if (command === 'wealth' || command === 'finance') {
     console.log(JSON.stringify({ ok: false, error: message }));
   } else {
-    // Server and user text can end up in a message, so keep it to one line.
     console.error(message.replace(/\p{Cc}+/gu, ' '));
   }
   process.exitCode = usage?.oclif.exit ?? 1;

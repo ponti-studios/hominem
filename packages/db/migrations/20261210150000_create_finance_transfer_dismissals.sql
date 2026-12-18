@@ -1,8 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- A person said "no, that wasn't me moving money" about two transactions, so we never ask again.
--- The pair is stored with the lower id first, so it matches whichever way round it's looked up.
 CREATE TABLE IF NOT EXISTS app.finance_transfer_dismissals (
   user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
   first_transaction_id uuid NOT NULL REFERENCES app.finance_transactions(id) ON DELETE CASCADE,

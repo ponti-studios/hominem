@@ -1,12 +1,6 @@
 import { isObject } from '@hominem/utils';
 import { appendScriptedMailboxRecord } from '@hominem/utils/email';
 
-// Scripted Resend replacement for ENV=scripted: captures the OTP from a send
-// instead of delivering it, and optionally mirrors it to a local mailbox
-// file so out-of-process consumers (Playwright, Maestro) can read it. Paired
-// with the real `resend` module so both live at one import site
-// (`@hominem/services/email`).
-
 type ScriptedResponse = {
   status: number;
   headers: Record<string, string>;
@@ -60,8 +54,6 @@ async function responder(rawBody: string): Promise<ScriptedResponse> {
       otp,
       capturedAt: new Date(),
     });
-    // Defense in depth behind the API's own refusal to run scripted+production
-    // at boot: the mailbox only ever exists on non-production hosts.
     if (mailboxFile && process.env.NODE_ENV !== 'production' && otp) {
       appendScriptedMailboxRecord(mailboxFile, { to, otp, subject: body.subject });
     }
@@ -77,16 +69,11 @@ export function getScriptedEmail(to: string): ScriptedEmail | null {
   return capturedEmails.get(to) ?? null;
 }
 
-// Clears captured state and (re)points the mailbox file. Callers install
-// this fresh per test run/lifecycle, so state never leaks across installs.
 export function resetResendMock(nextMailboxFile: string | null = null): void {
   capturedEmails.clear();
   mailboxFile = nextMailboxFile;
 }
 
-// Route descriptor consumed by the scripted-provider dispatcher (see
-// services/api/src/testkit/scripted-providers.ts), which owns the actual
-// undici interception and combines this with other providers' routes.
 export const route = {
   origin: 'https://api.resend.com',
   path: '/emails',

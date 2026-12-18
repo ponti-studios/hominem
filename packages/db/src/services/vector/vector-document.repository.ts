@@ -42,7 +42,6 @@ export interface SearchVectorDocumentsInput {
   userId: string;
   embedding: number[];
   entityType?: VectorDocumentEntityType;
-  /** Restricts entityType: 'note' matches to notes rows with this `app.notes.kind`. */
   noteKind?: string;
   limit?: number;
   threshold?: number;
@@ -110,7 +109,6 @@ export const VectorDocumentRepository = {
       .execute();
   },
 
-  // Orders by ascending distance rather than descending similarity so the HNSW index can be used
   async search(
     handle: DbHandle,
     input: SearchVectorDocumentsInput,
@@ -130,8 +128,6 @@ export const VectorDocumentRepository = {
 
     const { noteKind } = input;
     if (noteKind !== undefined) {
-      // Push the note/memory distinction into the query so callers never over-fetch to page
-      // past the other kind in application code.
       query = query.where((eb) =>
         eb.exists(
           eb

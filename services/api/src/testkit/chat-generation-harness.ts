@@ -220,21 +220,30 @@ function createScriptedStreamChat(script: ScriptedProvider): typeof streamChatCo
   };
 }
 
+async function* streamTurnChunks(
+  turn: ScriptedProviderTurn,
+  index: number,
+  usage: AIUsageMetrics | null | undefined,
+): AsyncGenerator<ChatStreamChunk> {
+  const chunk = turn[index];
+  if (!chunk) return;
+  if (chunk.gate) await chunk.gate;
+  if (chunk.error) {
+    throw new OpenRouterRequestError(chunk.error.message, { status: chunk.error.status });
+  }
+  yield toStreamChunk(chunk, {
+    ...(index === turn.length - 1 ? { usage } : {}),
+    last: index === turn.length - 1,
+  });
+  yield* streamTurnChunks(turn, index + 1, usage);
+}
+
 async function* scriptedStream(script: ScriptedProvider): AsyncGenerator<ChatStreamChunk> {
   const turn = script.turns[script.cursor] ?? [];
   const usage = script.usage[script.cursor];
   script.cursor += 1;
   script.calls += 1;
-  for (const [index, chunk] of turn.entries()) {
-    if (chunk.gate) await chunk.gate;
-    if (chunk.error) {
-      throw new OpenRouterRequestError(chunk.error.message, { status: chunk.error.status });
-    }
-    yield toStreamChunk(chunk, {
-      ...(index === turn.length - 1 ? { usage } : {}),
-      last: index === turn.length - 1,
-    });
-  }
+  yield* streamTurnChunks(turn, 0, usage);
 }
 
 export type TestTool = {

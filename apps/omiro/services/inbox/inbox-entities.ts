@@ -80,8 +80,6 @@ export function removeInboxEntity(
   );
 }
 
-// Puts a just-created note at the top of the first cached inbox page before
-// the server has answered. Returns the entity id so it can be dropped again.
 export function addOptimisticInboxNote(
   queryClient: QueryClient,
   note: { entityId: string; preview: string | null; title: string | null; updatedAt: string },
@@ -119,9 +117,6 @@ export interface InboxSnapshot {
   pages: [readonly unknown[], unknown][];
 }
 
-// The inbox is two caches -- page lists of ids and the entity map they point
-// into -- so an optimistic change must capture and restore both, or a
-// rollback leaves the entity map out of step with the lists.
 export async function snapshotInbox(queryClient: QueryClient): Promise<InboxSnapshot> {
   await queryClient.cancelQueries({ queryKey: inboxKeys.pages() });
   return {

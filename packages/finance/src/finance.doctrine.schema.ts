@@ -23,8 +23,6 @@ export const syncDoctrineSchema = z
     version: z
       .literal(1)
       .describe('Doctrine shape version — bump only on a breaking shape change.'),
-    // Ordered lists: first match wins. Keep operator rules before broader ones
-    // (train operators before a generic 'railway' hosting rule, for example).
     merchantRules: z
       .array(
         z.object({
@@ -35,7 +33,6 @@ export const syncDoctrineSchema = z
         }),
       )
       .max(5000),
-    // Ordered: the first matching rule sets the tag row; lenses may then add to it.
     tagRules: z
       .array(
         z.object({
@@ -46,8 +43,6 @@ export const syncDoctrineSchema = z
         }),
       )
       .max(5000),
-    // Exact normalized merchant + exact minor-unit amounts: known subscription
-    // prices auto-map, every other amount falls through to the merchant rules.
     amountRules: z
       .array(
         z.object({
@@ -62,7 +57,6 @@ export const syncDoctrineSchema = z
         }),
       )
       .max(1000),
-    // Row-class detection: matched before merchant rules, filed as Transfers.
     transferMerchants: z
       .array(
         z.object({
@@ -73,7 +67,6 @@ export const syncDoctrineSchema = z
         }),
       )
       .max(1000),
-    // Matched on positive amounts only, filed as Income.
     incomePatterns: z
       .array(
         z.object({
@@ -89,8 +82,6 @@ export const syncDoctrineSchema = z
       .describe(
         'Coffee/tea substrings; inside the Food category these win over other component tags.',
       ),
-    // Category-scoped tag lenses: merchants that historically belonged to an
-    // absorbed subcategory keep it as a tag when the row lands in the survivor.
     lenses: z
       .array(
         z.object({

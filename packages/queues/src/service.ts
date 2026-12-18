@@ -6,9 +6,9 @@ import type { BaseJob } from './types';
 export const IMPORT_JOBS_LIST_KEY = 'import:active-jobs';
 export const IMPORT_JOB_PREFIX = 'import:job:';
 export const USER_JOBS_PREFIX = 'import:user:';
-export const JOB_EXPIRATION_TIME = 60 * 60; // 1 hour
-export const USER_JOBS_EXPIRATION_TIME = 24 * 60 * 60; // 24 hours
-const COMPLETED_JOB_RETENTION_MS = 10 * 60 * 1000; // 10 minutes
+export const JOB_EXPIRATION_TIME = 60 * 60;
+export const USER_JOBS_EXPIRATION_TIME = 24 * 60 * 60;
+const COMPLETED_JOB_RETENTION_MS = 10 * 60 * 1000;
 
 export async function getJobStatus<T>(jobId: string): Promise<T | null> {
   try {
@@ -110,9 +110,6 @@ export async function publishImportProgress<T>(data: T): Promise<void> {
   await redis.publish('import:progress', JSON.stringify({ type: 'import:progress', data }));
 }
 
-// Drops finished jobs after the retention window and drops ids whose job
-// record has already expired. Called on both reads and writes so the active
-// set cannot grow without bound if nobody polls it.
 async function pruneActiveJobs(): Promise<void> {
   try {
     const jobIds = await redis.smembers(IMPORT_JOBS_LIST_KEY);

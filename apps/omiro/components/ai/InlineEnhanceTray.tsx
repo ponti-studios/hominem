@@ -1,11 +1,10 @@
-import type { SFSymbol } from 'expo-symbols';
 import { Pressable, Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
 import { TextField } from '~/components/ui';
 import { Button } from '~/components/ui/button';
-import AppIcon from '~/components/ui/icon';
+import AppIcon, { type IconName } from '~/components/ui/icon';
 import t from '~/translations';
 
 interface InlineEnhanceTrayProps {
@@ -14,16 +13,12 @@ interface InlineEnhanceTrayProps {
   onPresetSelect: (value: string) => void;
   onCancel: () => void;
   onConfirm: () => void;
-  // Only NoteScreen's inline flow actually waits on the request and needs
-  // these. The composer's enhance-sheet route dismisses right away and shows
-  // its own loading state on the composer instead (see EnhanceParticles),
-  // so it just leaves both unset.
   isEnhancing?: boolean;
   error?: string | null;
 }
 
 type EnhanceSuggestion = (typeof t.enhance.suggestions)[number];
-const suggestionIcons: Record<EnhanceSuggestion, SFSymbol> = {
+const suggestionIcons: Record<EnhanceSuggestion, IconName> = {
   Fix: 'checkmark',
   Shorten: 'chevron.down',
   Expand: 'plus',

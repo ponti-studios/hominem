@@ -243,7 +243,10 @@ export async function sweepHolds(
   const nowUnix = Math.floor((deps.now ?? (() => new Date()))().getTime() / 1000);
   const sessions = await deps.stripe.completedSessions(nowUnix - SWEEP_WINDOW_SECONDS);
   const result: SweepResult = { looked: sessions.length, settled: [], failed: 0 };
-  for (const session of sessions) {
+  let sessionIndex = 0;
+  while (sessionIndex < sessions.length) {
+    const session = sessions[sessionIndex]!;
+    sessionIndex += 1;
     if (session.created !== undefined && nowUnix - session.created < SWEEP_MIN_AGE_SECONDS)
       continue;
     try {

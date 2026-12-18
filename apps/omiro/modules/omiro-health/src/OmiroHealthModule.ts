@@ -1,7 +1,5 @@
 import { requireNativeModule } from 'expo';
 
-// 'determined' means the permission sheet has been shown. HealthKit hides whether read
-// access was granted, so a denial and an empty history look the same.
 export type HealthKitStatus = 'unavailable' | 'notDetermined' | 'determined';
 
 export interface NativeWeightSample {
@@ -24,7 +22,6 @@ type OmiroHealthModuleType = {
   isAvailable(): boolean;
   getAuthorizationStatus(): Promise<HealthKitStatus>;
   requestAccess(): Promise<HealthKitStatus>;
-  // Oldest first, capped at `limit`. `sinceMs` null reads all history.
   queryWeights(sinceMs: number | null, limit: number): Promise<NativeWeightSample[]>;
   queryWorkouts(sinceMs: number | null, limit: number): Promise<NativeWorkoutSample[]>;
 };

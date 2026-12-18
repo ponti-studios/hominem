@@ -4,8 +4,6 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# The IPA must come from committed source. Tracked changes would be built into the
-# artifact without any commit to trace it back to.
 if [[ "${OMIRO_ALLOW_DIRTY:-}" != 1 ]] && ! git diff --quiet HEAD --; then
   echo "Refusing to build a production IPA with uncommitted changes to tracked files:" >&2
   git status --short --untracked-files=no >&2

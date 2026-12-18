@@ -1,32 +1,23 @@
 import { YTMusicServerError } from './errors.ts';
 
-/** The subset of `fetch` the client uses. Pass your own to add proxies, logging or test fakes. */
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
-/** Retry behavior for read requests on 429, 5xx and network errors. */
 export interface RetryOptions {
-  /** Number of retries after the first attempt. Default: 2 when retries are enabled. */
   retries?: number;
-  /** Base delay for exponential backoff (full jitter). Default: 500ms. */
   minDelayMs?: number;
-  /** Upper bound for a single delay, including `Retry-After`. Default: 10s. */
   maxDelayMs?: number;
 }
 
-/** Request bodies: JSON/form strings, or binary data for uploads. */
 export type RequestBody = string | Blob | Uint8Array<ArrayBuffer>;
 
-/** Passed to {@link HttpHooks.onRequest} before each attempt. */
 export interface RequestEvent {
   method: string;
   url: string;
-  /** Includes credentials (cookie/authorization) for authenticated clients. */
   headers: Headers;
   body: RequestBody | undefined;
   attempt: number;
 }
 
-/** Passed to {@link HttpHooks.onResponse} after each attempt that got a response. */
 export interface ResponseEvent {
   method: string;
   url: string;
@@ -36,11 +27,8 @@ export interface ResponseEvent {
   text: string;
 }
 
-/** Callbacks around every HTTP request, e.g. for logging or recording fixtures. */
 export interface HttpHooks {
-  /** Called before every attempt. Useful for logging and debugging. */
   onRequest?(event: RequestEvent): void;
-  /** Called after every attempt that received a response. Useful for capturing test fixtures. */
   onResponse?(event: ResponseEvent): void;
 }
 
@@ -51,7 +39,6 @@ export interface HttpConfig {
   hooks: HttpHooks;
 }
 
-/** A fully read response. Bodies are small JSON/HTML documents, so they are read eagerly. */
 export interface HttpResponse {
   status: number;
   statusText: string;
@@ -66,9 +53,7 @@ export interface SendOptions {
   headers: Headers;
   body?: RequestBody | undefined;
   signal?: AbortSignal | undefined;
-  /** Whether retries are allowed for this request. */
   retryable: boolean;
-  /** Overrides the client's per-attempt timeout, e.g. for uploads. */
   timeoutMs?: number | undefined;
 }
 
@@ -77,7 +62,6 @@ const HEADERS_OVERFLOW_MESSAGE =
   "music.youtube.com sends more than that on some Node versions' fetch. Pass `visitorData` to skip the " +
   'homepage lookup, or raise the limit with NODE_OPTIONS=--max-http-header-size=65536.';
 
-/** Whether `error` (or one of its causes) is undici's "headers too large" error. */
 function isHeadersOverflow(error: unknown): boolean {
   for (let current = error, depth = 0; current && depth < 5; depth++) {
     if ((current as { code?: unknown }).code === 'UND_ERR_HEADERS_OVERFLOW') return true;
@@ -97,13 +81,6 @@ export function resolveRetry(
   return { ...defaults, retries: 2, ...retry };
 }
 
-/**
- * Sends a request with a per-attempt timeout, caller abort support and optional retries.
- *
- * - Abort by the caller rethrows the signal's reason (standard `AbortError` semantics).
- * - Timeouts and network failures become {@link YTMusicServerError} with the original as `cause`.
- * - Non-2xx responses are returned, not thrown; callers decide (see {@link parseJsonResponse}).
- */
 export async function send(
   config: HttpConfig,
   url: string,
@@ -138,7 +115,6 @@ export async function send(
     } catch (error) {
       if (userSignal?.aborted) throw userSignal.reason;
       if (isHeadersOverflow(error)) {
-        // retrying can't help: the same response comes back every time
         throw new YTMusicServerError(
           HEADERS_OVERFLOW_MESSAGE,
           { url: stripQuery(url) },
@@ -183,21 +159,13 @@ export async function send(
   }
 }
 
-/**
- * Parses an InnerTube JSON response, checking the status first.
- *
- * Upstream calls `json.loads` before checking the status, so an HTML 429/5xx page raises a
- * JSONDecodeError, and an error payload without `message` raises a TypeError.
- */
 export function parseJsonResponse(response: HttpResponse): any {
   let data: any;
   let parsed = false;
   try {
     data = response.text === '' ? {} : JSON.parse(response.text);
     parsed = true;
-  } catch {
-    // handled below
-  }
+  } catch {}
 
   if (!response.ok) {
     const error = parsed ? data?.error : undefined;
@@ -227,7 +195,6 @@ function backoff(retry: Required<RetryOptions>, attempt: number): number {
   return Math.round(Math.random() * cap);
 }
 
-/** Parses a `Retry-After` header (delta-seconds or HTTP date) into milliseconds. */
 export function retryAfterMs(value: string | null, now: number = Date.now()): number | undefined {
   if (!value) return undefined;
   const trimmed = value.trim();
@@ -251,7 +218,6 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-/** Rejects with the signal's reason when it aborts, without cancelling the shared `promise`. */
 export function abortable<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return promise;
   if (signal.aborted) return Promise.reject(signal.reason);
@@ -271,7 +237,6 @@ export function abortable<T>(promise: Promise<T>, signal?: AbortSignal): Promise
   });
 }
 
-/** Drops the query string, which may contain API keys or continuation tokens. */
 export function stripQuery(url: string): string {
   const index = url.indexOf('?');
   return index === -1 ? url : url.slice(0, index);

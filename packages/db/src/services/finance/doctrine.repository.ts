@@ -2,7 +2,6 @@ import { sql } from 'kysely';
 
 import type { DbHandle } from '../../transaction';
 
-/** The active ingest doctrine for a user — one row, replaced wholesale on import. */
 export type SyncDoctrineRecord = {
   fingerprint: string;
   contents: unknown;

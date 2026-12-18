@@ -27,9 +27,10 @@ export function initRuntime(serviceName: string) {
   const installSignalHandlers = (...tasks: ShutdownTask[]) => {
     const shutdown = async (signal: NodeJS.Signals) => {
       logger.info(LOG_MESSAGES.SERVER_SHUTDOWN, { serviceName, signal });
-      for (const task of tasks) {
-        await task();
-      }
+      await tasks.reduce<Promise<void>>(
+        (previous, task) => previous.then(() => task()),
+        Promise.resolve(),
+      );
       await telemetry.shutdown();
       process.exit(0);
     };

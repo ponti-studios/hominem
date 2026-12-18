@@ -4,9 +4,6 @@ import { useEffect } from 'react';
 
 import { isBenchScenario, runStreamBench } from './stream-bench';
 
-// Dev builds only. Open a chat with `?bench=steady|burst` (optionally `&runs=3`
-// and a changing `&t=` so the same link can fire again) and the canned reply
-// streams through the real pipeline; results print as `[stream-bench] {json}`.
 export function useStreamBenchTrigger(chatId: string) {
   const queryClient = useQueryClient();
   const { bench, runs, t } = useLocalSearchParams<{ bench?: string; runs?: string; t?: string }>();
@@ -16,11 +13,16 @@ export function useStreamBenchTrigger(chatId: string) {
       return;
     }
     let cancelled = false;
-    const timer = setTimeout(async () => {
+    const timer = setTimeout(() => {
       const count = Math.max(1, Number(runs) || 1);
-      for (let run = 0; run < count && !cancelled; run += 1) {
+      const runNext = async (remaining: number): Promise<void> => {
+        if (remaining <= 0 || cancelled) {
+          return;
+        }
         await runStreamBench({ queryClient, chatId, scenario: bench });
-      }
+        await runNext(remaining - 1);
+      };
+      void runNext(count);
     }, 1500);
     return () => {
       cancelled = true;

@@ -105,8 +105,6 @@ export function consumeResumeTarget(): ResumeTarget | null {
   return target;
 }
 
-// The chat or note you had open last. The app opens to it, so unlike the resume target it
-// stays until you open something else.
 export function writeLastThread(thread: LastThread) {
   writeJSONValue(LAST_THREAD_KEY, thread);
 }

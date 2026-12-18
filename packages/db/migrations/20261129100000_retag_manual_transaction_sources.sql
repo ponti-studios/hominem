@@ -1,8 +1,5 @@
 -- +goose Up
 -- +goose StatementBegin
--- "manual" isn't a source: finance rows come from Plaid, Starling or a Copilot import. Rows the
--- sheet import labelled "manual" are Copilot data. Hand-entered balance and note rows are
--- reconciliation adjustments. Any other "manual" row is left alone until it can be flagged for review.
 UPDATE app.finance_transactions
 SET source = 'copilot-money'
 WHERE source = 'manual' AND external_id LIKE 'sheet:%';
@@ -18,7 +15,6 @@ WHERE source = 'manual'
 
 -- +goose Down
 -- +goose StatementBegin
--- Also reverts sheet-keyed Copilot rows imported after the Up ran; they were "manual" before it.
 UPDATE app.finance_transactions
 SET source = 'manual'
 WHERE source = 'copilot-money' AND external_id LIKE 'sheet:%';

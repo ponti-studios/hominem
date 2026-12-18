@@ -161,8 +161,6 @@ UPDATE app.tag_assignments assignment
 SET entity_table = 'app.places'::regclass
 WHERE assignment.entity_table = 'app.travel_places'::regclass;
 
--- Preserve generic collection and space references before replacing the
--- travel_places table. These relations point at Places after the migration.
 CREATE TEMP TABLE place_entity_reference_map ON COMMIT DROP AS
 SELECT 'app.places'::regclass AS source_table, old_place_id AS source_id, travel_place_id AS target_id
 FROM place_identity_migration_map

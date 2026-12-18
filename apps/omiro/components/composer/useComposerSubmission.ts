@@ -22,8 +22,6 @@ interface ComposerSubmitInput {
   responseModality?: 'text' | 'audio';
 }
 
-// Coordinates the composer's mode-specific submission workflows and draft
-// state. Chat transport and stream lifecycle remain owned by useSendMessage.
 export function useComposerSubmission(props: ComposerProps) {
   const { submitNote } = useNoteSubmission();
   const { isStartingChat, submitStartChat } = useStartChatSubmission();
@@ -99,9 +97,6 @@ export function useComposerSubmission(props: ComposerProps) {
         await sendPromise;
         void autoUpdateChatTitle(trimmedMessage);
       } catch (error) {
-        // The mutation's onError already marks the message failed inline in
-        // the transcript -- this catch just stops an unhandled rejection from
-        // the fire-and-forget `void submission.submit(...)` call sites.
         logger.warn('[useComposerSubmission] sendChatMessage failed', { error });
       }
     },

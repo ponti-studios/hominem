@@ -41,10 +41,7 @@ export const mobilePersistOptions: Omit<PersistQueryClientOptions, 'queryClient'
   persister: queryPersister,
 };
 
-// A restored chat, or the list of them, can be older than the server: the app may have closed
-// before the last reply or approval request reached storage. Show it, but fetch again.
 export function refreshRestoredChats(queryClient: QueryClient) {
-  // Not returned: the provider would hold every query back until the fetch finished.
   void queryClient.invalidateQueries({ queryKey: ['chats'] });
   void queryClient.invalidateQueries({ queryKey: ['inbox', 'pages'] });
 }

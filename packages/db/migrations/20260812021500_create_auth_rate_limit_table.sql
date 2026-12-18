@@ -1,8 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Better Auth's shared rate-limit store. The API selects this storage mode
--- explicitly so OTP limits apply across instances and restarts.
 CREATE TABLE "rateLimit" (
   id TEXT PRIMARY KEY,
   key TEXT NOT NULL UNIQUE,

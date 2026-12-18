@@ -20,9 +20,6 @@ import { isObject } from '@hominem/utils';
 
 import type { AIUsageMetrics } from './shared';
 
-// Free-tier monthly cap on AI usage cost. Once a user's `cost_usd` sum for
-// the current calendar month reaches this, AI-cost-incurring routes refuse
-// new requests until the next month (see assertUnderMonthlyUsageLimit).
 const MONTHLY_AI_USAGE_LIMIT_USD = 10;
 
 type RecordAIUsageEventInput = {
@@ -256,8 +253,6 @@ interface AIUsageAggregatedPoint {
   totalCostUsd: number;
 }
 
-// The timeseries rows come back grouped by (bucket, model); the page works
-// with per-bucket totals, so collapse the model dimension here.
 function aggregateTimeseries(points: AIUsageTimeseriesRecord[]): AIUsageAggregatedPoint[] {
   const byBucket = new Map<string, AIUsageAggregatedPoint>();
   for (const point of points) {
@@ -299,11 +294,6 @@ function monthsAgo(months: number, now = new Date()): Date {
   return date;
 }
 
-// Everything the hosted AI-usage page needs in one payload: the monthly
-// status, the summary (now including failure cost and cache/reasoning
-// token totals), the three breakdown axes, day + month series (collapsed
-// across models), the top conversations, and the cheapest/most expensive
-// calls of the month.
 export async function getAIUsagePageReport(userId: string): Promise<AIUsagePageReport> {
   const range = currentMonthRange();
   const query = { userId, from: range.from, to: range.to };
@@ -351,8 +341,6 @@ export async function getAIUsagePageReport(userId: string): Promise<AIUsagePageR
   };
 }
 
-// Called at the top of AI-cost-incurring routes (chat send, voice task
-// extraction, voice cleanup) before any provider call is made.
 export async function assertUnderMonthlyUsageLimit(userId: string): Promise<void> {
   await assertUnderMonthlyUsageBudget(userId, {
     limitUsd: MONTHLY_AI_USAGE_LIMIT_USD,

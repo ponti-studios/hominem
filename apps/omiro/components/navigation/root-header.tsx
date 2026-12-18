@@ -7,7 +7,6 @@ import { IconButton } from '~/components/ui/icon-button';
 import { setSideDrawerOpen } from './side-drawer-store';
 
 interface RootHeaderSearch {
-  // What VoiceOver calls the button when search is closed, e.g. "Search chats".
   label: string;
   open: boolean;
   onPress: () => void;
@@ -15,16 +14,12 @@ interface RootHeaderSearch {
 }
 
 interface RootHeaderProps {
-  // The screen's name, shown centered ("Chat", "Notes", "Tasks").
   label: string;
   search?: RootHeaderSearch;
-  // A pushed screen shows a back button where the root screens show the menu.
   onBack?: () => void;
   testID?: string;
 }
 
-// Claude's header: the menu on the left, the screen name in the middle, and
-// search on the right where a screen has it.
 export function RootHeader({ label, search, onBack, testID }: RootHeaderProps) {
   const { foreground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({

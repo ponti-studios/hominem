@@ -1,6 +1,5 @@
 -- +goose Up
 
--- 1. app.career_profile
 CREATE TABLE app.career_profile (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_userId    TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -32,7 +31,6 @@ CREATE TRIGGER set_updated_at_career_profile
   BEFORE UPDATE ON app.career_profile
   FOR EACH ROW EXECUTE FUNCTION set_updated_at_snake();
 
--- 2. app.career_positions
 CREATE TABLE app.career_positions (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_userId    TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -72,7 +70,6 @@ CREATE TRIGGER set_updated_at_career_positions
   BEFORE UPDATE ON app.career_positions
   FOR EACH ROW EXECUTE FUNCTION set_updated_at_snake();
 
--- 3. app.career_education
 CREATE TABLE app.career_education (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_userId    TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -98,7 +95,6 @@ CREATE TRIGGER set_updated_at_career_education
   BEFORE UPDATE ON app.career_education
   FOR EACH ROW EXECUTE FUNCTION set_updated_at_snake();
 
--- 4. app.career_applications
 CREATE TABLE app.career_applications (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_userId      TEXT NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -135,7 +131,6 @@ CREATE TRIGGER set_updated_at_career_applications
   BEFORE UPDATE ON app.career_applications
   FOR EACH ROW EXECUTE FUNCTION set_updated_at_snake();
 
--- 5. app.career_application_stages
 CREATE TABLE app.career_application_stages (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   application_id  UUID NOT NULL REFERENCES app.career_applications(id) ON DELETE CASCADE,
@@ -161,7 +156,6 @@ CREATE POLICY career_stages_owner ON app.career_application_stages
     )
   );
 
--- 6. app.career_offers
 CREATE TABLE app.career_offers (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   application_id  UUID REFERENCES app.career_applications(id) ON DELETE CASCADE,

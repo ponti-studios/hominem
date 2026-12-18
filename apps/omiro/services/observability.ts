@@ -1,18 +1,20 @@
 import { logger } from '@hominem/telemetry';
 import * as Application from 'expo-application';
+import Constants from 'expo-constants';
 import NewRelic from 'newrelic-react-native-agent';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { APP_ENV } from '~/constants';
-import { env } from '~/env';
 
 import { posthog } from './posthog';
 
-export const isNewRelicEnabled =
-  APP_ENV === 'production' && Boolean(env.EXPO_PUBLIC_NEWRELIC_IOS_APP_TOKEN);
+const rawNewRelicAppValue = Constants.expoConfig?.extra?.newRelicIosAppValue;
+const newRelicIosAppValue = typeof rawNewRelicAppValue === 'string' ? rawNewRelicAppValue : '';
+
+export const isNewRelicEnabled = APP_ENV === 'production' && Boolean(newRelicIosAppValue);
 
 if (isNewRelicEnabled) {
-  NewRelic.startAgent(env.EXPO_PUBLIC_NEWRELIC_IOS_APP_TOKEN, {
+  NewRelic.startAgent(newRelicIosAppValue, {
     analyticsEventEnabled: false,
     nativeCrashReportingEnabled: true,
     crashReportingEnabled: true,

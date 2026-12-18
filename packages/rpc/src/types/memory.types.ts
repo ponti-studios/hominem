@@ -9,9 +9,7 @@ export type Memory = {
 
 export type MemoriesListOutput = {
   memories: Memory[];
-  /** Cursor for the next page (pass it as `before`), or null on the last page. */
   next: string | null;
-  /** The server time the walk began; the same on every page. Sync from this next time (`since`). */
   serverTime: string;
 };
 

@@ -31,14 +31,6 @@ function emptyTotals(): SheetBackfillTotals {
   return { received: 0, upserted: 0, created: 0, updated: 0, rejected: [] };
 }
 
-/**
- * Push rows through the batch import tool 1000 at a time, in order. Fail fast
- * on the first throwing batch — completed batches stay committed and a re-run
- * resumes idempotently to created: 0. Per-row rejections never stop the run;
- * their indexes are re-based to the full row list. In replace mode only the
- * first chunk wipes (later chunks append), so one dry-run authorization
- * covers the run and a resume never deletes completed work.
- */
 export async function runSheetBackfill(
   rows: SheetTransactionInput[],
   options: { mode: 'append' | 'replace'; dryRun?: boolean; iUnderstand?: boolean },

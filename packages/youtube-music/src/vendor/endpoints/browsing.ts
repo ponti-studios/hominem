@@ -5,7 +5,6 @@ import {
   type ClientContext,
   type LimitOptions,
 } from '../context.ts';
-/** Port of ytmusicapi/mixins/browsing.py. */
 import { getContinuations, getReloadableContinuationParams } from '../continuations.ts';
 import { YTMusicError, YTMusicUserError } from '../errors.ts';
 import {
@@ -72,60 +71,39 @@ import type {
   VideoSummary,
 } from '../types/results.ts';
 
-/** Sort order of {@link YTMusic.getArtistAlbums}. */
 export type ArtistOrder = 'Recency' | 'Popularity' | 'Alphabetical order';
 
-/** Options of {@link YTMusic.getHome}. */
 export interface HomeOptions extends CallOptions {
-  /** Number of rows to aim for. Default: 3 (the first page). */
   limit?: number;
 }
 
-/** Options of {@link YTMusic.getArtistAlbums}. */
 export interface ArtistAlbumsOptions extends LimitOptions {
-  /** Sort order. Default: the page's own order. */
   order?: ArtistOrder;
 }
 
-/** Options of {@link YTMusic.getSong}. */
 export interface GetSongOptions extends CallOptions {
-  /**
-   * The `signatureTimestamp` of the current player (see {@link YTMusic.getSignatureTimestamp}),
-   * needed for valid stream URLs. Default: an estimate from today's date.
-   */
   signatureTimestamp?: number;
 }
 
-/** Options of {@link YTMusic.getLyrics}. */
 export interface LyricsOptions extends CallOptions {
-  /** Request timed lyrics (sent as the mobile app). Default: `false`. */
   timestamps?: boolean;
 }
 
-/** Options of {@link YTMusic.getSignatureTimestamp}. */
 export interface SignatureTimestampOptions extends CallOptions {
-  /** URL of `base.js`. Default: looked up with {@link YTMusic.getBasejsUrl} (and cached for an hour). */
   url?: string;
 }
 
-/** Options of {@link YTMusic.setTasteProfile}. */
 export interface SetTasteProfileOptions extends CallOptions {
-  /** Result of {@link YTMusic.getTasteProfile}. Default: fetched. */
   tasteProfile?: TasteProfile;
 }
 
 const BASEJS_TTL_MS = 60 * 60 * 1000;
 
-/** Days since the Unix epoch (UTC). Used for the default signature timestamp in {@link getSong}. */
 export function getDatestamp(now: number = Date.now()): number {
   return Math.floor(now / 86_400_000);
 }
 
 export const browsingMethods = {
-  /**
-   * Returns the home page: titled rows of music suggestions. The first request returns 3 rows;
-   * further rows are fetched until `limit` is reached.
-   */
   async getHome(this: ClientContext, options: HomeOptions = {}): Promise<HomeSection[]> {
     const { limit = 3, signal } = options;
     const body = { browseId: 'FEmusic_home' };
@@ -149,7 +127,6 @@ export const browsingMethods = {
     return home as HomeSection[];
   },
 
-  /** Information about an artist and their top releases (songs, albums, singles, videos, related). */
   async getArtist(
     this: ClientContext,
     channelId: string,
@@ -161,7 +138,6 @@ export const browsingMethods = {
       { browseId: channelId },
       { signal: options.signal },
     );
-    // some artist pages use twoColumnBrowseResultsRenderer instead of singleColumn (#929)
     const results: any[] =
       nav(response, [...SINGLE_COLUMN_TAB, ...SECTION_LIST], true) ??
       nav(response, [...TWO_COLUMN_RENDERER, ...TAB_CONTENT, ...SECTION_LIST]);
@@ -190,7 +166,6 @@ export const browsingMethods = {
       true,
     );
     const radioButton = nav(header, ['startRadioButton', 'buttonRenderer'], true);
-    // the page for the artist's own channelId links the radio with a watchPlaylistEndpoint
     artist.radioId = or(
       nav(radioButton, NAVIGATION_PLAYLIST_ID, true),
       nav(radioButton, NAVIGATION_WATCH_PLAYLIST_ID, true),
@@ -207,7 +182,6 @@ export const browsingMethods = {
     artist.subscribed = subscriptionButton.subscribed;
     artist.thumbnails = nav(header, THUMBNAILS, true);
     artist.songs = { browseId: null };
-    // API sometimes does not return songs
     if (results.length > 0 && has(results[0], 'musicShelfRenderer')) {
       const musicShelf = nav(results[0], MUSIC_SHELF);
       if (has(nav(musicShelf, TITLE), 'navigationEndpoint')) {
@@ -220,10 +194,6 @@ export const browsingMethods = {
     return artist as Artist;
   },
 
-  /**
-   * All albums or singles of an artist. Use the `browseId` and `params` of the artist's
-   * `albums`/`singles` section from {@link getArtist}.
-   */
   async getArtistAlbums(
     this: ClientContext,
     channelId: string,
@@ -238,7 +208,6 @@ export const browsingMethods = {
 
     let results: any;
     if (order) {
-      // pick the correct continuation from response depending on the order chosen
       const sortOptions: any[] = nav(response, [
         ...SINGLE_COLUMN_TAB,
         ...SECTION,
@@ -263,13 +232,11 @@ export const browsingMethods = {
         -1,
         'browseSectionListReloadEndpoint',
       ]);
-      // request the reload continuation and replace the original response
       response = await requestFn(
         getReloadableContinuationParams({ continuations: [continuation.continuation] }),
       );
       results = nav(response, [...SECTION_LIST_CONTINUATION, ...CONTENT]);
     } else {
-      // just use the results from the first request
       results = nav(response, [...SINGLE_COLUMN_TAB, ...SECTION_LIST_ITEM]);
     }
 
@@ -286,7 +253,6 @@ export const browsingMethods = {
     return albums as AlbumSummary[];
   },
 
-  /** A user's page (name, playlists, videos). */
   async getUser(this: ClientContext, channelId: string, options: CallOptions = {}): Promise<User> {
     const response = await this.sendRequest(
       'browse',
@@ -303,7 +269,6 @@ export const browsingMethods = {
     return user as User;
   },
 
-  /** All playlists of a user, using `params` from the user's `playlists` section in {@link getUser}. */
   async getUserPlaylists(
     this: ClientContext,
     channelId: string,
@@ -323,7 +288,6 @@ export const browsingMethods = {
     return results?.length ? (parseContentList(results, parsePlaylist) as PlaylistSummary[]) : [];
   },
 
-  /** All videos of a user, using `params` from the user's `videos` section in {@link getUser}. */
   async getUserVideos(
     this: ClientContext,
     channelId: string,
@@ -343,10 +307,6 @@ export const browsingMethods = {
     return results?.length ? (parseContentList(results, parseVideo) as VideoSummary[]) : [];
   },
 
-  /**
-   * An album's browseId (`MPREb_…`) from its audioPlaylistId (`OLAK5uy_…`).
-   * @returns the browseId, or `null` if none was found
-   */
   async getAlbumBrowseId(
     this: ClientContext,
     audioPlaylistId: string,
@@ -359,7 +319,6 @@ export const browsingMethods = {
     return extractAlbumBrowseId(response.text);
   },
 
-  /** Album information and tracks. `browseId` must start with `MPRE`. */
   async getAlbum(this: ClientContext, browseId: string, options: CallOptions = {}): Promise<Album> {
     if (!browseId || !browseId.startsWith('MPRE')) {
       throw new YTMusicUserError('Invalid album browseId provided, must start with MPRE.');
@@ -387,7 +346,6 @@ export const browsingMethods = {
           COLLECTION_STYLE_ITEM_SIZE_MEDIUM: 'other_versions',
         } as Record<string, string>
       )[carousel.itemSize];
-      // upstream raises KeyError for an unknown carousel size
       if (key) album[key] = parseContentList(carousel.contents, parseAlbum);
     }
 
@@ -399,7 +357,6 @@ export const browsingMethods = {
     return album as Album;
   },
 
-  /** Credits (performers, writers, producers) of a song. `browseId` starts with `MPTC`. */
   async getSongCredits(
     this: ClientContext,
     browseId: string,
@@ -426,13 +383,6 @@ export const browsingMethods = {
     return credits as SongCredits;
   },
 
-  /**
-   * Metadata and streaming information about a song or video (the `player` response).
-   *
-   * Stream URLs in `streamingData` may require deciphering (`signatureCipher`), which is out of
-   * scope for this library. Pass the current `signatureTimestamp` (see {@link getSignatureTimestamp})
-   * for valid streaming URLs.
-   */
   async getSong(
     this: ClientContext,
     videoId: string,
@@ -456,7 +406,6 @@ export const browsingMethods = {
     ) as SongPlayerResponse;
   },
 
-  /** Related content for a song, using the `related` browseId from {@link getWatchPlaylist}. */
   async getSongRelated(
     this: ClientContext,
     browseId: string,
@@ -467,12 +416,6 @@ export const browsingMethods = {
     return parseMixedContent(nav(response, ['contents', ...SECTION_LIST])) as HomeSection[];
   },
 
-  /**
-   * Song lyrics, using the `lyrics` browseId from {@link getWatchPlaylist}.
-   *
-   * With `timestamps: true` the request is sent as the mobile app, which returns timed lyrics when
-   * available. Returns `null` when there are no lyrics.
-   */
   async getLyrics(
     this: ClientContext,
     browseId: string,
@@ -489,7 +432,6 @@ export const browsingMethods = {
 
     const data = timestamps ? nav(response, TIMESTAMPED_LYRICS, true) : null;
     if (data !== null) {
-      // we got lyrics with timestamps
       if (!has(data, 'timedLyricsData')) return null;
       const rawLyrics: any[] = data.timedLyricsData;
       const source = data.sourceMessage ?? null;
@@ -520,7 +462,6 @@ export const browsingMethods = {
     };
   },
 
-  /** URL of the current `base.js` player script. Cached for an hour. */
   getBasejsUrl(this: ClientContext, options: CallOptions = {}): Promise<string> {
     return this.memo('basejs-url', BASEJS_TTL_MS, async () => {
       const response = await this.sendGetRequest(YTM_DOMAIN, { signal: options.signal });
@@ -530,10 +471,6 @@ export const browsingMethods = {
     });
   },
 
-  /**
-   * The current `signatureTimestamp` from `base.js`, for {@link getSong}. Cached for an hour
-   * unless an explicit `url` is passed.
-   */
   getSignatureTimestamp(
     this: ClientContext,
     options: SignatureTimestampOptions = {},
@@ -550,7 +487,6 @@ export const browsingMethods = {
       : this.memo('signature-timestamp', BASEJS_TTL_MS, fetchTimestamp);
   },
 
-  /** The artists offered by the taste profile (requires authentication). */
   async getTasteProfile(this: ClientContext, options: CallOptions = {}): Promise<TasteProfile> {
     this.checkAuth();
     const response = await this.sendRequest(
@@ -572,10 +508,6 @@ export const browsingMethods = {
     return profiles;
   },
 
-  /**
-   * Favorites artists in the taste profile (requires authentication).
-   * @param artists artist names as returned by {@link getTasteProfile}
-   */
   async setTasteProfile(
     this: ClientContext,
     artists: readonly string[],
@@ -599,7 +531,6 @@ export const browsingMethods = {
   },
 };
 
-/** Browsing methods of {@link YTMusic}: home, artists, albums, songs, lyrics, users, taste profile. */
 export type BrowsingMethods = typeof browsingMethods;
 
 function parseLyricLine(raw: any) {
@@ -612,12 +543,7 @@ function parseLyricLine(raw: any) {
   };
 }
 
-/**
- * Finds the album browseId in a `/playlist` page. The page embeds JSON in JS strings (`\x22`, `\"`
- * escapes); upstream undoes them with `unicode_escape`, which also garbles non-ASCII text.
- */
 export function extractAlbumBrowseId(html: string): string | null {
-  // one pass, so `\\x22` stays a literal `\x22` and `\"` becomes `"`
   const decoded = html.replace(/\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|[^xu])/g, (_, esc: string) =>
     esc.length > 1 ? String.fromCharCode(Number.parseInt(esc.slice(1), 16)) : esc,
   );

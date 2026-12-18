@@ -1,21 +1,27 @@
-import type { SymbolViewProps } from 'expo-symbols';
-import { SymbolView } from 'expo-symbols';
 import { StyleSheet } from 'react-native';
+import type { SvgProps } from 'react-native-svg';
 
 import { useAppTheme } from '~/components/theme';
 
-type IconProps = Omit<SymbolViewProps, 'size'> & {
-  size?: number | undefined;
+import { iconMap, type IconName } from './icons';
+
+export type { IconName };
+
+type AppIconProps = Omit<SvgProps, 'width' | 'height' | 'color'> & {
+  name: IconName;
+  size?: number;
+  tintColor?: SvgProps['color'];
 };
 
-const AppIcon = ({ name, size = 24, style, tintColor, ...rest }: IconProps) => {
+const AppIcon = ({ name, size = 24, style, tintColor, ...rest }: AppIconProps) => {
   const { foreground } = useAppTheme().colors;
+  const Icon = iconMap[name];
   return (
-    <SymbolView
-      name={name}
-      size={size}
-      tintColor={tintColor ?? foreground}
-      style={[styles.container, [style]]}
+    <Icon
+      color={tintColor ?? foreground}
+      height={size}
+      style={[styles.icon, style]}
+      width={size}
       {...rest}
     />
   );
@@ -24,5 +30,5 @@ const AppIcon = ({ name, size = 24, style, tintColor, ...rest }: IconProps) => {
 export default AppIcon;
 
 const styles = StyleSheet.create({
-  container: { alignItems: 'center', justifyContent: 'center' },
+  icon: { flexShrink: 0 },
 });

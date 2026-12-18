@@ -107,7 +107,6 @@ describe('deriveComposerContentCapabilities', () => {
       voice: { ...idleVoice, isCleaningVoice: true },
     });
     expect(result.canOpenEnhance).toBe(false);
-    // Cleanup alone doesn't count as isInteractionBusy, so submit's still allowed.
     expect(result.canSubmit).toBe(true);
   });
 

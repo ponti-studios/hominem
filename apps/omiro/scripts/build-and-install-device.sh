@@ -2,9 +2,6 @@
 
 set -euo pipefail
 
-# CocoaPods (Ruby) crashes with an encoding error under a non-UTF-8 locale and
-# hides the real pod install failure, so force UTF-8.
-# Prefer en_US.UTF-8 (always on macOS), fall back to C.UTF-8 if it's missing.
 if locale -a 2>/dev/null | grep -qix 'en_US.UTF-8'; then
   UTF8_LOCALE=en_US.UTF-8
 else
@@ -31,9 +28,6 @@ APP_PATH="$DERIVED_DATA/Build/Products/Release-iphoneos/OmiroDev.app"
 
 echo "Building Omiro Dev from ${BRANCH:-detached HEAD} at ${COMMIT}, including current working-tree changes."
 
-# Reuse the locally pulled production API configuration without printing any
-# values from this file. Development identity keeps this install separate from
-# the App Store app, while its JS bundle talks to production.
 if [[ -f .eas-prod.local ]]; then
   set -a
   # shellcheck disable=SC1091
@@ -108,11 +102,8 @@ DEVICE_NAME="${DEVICE_NAMES[$DEVICE_INDEX]}"
 DEVICE_ID="${DEVICE_IDS[$DEVICE_INDEX]}"
 echo "Selected ${DEVICE_NAME}."
 
-# ios/ is gitignored, so generate the development workspace (OmiroDev scheme) first.
 pnpm run prebuild:dev
 
-# expo prebuild can swallow a failing 'pod install' and exit 0, which only
-# shows up later as a missing workspace. Catch it here with a clear message.
 if [[ ! -d ios/OmiroDev.xcworkspace ]]; then
   echo "Prebuild did not produce ios/OmiroDev.xcworkspace. Look for a 'pod install' error in the output above." >&2
   exit 1
@@ -155,8 +146,6 @@ if ! xcrun devicectl device install app --device "$DEVICE_ID" "$APP_PATH"; then
   exit 1
 fi
 echo "Launching Omiro Dev..."
-# The install is done at this point. A locked phone only blocks the auto-launch,
-# so don't report the whole run as failed.
 if xcrun devicectl device process launch --device "$DEVICE_ID" "$BUNDLE_ID"; then
   echo "Installed and launched Omiro Dev on ${DEVICE_NAME}; API endpoint is production."
 else

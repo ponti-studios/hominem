@@ -59,10 +59,6 @@ export async function tableExists(tableName: string): Promise<boolean> {
   return Boolean(result);
 }
 
-// Aggregate reports sum raw amounts across transactions, which is only valid when they all
-// share one currency; converting or summing across currencies silently would produce a
-// meaningless total, so callers report which currency was used (or none, with a warning)
-// instead of guessing.
 export function summarizeCurrencies(currencyCodes: string[]): {
   currencyCode: string | null;
   warnings: string[];

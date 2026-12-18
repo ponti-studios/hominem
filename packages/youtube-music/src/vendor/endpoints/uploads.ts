@@ -1,5 +1,4 @@
 import type { CallOptions, ClientContext, LimitOptions } from '../context.ts';
-/** Port of ytmusicapi/mixins/uploads.py. */
 import { getContinuations } from '../continuations.ts';
 import { YTMusicServerError, YTMusicUserError } from '../errors.ts';
 import { MUSIC_SHELF, SECTION_LIST_ITEM, SINGLE_COLUMN_TAB, nav } from '../nav.ts';
@@ -23,24 +22,16 @@ import {
 import type { WriteStatus } from './playlists.ts';
 
 export const UPLOAD_URL = 'https://upload.youtube.com/upload/usermusic/http';
-/** File extensions {@link YTMusic.uploadSong} accepts (case-insensitive). */
 export const SUPPORTED_UPLOAD_TYPES = ['mp3', 'm4a', 'wma', 'flac', 'ogg'] as const;
-/** 300 MiB */
 export const MAX_UPLOAD_SIZE = 314_572_800;
-/** Default timeout of the upload request; the client's `timeoutMs` (30s) is too short for large files. */
 export const UPLOAD_TIMEOUT_MS = 10 * 60_000;
 
-/** File contents for {@link UploadMethods.uploadSong}: a path (Node.js), or the data with a file name. */
 export type UploadSource = string | { data: Blob | Uint8Array<ArrayBuffer>; filename: string };
 
-/** Result of {@link YTMusic.getLibraryUploadAlbum}. */
-/** Options of {@link YTMusic.uploadSong}. */
 export interface UploadSongOptions extends CallOptions {
-  /** Timeout of the upload request in milliseconds. Default: 10 minutes. */
   timeoutMs?: number;
 }
 
-/** Result of {@link YTMusic.getLibraryUploadAlbum}. */
 export interface UploadedAlbum extends Record<string, any> {
   title: string;
   type: string;
@@ -71,12 +62,10 @@ async function readSource(source: UploadSource): Promise<{ blob: Blob; filename:
     stat = undefined;
   }
   if (!stat?.isFile()) throw new YTMusicUserError('The provided file does not exist.');
-  // streams from disk instead of buffering the whole file
   return { blob: await fs.openAsBlob(source), filename: pathMod.basename(source) };
 }
 
 export const uploadMethods = {
-  /** Uploaded songs in the user's library. */
   async getLibraryUploadSongs(
     this: ClientContext,
     options: LibraryOptions = {},
@@ -106,7 +95,6 @@ export const uploadMethods = {
     return songs as UploadedSong[];
   },
 
-  /** Albums of uploaded songs in the user's library, as returned by `getLibraryAlbums`. */
   async getLibraryUploadAlbums(
     this: ClientContext,
     options: LibraryOptions = {},
@@ -124,7 +112,6 @@ export const uploadMethods = {
     )) as AlbumSummary[];
   },
 
-  /** Artists of uploaded songs in the user's library, as returned by `getLibraryArtists`. */
   async getLibraryUploadArtists(
     this: ClientContext,
     options: LibraryOptions = {},
@@ -142,10 +129,6 @@ export const uploadMethods = {
     )) as LibraryArtist[];
   },
 
-  /**
-   * Uploaded tracks of an artist.
-   * @param browseId browse id of the upload artist, e.g. from `getLibraryUploadSongs`
-   */
   async getLibraryUploadArtist(
     this: ClientContext,
     browseId: string,
@@ -156,7 +139,6 @@ export const uploadMethods = {
     const request = { browseId };
     const response = await this.sendRequest('browse', request, { signal });
     const results = nav(response, [...SINGLE_COLUMN_TAB, ...SECTION_LIST_ITEM, ...MUSIC_SHELF]);
-    // upstream pops from the response in place; slicing leaves it untouched
     const contents: any[] =
       results.contents.length > 1 ? results.contents.slice(1) : results.contents;
     const items = parseUploadedItems(contents);
@@ -177,10 +159,6 @@ export const uploadMethods = {
     return items as UploadedSong[];
   },
 
-  /**
-   * Information and tracks of an album of uploaded tracks.
-   * @param browseId browse id of the upload album, e.g. from `getLibraryUploadSongs`
-   */
   async getLibraryUploadAlbum(
     this: ClientContext,
     browseId: string,
@@ -195,13 +173,6 @@ export const uploadMethods = {
     return album as UploadedAlbum;
   },
 
-  /**
-   * Uploads a song to YouTube Music.
-   *
-   * @param source path to an mp3, m4a, wma, flac or ogg file (Node.js), or `{ data, filename }`
-   * @returns `"STATUS_SUCCEEDED"`; throws {@link YTMusicServerError} if an upload request fails
-   *   (upstream returns the raw `requests.Response`)
-   */
   async uploadSong(
     this: ClientContext,
     source: UploadSource,
@@ -211,7 +182,6 @@ export const uploadMethods = {
     const { signal } = options;
     const { blob, filename } = await readSource(source);
 
-    // upstream compares the extension case-sensitively, so "SONG.MP3" is rejected
     const extension = /\.([^.]+)$/.exec(filename)?.[1]?.toLowerCase() ?? '';
     if (!(SUPPORTED_UPLOAD_TYPES as readonly string[]).includes(extension)) {
       throw new YTMusicUserError(
@@ -241,7 +211,6 @@ export const uploadMethods = {
       },
     );
     const uploadUrl = start.headers.get('x-goog-upload-url');
-    // upstream does not check the first response and fails with a KeyError
     if (!start.ok || !uploadUrl) {
       throw new YTMusicServerError(`Starting the upload failed with HTTP ${start.status}`, {
         status: start.status,
@@ -274,11 +243,6 @@ export const uploadMethods = {
     return 'STATUS_SUCCEEDED';
   },
 
-  /**
-   * Deletes a previously uploaded song or album.
-   * @param entityId entity id of the uploaded song or album, e.g. from `getLibraryUploadSongs`
-   * @returns `"STATUS_SUCCEEDED"` or the error from the response
-   */
   async deleteUploadEntity(
     this: ClientContext,
     entityId: string,
@@ -295,5 +259,4 @@ export const uploadMethods = {
   },
 };
 
-/** Upload methods of {@link YTMusic}. */
 export type UploadMethods = typeof uploadMethods;

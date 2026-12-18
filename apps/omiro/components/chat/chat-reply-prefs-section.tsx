@@ -28,14 +28,12 @@ function useChatReplyColors() {
   return { background, foreground, mutedForeground, primary, border };
 }
 
-/** The three rows. Tapping one asks the settings sheet to show its picker in place. */
 export function ChatReplyPrefsSection({ onOpen }: { onOpen: (kind: ChatReplyPickerKind) => void }) {
   const { card, mutedForeground, border } = useAppTheme().colors;
   const responseLength = useChatResponseLength();
   const replyStyle = useChatReplyStyle();
   const replyModel = useChatReplyModel();
 
-  // Keyed by the value, so a new choice fades in as the row's value changes.
   const valueText = (name: string) => (
     <Animated.Text
       key={name}
@@ -75,11 +73,6 @@ export function ChatReplyPrefsSection({ onOpen }: { onOpen: (kind: ChatReplyPick
   );
 }
 
-/**
- * One of the three pickers, in the studio's shared picker sheet, the same one Thames opens. The options and wording come from
- * @hominem/ai and the picker layout from @ponti-studios/ui/native, the same as Thames; this file only wires
- * them to omiro's theme and storage.
- */
 export function ChatReplyPicker({
   kind,
   visible,

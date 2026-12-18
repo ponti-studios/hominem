@@ -1,22 +1,15 @@
 -- +goose Up
 
--- ── Disarm cross-references on staying tables ──────────────────────
 
--- Drop FK on tag_assignments → entities (entities is going away; the
--- column stays as a regclass-type label, just without the FK).
 ALTER TABLE app.tag_assignments
   DROP CONSTRAINT IF EXISTS app_tag_assignments_entity_fkey;
 
--- Drop entity-registry sync triggers on staying tables (the entities
--- table and the sync_entity_registry function are being removed).
 DROP TRIGGER IF EXISTS app_notes_sync_entity_registry ON app.notes;
 DROP TRIGGER IF EXISTS app_chats_sync_entity_registry ON app.chats;
 DROP TRIGGER IF EXISTS app_tasks_sync_entity_registry ON app.tasks;
 DROP TRIGGER IF EXISTS app_finance_accounts_sync_entity_registry ON app.finance_accounts;
 DROP TRIGGER IF EXISTS app_finance_transactions_sync_entity_registry ON app.finance_transactions;
 
--- ── Drop RLS policies on staying tables that reference objects
---    going away (recreated simple below). ─────────────────────────────
 
 DROP POLICY IF EXISTS app_notes_select_policy ON app.notes;
 DROP POLICY IF EXISTS app_chats_owner_policy ON app.chats;
@@ -26,34 +19,27 @@ DROP POLICY IF EXISTS app_tag_assignments_select_policy ON app.tag_assignments;
 DROP POLICY IF EXISTS app_tag_assignments_owner_write_policy ON app.tag_assignments;
 DROP POLICY IF EXISTS app_tags_shared_select_policy ON app.tags;
 
--- ── Drop all unused app-schema tables ───────────────────────────────
 
 -- +goose StatementBegin
 
--- Entity / relational layer
 DROP TABLE IF EXISTS app.entity_links CASCADE;
 DROP TABLE IF EXISTS app.entity_attributes CASCADE;
 DROP TABLE IF EXISTS app.entities CASCADE;
 
--- Spaces
 DROP TABLE IF EXISTS app.space_items CASCADE;
 DROP TABLE IF EXISTS app.space_tags CASCADE;
 DROP TABLE IF EXISTS app.space_invites CASCADE;
 DROP TABLE IF EXISTS app.space_members CASCADE;
 DROP TABLE IF EXISTS app.spaces CASCADE;
 
--- Tags
 DROP TABLE IF EXISTS app.tag_aliases CASCADE;
 
--- Tasks cruft
 DROP TABLE IF EXISTS app.task_assignments CASCADE;
 DROP TABLE IF EXISTS app.task_external_projections CASCADE;
 
--- Notes cruft
 DROP TABLE IF EXISTS app.note_shares CASCADE;
 DROP TABLE IF EXISTS app.note_versions CASCADE;
 
--- People / communication / social
 DROP TABLE IF EXISTS app.person_relationships CASCADE;
 DROP TABLE IF EXISTS app.person_contact_methods CASCADE;
 DROP TABLE IF EXISTS app.person_aliases CASCADE;
@@ -62,39 +48,29 @@ DROP TABLE IF EXISTS app.communication_messages CASCADE;
 DROP TABLE IF EXISTS app.communication_threads CASCADE;
 DROP TABLE IF EXISTS app.people CASCADE;
 
--- Organizations
 DROP TABLE IF EXISTS app.organization_memberships CASCADE;
 DROP TABLE IF EXISTS app.organizations CASCADE;
 
--- Places / travel
 DROP TABLE IF EXISTS app.place_visits CASCADE;
 DROP TABLE IF EXISTS app.travel_segments CASCADE;
 DROP TABLE IF EXISTS app.travel_trips CASCADE;
 DROP TABLE IF EXISTS app.places CASCADE;
 
--- Bookmarks
 DROP TABLE IF EXISTS app.bookmarks CASCADE;
 
--- Goals
 DROP TABLE IF EXISTS app.key_results CASCADE;
 DROP TABLE IF EXISTS app.goals CASCADE;
 
--- Career (application_files, certifications: no code consumer.
--- career_events and job_application_status_history were mislabeled here —
--- portfolio.repository.ts still queried both directly via raw SQL, so
--- 20260731170000_restore_career_events_and_status_history.sql recreates them.)
 DROP TABLE IF EXISTS app.application_files CASCADE;
 DROP TABLE IF EXISTS app.career_events CASCADE;
 DROP TABLE IF EXISTS app.certifications CASCADE;
 DROP TABLE IF EXISTS app.job_application_status_history CASCADE;
 
--- Finance cruft
 DROP TABLE IF EXISTS app.finance_statement_periods CASCADE;
 DROP TABLE IF EXISTS app.finance_transaction_postings CASCADE;
 DROP TABLE IF EXISTS app.finance_categories CASCADE;
 DROP TABLE IF EXISTS app.finance_merchants CASCADE;
 
--- Media / music / video
 DROP TABLE IF EXISTS app.media_consumptions CASCADE;
 DROP TABLE IF EXISTS app.media_works CASCADE;
 DROP TABLE IF EXISTS app.music_playlist_tracks CASCADE;
@@ -106,22 +82,18 @@ DROP TABLE IF EXISTS app.music_artists CASCADE;
 DROP TABLE IF EXISTS app.video_views CASCADE;
 DROP TABLE IF EXISTS app.video_channels CASCADE;
 
--- Inventory / purchasing
 DROP TABLE IF EXISTS app.possession_events CASCADE;
 DROP TABLE IF EXISTS app.possessions CASCADE;
 DROP TABLE IF EXISTS app.possession_containers CASCADE;
 DROP TABLE IF EXISTS app.purchase_line_items CASCADE;
 DROP TABLE IF EXISTS app.purchase_orders CASCADE;
 
--- Portfolio analytics
 DROP TABLE IF EXISTS app.portfolio_analytics CASCADE;
 
--- Extracted facts
 DROP TABLE IF EXISTS app.extracted_facts CASCADE;
 
 -- +goose StatementEnd
 
--- ── Drop orphaned functions ─────────────────────────────────────────
 
 DROP FUNCTION IF EXISTS app.sync_entity_registry();
 DROP FUNCTION IF EXISTS app.validate_space_item_position();
@@ -132,7 +104,6 @@ DROP FUNCTION IF EXISTS auth.can_write_note(uuid);
 DROP FUNCTION IF EXISTS auth.can_read_tag(uuid);
 DROP FUNCTION IF EXISTS auth.is_tag_owner(uuid);
 
--- ── Update can_read_note to remove note_shares reference ────────────
 
 -- +goose StatementBegin
 CREATE OR REPLACE FUNCTION auth.can_read_note(target_note_id uuid)
@@ -154,9 +125,7 @@ AS $$
 $$;
 -- +goose StatementEnd
 
--- ── Recreate simplified RLS policies on staying tables ──────────────
 
--- Notes
 CREATE POLICY app_notes_select_policy ON app.notes
   FOR SELECT
   USING (
@@ -164,7 +133,6 @@ CREATE POLICY app_notes_select_policy ON app.notes
     OR owner_userId = auth.current_user_id()
   );
 
--- Chats
 CREATE POLICY app_chats_owner_policy ON app.chats
   FOR ALL
   USING (
@@ -176,7 +144,6 @@ CREATE POLICY app_chats_owner_policy ON app.chats
     OR owner_userId = auth.current_user_id()
   );
 
--- Chat messages
 CREATE POLICY app_chat_messages_owner_policy ON app.chat_messages
   FOR ALL
   USING (
@@ -204,7 +171,6 @@ CREATE POLICY app_chat_messages_owner_policy ON app.chat_messages
     )
   );
 
--- Tasks
 CREATE POLICY app_tasks_select_policy ON app.tasks
   FOR SELECT
   USING (
@@ -212,7 +178,6 @@ CREATE POLICY app_tasks_select_policy ON app.tasks
     OR owner_userId = auth.current_user_id()
   );
 
--- Tag assignments (simplified: owner via the tag, or service role)
 CREATE POLICY app_tag_assignments_select_policy ON app.tag_assignments
   FOR SELECT
   USING (
@@ -246,8 +211,6 @@ CREATE POLICY app_tag_assignments_owner_write_policy ON app.tag_assignments
     )
   );
 
--- ── Drop unused extension ───────────────────────────────────────────
--- btree_gist was added solely for entity_links GIST indexes
 DROP EXTENSION IF EXISTS btree_gist;
 
 
@@ -255,10 +218,8 @@ DROP EXTENSION IF EXISTS btree_gist;
 
 -- +goose StatementBegin
 
--- ── Reinstate btree_gist ────────────────────────────────────────────
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
--- ── Restore functions that were dropped ─────────────────────────────
 
 CREATE OR REPLACE FUNCTION app.sync_entity_registry()
 RETURNS trigger
@@ -424,7 +385,6 @@ AS $$
   )
 $$;
 
--- ── Recreate can_read_note with note_shares check ───────────────────
 
 CREATE OR REPLACE FUNCTION auth.can_read_note(target_note_id uuid)
 RETURNS boolean
@@ -456,14 +416,9 @@ AS $$
   )
 $$;
 
--- ═══════════════════════════════════════════════════════════════════
--- Recreate all 54 dropped tables (simplified: essential columns only,
--- no code depends on them)
--- ═══════════════════════════════════════════════════════════════════
 
 -- +goose StatementEnd
 
--- ── Entity registry ─────────────────────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.entities (
@@ -513,7 +468,6 @@ CREATE TABLE app.entity_links (
 );
 -- +goose StatementEnd
 
--- ── Spaces ──────────────────────────────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.spaces (
@@ -587,7 +541,6 @@ CREATE TABLE app.space_tags (
 );
 -- +goose StatementEnd
 
--- ── Tag aliases ─────────────────────────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.tag_aliases (
@@ -599,7 +552,6 @@ CREATE TABLE app.tag_aliases (
 );
 -- +goose StatementEnd
 
--- ── Task cruft ──────────────────────────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.task_assignments (
@@ -633,7 +585,6 @@ CREATE TABLE app.task_external_projections (
 );
 -- +goose StatementEnd
 
--- ── Note cruft ──────────────────────────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.note_versions (
@@ -673,7 +624,6 @@ CREATE TABLE app.note_shares (
 );
 -- +goose StatementEnd
 
--- ── People / communication / social ─────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.people (
@@ -763,7 +713,6 @@ CREATE TABLE app.communication_messages (
 );
 -- +goose StatementEnd
 
--- ── Organizations ───────────────────────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.organizations (
@@ -791,7 +740,6 @@ CREATE TABLE app.organization_memberships (
 );
 -- +goose StatementEnd
 
--- ── Places / travel ─────────────────────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.places (
@@ -854,7 +802,6 @@ CREATE TABLE app.travel_segments (
 );
 -- +goose StatementEnd
 
--- ── Bookmarks ───────────────────────────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.bookmarks (
@@ -870,7 +817,6 @@ CREATE TABLE app.bookmarks (
 );
 -- +goose StatementEnd
 
--- ── Goals ───────────────────────────────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.goals (
@@ -897,7 +843,6 @@ CREATE TABLE app.key_results (
 );
 -- +goose StatementEnd
 
--- ── Career cruft ────────────────────────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.career_events (
@@ -975,7 +920,6 @@ CREATE TABLE app.application_files (
 );
 -- +goose StatementEnd
 
--- ── Finance cruft ───────────────────────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.finance_categories (
@@ -1025,7 +969,6 @@ CREATE TABLE app.finance_transaction_postings (
 );
 -- +goose StatementEnd
 
--- ── Media / music / video ───────────────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.media_works (
@@ -1179,7 +1122,6 @@ CREATE TABLE app.video_views (
 );
 -- +goose StatementEnd
 
--- ── Inventory / purchasing ─────────────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.possession_containers (
@@ -1255,7 +1197,6 @@ CREATE TABLE app.purchase_line_items (
 );
 -- +goose StatementEnd
 
--- ── Portfolio analytics ─────────────────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.portfolio_analytics (
@@ -1274,7 +1215,6 @@ CREATE TABLE app.portfolio_analytics (
 );
 -- +goose StatementEnd
 
--- ── Extracted facts ─────────────────────────────────────────────────
 
 -- +goose StatementBegin
 CREATE TABLE app.extracted_facts (
@@ -1290,7 +1230,6 @@ CREATE TABLE app.extracted_facts (
 );
 -- +goose StatementEnd
 
--- ── Reinstate FK on tag_assignments → entities ─────────────────────-
 
 ALTER TABLE app.tag_assignments
   ADD CONSTRAINT app_tag_assignments_entity_fkey
@@ -1298,7 +1237,6 @@ ALTER TABLE app.tag_assignments
     REFERENCES app.entities(entity_table, entity_id)
     ON DELETE CASCADE;
 
--- ── Reinstate entity-registry sync triggers on staying tables ───────
 
 CREATE TRIGGER app_notes_sync_entity_registry
   AFTER INSERT OR UPDATE OR DELETE ON app.notes
@@ -1325,7 +1263,6 @@ CREATE TRIGGER app_finance_transactions_sync_entity_registry
   FOR EACH ROW
   EXECUTE FUNCTION app.sync_entity_registry('owner_userId');
 
--- ── Reinstate RLS policies on staying tables ───────────────────────
 
 DROP POLICY IF EXISTS app_notes_select_policy ON app.notes;
 DROP POLICY IF EXISTS app_chats_owner_policy ON app.chats;
@@ -1403,7 +1340,6 @@ CREATE POLICY app_tag_assignments_owner_write_policy ON app.tag_assignments
     OR (auth.can_read_tag(tag_id) AND auth.can_access_entity(entity_table, entity_id))
   );
 
--- ── Enable RLS on recreated tables ──────────────────────────────────
 
 -- +goose StatementBegin
 DO $$

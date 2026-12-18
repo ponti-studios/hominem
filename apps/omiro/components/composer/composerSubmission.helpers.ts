@@ -10,10 +10,6 @@ export interface ComposerPresentation {
   submitAccessibilityLabel: string | undefined;
 }
 
-// Pure presentation mapping from mode/entryMode to copy, test IDs, and which
-// submit action is primary. Kept separate from the actual submit logic in
-// useComposerSubmission.ts so "what the button says" and "what it does" can
-// change independently.
 export function getComposerSubmissionConfig(props: ComposerProps): ComposerPresentation {
   if (props.mode === 'chat') {
     return {

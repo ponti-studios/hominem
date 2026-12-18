@@ -8,8 +8,6 @@ interface InboxRowProps {
   onPress: () => void;
 }
 
-// The only trace of undated tasks on the Tasks tab: a count that opens triage.
-// One Thing: a flat hairline row, icon plain at the left.
 export function InboxRow({ count, onPress }: InboxRowProps) {
   const { foreground, mutedForeground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({

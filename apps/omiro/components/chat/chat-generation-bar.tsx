@@ -11,14 +11,9 @@ import { useToolCardStyles } from './chat-card.styles';
 
 interface ChatGenerationFailedBarProps {
   onRetry?: () => void;
-  // Puts the failed message back in the composer. Hidden when there is no
-  // message to restore.
   onEdit?: () => void;
 }
 
-// Sits under the message that got no answer. Working and stopping have nothing
-// like it -- the thinking indicator is the only "working" signal, and the
-// composer swaps its send button for stop.
 export function ChatGenerationFailedBar({ onEdit, onRetry }: ChatGenerationFailedBarProps) {
   const styles = useToolCardStyles();
   const { destructive } = useAppTheme().colors;

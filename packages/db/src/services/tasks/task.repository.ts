@@ -31,14 +31,11 @@ export interface TaskRecord {
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;
-  // Set once the task is deleted; deleted rows only appear in `listChangesSince`.
   deletedAt: string | null;
   artifactType: 'task' | 'task_list';
 }
 
 export interface CreateTaskInput {
-  // Client-generated id so an offline device can create the task and retry the
-  // write safely: replaying the same id returns the existing row.
   id?: string;
   userId: string;
   title: string;
@@ -146,8 +143,6 @@ export const TaskRepository = {
       .where('task.ownerUserid', '=', input.userId)
       .where('task.deletedAt', 'is', null)
       .orderBy('participant.createdat', 'asc')
-      // replaceParticipants is the only writer and caps a task at 20 (CreateTaskSchema /
-      // UpdateTaskSchema), so this is a defensive ceiling, not an active page boundary.
       .limit(20)
       .execute();
 
@@ -168,8 +163,6 @@ export const TaskRepository = {
     }
 
     const personIds = [...new Set(input.participants)];
-    // An empty list means "no participants": `id IN ()` is invalid SQL, and there is
-    // nothing to verify, so only look people up when there are some.
     if (personIds.length > 0) {
       const ownedPeople = await handle
         .selectFrom('app.people')
@@ -202,7 +195,6 @@ export const TaskRepository = {
         .where('id', '=', input.id)
         .executeTakeFirst();
       if (existing) {
-        // Another user's id is indistinguishable from a bad id.
         if (existing.ownerUserid !== input.userId) {
           throw new ValidationError('Task id is already in use');
         }
@@ -239,8 +231,6 @@ export const TaskRepository = {
     return toTaskRecord(task, input.artifactType);
   },
 
-  // Creates a parent task_list row plus one child task row per item. Wrap
-  // this in runInTransaction so the whole group commits atomically.
   async createBatch(handle: DbHandle, input: CreateTaskBatchInput): Promise<TaskBatchRecord> {
     const parent = await TaskRepository.create(handle, {
       userId: input.userId,
@@ -265,8 +255,6 @@ export const TaskRepository = {
     return { parent, tasks };
   },
 
-  // Top-level tasks owned by the user (standalone tasks + task-list
-  // parents). A row counts as a task_list once it has at least one child.
   async list(
     handle: DbHandle,
     input: {
@@ -434,8 +422,6 @@ export const TaskRepository = {
     return toTaskRecord(row, children.length > 0 ? 'task_list' : 'task');
   },
 
-  // Soft delete: the row stays as a tombstone so devices that pull by
-  // `updatedat` learn about the deletion. A task list takes its children along.
   async remove(handle: DbHandle, id: string, userId: string): Promise<TaskRecord> {
     const row = await TaskRepository.getOwned(handle, id, userId);
     if (!row) {
@@ -467,8 +453,6 @@ export const TaskRepository = {
     );
   },
 
-  // Undoes `remove`: brings the tombstone back, along with the children that were
-  // deleted with it (same `deletedAt`), but not ones deleted earlier on their own.
   async restore(handle: DbHandle, id: string, userId: string): Promise<TaskRecord> {
     const row = await handle
       .selectFrom('app.tasks')
@@ -492,10 +476,6 @@ export const TaskRepository = {
     return TaskRepository.load(handle, id, userId);
   },
 
-  // Everything the user changed after the `since` position, tombstones
-  // included, oldest first, for incremental sync. A position is the last row
-  // seen as `(updatedAt, id)`; `updatedat` is compared at millisecond
-  // precision because that is all an ISO cursor can carry.
   async listChangesSince(
     handle: DbHandle,
     input: { userId: string; since?: { updatedAt: string; id: string }; limit?: number },

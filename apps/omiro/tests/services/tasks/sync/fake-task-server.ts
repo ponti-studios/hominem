@@ -7,8 +7,6 @@ import {
   type TaskSyncApi,
 } from '~/services/tasks/sync/task-sync';
 
-// A tiny stand-in for the tasks API: idempotent creates, tombstones, and a
-// cursor feed, so the sync engine is tested against the contract it relies on.
 export function createFakeTaskServer() {
   const rows = new Map<string, TaskChange>();
   let clock = 0;
@@ -124,7 +122,6 @@ export function createFakeTaskServer() {
     setPageSize: (value: number) => {
       pageSize = value;
     },
-    // A change made on another device.
     editElsewhere: (id: string, patch: Partial<TaskChange>) => write(id, patch),
     deleteElsewhere: (id: string) => write(id, { deletedAt: tick() }),
   };

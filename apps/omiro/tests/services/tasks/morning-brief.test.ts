@@ -12,7 +12,6 @@ vi.mock('~/services/storage/mmkv', () => ({
   storage: { getBoolean: () => undefined, set: vi.fn() },
 }));
 
-// 07:00 local on Tue 17 Nov 2026: this morning's brief is still ahead.
 const NOW = new Date(2026, 10, 17, 7);
 
 function task(title: string, when: Date | null, overrides: Partial<StoredTask> = {}): StoredTask {

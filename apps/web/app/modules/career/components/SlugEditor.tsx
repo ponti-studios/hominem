@@ -1,5 +1,5 @@
 import { Check, ExternalLink, Loader2, X } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 
 import { PrefixInput } from '~/components/design/forms';
 import { Button } from '~/components/ui/button';
@@ -35,86 +35,83 @@ export function SlugEditor({ profileId, initialSlug, liveUrl, onSave }: SlugEdit
     setSlugValue(initialSlug);
   }, [initialSlug]);
 
-  const validateSlug = useCallback(
-    async (slug: string) => {
-      if (!slug || slug === initialSlug) {
-        setValidation({ isChecking: false, isAvailable: null, message: '', isValid: true });
-        return;
-      }
+  const validateSlug = useEffectEvent(async (slug: string) => {
+    if (!slug || slug === initialSlug) {
+      setValidation({ isChecking: false, isAvailable: null, message: '', isValid: true });
+      return;
+    }
 
-      if (slug.length < 3) {
-        setValidation({
-          isChecking: false,
-          isAvailable: false,
-          message: 'Slug must be at least 3 characters long',
-          isValid: false,
-        });
-        return;
-      }
-
-      if (slug.length > 50) {
-        setValidation({
-          isChecking: false,
-          isAvailable: false,
-          message: 'Slug must be less than 50 characters long',
-          isValid: false,
-        });
-        return;
-      }
-
+    if (slug.length < 3) {
       setValidation({
-        isChecking: true,
-        isAvailable: null,
-        message: 'Checking availability...',
-        isValid: true,
+        isChecking: false,
+        isAvailable: false,
+        message: 'Slug must be at least 3 characters long',
+        isValid: false,
       });
+      return;
+    }
 
-      try {
-        const query = new URLSearchParams({ slug, currentProfileId: profileId });
-        const response = await fetch(
-          `${careerApiUrl('/api/career/profile/slug-available')}?${query.toString()}`,
-          { credentials: 'include' },
-        );
-        const data: {
-          slug?: string;
-          isAvailable?: boolean;
-          message?: string;
-        } = await response.json();
+    if (slug.length > 50) {
+      setValidation({
+        isChecking: false,
+        isAvailable: false,
+        message: 'Slug must be less than 50 characters long',
+        isValid: false,
+      });
+      return;
+    }
 
-        if (response.ok && typeof data.isAvailable === 'boolean') {
-          setValidation({
-            isChecking: false,
-            isAvailable: data.isAvailable,
-            message: data.isAvailable ? 'Available' : 'That URL is already taken',
-            isValid: data.isAvailable,
-          });
-        } else {
-          setValidation({
-            isChecking: false,
-            isAvailable: false,
-            message: data.message || 'Invalid slug format',
-            isValid: false,
-          });
-        }
-      } catch {
+    setValidation({
+      isChecking: true,
+      isAvailable: null,
+      message: 'Checking availability...',
+      isValid: true,
+    });
+
+    try {
+      const query = new URLSearchParams({ slug, currentProfileId: profileId });
+      const response = await fetch(
+        `${careerApiUrl('/api/career/profile/slug-available')}?${query.toString()}`,
+        { credentials: 'include' },
+      );
+      const data: {
+        slug?: string;
+        isAvailable?: boolean;
+        message?: string;
+      } = await response.json();
+
+      if (response.ok && typeof data.isAvailable === 'boolean') {
+        setValidation({
+          isChecking: false,
+          isAvailable: data.isAvailable,
+          message: data.isAvailable ? 'Available' : 'That URL is already taken',
+          isValid: data.isAvailable,
+        });
+      } else {
         setValidation({
           isChecking: false,
           isAvailable: false,
-          message: 'Error checking availability',
+          message: data.message || 'Invalid slug format',
           isValid: false,
         });
       }
-    },
-    [profileId, initialSlug],
-  );
+    } catch {
+      setValidation({
+        isChecking: false,
+        isAvailable: false,
+        message: 'Error checking availability',
+        isValid: false,
+      });
+    }
+  });
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      validateSlug(slugValue);
+      void validateSlug(slugValue);
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [slugValue, validateSlug]);
+  }, [slugValue]);
 
   const handleSave = async () => {
     if (!validation.isValid || !validation.isAvailable || slugValue === initialSlug || isSaving) {
@@ -186,7 +183,12 @@ export function SlugEditor({ profileId, initialSlug, liveUrl, onSave }: SlugEdit
             className="size-9 shrink-0"
             aria-label="View live"
           >
-            <a href={liveUrl} target="_blank" rel="noopener noreferrer">
+            <a
+              href={liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="View live profile"
+            >
               <ExternalLink />
             </a>
           </Button>

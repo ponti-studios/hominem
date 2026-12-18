@@ -1,9 +1,12 @@
 const { getDefaultConfig } = require("expo/metro-config");
 const path = require("node:path");
 
-/** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(__dirname);
 const authSource = path.resolve(__dirname, "../../packages/auth/src");
+
+if (!config.resolver.assetExts.includes("wasm")) {
+  config.resolver.assetExts.push("wasm");
+}
 const isDevelopment = process.env.APP_ENV === "development";
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {

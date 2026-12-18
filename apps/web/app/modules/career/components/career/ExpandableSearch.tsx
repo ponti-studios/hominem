@@ -23,10 +23,12 @@ export function ExpandableSearch({
 }: ExpandableSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isOpen, setIsOpen] = useState(Boolean(value));
+  const [seenValue, setSeenValue] = useState(value);
 
-  useEffect(() => {
+  if (value !== seenValue) {
+    setSeenValue(value);
     if (value) setIsOpen(true);
-  }, [value]);
+  }
 
   useEffect(() => {
     if (isOpen) inputRef.current?.focus();

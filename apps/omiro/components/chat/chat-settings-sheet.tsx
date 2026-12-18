@@ -17,9 +17,6 @@ interface ChatSettingsSheetProps {
   onClose: () => void;
 }
 
-// The chat settings sheet. Choosing a row opens that picker in the studio's shared picker sheet, the
-// same one Thames opens. iOS can't show that sheet on top of this native one, so this one steps aside
-// while the picker is up and comes back when it closes.
 export function ChatSettingsSheet({ visible, onClose }: ChatSettingsSheetProps) {
   const insets = useSafeAreaInsets();
   const { border: borderDefault, background, foreground: textPrimary } = useAppTheme().colors;
@@ -33,7 +30,6 @@ export function ChatSettingsSheet({ visible, onClose }: ChatSettingsSheetProps) 
   const [kind, setKind] = useState<ChatReplyPickerKind>('model');
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  // True while this sheet is out of the way for a picker, so its dismissal is not a close.
   const steppedAside = useRef(false);
 
   const handleDismiss = useCallback(() => {
@@ -61,10 +57,6 @@ export function ChatSettingsSheet({ visible, onClose }: ChatSettingsSheetProps) 
 
   useEffect(() => {
     if (visible) {
-      // Trigger is a chat actions menu item -- its
-      // dismiss animation is still running when onPress fires, so presenting
-      // the sheet right away just gets silently dropped by UIKit. Wait for
-      // the menu to actually finish closing first.
       const timeout = setTimeout(() => {
         modalRef.current?.present();
       }, 100);

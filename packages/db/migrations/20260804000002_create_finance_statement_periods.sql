@@ -1,12 +1,5 @@
 -- +goose Up
 
--- M3: Warehouse 1:1 — re-create finance_statement_periods (dropped by
--- cleanup migration 20260728200105). Anchors balance computation: each
--- period stores a certified opening/closing balance, and transaction
--- deltas since the most recent period end are summed on read.
---
--- Type note: warehouse stores balances as INTEGER cents; hominem uses
--- numeric(14,2). The sync layer converts.
 
 CREATE TABLE app.finance_statement_periods (
   id uuid PRIMARY KEY DEFAULT uuidv7(),

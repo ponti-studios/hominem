@@ -48,7 +48,7 @@ const send = (res: ServerResponse, status: number, body: unknown) => {
 };
 const read = async (req: IncomingMessage) => {
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
+  for await (const chunk of req) chunks.push(chunk);
   return Buffer.concat(chunks).toString('utf8');
 };
 
@@ -84,7 +84,7 @@ createServer(async (req, res) => {
   try {
     // ---- OpenRouter key API
     if (path === '/openrouter/keys' && req.method === 'POST') {
-      const body = JSON.parse(await read(req)) as { limit?: number };
+      const body: { limit?: number } = JSON.parse(await read(req));
       const hash = id('hash');
       const key = `sk-or-v1-fake-${randomBytes(8).toString('hex')}`;
       keys.set(hash, { hash, key, limit: body.limit ?? 0, usage: 0, disabled: false });
@@ -97,7 +97,7 @@ createServer(async (req, res) => {
       const found = keys.get(hash) ?? { hash, key: '', limit: 0, usage: 0, disabled: false };
       keys.set(hash, found);
       if (req.method === 'PATCH') {
-        const body = JSON.parse(await read(req)) as { limit?: number; disabled?: boolean };
+        const body: { limit?: number; disabled?: boolean } = JSON.parse(await read(req));
         if (body.limit !== undefined) found.limit = body.limit;
         if (body.disabled !== undefined) found.disabled = body.disabled;
       }
@@ -204,7 +204,7 @@ createServer(async (req, res) => {
     }
     // ---- Test controls
     if (path === '/control/spend' && req.method === 'POST') {
-      const body = JSON.parse(await read(req)) as { hash: string; usd: number };
+      const body: { hash: string; usd: number } = JSON.parse(await read(req));
       const found = keys.get(body.hash);
       if (!found) return send(res, 404, { error: 'no such key' });
       found.usage = body.usd;
@@ -212,9 +212,9 @@ createServer(async (req, res) => {
     }
     // ---- The fake PostHog flag endpoint
     if (path === '/flags' || path === '/flags/') {
-      const body = JSON.parse((await read(req)) || '{}') as {
-        person_properties?: { email?: string };
-      };
+      const body: { person_properties?: { email?: string } } = JSON.parse(
+        (await read(req)) || '{}',
+      );
       const enabled = flagged.has(String(body.person_properties?.email ?? '').toLowerCase());
       return send(res, 200, {
         featureFlags: { 'thames-top-up': enabled },
@@ -233,7 +233,7 @@ createServer(async (req, res) => {
       });
     }
     if (path === '/control/flag' && req.method === 'POST') {
-      const body = JSON.parse(await read(req)) as { email: string; on: boolean };
+      const body: { email: string; on: boolean } = JSON.parse(await read(req));
       if (body.on) flagged.add(body.email.toLowerCase());
       else flagged.delete(body.email.toLowerCase());
       return send(res, 200, { flagged: [...flagged] });

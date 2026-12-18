@@ -1,6 +1,3 @@
-// Shapes returned by the Hominem health RPC routes (services/api/src/rpc/routes/health.ts).
-// Kept local so mobile never imports the DB package; the RPC types check these at call sites.
-
 export interface HealthSymptom {
   id: string;
   userId: string;

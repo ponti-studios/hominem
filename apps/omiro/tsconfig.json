@@ -15,7 +15,6 @@
     "allowJs": true,
     "checkJs": false,
     "paths": {
-      "expo-symbols": ["./node_modules/expo-symbols/build/index"],
       "@shopify/flash-list": ["./node_modules/@shopify/flash-list/dist/index"],
       "~/*": ["./*"],
       // react-native-live-markdown's main entry re-exports its default parser, which imports expensify-common

@@ -1,9 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- 20261016180000 originally had a name/country based merge. Freeze any new
--- candidate identities while that migration sequence is running, and fail if
--- the deployed data now contains a candidate the old migration could merge.
 DO $$
 BEGIN
   IF EXISTS (

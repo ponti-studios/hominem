@@ -91,6 +91,16 @@ type Owned = (alias: string) => ReturnType<typeof sql>;
 /** How far to follow "belongs to a row that belongs to ..." chains below the user table. */
 const MAX_DEPTH = 4;
 
+const IDENTIFIER_PART = /"(?:[^"]|"")*"|[^.]+/g;
+
+function tableRef(tableText: string) {
+  const parts = tableText.match(IDENTIFIER_PART);
+  if (!parts?.length) throw new Error(`Invalid table identifier: ${tableText}`);
+  return sql.id(
+    ...parts.map((part) => (part.startsWith('"') ? part.slice(1, -1).replaceAll('""', '"') : part)),
+  );
+}
+
 /**
  * Every table that holds this person's rows, directly (a user id column) or through a chain of
  * parents (a stage that belongs to an application that belongs to the person), each with the
@@ -118,7 +128,7 @@ async function ownedTables(userId: string): Promise<{ table: string; owned: Owne
         const parentAlias = `p${depth}`;
         const owned: Owned = (alias) => sql`${sql.ref(`${alias}.${edge.childColumn}`)} in (
           select ${sql.ref(`${parentAlias}.${edge.parentColumn}`)}
-          from ${sql.raw(edge.parent)} ${sql.raw(parentAlias)}
+          from ${tableRef(edge.parent)} ${sql.id(parentAlias)}
           where ${parent.owned(parentAlias)})`;
         found.push({ table: edge.child, owned });
         next.push({ table: edge.child, owned });
@@ -153,7 +163,7 @@ export async function exportAccount(userId: string, now = new Date()): Promise<A
   for (const { table, owned } of await ownedTables(userId)) {
     // Table and column names come from the catalogue above, never from the request.
     const found = await sql<{ row: Record<string, unknown> }>`
-      select to_jsonb(t) - ${SECRET_COLUMNS}::text[] as row from ${sql.raw(table)} t where ${owned('t')}
+      select to_jsonb(t) - ${SECRET_COLUMNS}::text[] as row from ${tableRef(table)} t where ${owned('t')}
     `.execute(authDb);
     const name = table.replaceAll('"', '');
     // A table can be reached twice (a collection's owner and a member): keep both sets.
@@ -181,7 +191,7 @@ export async function deleteAccount(userId: string, deps: DeleteAccountDeps): Pr
     .select('id')
     .where('ownerUserid', '=', userId)
     .execute();
-  for (const file of files) await deps.removeStoredFile(file.id, userId);
+  await Promise.all(files.map((file) => deps.removeStoredFile(file.id, userId)));
   await authDb.transaction().execute(async (trx) => {
     // These foreign keys do not cascade, so they would block the delete: the refresh token, and any
     // access token that was issued from it.
@@ -192,7 +202,7 @@ export async function deleteAccount(userId: string, deps: DeleteAccountDeps): Pr
     // Rows keyed by a plain user id column have no foreign key to cascade through. They go after
     // the user, so anything that referenced them has already gone with it.
     for (const table of await unlinkedOwnerTables()) {
-      await sql`delete from ${sql.raw(table)} where user_id::text = ${userId}`.execute(trx);
+      await sql`delete from ${tableRef(table)} where user_id::text = ${userId}`.execute(trx);
     }
   });
 }

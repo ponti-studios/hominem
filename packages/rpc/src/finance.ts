@@ -1,7 +1,3 @@
-// ============================================================================
-// Finance — Schemas, Types & Client
-// ============================================================================
-
 import type { financeRoutes } from '@hominem/api/finance';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { hc } from 'hono/client';
@@ -9,10 +5,6 @@ import { hc } from 'hono/client';
 import type { ClientConfig } from './core/api-client';
 import type { HonoClient } from './core/api-client';
 import { customFetch } from './core/api-client';
-
-// ---------------------------------------------------------------------------
-// Shared types
-// ---------------------------------------------------------------------------
 
 export type BudgetCategoryData = {
   id: string;
@@ -30,7 +22,6 @@ export type AccountData = {
   accountType: string;
   currencyCode: string;
   currentBalance: number | null;
-  /** Hidden from the web accounts list. Changes nothing else. */
   archived: boolean;
 };
 
@@ -87,10 +78,6 @@ export type TimeSeriesStats = {
   count?: number;
 };
 
-// ---------------------------------------------------------------------------
-// Accounts
-// ---------------------------------------------------------------------------
-
 export type AccountWithTransactions = AccountData & {
   transactions: TransactionData[];
 };
@@ -104,10 +91,6 @@ export type AccountListOutput = InferResponseType<_AccountListEndpoint, 200>;
 export type AccountGetOutput = AccountWithTransactions;
 export type AccountUpdateOutput = AccountData;
 export type AccountAllOutput = AccountsAllData;
-
-// ---------------------------------------------------------------------------
-// Transactions
-// ---------------------------------------------------------------------------
 
 export type TransactionUpdateData = {
   accountId?: string;
@@ -131,10 +114,6 @@ export type TransactionOptionsOutput = InferResponseType<_TransactionOptionsEndp
 
 export type TransactionUpdateOutput = TransactionData;
 
-// ---------------------------------------------------------------------------
-// Categories / Tags
-// ---------------------------------------------------------------------------
-
 export type CategoriesListItem = {
   id: string;
   userId: string;
@@ -145,10 +124,6 @@ export type CategoriesListItem = {
 };
 
 export type CategoriesListOutput = CategoriesListItem[];
-
-// ---------------------------------------------------------------------------
-// Analytics
-// ---------------------------------------------------------------------------
 
 export type TransactionStats = {
   min: number;
@@ -176,10 +151,6 @@ export type TagBreakdownOutput = InferResponseType<_FinanceTagBreakdownEndpoint,
 type _FinanceMonthlyStatsEndpoint =
   HonoClient['api']['finance']['analyze']['monthly-stats']['$get'];
 export type MonthlyStatsOutput = InferResponseType<_FinanceMonthlyStatsEndpoint, 200>;
-
-// ---------------------------------------------------------------------------
-// Budget
-// ---------------------------------------------------------------------------
 
 export type BudgetCategoryWithSpending = BudgetCategoryData & {
   actualSpending: number;
@@ -289,10 +260,6 @@ export type BudgetCalculateOutput = {
 
 export type TransactionCategoryAnalysisOutput = TransactionCategoryAnalysis[];
 
-// ---------------------------------------------------------------------------
-// Runway
-// ---------------------------------------------------------------------------
-
 export type RunwayCalculateInput = {
   balance: number;
   monthlyExpenses: number;
@@ -312,20 +279,12 @@ type _RunwayCurrencyEndpoint =
   HonoClient['api']['finance']['runway']['settings']['currency']['$post'];
 export type RunwayCurrencyInput = InferRequestType<_RunwayCurrencyEndpoint>['json'];
 
-// ---------------------------------------------------------------------------
-// Affordability
-// ---------------------------------------------------------------------------
-
 type _AffordabilityContextEndpoint =
   HonoClient['api']['finance']['affordability']['context']['$get'];
 export type AffordabilityContextOutput = InferResponseType<_AffordabilityContextEndpoint, 200>;
 type _AffordabilityCheckEndpoint = HonoClient['api']['finance']['affordability']['check']['$post'];
 export type AffordabilityCheckInput = InferRequestType<_AffordabilityCheckEndpoint>['json'];
 export type AffordabilityCheckOutput = InferResponseType<_AffordabilityCheckEndpoint, 200>;
-
-// ---------------------------------------------------------------------------
-// Client
-// ---------------------------------------------------------------------------
 
 export type FinanceClient = ReturnType<typeof hc<typeof financeRoutes>>;
 

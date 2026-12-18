@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Proves bank sync end to end: this checkout's CLI -> your running local API -> your local database,
-# with Plaid's sandbox bank and a throwaway Hominem user that's deleted afterwards.
-#
-# Needs `pnpm dev` running, and PLAID_CLIENT_ID plus the *sandbox* PLAID_SECRET, taken from the
-# environment, else ~/.hominem-local/env, else ~/.hominem/env. It never prints them.
 set -euo pipefail
 umask 077
 
@@ -12,7 +7,6 @@ for tool in curl jq psql expect node bun; do
   command -v "$tool" >/dev/null || { echo "error: $tool is not installed" >&2; exit 1; }
 done
 
-# Not HOMINEM_API_URL: that's often set to something else in a shell. Same override as install-profiles.
 export HOMINEM_API_URL="${HOMINEM_LOCAL_API_URL:-$(cd "$repo" && pnpm exec portless get api)}"
 if [[ -f "$HOME/.portless/ca.pem" ]]; then
   export CURL_CA_BUNDLE="$HOME/.portless/ca.pem" NODE_EXTRA_CA_CERTS="$HOME/.portless/ca.pem"
@@ -53,12 +47,10 @@ cleanup() {
 trap cleanup EXIT
 fail() { echo "FAILED: $1" >&2; exit 1; }
 
-# Built apart from your own copy, and without .env autoload, so no folder's settings leak in.
 binary="$work/hominem"
 (cd "$repo/packages/cli" && bun build --compile --no-compile-autoload-dotenv --loader .py:text \
   src/index.ts --outfile "$binary" >"$work/build.log" 2>&1) ||
   { tail -20 "$work/build.log" >&2; fail "the CLI did not build"; }
-# A stand-in for the browser: the CLI's pages are driven below instead.
 mkdir -p "$work/bin" "$work/home"
 printf '#!/bin/sh\nexit 0\n' >"$work/bin/open"
 chmod +x "$work/bin/open"
@@ -97,7 +89,6 @@ echo "Signed in as a throwaway user."
 cli plaid auth >"$work/plaid.log" 2>&1 &
 auth_pid=$!
 page=$(wait_for_line '^http://127.0.0.1:[0-9]*/' "$work/plaid.log") || fail "Plaid Link did not start"
-# The keys go to curl on stdin, so they never show up in the process list.
 public_token=$(jq -n '{client_id: env.PLAID_CLIENT_ID, secret: env.PLAID_SECRET,
     institution_id: "ins_109508", initial_products: ["transactions"],
     options: {transactions: {days_requested: 730}}}' |
@@ -111,7 +102,6 @@ wait "$auth_pid" || fail "plaid auth did not finish"
 auth_pid=
 echo "Connected Plaid's test bank."
 
-# Takes every default: all suggested bank accounts, each as a new Hominem account.
 cat >"$work/link.exp" <<'EXPECT'
 set timeout 120
 spawn -noecho [lindex $argv 0] finance link
@@ -138,13 +128,11 @@ sync() { # name
   cli finance sync >"$work/$1.json" 2>"$work/$1.err" ||
     { cat "$work/$1.json" "$work/$1.err" >&2; fail "the $1 sync failed"; }
 }
-# Plaid loads a new bank's history in the background, so the first sync may take a few goes.
 added=0
 since=
 for attempt in $(seq 1 12); do
   sync first
   added=$((added + $(jq .added "$work/first.json")))
-  # Only a run before any checkpoint starts at the beginning of the history.
   since=${since:-$(jq -r .windows.plaid_since "$work/first.json")}
   jq -e '.warnings | any(test("still loading"))' "$work/first.json" >/dev/null || break
   [[ "$attempt" -lt 12 ]] || fail "Plaid was still loading history after a minute"

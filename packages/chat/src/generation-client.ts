@@ -34,9 +34,6 @@ export function parseGenerationClientCheckpoint(input: unknown): GenerationClien
   return generationClientCheckpointSchema.parse(input);
 }
 
-// A client-local, transport-failure signal (e.g. the SSE connection itself
-// dropped) — deliberately decoupled from the wire contract, since it never
-// had a server-side counterpart to derive from.
 export type GenerationClientErrorEvent = {
   version: 1;
   generationId: string;
@@ -73,7 +70,6 @@ export function reduceGenerationClientEvent(
   if (event.generationId !== state.generationId) return state;
 
   if ('event' in event) {
-    // GenerationClientErrorEvent — see its type definition above.
     return { ...state, phase: 'failed', error: event.event.message };
   }
 
@@ -87,7 +83,6 @@ export function reduceGenerationClientEvent(
       return { ...state, text: state.text + event.payload.text };
     case 'reasoning-delta':
       return { ...state, reasoning: state.reasoning + event.payload.text };
-    // Audio is for the player, not part of the conversation state.
     case 'speech-chunk':
       return state;
     case 'generation.phase_changed':

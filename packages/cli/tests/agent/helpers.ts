@@ -1,4 +1,3 @@
-/** Shared test helpers: mock CLIs, wrapper execution, audit-row reads. */
 import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,15 +20,12 @@ export async function runWrapper(
   args: string[],
   stdin = '',
 ): Promise<{ status: number | null; stdout: string; stderr: string }> {
-  // Async spawn, never spawnSync: a synchronous spawn blocks this process's
-  // event loop, which deadlocks against an in-process mock HTTP server
-  // (the child's fetch waits on us while we wait on the child).
   return await new Promise((resolve, reject) => {
     const proc = spawn('node', [AGENT_RUNNER, join(ROOT, 'src/agent', wrapper), ...args], {
       env: { ...process.env, ...env } as Record<string, string>,
       stdio: ['pipe', 'pipe', 'pipe'],
     });
-    proc.stdin.on('error', () => {}); // wrapper may exit before stdin drains
+    proc.stdin.on('error', () => {});
     proc.stdin.end(stdin);
     let stdout = '';
     let stderr = '';

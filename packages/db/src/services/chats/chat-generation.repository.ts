@@ -1,18 +1,3 @@
-// Event-sourcing repository for one generation "run" (one send/regenerate
-// attempt). Two tables, two different roles:
-//   - app.chatGenerationEvents: the source of truth. Append-only log of every
-//     step a generation went through (started, phase changes, tool
-//     confirmations, committed/failed/cancelled). Never updated or deleted
-//     except when the whole run is deleted (regenerate supersedes it).
-//   - app.chatGenerationRuns: a denormalized PROJECTION of that log — just
-//     enough (status/assistantMessageId/errorMessage) to answer "what's this
-//     generation's current state" without replaying every event. Kept in
-//     sync by folding each newly-appended event through
-//     reduceGenerationProjection (see appendEventsCore below); rebuildable
-//     from the event log via projection.ts's rebuildGenerationProjection if
-//     it were ever wrong.
-// app.chatGenerationToolEffects is unrelated to either: it's an idempotency
-// cache keyed by tool call, not part of the generation's own history.
 import {
   type GenerationPhase,
   type GenerationHistoryEventPayload,
@@ -52,12 +37,6 @@ type GenerationRunProjectionRow = GenerationRunRow & {
   errorMessage: string | null;
 };
 
-// "Status"/"Phase" is the same concept under two names at this boundary:
-// the DB column is `status` (ordinary SQL naming), but its values are the
-// domain's GenerationPhase enum — the same type the state machine, the
-// `generation.phase_changed` event, and the client reducer all use as
-// `phase`. Don't read anything into the "status" spelling here; it's just
-// this column's name, not a separate concept from phase.
 const GENERATION_STATUSES: readonly GenerationPhase[] = [
   'preparing',
   'running',
@@ -194,13 +173,6 @@ function toGenerationIdentity(row: GenerationRunRow): GenerationRunIdentity {
   };
 }
 
-// The run row's own denormalized columns (kept in sync by projectionUpdate
-// below) ARE the current projection — reduceGenerationProjection only ever
-// folds status/assistantMessageId/errorMessage, so there's nothing richer to
-// recover by replaying raw events. `status` starts at 'preparing' and never
-// returns to it once `generation.started` fires (no reducer case sets it
-// back), so it doubles as the "no events appended yet" sentinel that
-// reduceGenerationProjection requires as `null` for that first event.
 function toCurrentProjection(row: GenerationRunProjectionRow): GenerationRunProjection | null {
   if (row.status === 'preparing') return null;
   return {
@@ -236,14 +208,6 @@ function toToolEffectRecord(row: ToolEffectRow): ChatGenerationToolEffectRecord 
   };
 }
 
-// Fired by the app.notify_chat_generation_event trigger on every insert
-// into app.chatGenerationEvents (see the identity-sequence migration), so
-// live delivery is atomic with the durable write — Postgres defers NOTIFY
-// delivery until commit and discards it automatically on rollback. The
-// payload is a lightweight pointer, not the full event: NOTIFY payloads are
-// hard-capped at 8000 bytes by Postgres, and a full event (long assistant
-// text, large tool-call arguments) can exceed that. Listeners resolve the
-// pointer via getEventBySequence.
 export const CHAT_GENERATION_EVENTS_CHANNEL = 'chat_generation_events';
 
 namespace ChatGenerationEvents {
@@ -261,28 +225,12 @@ namespace ChatGenerationEvents {
   }
 }
 
-// Shared by appendEvent and appendEvents (appendEvent is just this called
-// with a one-item array — there's only one real implementation). Does three
-// things in sequence, each load-bearing:
-//   1. LOCK   — forUpdate() the run row so two concurrent appends to the
-//      same generation (e.g. a retried effect racing the original) can't
-//      both read the same "current projection" and clobber each other's
-//      projection update below.
-//   2. DEDUPE — if this exact batch was already durably appended by a prior
-//      attempt (checked via the first event's idempotencyKey), skip writing
-//      entirely and just re-fetch+return the same records, so callers can
-//      safely retry without double-appending.
-//   3. WRITE  — fold the batch through the pure reducer to compute the next
-//      projection, insert all rows in one statement (sequence assigned by
-//      the DB identity column; the app.notify_chat_generation_event trigger
-//      fires NOTIFY per row), then advance the run row to the folded state.
 async function appendEventsCore(
   handle: DbHandle,
   input: AppendChatGenerationEventsInput,
 ): Promise<ChatGenerationEventRecord[]> {
   if (input.events.length === 0) return [];
 
-  // --- 1. LOCK ---
   const run = await handle
     .selectFrom('app.chatGenerationRuns')
     .select([
@@ -301,10 +249,6 @@ async function appendEventsCore(
     .forUpdate()
     .executeTakeFirstOrThrow();
 
-  // --- 2. DEDUPE ---
-  // appendEvent/appendEvents are each called as one atomic unit, never
-  // partially, so if the *first* event's key is already durable the whole
-  // batch was already appended by a prior attempt.
   const firstKey = input.events[0]?.idempotencyKey;
   if (firstKey) {
     const existingFirst = await ChatGenerationEvents.getByIdempotencyKey(
@@ -339,7 +283,6 @@ async function appendEventsCore(
     }
   }
 
-  // --- 3. WRITE ---
   const identity = toGenerationIdentity(run);
   let current = toCurrentProjection(run);
   const values = input.events.map(({ event, idempotencyKey }) => {
@@ -376,9 +319,6 @@ async function appendEventsCore(
 }
 
 export const ChatGenerationRepository = {
-  // Used by regenerate once the replacement generation has committed — the
-  // superseded run is gone, not kept as a branch. Its events and tool
-  // effects cascade-delete with it.
   async deleteRun(
     handle: DbHandle,
     input: { generationId: string; ownerUserId: string },
@@ -390,8 +330,6 @@ export const ChatGenerationRepository = {
       .execute();
   },
 
-  // Used when messages are deleted or truncated (message delete, message edit)
-  // so the generation runs that produced or targeted them don't dangle.
   async deleteByMessageIds(
     handle: DbHandle,
     input: { chatId: string; messageIds: string[] },
@@ -459,12 +397,6 @@ export const ChatGenerationRepository = {
     return rows.map(toEventRecord);
   },
 
-  // Deliberately unscoped by ownerUserId, unlike listEvents: this is an
-  // internal server-side lookup used only to resolve a NOTIFY pointer
-  // (generationId + sequence) into a full record for local fan-out.
-  // Authorization already happened when the event was persisted; this
-  // matches the same trust boundary GenerationPubSub.subscribe already
-  // has (it also takes no ownerUserId).
   async getEventBySequence(
     handle: DbHandle,
     generationId: string,
@@ -495,14 +427,6 @@ export const ChatGenerationRepository = {
       .executeTakeFirstOrThrow();
   },
 
-  // Last-resort direct status write, bypassing the event-append/projection
-  // path entirely. Used only when appending a `generation.failed` event
-  // itself throws (e.g. DB hiccup) — without this, that run's status row is
-  // left non-terminal forever, since status otherwise only ever changes as a
-  // side effect of a successful appendEvent. The `status not in (...)` guard
-  // makes this safe against racing a concurrent successful completion: it
-  // only ever moves a still-in-flight row to `failed`, never clobbers an
-  // already-terminal one.
   async forceFail(
     handle: DbHandle,
     input: { generationId: string; ownerUserId: string; errorMessage: string },

@@ -1,11 +1,3 @@
-/**
- * Starling connector for the Hominem CLI.
- *
- * This is the standalone interface for the Starling client ported from
- * custom.legacy-starling. It deliberately delegates account, transaction,
- * balance, and savings-goal reads to starling.ts so every routine has one
- * implementation and one audit path.
- */
 import { finishRun, logRun } from '../../log/agent_log.ts';
 import { starlingAccounts, starlingBalances, starlingPull } from './client.ts';
 

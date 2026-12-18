@@ -30,7 +30,6 @@ export interface ComposerAttachment {
   uploadedFile?: UploadedFile;
 }
 
-// A photo that's been picked and is on its way up, shown as a thumbnail right away.
 export interface PendingUpload {
   id: string;
   name: string;
@@ -38,14 +37,12 @@ export interface PendingUpload {
 }
 
 export interface ComposerContextValue {
-  // Attachment state
   attachments: ComposerAttachment[];
   pendingUploads: PendingUpload[];
   dismissErrors: () => void;
   errors: string[];
   isUploading: boolean;
   progressByAssetId: Record<string, number>;
-  // Attachment operations
   onRemove: (id: string) => void;
   clearAttachments: () => void;
   pickAttachment: () => Promise<ComposerAttachment[]>;
@@ -53,7 +50,6 @@ export interface ComposerContextValue {
   markAttachmentsSubmitted: (fileIds: string[]) => void;
 }
 
-// Exported so the dev state gallery can feed fixed attach states to the real composer parts.
 const ComposerContext = createContext<ComposerContextValue | undefined>(undefined);
 
 interface ComposerProviderProps {
@@ -61,8 +57,6 @@ interface ComposerProviderProps {
   initialAttachments?: ComposerAttachment[];
 }
 
-// Prefer the server's `type` classification; only fall back to guessing from
-// the mimetype for files the server couldn't categorize.
 function getAttachmentType(uploadedFile: UploadedFile): string {
   return uploadedFile.type !== 'unknown'
     ? uploadedFile.type
@@ -76,9 +70,6 @@ export function ComposerProvider({ children, initialAttachments = [] }: Composer
   );
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const attachmentsRef = useRef(initialAttachments);
-  // File ids handed off to an in-flight submission (note/chat/message) --
-  // need to survive this provider unmounting mid-flight, see the cleanup
-  // effect below.
   const committedFileIdsRef = useRef<Set<string>>(new Set());
 
   const { uploadAssets, uploadState, clearErrors } = useFileUpload();
@@ -102,7 +93,6 @@ export function ComposerProvider({ children, initialAttachments = [] }: Composer
     [client],
   );
 
-  // Attachment operations
   const onRemove = useCallback(
     (id: string) => {
       const target = attachmentsRef.current.find((attachment) => attachment.id === id);
@@ -236,11 +226,6 @@ export function ComposerProvider({ children, initialAttachments = [] }: Composer
     ],
   );
 
-  // Cleans up any uploaded file still attached when this provider unmounts
-  // (e.g. the user backed out without submitting). Skips files
-  // markAttachmentsSubmitted() already claimed for an in-flight submission,
-  // so an unmount racing with that submission can't delete files the
-  // note/chat/message is about to reference.
   useEffect(
     () => () => {
       attachmentsRef.current.forEach((attachment) => {

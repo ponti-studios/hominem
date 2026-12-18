@@ -1,11 +1,3 @@
-/**
- * Native Plaid REST client.
- *
- * Plaid is INGEST ONLY (Charlie 2026-11-06): this client feeds transactions
- * into Hominem and never acts as a source for financial analysis. Credentials
- * and access tokens resolve from the machine environment and are never
- * written to audit events or command output.
- */
 import { z } from 'zod';
 
 import { applyEnvDefaults, requireEnv } from '../../../env.ts';
@@ -27,7 +19,6 @@ export interface PlaidConfig {
   clientId?: string;
   secret?: string;
   accessToken?: string;
-  /** Which connected bank `accessToken` belongs to, and its name. */
   itemId?: string;
   institution?: string;
   environment?: 'sandbox' | 'production';
@@ -55,7 +46,6 @@ export interface PlaidBody {
     iso_currency_code?: string;
     unofficial_currency_code?: string;
   }[];
-  /** liabilities --credential-id: per-card statement state. */
   liabilities?: {
     credit?: {
       account_id?: string;
@@ -201,7 +191,6 @@ export function plaidSetupStatus(cfg: PlaidConfig = {}): PlaidSetupStatus {
   };
 }
 
-/** Which countries' banks Link offers. Override with a comma list in PLAID_COUNTRY_CODES. */
 function countryCodes(): string[] {
   return (process.env.PLAID_COUNTRY_CODES ?? 'US,GB')
     .split(',')
@@ -209,7 +198,6 @@ function countryCodes(): string[] {
     .filter(Boolean);
 }
 
-/** With `repair`, Link fixes that bank's sign-in and keeps its account IDs. */
 export async function plaidLinkTokenCreate(
   cfg: PlaidConfig = {},
   repair?: PlaidItem,
@@ -228,7 +216,6 @@ export async function plaidLinkTokenCreate(
         ? { access_token: repair.accessToken }
         : {
             products: ['transactions'],
-            // Statement data where the bank has it, without hiding the banks that don't.
             optional_products: ['liabilities'],
             transactions: { days_requested: 730 },
           }),
@@ -240,7 +227,6 @@ export async function plaidLinkTokenCreate(
   return { linkToken: parsed.link_token, expiration: parsed.expiration };
 }
 
-/** Every connected bank for the current Plaid environment. */
 export async function plaidConnectedItems(cfg: PlaidConfig = {}): Promise<PlaidItem[]> {
   const { environment } = resolveConfig(cfg);
   return plaidItems(environment);
@@ -254,13 +240,11 @@ const itemStateSchema = z.object({
   }),
 });
 
-/** What Plaid says about one bank connection: its name, and why it's stuck if it is. */
 export async function plaidItemState(accessToken: string, cfg: PlaidConfig = {}) {
   const payload = await plaidPost('/item/get', { access_token: accessToken }, cfg, 'item');
   return itemStateSchema.parse(payload).item;
 }
 
-/** Trades Link's one-time token for a bank connection and saves it next to the others. */
 export async function plaidExchangePublicToken(
   publicToken: string,
   cfg: PlaidConfig = {},
@@ -274,7 +258,6 @@ export async function plaidExchangePublicToken(
   const { access_token: accessToken, item_id: itemId } = exchangeResponseSchema.parse(payload);
   const { environment } = resolveConfig(cfg);
   const connected = await plaidItems(environment);
-  // Save first: losing the token would strand a connection nobody can remove.
   const saved: PlaidItem = { itemId, accessToken, environment, accountIds: [], masks: [] };
   await savePlaidItem(saved);
   const state = await plaidItemState(accessToken, cfg);
@@ -295,7 +278,6 @@ export async function plaidExchangePublicToken(
       other.masks.some((mask) => item.masks.includes(mask)),
   );
   if (twin) {
-    // Two connections to the same accounts would sync everything twice.
     await plaidPost('/item/remove', { access_token: accessToken }, cfg, 'remove');
     await removePlaidItem(itemId);
     throw new Error(
@@ -422,7 +404,6 @@ function requireAccessToken(cfg: PlaidConfig): string {
   return cfg.accessToken ?? requireEnv('PLAID_ACCESS_TOKEN');
 }
 
-/** `plaid accounts` — balances per account plus institutions/credentials. */
 export async function plaidAccounts(cfg: PlaidConfig = {}): Promise<PlaidBody> {
   const accessToken = requireAccessToken(cfg);
   const payload = await plaidPost('/accounts/get', { access_token: accessToken }, cfg, 'accounts');
@@ -457,7 +438,6 @@ export async function plaidAccounts(cfg: PlaidConfig = {}): Promise<PlaidBody> {
   };
 }
 
-/** `plaid liabilities --credential-id C` — card statement state per credential. */
 export async function plaidLiabilities(
   credentialId: string,
   cfg: PlaidConfig = {},
@@ -485,7 +465,6 @@ export async function plaidLiabilities(
   };
 }
 
-/** `plaid transactions-get` over a raw window — the settled gap read (Layer 1). */
 export async function plaidTransactionsWindow(
   from: string,
   to: string,

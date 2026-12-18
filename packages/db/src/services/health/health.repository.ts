@@ -10,9 +10,6 @@ import type {
   AppHealthSymptoms,
 } from '../../types/database';
 
-// Health domain (docs/tasks/health-domain.md): symptoms, visits, kitchen.
-// Rows stay private; every export is a DTO (see hominem-database skill).
-
 type SymptomRow = Selectable<AppHealthSymptoms>;
 type AppointmentRow = Selectable<AppHealthAppointments>;
 type StockRow = Selectable<AppHealthKitchenStock>;
@@ -100,8 +97,6 @@ function toSymptomDto(row: SymptomRow): HealthSymptomRecord {
   };
 }
 
-// visitAt is stored as a timestamptz built from the client's naive date+time
-// read as UTC, so splitting it back here round-trips the wall time exactly.
 function splitVisitAt(value: string | Date): { date: string; time: string } {
   const d = new Date(value);
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -144,8 +139,6 @@ function toStockDto(row: StockRow): KitchenStockRecord {
     quantity: Number(row.quantity),
   };
 }
-
-// --- Symptoms ---------------------------------------------------------------
 
 export async function listHealthSymptoms(
   handle: DbHandle,
@@ -237,8 +230,6 @@ export async function removeHealthSymptom(
   if (Number(result.numDeletedRows) === 0) throw new NotFoundError('Health symptom');
 }
 
-// --- Appointments -----------------------------------------------------------
-
 export async function listHealthAppointments(
   handle: DbHandle,
   input: { userId: string },
@@ -312,8 +303,6 @@ export async function removeHealthAppointment(
     .executeTakeFirst();
   if (Number(result.numDeletedRows) === 0) throw new NotFoundError('Health appointment');
 }
-
-// --- Kitchen ----------------------------------------------------------------
 
 const KITCHEN_LOCK_KEY = 753067219814;
 const round3 = (n: number) => Math.round(n * 1000) / 1000;

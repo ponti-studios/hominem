@@ -19,10 +19,7 @@ const FLOAT_DISTANCE = 5;
 const FLOAT_DURATION_MS = 1800;
 
 interface AuthMascotProps {
-  // Gently bob up and down. The launch overlay turns this off: the native splash it continues from is
-  // a still image.
   floating?: boolean;
-  // Do the little hello bounce once on mount.
   greet?: boolean;
   onLoad?: () => void;
 }
@@ -55,7 +52,6 @@ export function AuthMascot({ floating = true, greet = false, onLoad }: AuthMasco
     if (!greet || reducedMotion) {
       return;
     }
-    // Short and snappy: a quick rise, then a stiff spring that settles in well under half a second.
     greetScale.set(
       withSequence(
         withTiming(0.96, { duration: 0 }),

@@ -19,7 +19,6 @@ const DEFAULT_API = 'https://tasks.googleapis.com/tasks/v1';
 
 type TokenFile = HominemToken & { scope?: unknown };
 
-// Passthrough keeps the older space-separated `scope` field.
 const savedTokenSchema = tokenFileSchema.passthrough();
 
 class NamedError extends Error {
@@ -159,7 +158,6 @@ async function accessToken(): Promise<string> {
   return token.token;
 }
 
-/** The access token only ever goes to Google, or to a loopback stand-in for tests. */
 function apiBase(): string {
   const url = new URL(process.env.GOOGLE_TASKS_API_URL ?? DEFAULT_API);
   const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);

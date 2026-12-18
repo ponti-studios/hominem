@@ -15,7 +15,6 @@ describe('dock resting inset', () => {
 });
 
 describe('dock keyboard lift', () => {
-  // KeyboardStickyView lifts the dock by (keyboardHeight - offset.opened).
   const bottomEdgeAboveScreen = (restingInset: number, keyboardHeight: number) =>
     restingInset + (keyboardHeight - getDockKeyboardOffset(restingInset));
 
@@ -32,7 +31,6 @@ describe('floating composer inset', () => {
   });
 
   it('reserves exactly the overlap the lifted dock has with the content above it', () => {
-    // Lifted dock bottom is 348 above the screen; at rest it is 42 above it.
     expect(getFloatingDockInset({ keyboardHeight: 336, restingInset: 42 })).toBe(306);
     expect(getFloatingDockInset({ keyboardHeight: 336, restingInset: 92 })).toBe(256);
   });

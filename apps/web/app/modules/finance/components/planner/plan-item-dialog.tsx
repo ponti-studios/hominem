@@ -1,5 +1,5 @@
 import { DatePicker } from '@ponti-studios/ui/forms';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { ActionDialog, AmountField, FilterTabs, FormSection } from '~/components/design';
 import { Button } from '~/components/ui/button';
@@ -38,7 +38,7 @@ export function PlanItemDialog({
     item && item.amount > 0 ? 'income' : 'spend',
   );
   const [date, setDate] = useState(item?.date ?? defaultDate);
-  const [dateChosen, setDateChosen] = useState(false);
+  const dateChosen = useRef(false);
   const [repeat, setRepeat] = useState<PlanRepeat>(item?.repeat ?? 'once');
   const value = Number(amount);
   const valid = Number.isFinite(value) && value > 0 && date !== '';
@@ -47,7 +47,7 @@ export function PlanItemDialog({
   // paycheck or bill can't quietly land weeks after the ones she's counting on.
   const changeRepeat = (next: PlanRepeat) => {
     setRepeat(next);
-    if (next !== 'once' && !dateChosen && date > today) setDate(today);
+    if (next !== 'once' && !dateChosen.current && date > today) setDate(today);
   };
 
   const save = () => {
@@ -117,7 +117,7 @@ export function PlanItemDialog({
         label={dateLabel}
         onValueChange={(value) => {
           setDate(value ?? '');
-          setDateChosen(true);
+          dateChosen.current = true;
         }}
         value={date}
       />

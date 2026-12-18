@@ -39,11 +39,9 @@ export type { RawRequestOptions, CallOptions, LimitOptions } from './context.ts'
 export type { RequestBody } from './http.ts';
 export type { Translator } from './i18n/index.ts';
 
-// auth
 export { parseAuth, determineAuthType, type AuthInput, type ParsedAuth } from './auth/index.ts';
 export { getAuthorization, sapisidFromCookie, parseCookie } from './auth/browser.ts';
 
-// endpoint option and result types
 export type {
   ArtistOrder,
   HomeOptions,

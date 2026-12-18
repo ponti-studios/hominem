@@ -1,4 +1,3 @@
-/** Port of ytmusicapi/parsers/explore.py. */
 import {
   ICON_TYPE,
   NAVIGATION_BROWSE_ID,
@@ -37,7 +36,6 @@ export function parseChartSong(data: any): Record<string, any> {
 }
 
 export function parseTrendingItem(data: any): Record<string, any> {
-  // optional: greyed-out (unplayable) tracks have no play endpoint; upstream raises KeyError
   const videoType = nav(data, PLAY_VIDEO_TYPE, true);
   return videoType === 'MUSIC_VIDEO_TYPE_PODCAST_EPISODE'
     ? parseEpisodeFlat(data)
@@ -55,7 +53,6 @@ export function parseChartPlaylist(data: any): Record<string, any> {
 export function parseChartEpisode(data: any): Record<string, any> {
   const { index: _index, ...episode } = parseEpisode(data);
   episode.podcast = parseIdName(nav(data, ['secondTitle', 'runs', 0]));
-  // upstream reads only playbackProgress, which current responses lack; the subtitle is "<date> • <duration>"
   const subtitleRuns: any[] | null = nav(data, ['subtitle', 'runs'], true);
   episode.duration =
     nav(data, ['playbackProgress', ...PROGRESS_RENDERER, ...DURATION_TEXT], true) ??

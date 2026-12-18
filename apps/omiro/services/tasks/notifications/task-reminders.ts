@@ -2,7 +2,6 @@ import type { StoredTask } from '../sync/task-mapping';
 
 // iOS keeps at most 64 local notifications pending; stay under it.
 export const MAX_SCHEDULED = 60;
-// A task placed on a day, not a time, reminds at this hour.
 const DATE_ONLY_HOUR = 9;
 
 export interface PlannedReminder {
@@ -20,8 +19,6 @@ function isMidnight(date: Date) {
   );
 }
 
-// When a task should nudge: a time block at its start, a single time at that
-// time, a day-only task at 9:00 that day. Null for undated tasks.
 export function reminderTime(task: Pick<StoredTask, 'startAt' | 'dueAt'>): Date | null {
   const when = task.startAt ?? task.dueAt;
   if (!when) {
@@ -36,7 +33,6 @@ export function reminderTime(task: Pick<StoredTask, 'startAt' | 'dueAt'>): Date 
     : date;
 }
 
-// Every future reminder for open tasks, soonest first, capped for iOS.
 export function planReminders(tasks: StoredTask[], now: Date): PlannedReminder[] {
   return tasks
     .flatMap((task) => {
@@ -51,8 +47,6 @@ export interface ScheduledReminder {
   taskId: string;
   at: number;
   title: string;
-  // False for a reminder scheduled before reminders had buttons; it is
-  // scheduled again so it gets them.
   actionable?: boolean;
 }
 
@@ -62,8 +56,6 @@ export interface ReminderScheduler {
   cancel: (taskId: string) => Promise<void>;
 }
 
-// Brings the device's scheduled notifications in line with the plan, touching
-// only what differs.
 export async function reconcileReminders(
   scheduler: ReminderScheduler,
   planned: PlannedReminder[],

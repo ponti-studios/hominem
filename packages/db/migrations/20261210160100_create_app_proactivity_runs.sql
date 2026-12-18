@@ -1,8 +1,3 @@
--- Persist proactivity evaluation runs so a decision survives the process that
--- produced it: a scheduled pass runs in the worker, the app reads in the HTTP
--- server. One row per (owner, trigger) is the idempotency boundary the engine's
--- journal already assumes; the document keeps evaluations, their evidence
--- citations, and the delivery intents that were recorded rather than sent.
 
 -- +goose Up
 -- +goose StatementBegin

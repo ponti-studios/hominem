@@ -1,14 +1,5 @@
 import type { CopilotTransactionType, ParsedRow } from './types';
 
-/**
- * A known collision where one Copilot `account` label covers rows that belong
- * to a sibling real account (ADR-0006 in the retired pfin pipeline).
- * `descriptions` selects the rows to redirect; `alwaysCreditDescriptions`
- * marks the subset that is always inbound on the target (ADR-0007), ignoring
- * raw sign entirely.
- * Resolution never mints accounts — an unmatched target still goes through
- * normal account resolution so a human confirms it.
- */
 export interface DescriptionAccountSplit {
   sourceAccount: string;
   targetAccount: string;
@@ -24,13 +15,6 @@ export interface ResolvedSign {
   reviewReason: string | null;
 }
 
-/**
- * Resolve a Copilot raw amount to the ledger's money-out-negative convention.
- * `income` rows are forced positive (Copilot's raw sign is unreliable there);
- * `internal transfer` rows take the majority-case negation but are always
- * flagged — a same-amount pair across two accounts is usually two legs of one
- * real transfer, and the direction must be confirmed, never guessed.
- */
 export function resolveCopilotSign(
   type: CopilotTransactionType | string,
   rawAmount: string,
@@ -64,11 +48,6 @@ export function resolveCopilotSign(
   };
 }
 
-/**
- * Redirect rows whose Copilot account label is a known collision to the real
- * target account. Returns replacement rows (with `account` swapped) plus the
- * line numbers whose sign is forced credit by a verified always-credit rule.
- */
 export function applyDescriptionSplits(
   rows: ParsedRow[],
   splits: readonly DescriptionAccountSplit[],
@@ -96,22 +75,11 @@ export function applyDescriptionSplits(
   return { rows: mapped, forcedCreditLines };
 }
 
-/**
- * Whether a Copilot `recurring` field marks an active series. The export
- * carries the series name (e.g. 'Netflix') instead of a boolean, so any
- * non-empty value other than 'false' counts.
- */
 export function isRecurringActive(value: string | null): boolean {
   const normalized = value?.trim().toLowerCase() ?? '';
   return normalized !== '' && normalized !== 'false';
 }
 
-/**
- * Canonical ledger identity for cross-source dedup: resolved account,
- * posting date, absolute 2dp amount, and trimmed lowercase description.
- * Matches the pfin archive's dedup key, so a fresh Copilot export can
- * never re-import a row the books already hold under another source.
- */
 export function ledgerCompositeKey(
   accountId: string,
   postedOn: string | Date,

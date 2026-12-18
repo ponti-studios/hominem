@@ -11,14 +11,10 @@ export interface OutboxOp {
   taskId: string;
   payload: OutboxPayload;
   createdAt: string;
-  // A pending op is retried on every sync; a failed one was refused by the
-  // server for good (for example a task with no date) and waits for the user.
   status: 'pending' | 'failed';
   failedReason: string | null;
 }
 
-// The device's copy of the user's tasks plus the queue of changes the server
-// has not accepted yet. Synchronous because every implementation is local.
 export interface TaskStore {
   listTasks(): StoredTask[];
   getTask(id: string): StoredTask | null;

@@ -107,12 +107,9 @@ describe('chat cache paced streaming', () => {
 
     const live = () => deriveChatRows(read() ?? [], getLiveChat(CHAT_ID));
 
-    // Nothing shown yet and the commit is parked behind the paced reveal.
     expect(read()).toBeUndefined();
     expect(live()).toEqual([]);
 
-    // Words land in the streaming store, not the cache: the cache is never
-    // touched mid-reply, and the one streaming row keeps the same key.
     vi.advanceTimersByTime(50);
     const row = live().find((m) => m.isStreaming);
     const partial = getStreamingMessageText(`streaming-${GENERATION_ID}`);
@@ -135,7 +132,6 @@ describe('chat cache paced streaming', () => {
     expect(final).toEqual([
       expect.objectContaining({ role: 'assistant', message: committed.content }),
     ]);
-    // The bubble that streamed is the bubble that stays: same key, no remount.
     expect(final[0]?.renderKey).toBe(row?.renderKey);
   });
 
@@ -151,7 +147,6 @@ describe('chat cache paced streaming', () => {
     vi.advanceTimersByTime(300);
     expect(getStreamingMessageText(`streaming-${GENERATION_ID}`).length).toBeGreaterThan(0);
 
-    // Drain so the module-level queue doesn't leak into the next test.
     handleChatGenerationEvent({ queryClient, chatId: CHAT_ID, generation, event: commit() });
     vi.advanceTimersByTime(5000);
   });

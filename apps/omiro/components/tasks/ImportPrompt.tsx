@@ -10,8 +10,6 @@ interface ImportPromptProps {
   onStartFresh: () => void;
 }
 
-// First run: bring Reminders along or begin empty. Importing moves them, so
-// the line under the title says they leave Reminders.
 export function ImportPrompt({ count, busy, onImport, onStartFresh }: ImportPromptProps) {
   const styles = useStyles((theme) => ({
     card: {

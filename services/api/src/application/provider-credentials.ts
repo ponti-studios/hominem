@@ -112,9 +112,9 @@ export async function mintCredential(
     .filter((row) => row.deviceId !== input.deviceId)
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   // A new device beyond the limit ends the oldest other device's key.
-  const evicted =
-    others.length >= DEVICE_LIMIT ? others.slice(0, others.length - DEVICE_LIMIT + 1) : [];
-  const kept = others.filter((row) => !evicted.includes(row));
+  const evictedCount = others.length >= DEVICE_LIMIT ? others.length - DEVICE_LIMIT + 1 : 0;
+  const evicted = others.slice(0, evictedCount);
+  const kept = others.slice(evictedCount);
 
   let grant: number;
   if (deps.credit) {
@@ -127,8 +127,11 @@ export async function mintCredential(
     // Spend counts every key of this month, revoked or not. Unspent allowance on the keys that
     // stay is already promised, so it comes off what is left.
     const thisMonth = keysCountingThisMonth(rows, now);
-    const usage = new Map<string, number>();
-    for (const row of thisMonth) usage.set(row.keyHash, await keys.usageMonthly(row.keyHash));
+    const usage = new Map(
+      await Promise.all(
+        thisMonth.map(async (row) => [row.keyHash, await keys.usageMonthly(row.keyHash)] as const),
+      ),
+    );
     const spent = [...usage.values()].reduce((sum, value) => sum + value, 0);
     const promised = kept
       .filter((row) => row.period === period)
@@ -302,7 +305,7 @@ export async function revokeCredential(
 export async function revokeAllCredentials(deps: CredentialDeps, userId: string): Promise<number> {
   const now = (deps.now ?? (() => new Date()))();
   const live = (await deps.store.rows(userId)).filter((row) => row.revokedAt === null);
-  for (const row of live) await deps.store.markRevoked(row.keyHash, now);
+  await Promise.all(live.map((row) => deps.store.markRevoked(row.keyHash, now)));
   await disableAll(
     deps,
     live.map((row) => row.keyHash),
@@ -324,16 +327,18 @@ export async function reapCredentials(deps: CredentialDeps, userId: string): Pro
 
 async function disableAll(deps: CredentialDeps, hashes: string[]): Promise<void> {
   const at = (deps.now ?? (() => new Date()))();
-  for (const hash of hashes) {
-    try {
-      await deps.keys.disable(hash);
-      await deps.store.markDisabled(hash, at);
-    } catch (error) {
-      // The row stays revoked-but-not-disabled; the reaper tries again.
-      deps.log?.('credential_disable_failed', {
-        hash,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
+  await Promise.all(
+    hashes.map(async (hash) => {
+      try {
+        await deps.keys.disable(hash);
+        await deps.store.markDisabled(hash, at);
+      } catch (error) {
+        // The row stays revoked-but-not-disabled; the reaper tries again.
+        deps.log?.('credential_disable_failed', {
+          hash,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }),
+  );
 }

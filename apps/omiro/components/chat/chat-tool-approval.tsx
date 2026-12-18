@@ -1,5 +1,5 @@
 import type { ChatMessageItem } from '@hominem/chat';
-import { createContext, useContext } from 'react';
+import { useContext } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useAppTheme } from '~/components/theme';
@@ -7,22 +7,11 @@ import AppIcon from '~/components/ui/icon';
 import t from '~/translations';
 
 import { useToolCardStyles } from './chat-card.styles';
+import { ToolApprovalContext } from './chat-tool-approval-context';
 import { describeToolArgs, formatToolName, getToolIcon } from './chat-tool-call.helpers';
 
 type ToolCall = NonNullable<ChatMessageItem['toolCalls']>[number];
 
-interface ToolApproval {
-  // The one call the conversation is waiting on.
-  toolCallId?: string;
-  disabled: boolean;
-  respond: (approved: boolean) => void;
-}
-
-// Context rather than props: the answer belongs to the screen, and the card sits
-// four components deep inside a recycled list row.
-export const ToolApprovalContext = createContext<ToolApproval | null>(null);
-
-// What the person is being asked to approve, with the answer right on it.
 export function ToolApprovalCard({ toolCall }: { toolCall: ToolCall }) {
   const approval = useContext(ToolApprovalContext);
   const { primary } = useAppTheme().colors;

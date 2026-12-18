@@ -1,0 +1,38 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Account-change evidence. Run this flow after signing in as a second synthetic
+# E2E_USER_EMAIL (for example visual2@test.hakumi.io) with a reset keychain and
+# MMKV, so the chat list is rebuilt from the server rather than inheriting the
+# first account's local cache.
+
+- runFlow: ../subflows/reset-to-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'chat-tab-screen'
+    timeout: 20000
+- takeScreenshot: omiro-account-01-second-account-inbox
+- openLink: 'hakumi-dev:///new-chat'
+- extendedWaitUntil:
+    visible:
+      id: 'new-chat-composer-input'
+    timeout: 10000
+- takeScreenshot: omiro-account-02-second-account-new-chat
+- tapOn:
+    id: 'new-chat-composer-input'
+- inputText: 'ACCOUNT-01-SECOND-ACCOUNT'
+- tapOn:
+    id: 'new-chat-submit'
+- extendedWaitUntil:
+    visible:
+      id: 'chat-composer-input'
+    timeout: 45000
+- extendedWaitUntil:
+    visible: 'Scripted response: ACCOUNT-01-SECOND-ACCOUNT.*'
+    timeout: 30000
+- takeScreenshot: omiro-account-03-second-account-chat
+- openLink: 'hakumi-dev:///chat'
+- extendedWaitUntil:
+    visible:
+      id: 'chat-tab-screen'
+    timeout: 10000
+- takeScreenshot: omiro-account-04-second-account-list

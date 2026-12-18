@@ -1,5 +1,4 @@
 import type { CallOptions, ClientContext, LimitOptions } from '../context.ts';
-/** Port of ytmusicapi/mixins/podcasts.py. */
 import { getContinuations } from '../continuations.ts';
 import { YTMusicServerError } from '../errors.ts';
 import {
@@ -39,7 +38,6 @@ import type {
 const parseEpisodes = (contents: any[]) => parseContentList(contents, parseEpisode, MMRIR);
 
 export const podcastMethods = {
-  /** A podcast channel page: its podcasts and episodes. */
   async getChannel(
     this: ClientContext,
     channelId: string,
@@ -61,7 +59,6 @@ export const podcastMethods = {
     return channel as Channel;
   },
 
-  /** All episodes of a channel, using `params` from the channel's `episodes` section. */
   async getChannelEpisodes(
     this: ClientContext,
     channelId: string,
@@ -78,10 +75,6 @@ export const podcastMethods = {
     ) as EpisodeSummary[];
   },
 
-  /**
-   * A podcast and its episodes.
-   * @param playlistId podcast playlist id (`MPSP` prefix optional)
-   */
   async getPodcast(
     this: ClientContext,
     playlistId: string,
@@ -115,10 +108,6 @@ export const podcastMethods = {
     return podcast as Podcast;
   },
 
-  /**
-   * A podcast episode.
-   * @param videoId episode video id (`MPED` prefix optional)
-   */
   async getEpisode(
     this: ClientContext,
     videoId: string,
@@ -139,20 +128,14 @@ export const podcastMethods = {
     return episode as Episode;
   },
 
-  /**
-   * An episodes playlist of the signed-in account: "New episodes" (`RDPN`, default) or
-   * "Episodes for later" (`SE`). Requires authentication.
-   */
   async getEpisodesPlaylist(
     this: ClientContext,
     playlistId = 'RDPN',
     options: CallOptions = {},
   ): Promise<EpisodesPlaylist> {
-    // both playlists belong to the signed-in account
     this.checkAuth();
     const browseId = playlistId.startsWith('VL') ? playlistId : `VL${playlistId}`;
     const response = await this.sendRequest('browse', { browseId }, { signal: options.signal });
-    // upstream raises KeyError: e.g. "New episodes" is empty (no contents) unless the account follows podcasts
     if (!has(response, 'contents')) {
       throw new YTMusicServerError(
         `No content returned by the server for ${playlistId}. "New episodes" (RDPN) requires authentication ` +
@@ -165,12 +148,10 @@ export const podcastMethods = {
       'secondaryContents',
       ...SECTION_LIST_ITEM,
     ]);
-    // "Episodes for later" (SE) now uses a playlist shelf, which omits `contents` when it is empty
     const results = nav(section, MUSIC_SHELF, true) ?? nav(section, ['musicPlaylistShelfRenderer']);
     playlist.episodes = parseEpisodes(results.contents ?? []);
     return playlist as EpisodesPlaylist;
   },
 };
 
-/** Podcast methods of {@link YTMusic}. */
 export type PodcastMethods = typeof podcastMethods;

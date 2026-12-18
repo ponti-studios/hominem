@@ -1,4 +1,3 @@
-/** Port of ytmusicapi/parsers/podcasts.py. */
 import {
   DESCRIPTION,
   DESCRIPTION_SHELF,
@@ -28,16 +27,11 @@ import { getFlexColumnItem, parseIdName } from './utils.ts';
 export const PROGRESS_RENDERER = ['musicPlaybackProgressRenderer'] as const;
 export const DURATION_TEXT = ['durationText', 'runs', 1, 'text'] as const;
 
-/**
- * One element of a parsed description. Upstream uses `DescriptionElement` / `Link` / `Timestamp`
- * classes; here a `type` discriminator tells them apart.
- */
 export type DescriptionElement =
   | { type: 'text'; text: string }
   | { type: 'link'; text: string; url: string }
   | { type: 'timestamp'; text: string; seconds: number | null };
 
-/** A parsed description: its elements, plus `text`, the concatenated plain text. */
 export interface Description {
   text: string;
   elements: DescriptionElement[];
@@ -66,7 +60,6 @@ export function parseDescription(descriptionRuns: readonly any[]): Description {
   return { text: elements.map((e) => e.text).join(''), elements };
 }
 
-/** Common left hand side (header) items of an episode or podcast page. */
 export function parseBaseHeader(header: any): Record<string, any> {
   const strapline = nav(header, ['straplineTextOne']);
   const author = {
@@ -105,7 +98,6 @@ export function parseEpisodeHeader(header: any): Record<string, any> {
   return metadata;
 }
 
-/** A single episode under "Episodes" on a channel page or on a podcast page. */
 export function parseEpisode(data: any): Record<string, any> {
   return {
     index: nav(data, ['onTap', 'watchEndpoint', 'index'], true) ?? null,
@@ -133,7 +125,6 @@ export function parseEpisodeFlat(data: any): Record<string, any> {
   };
 }
 
-/** A single podcast under "Podcasts" on a channel page. */
 export function parsePodcast(data: any): Record<string, any> {
   return {
     title: nav(data, TITLE_TEXT),

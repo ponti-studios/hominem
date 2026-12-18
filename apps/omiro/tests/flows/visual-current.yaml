@@ -1,0 +1,62 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Visual sweep of the current navigation and chat surfaces. Uses deep links and
+# current testIDs so it does not depend on the older chat-back-button or tab
+# composer flows.
+
+- runFlow: ../subflows/open-dev-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'chat-tab-screen'
+    timeout: 20000
+- takeScreenshot: omiro-visual-01-inbox
+
+# Drawer and settings entry.
+- openLink: 'hakumi-dev:///new-chat'
+- extendedWaitUntil:
+    visible:
+      id: 'new-chat-menu-button'
+    timeout: 10000
+- tapOn:
+    id: 'new-chat-menu-button'
+- extendedWaitUntil:
+    visible:
+      id: 'side-drawer-list'
+    timeout: 5000
+- takeScreenshot: omiro-visual-02-drawer
+- tapOn:
+    id: 'side-drawer-settings'
+- extendedWaitUntil:
+    visible:
+      id: 'settings-appearance-system'
+    timeout: 10000
+- takeScreenshot: omiro-visual-03-settings
+
+# Text chat in a fresh chat.
+- openLink: 'hakumi-dev:///new-chat'
+- extendedWaitUntil:
+    visible:
+      id: 'new-chat-composer-input'
+    timeout: 10000
+- evalScript: ${output.visualText = 'VISUAL-TEXT-' + new Date().getTime()}
+- tapOn:
+    id: 'new-chat-composer-input'
+- inputText: ${output.visualText}
+- takeScreenshot: omiro-visual-04-new-chat
+- tapOn:
+    id: 'new-chat-submit'
+- extendedWaitUntil:
+    visible:
+      id: 'chat-composer-input'
+    timeout: 45000
+- extendedWaitUntil:
+    visible: 'Scripted response: ${output.visualText}.*'
+    timeout: 30000
+- takeScreenshot: omiro-visual-05-text-chat
+
+# Conversation actions sheet and chat settings picker.
+- tapOn:
+    id: 'chat-more-button'
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: omiro-visual-06-actions-sheet

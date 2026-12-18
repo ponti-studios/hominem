@@ -44,7 +44,11 @@ function money(amount: number, currency = 'GBP', cents = false): string {
   return formatter.format(amount);
 }
 
-const dayFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+const dayFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
 
 function stateLabel(state: SuggestionState, snoozedUntil?: string): string {
   switch (state) {
@@ -89,6 +93,152 @@ function offerCopy(review: SuggestionReview): { title: string; effect: string; c
   }
 }
 
+function stateTone(state: SuggestionState): string {
+  if (state === 'applied') return 'text-emerald-700 dark:text-emerald-400';
+  if (state === 'needs-you') return 'text-amber-700 dark:text-amber-400';
+  return 'text-muted-foreground';
+}
+
+type PreparedCharge = NonNullable<SuggestionModel['preparedCharges']>[number];
+
+function ChargesList({ charges }: { charges: PreparedCharge[] }) {
+  return (
+    <div className="mt-4 border-t border-border pt-3">
+      <ul>
+        {charges.map((charge) => (
+          <li
+            className="flex items-baseline justify-between gap-4 border-b border-border py-2 text-[13px] text-muted-foreground last:border-0"
+            key={charge.merchant}
+          >
+            <span>
+              {charge.merchant}
+              {charge.charges > 1 ? ` · ${charge.charges} charges` : ''}
+            </span>
+            <span className="font-medium text-foreground tabular-nums">
+              {money(charge.amount, 'GBP', true)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[11.5px] text-muted-foreground">
+        November&rsquo;s largest non-transfer charges. Nothing is cancelled or contacted.
+      </p>
+    </div>
+  );
+}
+
+function SettledNotice({
+  busy,
+  onUndo,
+  state,
+  suggestion,
+}: {
+  busy: boolean | undefined;
+  onUndo: (() => void) | undefined;
+  state: SuggestionState;
+  suggestion: SuggestionModel;
+}) {
+  const isApplied = state === 'applied';
+  return (
+    <div
+      className={cn(
+        'mt-4 flex items-center gap-2.5 rounded-sm px-3.5 py-2.5 text-[13px]',
+        isApplied
+          ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+          : 'bg-muted text-muted-foreground',
+      )}
+    >
+      <span className="min-w-0 flex-1">
+        {isApplied
+          ? (suggestion.appliedLabel ?? 'Done.')
+          : `Snoozed until ${suggestion.snoozedUntil ? dayFormat.format(new Date(suggestion.snoozedUntil)) : 'later'}. I will only come back sooner if this changes materially.`}
+      </span>
+      {onUndo ? (
+        <button
+          className="shrink-0 font-semibold underline underline-offset-2 disabled:opacity-50"
+          disabled={busy}
+          onClick={onUndo}
+          type="button"
+        >
+          Undo
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function OfferPanel({
+  busy,
+  defaultReviewing,
+  offer,
+  onApply,
+  onSnooze,
+  suggestion,
+}: {
+  busy: boolean | undefined;
+  defaultReviewing: boolean;
+  offer: ReturnType<typeof offerCopy>;
+  onApply: ProactivitySuggestionProps['onApply'];
+  onSnooze: (() => void) | undefined;
+  suggestion: SuggestionModel;
+}) {
+  const [reviewing, setReviewing] = useState(defaultReviewing);
+  const [chargesOpen, setChargesOpen] = useState(false);
+  const review = suggestion.review;
+  const Review = REVIEW_COMPONENTS[review.kind];
+  const charges = suggestion.preparedCharges;
+
+  function apply(value?: number) {
+    onApply({ kind: review.kind, value });
+    setReviewing(false);
+  }
+
+  return (
+    <div className="mt-4 overflow-hidden rounded-sm border border-border">
+      <div className="border-b border-border px-4 py-2.5 font-mono text-[9.5px] tracking-[0.14em] text-muted-foreground uppercase">
+        Review and apply
+      </div>
+      <div className="px-4 py-4">
+        {reviewing ? (
+          <Review
+            busy={busy}
+            onApply={apply}
+            onCancel={() => setReviewing(false)}
+            review={review}
+          />
+        ) : (
+          <>
+            <p className="text-[14.5px] leading-snug font-semibold">{offer.title}</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{offer.effect}</p>
+            <div className="mt-3.5 flex flex-wrap items-center gap-2">
+              <Button disabled={busy} onClick={() => setReviewing(true)} size="sm">
+                {offer.cta}
+              </Button>
+              {onSnooze ? (
+                <Button disabled={busy} onClick={onSnooze} size="sm" variant="ghost">
+                  Not now
+                </Button>
+              ) : null}
+              {charges?.length ? (
+                <Button
+                  className="ml-auto"
+                  onClick={() => setChargesOpen((open) => !open)}
+                  size="sm"
+                  variant="outline"
+                >
+                  {chargesOpen ? 'Hide charges' : 'Show the charges'}
+                </Button>
+              ) : null}
+            </div>
+
+            {chargesOpen && charges?.length ? <ChargesList charges={charges} /> : null}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function ProactivitySuggestion({
   suggestion,
   state,
@@ -99,22 +249,8 @@ export function ProactivitySuggestion({
   onUndo,
   onSnooze,
 }: ProactivitySuggestionProps) {
-  const [reviewing, setReviewing] = useState(defaultReviewing);
-  const [chargesOpen, setChargesOpen] = useState(false);
-  const Review = REVIEW_COMPONENTS[suggestion.review.kind];
   const offer = offerCopy(suggestion.review);
   const settled = state === 'applied' || state === 'snoozed';
-  const tone =
-    state === 'applied'
-      ? 'text-emerald-700 dark:text-emerald-400'
-      : state === 'needs-you'
-        ? 'text-amber-700 dark:text-amber-400'
-        : 'text-muted-foreground';
-
-  const apply = (value?: number) => {
-    onApply({ kind: suggestion.review.kind, value });
-    setReviewing(false);
-  };
 
   return (
     <details
@@ -136,7 +272,9 @@ export function ProactivitySuggestion({
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-3 pt-0.5">
-          <span className={cn('font-mono text-[9.5px] tracking-[0.13em] uppercase', tone)}>
+          <span
+            className={cn('font-mono text-[9.5px] tracking-[0.13em] uppercase', stateTone(state))}
+          >
             {stateLabel(state, suggestion.snoozedUntil)}
           </span>
           <span className="grid size-5 place-items-center rounded-full border border-border text-xs text-muted-foreground transition-transform group-open:rotate-45">
@@ -149,98 +287,16 @@ export function ProactivitySuggestion({
         <p className="text-sm leading-relaxed text-muted-foreground">{suggestion.reason}</p>
 
         {settled ? (
-          <div
-            className={cn(
-              'mt-4 flex items-center gap-2.5 rounded-sm px-3.5 py-2.5 text-[13px]',
-              state === 'applied'
-                ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
-                : 'bg-muted text-muted-foreground',
-            )}
-          >
-            <span className="min-w-0 flex-1">
-              {state === 'applied'
-                ? (suggestion.appliedLabel ?? 'Done.')
-                : `Snoozed until ${suggestion.snoozedUntil ? dayFormat.format(new Date(suggestion.snoozedUntil)) : 'later'}. I will only come back sooner if this changes materially.`}
-            </span>
-            {onUndo ? (
-              <button
-                className="shrink-0 font-semibold underline underline-offset-2 disabled:opacity-50"
-                disabled={busy}
-                onClick={onUndo}
-                type="button"
-              >
-                Undo
-              </button>
-            ) : null}
-          </div>
+          <SettledNotice busy={busy} onUndo={onUndo} state={state} suggestion={suggestion} />
         ) : (
-          <div className="mt-4 overflow-hidden rounded-sm border border-border">
-            <div className="border-b border-border px-4 py-2.5 font-mono text-[9.5px] tracking-[0.14em] text-muted-foreground uppercase">
-              Review and apply
-            </div>
-            <div className="px-4 py-4">
-              {reviewing ? (
-                <Review
-                  busy={busy}
-                  onApply={apply}
-                  onCancel={() => setReviewing(false)}
-                  review={suggestion.review}
-                />
-              ) : (
-                <>
-                  <p className="text-[14.5px] leading-snug font-semibold">{offer.title}</p>
-                  <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
-                    {offer.effect}
-                  </p>
-                  <div className="mt-3.5 flex flex-wrap items-center gap-2">
-                    <Button disabled={busy} onClick={() => setReviewing(true)} size="sm">
-                      {offer.cta}
-                    </Button>
-                    {onSnooze ? (
-                      <Button disabled={busy} onClick={onSnooze} size="sm" variant="ghost">
-                        Not now
-                      </Button>
-                    ) : null}
-                    {suggestion.preparedCharges?.length ? (
-                      <Button
-                        className="ml-auto"
-                        onClick={() => setChargesOpen((open) => !open)}
-                        size="sm"
-                        variant="outline"
-                      >
-                        {chargesOpen ? 'Hide charges' : 'Show the charges'}
-                      </Button>
-                    ) : null}
-                  </div>
-
-                  {chargesOpen && suggestion.preparedCharges?.length ? (
-                    <div className="mt-4 border-t border-border pt-3">
-                      <ul>
-                        {suggestion.preparedCharges.map((charge) => (
-                          <li
-                            className="flex items-baseline justify-between gap-4 border-b border-border py-2 text-[13px] text-muted-foreground last:border-0"
-                            key={charge.merchant}
-                          >
-                            <span>
-                              {charge.merchant}
-                              {charge.charges > 1 ? ` · ${charge.charges} charges` : ''}
-                            </span>
-                            <span className="font-medium text-foreground tabular-nums">
-                              {money(charge.amount, 'GBP', true)}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                      <p className="mt-2 text-[11.5px] text-muted-foreground">
-                        November&rsquo;s largest non-transfer charges. Nothing is cancelled or
-                        contacted.
-                      </p>
-                    </div>
-                  ) : null}
-                </>
-              )}
-            </div>
-          </div>
+          <OfferPanel
+            busy={busy}
+            defaultReviewing={defaultReviewing}
+            offer={offer}
+            onApply={onApply}
+            onSnooze={onSnooze}
+            suggestion={suggestion}
+          />
         )}
       </div>
     </details>

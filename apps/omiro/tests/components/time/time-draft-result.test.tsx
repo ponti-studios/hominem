@@ -70,9 +70,6 @@ vi.mock('~/components/ui/button', () => ({
     </button>
   ),
 }));
-// Avoids pulling in expo-location's native module chain, which loads
-// expo/src/winter/runtime.ts -- a CJS require() outside Vite's transform
-// pipeline that fails to resolve './ImportMetaRegistry' under vitest.
 vi.mock('~/components/time/LocationSearchField', () => ({
   LocationSearchField: () => null,
 }));

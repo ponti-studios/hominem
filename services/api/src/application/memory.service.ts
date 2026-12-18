@@ -53,7 +53,8 @@ export async function listMemoriesPage(userId: string, input: ListInput) {
 /** Every memory id with its update time, so an app can drop the copies deleted elsewhere. */
 export async function listMemoryStamps(userId: string) {
   // Read the clock first: anything that changes after it is found by the next `since`.
-  const serverTime = await NoteRepository.databaseTime(db);
-  const memories = await NoteRepository.listStamps(db, { userId, kind: MEMORY_KIND });
-  return { memories, serverTime };
+  return NoteRepository.databaseTime(db).then(async (serverTime) => ({
+    memories: await NoteRepository.listStamps(db, { userId, kind: MEMORY_KIND }),
+    serverTime,
+  }));
 }

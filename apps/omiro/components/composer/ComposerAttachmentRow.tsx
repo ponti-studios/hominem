@@ -180,9 +180,6 @@ export function ComposerAttachmentRow() {
   }
 
   return (
-    // Split for the same reason as chat-message.tsx / chat-message-actions.tsx:
-    // entering/exiting on the outer view, layout (the strip growing/shrinking
-    // as attachments are added/removed) on the inner one.
     <Animated.View
       entering={nativeMotionAnimations.fadeInQuick}
       exiting={nativeMotionAnimations.fadeOutQuick}

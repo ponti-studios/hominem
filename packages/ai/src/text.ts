@@ -19,15 +19,6 @@ type StructuredChatCompletionResult<T> = {
   usage: AIUsageMetrics | null;
 };
 
-// Bounds how long a chat completion request can hang with no response before
-// the SDK aborts it. Without this, a stalled OpenRouter connection (no error,
-// no bytes) blocks the request forever — the generation state machine's retry
-// logic never runs because nothing ever rejects. Generous because a long,
-// reasoning-heavy response can legitimately take a while to fully stream.
-// Composed with a caller-supplied signal (see chat-generation-provider.ts's
-// per-chunk idle timeout, which fires much sooner than this on a genuinely
-// stalled stream) via AbortSignal.any, since passing any signal makes the
-// SDK skip its own timeoutMs handling entirely.
 const CHAT_REQUEST_TIMEOUT_MS = 120_000;
 
 function withRequestTimeout(signal?: AbortSignal): { signal: AbortSignal } {
@@ -166,8 +157,6 @@ export async function createStructuredChatCompletion<TSchema extends z.ZodTypeAn
   },
   options: OpenRouterClientOptions = {},
 ): Promise<StructuredChatCompletionResult<z.infer<TSchema>>> {
-  // Not every model can switch reasoning off, so the default comes from the
-  // model's profile. `null`, or a profile with none, leaves it out.
   const reasoning =
     input.reasoning === undefined ? getReasoningConfig(input.model) : input.reasoning;
 

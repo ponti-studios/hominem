@@ -49,8 +49,6 @@ describeIntegration('finance category taxonomy', () => {
       ]);
       expect(result.category).toEqual(categories.food);
 
-      // Tag coverage is 100% of the source transactions, and each source's tag splits the merged
-      // category back into exactly the set it came from.
       const sourceSets = [
         { source: categories.groceries, expected: [...transactions.groceries].sort() },
         { source: categories.restaurants, expected: [...transactions.restaurants].sort() },
@@ -77,7 +75,6 @@ describeIntegration('finance category taxonomy', () => {
         }
       }
 
-      // The target's own rows are untouched and stay untagged.
       expect(await tagNamesOnTransaction(ownerId, transactions.food[0]!)).toEqual([]);
     },
   );
@@ -442,7 +439,6 @@ describeIntegration('finance category taxonomy', () => {
     async () => {
       const { ownerId, categories, transactions } = fixture;
 
-      // Stage 3 on its own, with neither earlier stage run.
       const blocked = await mergeCategoryTransactions(ownerId, { from: 'Coffee', into: 'Food' });
 
       expect(blocked.reason).toBe('untagged_sources');
@@ -466,7 +462,6 @@ describeIntegration('finance category taxonomy', () => {
         matchPattern: 'coffee',
       });
 
-      // Stage 1 done, stage 2 skipped: this is the seeded unrepointed rule.
       await mergeFinanceCategories(
         ownerId,
         { from: 'Coffee', into: 'Food' },
@@ -485,13 +480,11 @@ describeIntegration('finance category taxonomy', () => {
       ]);
       expect(blocked.transactionsReassigned).toBe(0);
 
-      // Nothing moved: the source category and its transactions are intact.
       expect(await categoryByName(ownerId, 'Coffee')).toBeDefined();
       expect(await transactionIdsInCategory(ownerId, categories.coffee.id)).toEqual(
         transactions.coffee,
       );
 
-      // Repointing is what unblocks it.
       const repointed = await mergeFinanceCategories(
         ownerId,
         { from: 'Coffee', into: 'Food' },
@@ -517,7 +510,6 @@ describeIntegration('finance category taxonomy', () => {
   financeIntegrationTest('refuses sources that would share a single tag', async () => {
     const { ownerId } = fixture;
 
-    // Both names normalise to the same tag slug, so one tag could not tell them apart.
     await createOrGetFinanceCategory(ownerId, 'Food & Drink');
     await createOrGetFinanceCategory(ownerId, 'Food Drink');
 
@@ -527,7 +519,6 @@ describeIntegration('finance category taxonomy', () => {
       'duplicate_source_tag: "Food & Drink" and "Food Drink" would share one tag, so they could not be told apart after the merge. Rename one before merging.',
     );
 
-    // Nothing was written or removed.
     expect(await categoryByName(ownerId, 'Food & Drink')).toBeDefined();
     expect(await categoryByName(ownerId, 'Food Drink')).toBeDefined();
     expect(await categoryByName(ownerId, 'Food')).toBeDefined();
@@ -586,7 +577,6 @@ describeIntegration('finance category taxonomy', () => {
       { tagName: '(untagged)', currencyCode: 'USD', spentCents: 500, transactionCount: 1 },
     ]);
 
-    // The true category totals are the sum of the components, per currency.
     expect(breakdown?.totals).toEqual([
       { currencyCode: 'EUR', spentCents: 4000, transactionCount: 1 },
       { currencyCode: 'USD', spentCents: 4050, transactionCount: 3 },

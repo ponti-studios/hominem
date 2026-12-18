@@ -1,13 +1,9 @@
 import type { SheetTransactionInput } from './sheet-import';
 
 export interface DailyPushInput {
-  /** Rows appended by today's sheet sync (held in memory as new_rows). */
   appended: SheetTransactionInput[];
-  /** Recently modified rows for the edit flow (category corrections, notes). */
   recent: SheetTransactionInput[];
-  /** Re-push window in days. Sheet edits flow on the next run; idempotency is free. */
   trailingDays?: number;
-  /** Window end, ISO date. Defaults to today (UTC). */
   asOf?: string;
 }
 
@@ -23,12 +19,6 @@ function daysBefore(asOf: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-/**
- * Build the daily push body: today's appended rows plus a trailing window of
- * recently modified rows so sheet-side edits flow downstream. Exact
- * duplicates collapse. Push failures must log loudly on the VM but never
- * block the sheet write — the sheet is the source of truth and re-pushes.
- */
 export function buildDailyPushPayload(input: DailyPushInput): DailyPushPayload {
   const trailingDays = input.trailingDays ?? 14;
   const asOf = input.asOf ?? new Date().toISOString().slice(0, 10);

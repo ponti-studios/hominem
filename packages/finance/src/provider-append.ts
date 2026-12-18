@@ -11,27 +11,6 @@ import {
 } from './sheet-import';
 import { refreshTransactionMoney } from './transaction-money';
 
-/**
- * Append-only import for bank feeds. A re-sync never rewrites a posted row:
- * the bank's copy only creates rows that are missing. Pending rows are the one
- * exception, since the bank hasn't made up its mind yet: they follow the bank
- * until they post, and keep your category, tags and notes along the way.
- *
- * Each incoming row is matched against stored rows on the same account:
- *   1. same provider ID: already here, leave it alone.
- *   2. same date, amount, currency and description, no provider ID yet: that's
- *      the same transaction from an older import, so stamp the provider ID on it.
- *      A row's original `sheet:` ID counts too, so editing it doesn't spawn a twin.
- *   3. same date, amount and currency, no provider ID yet: same deal, someone
- *      renamed it or typed it in by hand. Stamp the ID, keep their words.
- *   4. same amount and currency, dated within two days, sharing a name word, no provider ID
- *      yet: older imports often used the purchase date, banks report the posting date.
- *   5. nothing: insert.
- * Every stored row can only be claimed once, and exact matches claim first.
- * A pending bank row only gets step 2, and only against a row that's pending too, so it
- * never grabs an older posted import.
- */
-
 export type ProviderTransactionInput = SheetTransactionInput & { pendingExternalId?: string };
 
 interface StoredRow {
@@ -64,9 +43,7 @@ function moneyKey(row: {
   return JSON.stringify([row.accountId, row.postedOn, row.amountCents, row.currencyCode]);
 }
 
-/** How far a bank's date can sit from an imported row's and still be the same transaction. */
 const NEAR_DAYS = 2;
-/** Words too common to say two descriptions are about the same thing. */
 const FILLER_WORDS = new Set([
   'card',
   'credit',
@@ -89,7 +66,6 @@ function shiftDate(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** Unclaimed rows that could be this one under another date, closest first. */
 function nearRows({ input, accountId }: IncomingRow, stored: StoredRow[]): StoredRow[] {
   const words = new Set(nameWords(input.description));
   const distance = (row: StoredRow) =>
@@ -117,7 +93,6 @@ function incomingNaturalId({ input, accountId }: IncomingRow): string {
   );
 }
 
-/** Marks a bank ID that came from a connection the account has since been moved off. */
 const RELEASED_PREFIX = 'released:';
 
 function isUnclaimed(row: StoredRow): boolean {
@@ -128,10 +103,6 @@ function isUnclaimed(row: StoredRow): boolean {
   );
 }
 
-/**
- * Reconnecting a bank hands out new transaction IDs. Releasing the old ones lets the next sync
- * claim those rows by date and amount instead of adding them again.
- */
 export async function releaseProviderIds(userId: string, accountId: string): Promise<void> {
   await db
     .updateTable('app.financeTransactions')
@@ -150,7 +121,6 @@ async function storedRows(userId: string, incoming: IncomingRow[]): Promise<Stor
   const dates = incoming.map((row) => row.input.postedOn).sort();
   const from = shiftDate(dates[0], -NEAR_DAYS);
   const to = shiftDate(dates[dates.length - 1], NEAR_DAYS);
-  // Provider IDs, plus the `sheet:` IDs an older import would've given these rows.
   const externalIds = incoming.flatMap((row) => [
     row.externalId,
     incomingNaturalId(row),
@@ -172,8 +142,6 @@ async function storedRows(userId: string, incoming: IncomingRow[]): Promise<Stor
     ])
     .where('userId', '=', userId)
     .where('accountId', 'in', accountIds)
-    // A stored row can drift out of the date window (the user moved it, or the
-    // bank restated it), so IDs are looked up regardless of date.
     .where((expression) =>
       expression.or([
         expression.and([expression('postedOn', '>=', from), expression('postedOn', '<=', to)]),
@@ -189,7 +157,6 @@ async function storedRows(userId: string, incoming: IncomingRow[]): Promise<Stor
   }));
 }
 
-/** What the bank gets to rewrite on a row that was still pending. */
 function bankValues({ input }: IncomingRow) {
   return {
     amount: input.amountCents / 100,
@@ -200,7 +167,6 @@ function bankValues({ input }: IncomingRow) {
 }
 
 function postedWarning({ input }: IncomingRow, stored: StoredRow): string {
-  // We never undo an exclusion ourselves: it might be yours.
   const note = stored.excluded ? ' It is still excluded; include it if it should count.' : '';
   return `Posted: ${input.postedOn} ${stored.description ?? ''} (${input.amountCents} ${input.currencyCode.toUpperCase()}).${note}`;
 }
@@ -221,7 +187,6 @@ function planMatches(incoming: IncomingRow[], stored: StoredRow[]) {
       row.amountCents,
       row.currencyCode,
     );
-    // Current values and the original import ID usually agree; edits split them.
     const naturalIds = new Set([naturalId, row.externalId ?? naturalId]);
     for (const [map, key] of [
       ...[...naturalIds].map((id) => [unclaimedByNaturalId, id] as const),
@@ -248,7 +213,6 @@ function planMatches(incoming: IncomingRow[], stored: StoredRow[]) {
   for (const row of incoming) {
     const match =
       known.get(JSON.stringify([row.accountId, row.externalId])) ??
-      // Posted under a new ID: find the pending row it grew out of.
       (row.pendingExternalId
         ? known.get(JSON.stringify([row.accountId, row.pendingExternalId]))
         : undefined);
@@ -282,7 +246,6 @@ function planMatches(incoming: IncomingRow[], stored: StoredRow[]) {
     if (match) adopt.push({ incoming: row, stored: match, exact: false });
     else unmatched.push(row);
   }
-  // Last, so a near miss never takes a row that some other bank row matches on the day.
   for (const row of unmatched) {
     const match = take(nearRows(row, stored));
     if (match) adopt.push({ incoming: row, stored: match, exact: false });
@@ -296,7 +259,6 @@ export async function appendProviderTransactions(
   options: { transactions: ProviderTransactionInput[]; dryRun?: boolean },
 ): Promise<SheetImportSummary & { warnings: string[] }> {
   const { dryRun = false } = options;
-  // The pending ID only matters here; the shared importer doesn't know the key.
   const transactions = options.transactions.map((input) => {
     const row = { ...input };
     delete row.pendingExternalId;
@@ -304,15 +266,12 @@ export async function appendProviderTransactions(
   });
   const { valid, rejected } = await validateSheetBatch(userId, transactions);
   const warnings: string[] = [];
-  // Only rows carrying a real provider ID can be matched this way; the rest keep
-  // the natural-key import, which also leaves annotations alone.
   const identified: IncomingRow[] = [];
   const anonymous: IncomingRow[] = [];
   for (const row of valid) {
     const pendingExternalId = options.transactions[row.index].pendingExternalId;
     if (row.input.externalId?.trim()) identified.push({ ...row, pendingExternalId });
     else if (row.input.pending) {
-      // With no ID there's no telling which posted row it becomes, so don't risk a twin.
       warnings.push(
         `Not stored: pending ${row.input.postedOn} ${row.input.description} has no bank ID; it will sync once it posts.`,
       );
@@ -320,7 +279,6 @@ export async function appendProviderTransactions(
   }
   const plan = planMatches(identified, await storedRows(userId, identified));
 
-  // A row that was pending follows the bank, including the moment it posts.
   const moving = plan.existing.filter(
     ({ incoming, stored }) =>
       stored.pending &&
@@ -387,7 +345,6 @@ export async function appendProviderTransactions(
       if (posted) warnings.push(postedWarning(incoming, stored));
       continue;
     }
-    // Compare-and-set: if another run claimed this row first, treat ours as new.
     const result = await db.transaction().execute(async (trx) => {
       const claimed = await trx
         .updateTable('app.financeTransactions')
@@ -416,8 +373,6 @@ export async function appendProviderTransactions(
     }
   }
 
-  // A dry run already knows what the plan inserts. Asking the importer would
-  // undercount, since the rows we're about to claim aren't stamped yet.
   const pending = dryRun ? anonymous : inserts;
   const appended = await importSheetTransactions(userId, {
     transactions: pending.map((row) => row.input),
@@ -434,17 +389,11 @@ export async function appendProviderTransactions(
   return summary;
 }
 
-/**
- * Pending rows the bank has dropped (cancelled, declined, expired). They stay in
- * the ledger, marked excluded, so nothing you wrote on them disappears.
- */
 export async function excludeCancelledPending(
   userId: string,
   options: {
     source: 'plaid' | 'starling';
-    /** IDs the bank says are dead. */
     cancelledIds?: string[];
-    /** For feeds that just stop listing them: every pending row in range that's missing. */
     missing?: { accountIds: string[]; from: string; to: string; presentIds: string[] };
     dryRun?: boolean;
   },
@@ -488,18 +437,13 @@ export async function excludeCancelledPending(
   );
 }
 
-/** What one bank's whole pull says, for checking the posted rows we already hold. */
 export interface PostedCheck {
   source: 'plaid' | 'starling';
   bankName: string;
-  /** Only accounts whose whole pull was read, or a missing row would prove nothing. */
   accountIds: string[];
-  /** The pull window. A day is left off each end, since the bank's cut is by UTC time. */
   from: string;
   to: string;
-  /** Every ID the bank listed in the pull, whatever its status. */
   presentIds: string[];
-  /** Listed, but the bank now says it didn't go through. */
   ended?: Array<{ id: string; status: string }>;
 }
 
@@ -511,11 +455,6 @@ function shiftDay(day: string, by: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-/**
- * Posted rows that no longer match the bank: it says they were reversed or declined, or it
- * doesn't list them at all (removed, never settled, or an import that never matched anything).
- * This only reports. Whether a row is wrong is for you to decide, so nothing is changed.
- */
 export async function reportChangedPosted(userId: string, check: PostedCheck): Promise<string[]> {
   const from = shiftDay(check.from, 1);
   const to = shiftDay(check.to, -1);
@@ -540,7 +479,6 @@ export async function reportChangedPosted(userId: string, check: PostedCheck): P
   const changed: string[] = [];
   const unlisted: string[] = [];
   for (const row of rows) {
-    // Round-up debits are made here from a purchase, so the bank never lists them.
     if (row.externalId?.endsWith(':round-up')) continue;
     const status = row.externalId ? ended.get(row.externalId) : undefined;
     if (status) {

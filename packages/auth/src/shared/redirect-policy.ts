@@ -62,17 +62,7 @@ export function resolveAuthRedirect(
   };
 }
 
-// Builds the URL to resume Better Auth's MCP/OIDC authorize flow after
-// login. That flow redirects unauthenticated requests to our `loginPage`
-// with the original authorize query string attached. After login, the
-// browser needs to go back to that same authorize endpoint (same query
-// string) on the API's own origin so the new session cookie actually gets
-// sent — a normal in-app redirect can't do that since it's a different
-// origin.
-//
-// Not an open-redirect risk: the host+path is always
-// `${apiBaseUrl}/api/auth/oauth2/authorize`, a trusted config value, never
-// taken from the query string. Only the query string itself gets forwarded.
+// Resume MCP/OIDC authorize on the API origin so the new session cookie is sent.
 export function resolveOAuthResumeUrl(search: string, apiBaseUrl: string): string | null {
   const params = new URLSearchParams(search);
   const responseType = params.get('response_type');
@@ -88,14 +78,7 @@ export function resolveOAuthResumeUrl(search: string, apiBaseUrl: string): strin
   return url.toString();
 }
 
-// For apps that don't have their own login UI and send users to the shared
-// hosted `/login` page with `?next=<absolute-url>` instead (see
-// services/api/src/routes/login.tsx's "app redirect" mode). Unlike
-// resolveAuthRedirect, which only allows same-origin relative paths, `next`
-// here has to be a cross-origin absolute URL since it's pointing at a
-// different app entirely — so the allowlist of trusted origins is the only
-// thing preventing an open redirect. Only the origin gets checked; path,
-// query, and hash pass through once it clears the allowlist.
+// Allowed origins are the only open-redirect guard; only the origin is checked.
 export function resolveAppRedirectUrl(
   next: string | null | undefined,
   allowedOrigins: readonly string[],

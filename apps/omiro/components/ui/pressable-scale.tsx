@@ -13,15 +13,11 @@ const REDUCED_MOTION_PRESSED_OPACITY = 0.7;
 
 export interface PressableScaleProps extends Omit<PressableProps, 'children' | 'style'> {
   children?: ReactNode;
-  // A light tap when the press commits. For commits (send, complete), not
-  // every touch.
   haptic?: boolean;
   scale?: number;
   style?: StyleProp<ViewStyle>;
 }
 
-// The press feedback every control is built on: sink under the finger, spring
-// back on release. Under Reduce Motion it dims instead of moving.
 export function PressableScale({
   children,
   disabled,

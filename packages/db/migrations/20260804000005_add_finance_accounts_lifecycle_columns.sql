@@ -1,11 +1,5 @@
 -- +goose Up
 
--- M6: Warehouse 1:1 — add lifecycle and denormalized columns to
--- app.finance_accounts. `institution` is a convenience denormalization
--- (the name can be resolved from institution_id, but storing it avoids
--- the join during sync). `lifecycle_status` tracks account open/closed
--- state; `include_in_net_worth` is a manual override for net-worth
--- computation.
 
 ALTER TABLE app.finance_accounts
   ADD COLUMN IF NOT EXISTS institution text,

@@ -3,6 +3,10 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getNativeErrorCode } from '~/hooks/useVoiceRecorder';
+import {
+  requestPhoneRecordingStop,
+  resetPhoneRecordingStopRequestsForTests,
+} from '~/services/voice/recorder-command-store';
 
 const mockStartRecording = vi.fn();
 const mockStopRecording = vi.fn();
@@ -85,6 +89,7 @@ describe('useVoiceRecorder', () => {
     mockStopRecording.mockResolvedValue({ ok: true, fileUri: 'file://recording.m4a' });
     mockDiscardRecording.mockResolvedValue({ ok: true });
     focusCleanup = undefined;
+    resetPhoneRecordingStopRequestsForTests();
   });
 
   afterEach(() => {
@@ -383,5 +388,45 @@ describe('useVoiceRecorder', () => {
 
     unmount();
     expect(removeAppStateListener).toHaveBeenCalled();
+  });
+
+  it('stops and processes its owned recording when the Watch asks the phone to stop', async () => {
+    const onRecordingStopped = vi.fn().mockResolvedValue(undefined);
+    const { result, rerender } = renderHook(() =>
+      useVoiceRecorder(options({ onRecordingStopped })),
+    );
+
+    await act(async () => {
+      await result.current.handleMicPress();
+    });
+    const ownerId = mockStartRecording.mock.calls[0]?.[0];
+    mockGetRecordingCoreSnapshot.mockReturnValue({
+      ownerId,
+      state: 'RECORDING' as const,
+      startedAt: 1,
+    });
+    rerender();
+
+    await act(async () => {
+      requestPhoneRecordingStop();
+    });
+
+    expect(mockStopRecording).toHaveBeenCalledWith(ownerId);
+    expect(onRecordingStopped).toHaveBeenCalledWith('file://recording.m4a');
+  });
+
+  it('ignores a Watch stop request while another owner is recording', async () => {
+    mockGetRecordingCoreSnapshot.mockReturnValue({
+      ownerId: 'some-other-owner',
+      state: 'RECORDING' as const,
+      startedAt: 1,
+    });
+    renderHook(() => useVoiceRecorder(options()));
+
+    await act(async () => {
+      requestPhoneRecordingStop();
+    });
+
+    expect(mockStopRecording).not.toHaveBeenCalled();
   });
 });

@@ -126,26 +126,28 @@ export const updatePossession = (
 // be rolled back. The rows are already gone, so a failed enqueue is logged (with the ids, so the
 // objects can be swept) instead of failing a request that already worked.
 const queueStoredFileDeletion = async (userId: string, fileIds: string[]): Promise<void> => {
-  for (const fileId of fileIds) {
-    try {
-      await chatFileCleanupQueue.add(
-        'delete-possession-file',
-        { userId, fileIds: [fileId] },
-        {
-          attempts: 5,
-          backoff: { type: 'exponential', delay: 1_000 },
-          removeOnComplete: true,
-          removeOnFail: false,
-        },
-      );
-    } catch (error) {
-      logger.error('possession_file_cleanup_enqueue_failed', {
-        operation: 'possessions.file_cleanup',
-        fileId,
-        error,
-      });
-    }
-  }
+  await Promise.all(
+    fileIds.map(async (fileId) => {
+      try {
+        await chatFileCleanupQueue.add(
+          'delete-possession-file',
+          { userId, fileIds: [fileId] },
+          {
+            attempts: 5,
+            backoff: { type: 'exponential', delay: 1_000 },
+            removeOnComplete: true,
+            removeOnFail: false,
+          },
+        );
+      } catch (error) {
+        logger.error('possession_file_cleanup_enqueue_failed', {
+          operation: 'possessions.file_cleanup',
+          fileId,
+          error,
+        });
+      }
+    }),
+  );
 };
 
 export async function removePossession(userId: string, id: string): Promise<void> {
@@ -225,7 +227,10 @@ export const movePossessions = (
       ]),
     );
     const moved = await PossessionRepository.move(trx, userId, unique, containerId);
-    for (const id of moved) {
+    let movedIndex = 0;
+    while (movedIndex < moved.length) {
+      const id = moved[movedIndex]!;
+      movedIndex += 1;
       const was = before.get(id)?.containerId ?? null;
       if (was !== containerId) {
         await PossessionRepository.recordEvent(trx, userId, id, 'moved', {
@@ -441,40 +446,41 @@ export interface UpsertResult {
 // updates rows in place instead of duplicating them. A no-change re-run emits no event, so
 // the idempotency check (re-import creates nothing new) leaves history untouched too.
 export async function upsertPossession(userId: string, input: UpsertInput): Promise<UpsertResult> {
-  return runInTransaction(async (trx) => {
-    const firstRead = await PossessionRepository.getByExternalId(trx, userId, input.externalId, {
+  return runInTransaction((trx) =>
+    PossessionRepository.getByExternalId(trx, userId, input.externalId, {
       forUpdate: true,
-    });
-    const { record: saved, created } = await PossessionRepository.upsertByExternalId(
-      trx,
-      userId,
-      input,
-    );
-    if (created) {
-      await PossessionRepository.recordEvent(trx, userId, saved.id, 'created', {
-        after: definedFields(input),
-      });
-      return { id: saved.id, created: true };
-    }
-    // A lost creation race lands here with a stale null read; re-read so the diff — and the
-    // event kind — describe the row that actually won.
-    const before =
-      firstRead ??
-      (await PossessionRepository.getByExternalId(trx, userId, input.externalId, {
-        forUpdate: true,
-      }));
-    const diff = before ? changedFields(before, saved, Object.keys(input)) : {};
-    if (before && Object.keys(diff).length > 0) {
-      await PossessionRepository.recordEvent(
+    }).then(async (firstRead) => {
+      const { record: saved, created } = await PossessionRepository.upsertByExternalId(
         trx,
         userId,
-        saved.id,
-        classifyUpdate(before, saved, input),
-        diff,
+        input,
       );
-    }
-    return { id: saved.id, created: false };
-  });
+      if (created) {
+        await PossessionRepository.recordEvent(trx, userId, saved.id, 'created', {
+          after: definedFields(input),
+        });
+        return { id: saved.id, created: true };
+      }
+      // A lost creation race lands here with a stale null read; re-read so the diff — and the
+      // event kind — describe the row that actually won.
+      const before =
+        firstRead ??
+        (await PossessionRepository.getByExternalId(trx, userId, input.externalId, {
+          forUpdate: true,
+        }));
+      const diff = before ? changedFields(before, saved, Object.keys(input)) : {};
+      if (before && Object.keys(diff).length > 0) {
+        await PossessionRepository.recordEvent(
+          trx,
+          userId,
+          saved.id,
+          classifyUpdate(before, saved, input),
+          diff,
+        );
+      }
+      return { id: saved.id, created: false };
+    }),
+  );
 }
 
 export interface BulkUpsertItemResult {
@@ -490,21 +496,21 @@ export async function bulkUpsertPossessions(
   userId: string,
   items: UpsertInput[],
 ): Promise<BulkUpsertItemResult[]> {
-  const results: BulkUpsertItemResult[] = [];
-  for (const input of items) {
-    try {
-      const { id, created } = await upsertPossession(userId, input);
-      results.push({ externalId: input.externalId, id, created, error: null });
-    } catch (error) {
-      results.push({
-        externalId: input.externalId,
-        id: null,
-        created: false,
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
-  return results;
+  return Promise.all(
+    items.map(async (input): Promise<BulkUpsertItemResult> => {
+      try {
+        const { id, created } = await upsertPossession(userId, input);
+        return { externalId: input.externalId, id, created, error: null };
+      } catch (error) {
+        return {
+          externalId: input.externalId,
+          id: null,
+          created: false,
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+    }),
+  );
 }
 
 export type ContainerUpsertInput = ContainerCreateInput & { externalId: string };

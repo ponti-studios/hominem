@@ -1,7 +1,3 @@
-// Reducers for the provider stream: accumulating text/reasoning, merging
-// in-flight tool-call fragments, and deciding retry vs. terminal failure.
-// Doesn't touch the tool-call queue — that routing lives in `tool-calls.ts`.
-
 import { reduceGenerationFailed } from './lifecycle';
 import { persistCommand } from './shared';
 import type {
@@ -76,8 +72,6 @@ export function reduceProviderTurnFailed(
 ): GenerationStep {
   if (input.transient && input.attempt < input.maxAttempts) {
     return {
-      // A retry restarts the provider turn from the beginning. Do not append
-      // the new stream to output or tool-call fragments from the failed turn.
       state: { ...state, assistantText: '', reasoningText: '', requestedToolCalls: [] },
       commands: [
         persistCommand(state.generationId, {

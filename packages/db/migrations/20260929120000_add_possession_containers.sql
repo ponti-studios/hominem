@@ -1,9 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Containers hold possessions (suitcase, pouch, shelf) and can nest via parent_container_id.
--- external_id keeps an id from an import source (e.g. a spreadsheet's CON-001) so re-running
--- an import updates rows instead of duplicating them.
 CREATE TABLE IF NOT EXISTS app.possession_containers (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   owner_userId text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -46,7 +43,6 @@ CREATE INDEX IF NOT EXISTS idx_app_possessions_container
 CREATE UNIQUE INDEX IF NOT EXISTS uq_app_possessions_external
   ON app.possessions(owner_userId, external_id) WHERE external_id IS NOT NULL;
 
--- The buying lifecycle (wishlist -> planned -> ordered -> delivered -> owned) plus the end states.
 ALTER TABLE app.possessions DROP CONSTRAINT IF EXISTS possessions_status_check;
 ALTER TABLE app.possessions ADD CONSTRAINT possessions_status_check CHECK (
   status IS NULL OR status IN

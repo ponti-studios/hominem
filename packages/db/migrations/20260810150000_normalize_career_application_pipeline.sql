@@ -55,7 +55,6 @@ SET stage_kind = CASE lower(regexp_replace(btrim(stage), '[^a-zA-Z0-9]+', '_', '
   ELSE 'SCREEN'
 END::app.career_application_stage_kind;
 
--- Preserve a legacy active-stage value that has no corresponding stage-history row.
 INSERT INTO app.career_application_stages (application_id, stage, stage_kind)
 SELECT application.id,
   application.current_stage,

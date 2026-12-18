@@ -9,10 +9,6 @@ type CalendarWriter = Pick<
   'createEvent' | 'getPermission' | 'requestPermission'
 >;
 
-// A task that is scheduled for a specific time also goes on the user's own
-// calendar, so they see it where they already look. Best effort: never throws,
-// and a task with only a deadline (no start time) is not an event. Returns
-// whether an event was created.
 export async function addScheduledTaskToCalendar(
   gateway: CalendarWriter,
   block: Pick<TimeBlock, 'duration' | 'end_time' | 'location' | 'start_time'>,

@@ -1,20 +1,13 @@
-/** Origin of YouTube Music. */
 export const YTM_DOMAIN = 'https://music.youtube.com';
-/** Base URL of the InnerTube API that YouTube Music uses. */
 export const YTM_BASE_API = `${YTM_DOMAIN}/youtubei/v1/`;
 export const YTM_PARAMS = '?alt=json';
 export const YTM_PARAMS_KEY = '&key=AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30';
 
-/** Upstream still ships a Firefox 88 (2021) UA; a current one is less likely to be served legacy layouts. */
 export const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0';
 
 export const DEFAULT_TIMEOUT_MS = 30_000;
 
-/**
- * Headers sent with every request (upstream `initialize_headers`, minus `accept-encoding`, which
- * fetch manages, and `content-encoding: gzip`, which upstream sends on uncompressed bodies).
- */
 export const YTMUSIC_INIT_HEADERS: Readonly<Record<string, string>> = {
   'user-agent': USER_AGENT,
   accept: '*/*',
@@ -22,7 +15,6 @@ export const YTMUSIC_INIT_HEADERS: Readonly<Record<string, string>> = {
   origin: YTM_DOMAIN,
 };
 
-/** Languages with translations available in `locales/` (results are returned in this language). */
 export const SUPPORTED_LANGUAGES = [
   'ar',
   'cs',
@@ -42,10 +34,8 @@ export const SUPPORTED_LANGUAGES = [
   'zh_CN',
   'zh_TW',
 ] as const;
-/** A language code from {@link SUPPORTED_LANGUAGES}. */
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 
-/** Countries YouTube Music accepts as the `gl` (location) context value. */
 export const SUPPORTED_LOCATIONS = [
   'AE',
   'AR',
@@ -157,5 +147,4 @@ export const SUPPORTED_LOCATIONS = [
   'ZA',
   'ZW',
 ] as const;
-/** A country code from {@link SUPPORTED_LOCATIONS}. */
 export type Location = (typeof SUPPORTED_LOCATIONS)[number];

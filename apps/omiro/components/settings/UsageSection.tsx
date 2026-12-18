@@ -12,8 +12,6 @@ function formatTokens(amount: number): string {
     : amount.toLocaleString('en-GB');
 }
 
-// The period starts on the first of the month (UTC); the allowance resets
-// when the next period starts.
 function formatResetDate(periodStart: string): string {
   const start = new Date(periodStart);
   const reset = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));

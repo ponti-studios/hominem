@@ -19,12 +19,9 @@ export function useAppTheme(): Theme {
 
 type NamedStyles = Record<string, ViewStyle | TextStyle | ImageStyle>;
 
-// Hook version of the old static `makeStyles`: builds a `StyleSheet` from
-// the live restyle theme, memoized per theme instance so it only recomputes
-// when the color scheme changes, not on every render.
 export function useStyles<T extends NamedStyles>(factory: (theme: Theme) => T): T {
   const theme = useAppTheme();
-  return useMemo(() => StyleSheet.create(factory(theme)), [theme]);
+  return useMemo(() => StyleSheet.create(factory(theme)), [factory, theme]);
 }
 
 export function withAlpha(color: ColorValue, alpha: number): string {

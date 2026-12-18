@@ -1,7 +1,6 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-// Same resolution as the Python skill scripts: $HOMINEM_HOME, else ~/.hominem.
 export const HOMINEM_HOME = process.env.HOMINEM_HOME?.trim() || join(homedir(), '.hominem');
 export const TOKEN_PATH = join(HOMINEM_HOME, 'google_token.json');
 export const CLIENT_SECRET_PATH = join(HOMINEM_HOME, 'google_client_secret.json');

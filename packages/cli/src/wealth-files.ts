@@ -4,7 +4,6 @@ import { z } from 'zod';
 
 const amounts = z.record(z.string(), z.number());
 
-// These mirror the server's input schemas, so a bad file gets named here instead of sinking the run.
 export const lookInputsShape = z.strictObject({
   balance_floors: z.record(z.string(), z.number().nullable()).optional(),
   credit_limits_usd: amounts.optional(),
@@ -55,7 +54,6 @@ export const cancellationWatchesShape = z.array(
   }),
 );
 
-/** Reads an optional local JSON file: absent is `{}`, unreadable or malformed is `{ error }`. */
 export async function readLocal(path: string): Promise<{ value?: unknown; error?: string }> {
   let raw: string;
   try {
@@ -73,7 +71,6 @@ export async function readLocal(path: string): Promise<{ value?: unknown; error?
   }
 }
 
-/** Like `readLocal`, but a file with the wrong shape is an `{ error }` too. Values never leak into it. */
 export async function readShaped(
   path: string,
   shape: z.ZodType,

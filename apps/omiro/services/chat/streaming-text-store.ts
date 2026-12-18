@@ -3,14 +3,6 @@ import { useSyncExternalStore } from 'react';
 
 import { appendTextDelta, startAssistantMessage } from './ag-ui-messages';
 
-// Live text of replies that are still arriving, keyed by the provisional
-// message id. It lives outside React Query on purpose: every revealed word
-// would otherwise rewrite the messages array and re-render the whole chat list.
-// Only the one <StreamingMessageText> reading an id re-renders.
-//
-// Each reply is an AG-UI assistant message built up from text deltas, the same
-// way a TEXT_MESSAGE_CONTENT stream builds one. The string the bubble reads is
-// that message's content.
 const messageById = new Map<string, AssistantMessage>();
 const listenersById = new Map<string, Set<() => void>>();
 

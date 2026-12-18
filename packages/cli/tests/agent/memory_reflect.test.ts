@@ -1,4 +1,3 @@
-/** memory-reflect: mock-backend tests for the conversation-end routine. */
 import { strict as assert } from 'node:assert';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,10 +10,6 @@ let dir: string;
 let dbFile: string;
 let mockSeme: string;
 
-// A stateful mock of the seme MCP server (apps/api dist mcp-server):
-// JSON-RPC over stdio, seme_recall / seme_save only. Saves are remembered
-// so the routine's read-back verify finds them — what you save becomes
-// recallable, like the real engine.
 const MOCK_SEME_BODY = `
 const readline = require("readline");
 const saved = [];
@@ -92,7 +87,6 @@ rl.on("line", (line) => {
 
 const REFLECT = 'systems/memory/reflect.ts';
 
-/** The runs.message column as a string (rows() hands back unknown). */
 function msg(row: Record<string, unknown>): string {
   return String(row['message'] ?? '');
 }
@@ -117,8 +111,6 @@ beforeEach(() => {
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
-
-// ------------------------------------------------------------ config gates
 
 test('reflect: missing SEME_MCP_CMD is a named error, no rows written', async () => {
   const p = await runWrapper(
@@ -160,8 +152,6 @@ test('reflect: missing content is a named error', async () => {
   assert.match(p.stderr, /content/);
 });
 
-// ------------------------------------------------------------- the routine
-
 test('reflect: new fact is saved verbatim, verified by read-back, fully audited', async () => {
   const p = await runWrapper(REFLECT, env(), ['--session', 'run-test-1'], NEW_FACT);
   assert.equal(p.status, 0);
@@ -170,7 +160,7 @@ test('reflect: new fact is saved verbatim, verified by read-back, fully audited'
   assert.match(p.stdout, /dedup window: 3/);
 
   const events = rows(dbFile, 'events');
-  assert.equal(events.length, 4); // window list, recall, save, read-back recall
+  assert.equal(events.length, 4);
   const commands = events.map((r) => j(r['command']));
   assert.deepEqual(commands, [
     ['seme_list_memories'],
@@ -212,7 +202,7 @@ test('reflect: exact duplicate is already stored — idempotent, no save', async
   assert.match(p.stdout, /622bee4c/);
 
   const events = rows(dbFile, 'events');
-  assert.equal(events.length, 2); // window list + recall — no save
+  assert.equal(events.length, 2);
   assert.deepEqual(j(events[0]!['command']), ['seme_list_memories']);
   assert.deepEqual(j(events[1]!['command']), ['seme_recall']);
   assert.match(msg(rows(dbFile, 'runs')[0]!), /already=1/);
@@ -226,7 +216,7 @@ test("reflect: close variant is a conflict — kept seme's copy, nothing written
   assert.match(p.stdout, /kept seme's, flagged for review/);
 
   const events = rows(dbFile, 'events');
-  assert.equal(events.length, 2); // window list + recall — no save happened
+  assert.equal(events.length, 2);
   const run = rows(dbFile, 'runs')[0]!;
   assert.equal(run['status'], 'completed');
   assert.equal(run['exit_code'], 1);
@@ -235,13 +225,13 @@ test("reflect: close variant is a conflict — kept seme's copy, nothing written
 
 test('reflect: dry run recalls but never writes', async () => {
   const p = await runWrapper(REFLECT, env(), ['--dry-run'], `${NEW_FACT}\n${VARIANT_FACT}`);
-  assert.equal(p.status, 1); // the conflict is a finding even when dry
+  assert.equal(p.status, 1);
   assert.match(p.stdout, /WOULD-SAVE/);
   assert.match(p.stdout, /dry run, nothing written/);
   assert.match(p.stdout, /CONFLICT/);
 
   const events = rows(dbFile, 'events');
-  assert.equal(events.length, 3); // window list + two recalls, zero saves
+  assert.equal(events.length, 3);
   assert.deepEqual(
     events.map((r) => j(r['command'])),
     [['seme_list_memories'], ['seme_recall'], ['seme_recall']],
@@ -256,10 +246,10 @@ test('reflect: tool error fails the fact, the batch continues', async () => {
   assert.equal(p.status, 1);
   assert.match(p.stdout, /FAILED/);
   assert.match(p.stdout, /Error: seme exploded/);
-  assert.match(p.stdout, /SAVED/); // second fact still processed
+  assert.match(p.stdout, /SAVED/);
 
   const events = rows(dbFile, 'events');
-  assert.equal(events.length, 5); // window list, failed recall, then recall, save, verify
+  assert.equal(events.length, 5);
   const failedCall = events[1]!;
   assert.equal(failedCall['is_error'], 1);
   assert.equal(failedCall['ok'], 0);
@@ -274,14 +264,13 @@ test('reflect: within-batch duplicate — second occurrence is already', async (
   assert.match(p.stdout, /SAVED/);
   assert.match(p.stdout, /ALREADY/);
   const saves = rows(dbFile, 'events').filter((r) => j(r['command'])[0] === 'seme_save');
-  assert.equal(saves.length, 1); // saved exactly once
+  assert.equal(saves.length, 1);
 });
 
 test("reflect: --session lands in every call's params", async () => {
   const p = await runWrapper(REFLECT, env(), ['--session', 'conv-42'], NEW_FACT);
   assert.equal(p.status, 0);
   for (const r of rows(dbFile, 'events')) {
-    // the window call is run-scoped, not fact-scoped — it carries no session_id
     if (j(r['command'])[0] === 'seme_list_memories') continue;
     assert.equal(j(r['params']).session_id, 'conv-42');
   }
@@ -322,8 +311,6 @@ test('reflect: empty blank lines in the input are skipped, not errors', async ()
 });
 
 test('reflect: reworded dup that recall never returns is caught by the recent window', async () => {
-  // The live 0.714 finding, as a regression: recall's ranking missed the
-  // stored near-dup entirely; only the window can catch it.
   const reworded =
     '{"content": "The drawer by the door is where the flat keys live", "kind": "fact"}';
   const p = await runWrapper(REFLECT, env(), [], reworded);
@@ -331,7 +318,7 @@ test('reflect: reworded dup that recall never returns is caught by the recent wi
   assert.match(p.stdout, /CONFLICT/);
   assert.match(p.stdout, /aaa1list/);
   const saves = rows(dbFile, 'events').filter((r) => j(r['command'])[0] === 'seme_save');
-  assert.equal(saves.length, 0); // nothing written — the whole point
+  assert.equal(saves.length, 0);
   assert.match(msg(rows(dbFile, 'runs')[0]!), /conflict=1/);
 });
 
@@ -344,9 +331,9 @@ test('reflect: rewording of a fact saved earlier in the SAME run conflicts', asy
   assert.equal(p.status, 1);
   assert.match(p.stdout, /SAVED/);
   assert.match(p.stdout, /CONFLICT/);
-  assert.match(p.stdout, /this-run/); // kept the copy saved moments ago
+  assert.match(p.stdout, /this-run/);
   const saves = rows(dbFile, 'events').filter((r) => j(r['command'])[0] === 'seme_save');
-  assert.equal(saves.length, 1); // the rewording never saves twice
+  assert.equal(saves.length, 1);
 });
 
 test('reflect: seme_list_memories failing degrades to recall-only, never fatal', async () => {
@@ -365,7 +352,7 @@ test('reflect: seme_list_memories failing degrades to recall-only, never fatal',
   assert.match(p.stderr, /seme_list_memories failed/);
   assert.match(p.stderr, /recall-only dedup/);
   assert.match(p.stdout, /dedup window: 0/);
-  assert.match(p.stdout, /SAVED/); // the recall gate still works alone
+  assert.match(p.stdout, /SAVED/);
   const events = rows(dbFile, 'events');
   assert.equal(j(events[0]!['command'])[0], 'seme_list_memories');
   assert.equal(events[0]!['is_error'], 1);

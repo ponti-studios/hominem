@@ -9,7 +9,6 @@ export interface FinanceIntegrationFixture {
   otherUserId: string;
 }
 
-/** Two fresh users per test, torn down with everything they own. */
 export const financeIntegrationTest = test.extend<{ financeFixture: FinanceIntegrationFixture }>({
   financeFixture: async ({ task: _task }, use) => {
     const fixture = { ownerId: randomUUID(), otherUserId: randomUUID() };

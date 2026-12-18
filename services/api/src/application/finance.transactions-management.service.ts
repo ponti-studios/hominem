@@ -80,6 +80,7 @@ async function updateMerchantRules(
 export async function updateFinanceTransactions(userId: string, ids: string[], input: BatchAction) {
   const rows = await assertRows(userId, ids);
   const uniqueIds = [...new Set(ids)];
+  const uniqueIdSet = new Set(uniqueIds);
   if (input.action === 'move') {
     const account = await db
       .selectFrom('app.financeAccounts')
@@ -114,7 +115,7 @@ export async function updateFinanceTransactions(userId: string, ids: string[], i
         'Moving this transaction would place both sides of its transfer in one account.',
       );
     }
-    if (rows.some((row) => row.counterpartId && uniqueIds.includes(row.counterpartId))) {
+    if (rows.some((row) => row.counterpartId && uniqueIdSet.has(row.counterpartId))) {
       throw new ValidationError('Move one side of a linked transfer at a time.');
     }
   }
@@ -149,7 +150,10 @@ export async function updateFinanceTransactions(userId: string, ids: string[], i
         : [];
       // A category change on its own leaves the tags alone.
       const replacementTags = input.tagIds ? tagNames : undefined;
-      for (const id of uniqueIds)
+      let idIndex = 0;
+      while (idIndex < uniqueIds.length) {
+        const id = uniqueIds[idIndex]!;
+        idIndex += 1;
         await FinanceRulingRepository.applyClassification(
           trx,
           userId,
@@ -157,6 +161,7 @@ export async function updateFinanceTransactions(userId: string, ids: string[], i
           category.name,
           replacementTags,
         );
+      }
       const byMerchant = new Map<string, string>();
       for (const row of rows) {
         const merchant = row.merchantName?.trim() || row.description?.trim();
@@ -426,6 +431,7 @@ export async function unlinkFinanceTransfer(
   id: string,
   keepAsTransfer: string[] = [],
 ) {
+  const keepAsTransferSet = new Set(keepAsTransfer);
   return runInTransaction(async (trx) => {
     const row = await trx
       .selectFrom('app.financeTransactions')
@@ -442,12 +448,15 @@ export async function unlinkFinanceTransfer(
       .where('userId', '=', userId)
       .where('id', 'in', ids)
       .execute();
-    for (const transaction of paired)
+    let pairedIndex = 0;
+    while (pairedIndex < paired.length) {
+      const transaction = paired[pairedIndex]!;
+      pairedIndex += 1;
       await trx
         .updateTable('app.financeTransactions')
         .set({
           counterpartId: null,
-          transactionType: keepAsTransfer.includes(transaction.id)
+          transactionType: keepAsTransferSet.has(transaction.id)
             ? 'transfer'
             : Number(transaction.amount) < 0
               ? 'debit'
@@ -456,6 +465,7 @@ export async function unlinkFinanceTransfer(
         .where('userId', '=', userId)
         .where('id', '=', transaction.id)
         .execute();
+    }
     return { unlinked: true };
   });
 }

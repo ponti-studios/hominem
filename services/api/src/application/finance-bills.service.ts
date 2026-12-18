@@ -236,8 +236,10 @@ export async function listBills(
   filters?: FinanceBillListFilters,
   now: Date = new Date(),
 ): Promise<{ bills: BillDetail[]; count: number }> {
-  const bills = await FinanceBillRepository.list(db, ownerUserId, filters);
-  const lastPaidByBill = await readLastPaidByBill(ownerUserId);
+  const [bills, lastPaidByBill] = await Promise.all([
+    FinanceBillRepository.list(db, ownerUserId, filters),
+    readLastPaidByBill(ownerUserId),
+  ]);
   const details = await Promise.all(
     bills.map(async (bill) =>
       toDetail(

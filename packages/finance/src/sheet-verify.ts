@@ -4,7 +4,6 @@ export interface SheetMoneyTotal {
   netCents: number;
 }
 
-/** §14.1: pending is excluded at source, so counts must match exactly. */
 export function verifyRowCount(
   sheetRows: number,
   hominemRows: number,
@@ -13,7 +12,6 @@ export function verifyRowCount(
   return { ok: diff === 0, diff };
 }
 
-/** §14.3: Monthly Actuals income/expense/net must match within rounding ($0.01). */
 export function verifyMonthlyWithinCent(
   sheet: SheetMoneyTotal,
   hominem: SheetMoneyTotal,
@@ -29,7 +27,6 @@ export function verifyMonthlyWithinCent(
   return { ok, deltas };
 }
 
-/** §14.4: top categories by count must agree as a set (order-insensitive). */
 export function verifyTopNames(
   sheetTop: string[],
   hominemTop: string[],
@@ -41,7 +38,6 @@ export function verifyTopNames(
   return { ok: missing.length === 0 && extra.length === 0, missing, extra };
 }
 
-/** §14.5: a tag total must match within rounding ($0.01). */
 export function verifyTagTotalWithinCent(
   sheetTotalCents: number,
   hominemTotalCents: number,

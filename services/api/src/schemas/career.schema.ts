@@ -630,75 +630,71 @@ export const careerWorklogEntryDetailSchema = z.object({
   linkedSkillIds: z.array(z.string().uuid()),
 });
 
-export const careerWorklogEntriesQuerySchema = z
-  .object({
-    engagementId: z.string().uuid().optional().describe('Only entries under this engagement.'),
-    projectId: z.string().uuid().optional().describe('Only entries linked to this project.'),
-    skillId: z
-      .string()
-      .uuid()
-      .optional()
-      .describe('Only entries that prove this skill, as linked from the skill’s worklogEntryIds.'),
-    impactStatus: careerWorklogImpactStatusSchema
-      .optional()
-      .describe('`open` is the follow-up queue: the outcome is still unknown.'),
-    tag: z.string().min(1).optional().describe('Only entries carrying exactly this tag.'),
-    occurredAfter: careerWorklogDateSchema
-      .optional()
-      .describe('Inclusive lower bound on the entry’s start date (YYYY-MM-DD).'),
-    occurredBefore: careerWorklogDateSchema
-      .optional()
-      .describe('Inclusive upper bound on the entry’s start date (YYYY-MM-DD).'),
-    limit: z
-      .number()
-      .int()
-      .min(1)
-      .max(100)
-      .optional()
-      .default(20)
-      .describe('Maximum number of entries to return, from 1 to 100.'),
-  })
-  .strict();
+export const careerWorklogEntriesQuerySchema = z.strictObject({
+  engagementId: z.string().uuid().optional().describe('Only entries under this engagement.'),
+  projectId: z.string().uuid().optional().describe('Only entries linked to this project.'),
+  skillId: z
+    .string()
+    .uuid()
+    .optional()
+    .describe('Only entries that prove this skill, as linked from the skill’s worklogEntryIds.'),
+  impactStatus: careerWorklogImpactStatusSchema
+    .optional()
+    .describe('`open` is the follow-up queue: the outcome is still unknown.'),
+  tag: z.string().min(1).optional().describe('Only entries carrying exactly this tag.'),
+  occurredAfter: careerWorklogDateSchema
+    .optional()
+    .describe('Inclusive lower bound on the entry’s start date (YYYY-MM-DD).'),
+  occurredBefore: careerWorklogDateSchema
+    .optional()
+    .describe('Inclusive upper bound on the entry’s start date (YYYY-MM-DD).'),
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .optional()
+    .default(20)
+    .describe('Maximum number of entries to return, from 1 to 100.'),
+});
 
-export const careerWorklogCreateSchema = z
-  .object({
-    engagementId: z
-      .string()
-      .uuid()
-      .describe('The engagement this work belongs to; it must be the caller’s own.'),
-    rawNote: z
-      .string()
-      .min(1)
-      .describe('The user’s words, verbatim. Captured once and never rewritten.'),
-    projectId: z.string().uuid().nullable().optional().describe('Optional project; must be owned.'),
-    occurredStart: careerWorklogDateSchema
-      .optional()
-      .describe('Start of the work window (YYYY-MM-DD). Defaults to the create date.'),
-    occurredEnd: careerWorklogDateSchema
-      .nullable()
-      .optional()
-      .describe(
-        'End of the work window (YYYY-MM-DD). Must be on or after occurredStart; null is a single day or an ongoing window.',
-      ),
-    area: z.string().nullable().optional().describe('System or surface the work touched.'),
-    problem: z.string().nullable().optional().describe('What was broken, risky, or missing.'),
-    action: z.string().nullable().optional().describe('What the user did — the mechanism.'),
-    impact: z.string().nullable().optional().describe('The outcome, with a metric when known.'),
-    impactStatus: careerWorklogImpactStatusSchema
-      .optional()
-      .describe('`open` (default) while the outcome is unknown; `closed` once it is known.'),
-    tags: z.array(z.string()).optional().describe('Free-form labels. Defaults to an empty list.'),
-    sensitivity: careerWorklogSensitivitySchema
-      .optional()
-      .describe('Guidance for downstream consumers, not access control. Defaults to `internal`.'),
-    publicBullet: z.string().nullable().optional().describe('The resume-safe one-liner.'),
-    knownLimits: z.string().nullable().optional().describe('Honest caveats.'),
-    evidence: z
-      .array(careerWorklogEvidenceSchema)
-      .optional()
-      .describe('Light pointers to backing artifacts. Replaced wholesale on update.'),
-  })
-  .strict();
+export const careerWorklogCreateSchema = z.strictObject({
+  engagementId: z
+    .string()
+    .uuid()
+    .describe('The engagement this work belongs to; it must be the caller’s own.'),
+  rawNote: z
+    .string()
+    .min(1)
+    .describe('The user’s words, verbatim. Captured once and never rewritten.'),
+  projectId: z.string().uuid().nullable().optional().describe('Optional project; must be owned.'),
+  occurredStart: careerWorklogDateSchema
+    .optional()
+    .describe('Start of the work window (YYYY-MM-DD). Defaults to the create date.'),
+  occurredEnd: careerWorklogDateSchema
+    .nullable()
+    .optional()
+    .describe(
+      'End of the work window (YYYY-MM-DD). Must be on or after occurredStart; null is a single day or an ongoing window.',
+    ),
+  area: z.string().nullable().optional().describe('System or surface the work touched.'),
+  problem: z.string().nullable().optional().describe('What was broken, risky, or missing.'),
+  action: z.string().nullable().optional().describe('What the user did — the mechanism.'),
+  impact: z.string().nullable().optional().describe('The outcome, with a metric when known.'),
+  impactStatus: careerWorklogImpactStatusSchema
+    .optional()
+    .describe('`open` (default) while the outcome is unknown; `closed` once it is known.'),
+  tags: z.array(z.string()).optional().describe('Free-form labels. Defaults to an empty list.'),
+  sensitivity: careerWorklogSensitivitySchema
+    .optional()
+    .describe('Guidance for downstream consumers, not access control. Defaults to `internal`.'),
+  publicBullet: z.string().nullable().optional().describe('The resume-safe one-liner.'),
+  knownLimits: z.string().nullable().optional().describe('Honest caveats.'),
+  evidence: z
+    .array(careerWorklogEvidenceSchema)
+    .optional()
+    .describe('Light pointers to backing artifacts. Replaced wholesale on update.'),
+});
 
 /** `rawNote` is the user's words, captured once; `loggedAt`, `id` and `updatedAt` are server-owned. */
 const careerWorklogImmutableFields = ['rawNote', 'loggedAt', 'id', 'updatedAt'] as const;
@@ -719,7 +715,7 @@ export const careerWorklogUpdateDataSchema = z.preprocess(
     return value;
   },
   z
-    .object({
+    .strictObject({
       engagementId: z.string().uuid().optional(),
       projectId: z.string().uuid().nullable().optional(),
       occurredStart: careerWorklogDateSchema.optional(),
@@ -735,7 +731,6 @@ export const careerWorklogUpdateDataSchema = z.preprocess(
       knownLimits: z.string().nullable().optional(),
       evidence: z.array(careerWorklogEvidenceSchema).optional(),
     })
-    .strict()
     .refine((data) => Object.keys(data).length > 0, {
       message: 'At least one field must be provided',
     }),

@@ -1,0 +1,38 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Visual sweep: conversation actions sheet + reply-preference pickers.
+- runFlow: ../subflows/reset-to-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'inbox-item-chat'
+    timeout: 20000
+- tapOn:
+    id: 'inbox-item-chat'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'chat-composer-input'
+    timeout: 15000
+- tapOn:
+    id: 'chat-more-button'
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: omiro-visual-07-actions-sheet
+- tapOn:
+    text: 'Chat settings'
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: omiro-visual-08-chat-settings
+- tapOn:
+    id: 'chat-response-length-row'
+- waitForAnimationToEnd:
+    timeout: 1000
+- takeScreenshot: omiro-visual-09-response-length-picker
+- tapOn:
+    id: 'chat-sheet-back'
+- waitForAnimationToEnd:
+    timeout: 800
+- tapOn:
+    id: 'chat-sheet-back'
+- waitForAnimationToEnd:
+    timeout: 800

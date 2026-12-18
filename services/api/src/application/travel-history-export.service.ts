@@ -80,7 +80,7 @@ export async function travelExport(owner: string) {
     TABLES.map(async (name) => {
       const result = await sql<
         Record<string, unknown>
-      >`SELECT * FROM ${sql.raw(`app.${name}`)} WHERE owner_userid = ${owner} ORDER BY created_at, id`.execute(
+      >`SELECT * FROM ${sql.id('app', name)} WHERE owner_userid = ${owner} ORDER BY created_at, id`.execute(
         db,
       );
       return [name, result.rows.map(camel)] as const;

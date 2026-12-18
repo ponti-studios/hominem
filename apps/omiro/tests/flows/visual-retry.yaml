@@ -1,0 +1,37 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Visual sweep: failed reply bar and in-place retry on the current chat UI.
+- runFlow: ../subflows/reset-to-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'inbox-item-chat'
+    timeout: 20000
+- tapOn:
+    id: 'inbox-item-chat'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'chat-composer-input'
+    timeout: 15000
+- evalScript: ${output.visualFail = 'VISUAL-RETRY-OMIRO-SCRIPT:PROVIDER_FAIL-' + new Date().getTime()}
+- tapOn:
+    id: 'chat-composer-input'
+- eraseText: 100
+- inputText: ${output.visualFail}
+- tapOn:
+    id: 'composer-submit-message'
+- extendedWaitUntil:
+    visible:
+      id: 'chat-generation-retry'
+    timeout: 30000
+- takeScreenshot: omiro-visual-10-retry-state
+- tapOn:
+    id: 'chat-generation-retry'
+- extendedWaitUntil:
+    visible:
+      id: 'chat-composer-input'
+    timeout: 30000
+- extendedWaitUntil:
+    visible: 'Scripted response: ${output.visualFail}.*'
+    timeout: 30000
+- takeScreenshot: omiro-visual-11-retry-complete

@@ -146,9 +146,6 @@ export function simulateRunway(input: z.infer<typeof runwayScenarioInputSchema>)
       (date.getUTCFullYear() - asOf.getUTCFullYear()) * 12 +
       date.getUTCMonth() -
       asOf.getUTCMonth();
-    // Purchases in the current (in-progress) month or outside the 12-month
-    // projection window do not belong to any calendar-month bucket, so they
-    // neither shift a future balance nor count as planned expenses here.
     if (purchase.date < asOfDate) continue;
     if (monthOffset < 1 || monthOffset > input.projectionMonths) continue;
     const index = monthOffset - 1;

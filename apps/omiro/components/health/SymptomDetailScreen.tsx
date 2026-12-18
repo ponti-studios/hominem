@@ -34,7 +34,6 @@ function messageOf(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
-/** The 1-10 pain scale. Tapping the level you have again clears it. */
 function PainScale({
   onChange,
   value,
@@ -95,8 +94,22 @@ function SymptomDetailContent({ symptom }: { symptom: HealthSymptom }) {
   const resolveSymptom = useResolveHealthSymptom();
   const removeSymptom = useRemoveHealthSymptom();
   const { isOnline } = useNetworkStatus();
+  const initialNotes = symptom.notes ?? '';
   const [painLevel, setPainLevel] = useState<number | null>(symptom.painLevel);
-  const [notes, setNotes] = useState(symptom.notes ?? '');
+  const [notes, setNotes] = useState(initialNotes);
+  const [seenSymptom, setSeenSymptom] = useState({
+    painLevel: symptom.painLevel,
+    notes: initialNotes,
+  });
+  if (seenSymptom.painLevel !== symptom.painLevel || seenSymptom.notes !== initialNotes) {
+    if (seenSymptom.painLevel !== symptom.painLevel) {
+      setPainLevel(symptom.painLevel);
+    }
+    if (seenSymptom.notes !== initialNotes) {
+      setNotes(initialNotes);
+    }
+    setSeenSymptom({ painLevel: symptom.painLevel, notes: initialNotes });
+  }
   const [menuOpen, setMenuOpen] = useState(false);
   const [error, setError] = useState('');
 

@@ -30,7 +30,6 @@ export function decodeSSEFrame(frame: string): SSEFrame {
 
   if (dataLines.length === 0) return { kind: 'empty' };
 
-  // SSE allows multi-line data fields, so join them back with newlines
   const data = dataLines.join('\n');
   return data === '[DONE]' ? { kind: 'done' } : { kind: 'event', data };
 }

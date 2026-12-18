@@ -1,8 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Lossless import retention. Object bytes live in private R2 storage; this table
--- is the immutable, owner-scoped manifest and never exposes storage paths to clients.
 CREATE TABLE app.import_artifacts (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   owner_userId text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -43,8 +41,6 @@ CREATE TABLE app.import_reconciliations (
   createdAt timestamptz NOT NULL DEFAULT now()
 );
 
--- Calendar complements the existing event/occurrence model with the source
--- calendar identity needed for multi-calendar imports.
 CREATE TABLE app.calendars (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   owner_userId text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -63,7 +59,6 @@ CREATE TABLE app.calendars (
 ALTER TABLE app.calendar_event_sources
   ADD COLUMN calendar_id uuid REFERENCES app.calendars(id) ON DELETE SET NULL;
 
--- Identity and relationship records normalize the existing app.people table.
 CREATE TABLE app.organizations (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   owner_userId text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -158,7 +153,6 @@ CREATE TABLE app.travel_segments (
   CHECK (arrives_at IS NULL OR departs_at IS NULL OR arrives_at >= departs_at)
 );
 
--- Finance extends transaction imports without displacing the live Plaid model.
 CREATE TABLE app.finance_merchants (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   owner_userId text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -334,8 +328,6 @@ CREATE TABLE app.social_interactions (
   updatedAt timestamptz NOT NULL DEFAULT now()
 );
 
--- Bounded provider fields that have no stable product meaning yet. This is not
--- a generic product query surface; callers must resolve a canonical entity first.
 CREATE TABLE app.entity_attributes (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   owner_userId text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -377,8 +369,6 @@ CREATE INDEX app_communication_messages_thread_sent_idx ON app.communication_mes
 CREATE INDEX app_entity_attributes_entity_idx ON app.entity_attributes (entity_table, entity_id);
 CREATE INDEX app_extracted_facts_subject_idx ON app.extracted_facts (subject_table, subject_id);
 
--- All new tables carry their own owner ID so RLS remains simple, auditable,
--- and safe for both direct API and future remote MCP callers.
 DO $$
 DECLARE
   table_name text;

@@ -1,4 +1,3 @@
-/** Tests for the Hominem audit log: schema, WAL, event/run round-trips. */
 import { strict as assert } from 'node:assert';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

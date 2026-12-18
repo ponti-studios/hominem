@@ -1,10 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Append-only audit log for possessions (plan §5: PossessionEvent). Every possession write
--- records one row; history is read newest-first. Container history has no consumer, so only
--- possessions are logged (YAGNI). Hard deletes cascade: a deleted row's events go with it,
--- so DELETE emits nothing persistent.
 CREATE TABLE IF NOT EXISTS app.possession_events (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   owner_userId text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,

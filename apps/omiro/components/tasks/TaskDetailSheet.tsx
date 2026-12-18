@@ -17,29 +17,100 @@ import { TaskCommandBox } from './TaskCommandBox';
 interface TaskDetailSheetProps {
   onClose: () => void;
   onError: (message: string) => void;
-  /** Open the day picker for this task (the sheet behind this one). */
   onMove?: (task: TaskListItem) => void;
-  /** The box deleted this task; the receipt moves to the screen behind. */
   onTaskDeleted: (reply: CommandReply) => void;
   task: TaskListItem | null;
 }
 
-// In-app task detail: complete or delete it, or say what to change. Reads the live task from the list so a toggle reflects at once.
-export function TaskDetailSheet({
+function TaskMetaChips({ task }: { task: TaskListItem }) {
+  const styles = useStyles(() => ({ chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } }));
+  const timeLabel = taskTimeLabel(task);
+  const minutes = taskDurationMinutes(task);
+  return (
+    <View style={styles.chips}>
+      <Chip icon="calendar" label={timeLabel ?? 'No day yet'} />
+      {minutes ? <Chip icon="clock" label={`${minutes} min`} /> : null}
+      {task.location ? <Chip icon="mappin.and.ellipse" label={task.location} /> : null}
+      {task.listTitle ? <Chip icon="list.bullet" label={task.listTitle} /> : null}
+    </View>
+  );
+}
+
+function TaskDetailActions({
+  completed,
+  onDelete,
+  onMove,
+  onToggle,
+  task,
+}: {
+  completed: boolean;
+  onDelete: () => void;
+  onMove?: (task: TaskListItem) => void;
+  onToggle: () => void;
+  task: TaskListItem;
+}) {
+  const colors = useAppTheme().colors;
+  const styles = useStyles((theme) => ({
+    actions: { flexDirection: 'row', gap: 12 },
+    round: { borderRadius: theme.borderRadii.pill },
+  }));
+  return (
+    <View style={styles.actions}>
+      <IconButton
+        accessibilityLabel={completed ? 'Undo' : 'Done'}
+        onPress={onToggle}
+        size="lg"
+        style={[styles.round, { backgroundColor: completed ? colors.secondary : colors.accent }]}
+        testID="task-toggle"
+      >
+        <AppIcon
+          name={completed ? 'arrow.uturn.backward' : 'checkmark'}
+          size={20}
+          tintColor={completed ? colors.foreground : colors.primary}
+        />
+      </IconButton>
+      {onMove ? (
+        <IconButton
+          accessibilityLabel="Move"
+          onPress={() => onMove(task)}
+          size="lg"
+          style={[styles.round, { backgroundColor: colors.secondary }]}
+          testID="task-move"
+        >
+          <AppIcon name="calendar" size={20} tintColor={colors.foreground} />
+        </IconButton>
+      ) : null}
+      <IconButton
+        accessibilityLabel="Delete task"
+        onPress={onDelete}
+        size="lg"
+        style={[styles.round, { backgroundColor: colors.destructiveSubtle }]}
+        testID="task-delete"
+      >
+        <AppIcon name="trash" size={20} tintColor={colors.destructiveText} />
+      </IconButton>
+    </View>
+  );
+}
+
+function TaskDetailBody({
   onClose,
   onError,
   onMove,
   onTaskDeleted,
   task,
-}: TaskDetailSheetProps) {
-  const [lastTask, setLastTask] = useState<TaskListItem | null>(null);
+}: {
+  onClose: () => void;
+  onError: (message: string) => void;
+  onMove?: (task: TaskListItem) => void;
+  onTaskDeleted: (reply: CommandReply) => void;
+  task: TaskListItem;
+}) {
   const complete = useTaskComplete();
   const remove = useTaskDelete();
-  const colors = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     titleRow: { alignItems: 'center', flexDirection: 'row', gap: 14 },
     title: { ...theme.textVariants.title1, color: theme.colors.foreground, flex: 1 },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     notes: {
       ...theme.textVariants.body,
       backgroundColor: theme.colors.background,
@@ -48,117 +119,88 @@ export function TaskDetailSheet({
       color: theme.colors.foreground,
       padding: 16,
     },
-    // Done / Move / Delete as one row of round icon buttons (tint of their
-    // meaning + hairline border, same size).
-    actions: { flexDirection: 'row', gap: 12 },
-    round: { borderRadius: theme.borderRadii.pill },
     scroll: { flexGrow: 0, flexShrink: 1 },
     stack: { gap: 14 },
   }));
-  // Hold the last task so the sheet keeps its content while animating out.
-  if (task && task !== lastTask) {
-    setLastTask(task);
-  }
-  const shown = task ?? lastTask;
+  const completed = task.status === 'completed';
+  const suggestions = taskSuggestions(completed).filter((text) => !text.includes('priority'));
 
   const toggle = () => {
-    if (shown) {
-      complete.mutate({ completed: shown.status !== 'completed', taskId: shown.id });
-    }
+    complete.mutate({ completed: !completed, taskId: task.id });
   };
 
   const confirmDelete = () => {
-    if (!shown) {
-      return;
-    }
-    Alert.alert('Delete this task?', shown.title, [
+    Alert.alert('Delete this task?', task.title, [
       { style: 'cancel', text: 'Cancel' },
       {
         style: 'destructive',
         text: 'Delete',
         onPress: () => {
-          remove.mutate(shown.id, { onError: () => onError('Unable to delete this task.') });
+          remove.mutate(task.id, { onError: () => onError('Unable to delete this task.') });
           onClose();
         },
       },
     ]);
   };
 
-  const timeLabel = shown ? taskTimeLabel(shown) : null;
-  const minutes = shown ? taskDurationMinutes(shown) : null;
-  const completed = shown?.status === 'completed';
+  return (
+    <ScrollView
+      contentContainerStyle={styles.stack}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      style={styles.scroll}
+    >
+      <View style={styles.titleRow}>
+        <Checkbox
+          accessibilityLabel={completed ? 'Mark task incomplete' : 'Mark task complete'}
+          checked={completed}
+          onToggle={toggle}
+        />
+        <Text style={styles.title}>{task.title}</Text>
+      </View>
+      <TaskMetaChips task={task} />
+      {task.notes ? <Text style={styles.notes}>{task.notes}</Text> : null}
+      <TaskDetailActions
+        completed={completed}
+        onDelete={confirmDelete}
+        onMove={onMove}
+        onToggle={toggle}
+        task={task}
+      />
+      <TaskCommandBox
+        key={task.id}
+        onCurrentDeleted={onTaskDeleted}
+        placeholder="Change this task…"
+        suggestions={suggestions}
+        taskId={task.id}
+      />
+    </ScrollView>
+  );
+}
+
+export function TaskDetailSheet({
+  onClose,
+  onError,
+  onMove,
+  onTaskDeleted,
+  task,
+}: TaskDetailSheetProps) {
+  const [lastTask, setLastTask] = useState<TaskListItem | null>(null);
+  if (task && task !== lastTask) {
+    setLastTask(task);
+  }
+  const shown = task ?? lastTask;
 
   return (
     <BottomSheet onClose={onClose} testID="task-detail" visible={task !== null}>
       {shown ? (
-        <ScrollView
-          contentContainerStyle={styles.stack}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          style={styles.scroll}
-        >
-          <View style={styles.titleRow}>
-            <Checkbox
-              accessibilityLabel={completed ? 'Mark task incomplete' : 'Mark task complete'}
-              checked={completed}
-              onToggle={toggle}
-            />
-            <Text style={styles.title}>{shown.title}</Text>
-          </View>
-          <View style={styles.chips}>
-            <Chip icon="calendar" label={timeLabel ?? 'No day yet'} />
-            {minutes ? <Chip icon="clock" label={`${minutes} min`} /> : null}
-            {shown.location ? <Chip icon="mappin.and.ellipse" label={shown.location} /> : null}
-            {shown.listTitle ? <Chip icon="list.bullet" label={shown.listTitle} /> : null}
-          </View>
-          {shown.notes ? <Text style={styles.notes}>{shown.notes}</Text> : null}
-          <View style={styles.actions}>
-            <IconButton
-              accessibilityLabel={completed ? 'Undo' : 'Done'}
-              onPress={toggle}
-              size="lg"
-              style={[
-                styles.round,
-                { backgroundColor: completed ? colors.secondary : colors.accent },
-              ]}
-              testID="task-toggle"
-            >
-              <AppIcon
-                name={completed ? 'arrow.uturn.backward' : 'checkmark'}
-                size={20}
-                tintColor={completed ? colors.foreground : colors.primary}
-              />
-            </IconButton>
-            {onMove ? (
-              <IconButton
-                accessibilityLabel="Move"
-                onPress={() => onMove(shown)}
-                size="lg"
-                style={[styles.round, { backgroundColor: colors.secondary }]}
-                testID="task-move"
-              >
-                <AppIcon name="calendar" size={20} tintColor={colors.foreground} />
-              </IconButton>
-            ) : null}
-            <IconButton
-              accessibilityLabel="Delete task"
-              onPress={confirmDelete}
-              size="lg"
-              style={[styles.round, { backgroundColor: colors.destructiveSubtle }]}
-              testID="task-delete"
-            >
-              <AppIcon name="trash" size={20} tintColor={colors.destructiveText} />
-            </IconButton>
-          </View>
-          <TaskCommandBox
-            key={shown.id}
-            onCurrentDeleted={onTaskDeleted}
-            placeholder="Change this task…"
-            // Priority is not a feature in the app, so no example sets one.
-            suggestions={taskSuggestions(completed).filter((text) => !text.includes('priority'))}
-            taskId={shown.id}
-          />
-        </ScrollView>
+        <TaskDetailBody
+          onClose={onClose}
+          onError={onError}
+          onMove={onMove}
+          onTaskDeleted={onTaskDeleted}
+          task={shown}
+        />
       ) : null}
     </BottomSheet>
   );

@@ -1,4 +1,3 @@
-/** Port of ytmusicapi/parsers/playlists.py. */
 import { getContinuations2025, type RequestBodyFn } from '../continuations.ts';
 import {
   BADGE_LABEL,
@@ -48,7 +47,6 @@ export function parsePlaylistHeader(response: any, language = 'en'): Record<stri
   playlist.privacy = 'PUBLIC';
   let header: any;
   if (editableHeader !== null) {
-    // owned playlist
     header = nav(editableHeader, HEADER_DETAIL);
     playlist.privacy = nav(editableHeader, [
       'editHeader',
@@ -108,18 +106,14 @@ export function parsePlaylistHeaderMeta(header: any, language = 'en'): Record<st
 
   const runs = nav(header, ['secondSubtitle', 'runs'], true);
   if (Array.isArray(runs)) {
-    // runs: [views •] trackCount • duration
     const viewsOffset = runs.length > 3 ? 2 : 0;
-    // upstream keeps only the digits: "2M views" → 2, "1.3M views" → 13
     meta.views = viewsOffset ? parseCount(runs[0].text, language) : null;
     meta.duration = runs.length > 1 ? runs[viewsOffset + 2].text : null;
-    // upstream raises ValueError when the track count text has no digits
     meta.trackCount = toInt(runs[viewsOffset].text);
   }
   return meta;
 }
 
-/** Playlists of type `OLAK5uy_…` that belong to an album and use the two-column layout. */
 export async function parseAudioPlaylist(
   response: any,
   limit: number | null | undefined,
@@ -142,7 +136,6 @@ export async function parseAudioPlaylist(
   playlist.tracks = [];
   if (has(contentData, 'contents')) {
     playlist.tracks = parsePlaylistItems(contentData.contents);
-    // see getPlaylist: the first page counts towards the limit (upstream passes `limit` unchanged)
     const remaining = limit == null ? null : limit - playlist.tracks.length;
     playlist.tracks.push(
       ...(await getContinuations2025(contentData, remaining, requestFn, (c) =>
@@ -180,7 +173,6 @@ export function parsePlaylistItem(
   let creditsBrowseId: string | null = null;
   let like: string | null = null;
 
-  // if the item has a menu, find its setVideoId
   if (has(data, 'menu')) {
     for (const item of nav(data, MENU_ITEMS) as any[]) {
       if (has(item, 'menuServiceItemRenderer')) {
@@ -202,7 +194,6 @@ export function parsePlaylistItem(
 
   const songMenuData = { inLibrary: null, pinnedToListenAgain: null, ...parseSongMenuData(data) };
 
-  // if item is not playable, the videoId was retrieved above
   const playButton = nav(data, PLAY_BUTTON, true);
   if (playButton !== null && has(playButton, 'playNavigationEndpoint')) {
     videoId = nav(playButton, ['playNavigationEndpoint', 'watchEndpoint', 'videoId']);
@@ -215,14 +206,11 @@ export function parsePlaylistItem(
       data.musicItemRendererDisplayPolicy !== 'MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT';
   }
 
-  // For unavailable items and for album track lists indexes are preset,
-  // because meaning of the flex column cannot be reliably found using navigationEndpoint
   const usePresetColumns = !isAvailable || isAlbum;
 
   let titleIndex: number | null = usePresetColumns ? 0 : null;
   let artistIndex: number | null = usePresetColumns ? 1 : null;
   let durationIndex: number | null = null;
-  // collaborative playlists have duration in flexColumns (between artist and album)
   let albumIndex: number | null = isCollaborative ? 3 : usePresetColumns ? 2 : null;
   const userChannelIndexes: number[] = [];
   let unrecognizedIndex: number | null = null;
@@ -250,20 +238,16 @@ export function parsePlaylistItem(
         'browseEndpointContextMusicConfig',
         'pageType',
       ]);
-      // MUSIC_PAGE_TYPE_ARTIST for regular songs, MUSIC_PAGE_TYPE_UNKNOWN for uploads
       if (pageType === 'MUSIC_PAGE_TYPE_ARTIST' || pageType === 'MUSIC_PAGE_TYPE_UNKNOWN')
         artistIndex = index;
       else if (pageType === 'MUSIC_PAGE_TYPE_ALBUM' || pageType === 'MUSIC_PAGE_TYPE_AUDIOBOOK')
         albumIndex = index;
       else if (pageType === 'MUSIC_PAGE_TYPE_USER_CHANNEL') userChannelIndexes.push(index);
-      // Non music videos, for example: podcast episodes
       else if (pageType === 'MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE') titleIndex = index;
     }
   }
 
-  // Extra check for rare songs, where artist is non-clickable and does not have navigationEndpoint
   if (artistIndex === null && unrecognizedIndex !== null) artistIndex = unrecognizedIndex;
-  // Extra check for non-song videos, last channel is treated as artist
   if (artistIndex === null && userChannelIndexes.length > 0)
     artistIndex = userChannelIndexes.at(-1)!;
 
@@ -274,7 +258,6 @@ export function parsePlaylistItem(
   const album = albumIndex !== null ? parseSongAlbum(data, albumIndex) : null;
   const views = isAlbum ? getItemText(data, 2) : null;
 
-  // upstream: `if duration_index` (index 0 is the title, so it never holds the duration)
   let duration = durationIndex ? getItemText(data, durationIndex) : null;
   if (has(data, 'fixedColumns')) {
     const fixed = getFixedColumnItem(data, 0);

@@ -1,6 +1,3 @@
-// Test transports mock `request` with a Response (often a streamed
-// ReadableStream body); this adapts that into the `stream` shape ChatClient
-// actually calls for generation SSE, so each test doesn't reimplement it.
 export function streamFromRequest(
   request: (input: { url: string; init: RequestInit; signal?: AbortSignal }) => Promise<Response>,
 ) {

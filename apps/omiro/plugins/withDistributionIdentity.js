@@ -1,8 +1,7 @@
 const { withXcodeProject } = require('expo/config-plugins');
 const { distributionCertificateSha1 } = require('../config/ios-signing.json');
 
-// Pin the EAS-managed distribution certificate. The Mac can have another
-// Apple Distribution identity for the same team; Xcode otherwise picks that one.
+// Pin the EAS-managed Apple Distribution identity so Xcode cannot pick another one.
 module.exports = function withDistributionIdentity(config) {
   return withXcodeProject(config, (result) => {
     const configurations = result.modResults.pbxXCBuildConfigurationSection();

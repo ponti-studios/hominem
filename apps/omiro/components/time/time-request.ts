@@ -16,8 +16,6 @@ const UPCOMING_EVENT_DAYS = 90;
 const DEFAULT_EVENT_MINUTES = 60;
 const DEFAULT_GAP_MINUTES = 30;
 
-// Keeps raw API payloads and extraction-failure codes out of the toast. Anything
-// that reads like JSON or a server failure gets the friendly fallback instead.
 export function friendlyMessage(error: unknown, fallback: string): string {
   if (!(error instanceof Error)) {
     return fallback;
@@ -45,7 +43,6 @@ interface ResolveTimeRequestOptions {
   >;
   now?: Date;
   onStage?: (stage: 'checkingSchedule') => void;
-  // Only the user's text is sent to the cloud; the calendar is read on-device.
   parse: (input: { transcript: string }) => Promise<{ block: TimeBlock }>;
   prompt: string;
   taskBusyIntervals: TaskBusyInterval[];
@@ -147,7 +144,6 @@ export async function resolveTimeRequest({
       return { draft, kind: 'present-draft', submittedPrompt };
     }
 
-    // add_event without a start time, and schedule_gap_fill: offer open slots.
     const range = getAvailabilityRange(block, now);
     const openings = await gateway.findOpenings(
       range.start.toISOString(),

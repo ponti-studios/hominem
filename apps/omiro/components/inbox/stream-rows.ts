@@ -1,10 +1,6 @@
 import type { InboxStreamItemData } from './InboxStreamItem.types';
 import { stripPreviewMarkdown } from './strip-preview-markdown';
 
-// Ids in the leading contiguous run of unseen items. A new capture lands at
-// the top, so only that run slides in -- pagination appends below already-
-// seen items (never in the run) and filter switches replay only seen ids, so
-// both mount static.
 export function getEnteringItemIds(
   items: InboxStreamItemData[],
   seenIds: ReadonlySet<string>,
@@ -19,8 +15,6 @@ export function getEnteringItemIds(
   return entering;
 }
 
-// The rows whose title or preview contains every word of the search, in any
-// order and any case. An empty search keeps every row.
 export function filterStreamItems(
   items: InboxStreamItemData[],
   query: string,

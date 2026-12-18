@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { List, RowLink } from '~/components/design/lists';
+import { List } from '~/components/design/list';
+import { RowLink } from '~/components/design/lists';
 import { PanelState, SectionCard } from '~/components/design/surfaces';
 
 interface CareerCollectionEmptyProps {

@@ -29,7 +29,6 @@ export const syncRowSchema = z.object({
   category: z.string(),
   externalId: z.string().nullable().optional(),
   pending: z.boolean().optional(),
-  /** The ID this transaction had while it was pending, when the bank gives it a new one. */
   pendingExternalId: z.string().optional(),
 });
 
@@ -90,14 +89,8 @@ export const starlingFeedSchema = z.object({
 export type StarlingFeed = z.infer<typeof starlingFeedSchema>;
 
 export const plaidBodySchema = z.object({
-  /**
-   * Every transaction ID in the whole pull, which may be sent in several chunks. Only when it's
-   * here can a pending row that's missing be treated as cancelled.
-   */
   present_ids: z.array(z.string()).max(200_000).optional(),
-  /** Account IDs at every connected bank, not just the one this pull is from. */
   known_account_ids: z.array(z.string()).max(10_000).optional(),
-  /** Last four digits that more than one connected account ends in, so they prove nothing. */
   shared_masks: z.array(z.string()).max(10_000).optional(),
   institutions: z
     .array(z.object({ display_name: z.string().optional(), credential_id: z.string().optional() }))
@@ -263,10 +256,6 @@ export function tagsFor(
   return tags;
 }
 
-/**
- * Finds the one account a bank row belongs to. The bank's own account ID wins. Plaid rows can
- * fall back to the mask, but never onto an account linked to another bank account in this pull.
- */
 export function routeRow(
   row: Pick<SyncRow, 'route'>,
   accounts: FinanceAccountRoute[],
@@ -337,7 +326,6 @@ export function starlingItemsToRows(
     const route: RouteIdentity | undefined = uid
       ? { provider: 'starling', providerAccountId: uid }
       : undefined;
-    // Rules like `unlessAccountContains` mean the account's real name, not the placeholder label.
     const accountName = routeRow({ route }, accounts).account?.name ?? label;
     let merchant = item.merchant;
     let category: string;
@@ -374,10 +362,6 @@ const ukDay = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
-/**
- * The UK calendar day of a Starling timestamp, which is sent in UTC. A purchase at 00:30 BST
- * arrives as 23:30Z the day before, and the account holder remembers it as the next day.
- */
 function starlingDay(timestamp: string): string {
   const time = Date.parse(timestamp);
   return Number.isNaN(time) ? timestamp.slice(0, 10) : ukDay.format(time);

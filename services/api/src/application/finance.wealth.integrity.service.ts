@@ -194,9 +194,16 @@ async function checkStarlingWindow(
   }
   const windows: Record<string, { from: string; feed_sum: number; ledger_sum: number }> = {};
   ctx.info.starling_window = windows;
-  for (const account of starlingAccounts) {
+  const accountRows = await Promise.all(
+    starlingAccounts.map((account) =>
+      searchAll(reads, { accountId: account.id, from, to: today }).then((rows) => ({
+        account,
+        rows,
+      })),
+    ),
+  );
+  for (const { account, rows } of accountRows) {
     const feedSum = round2(feed.get(account.providerAccountId ?? '') ?? 0);
-    const rows = await searchAll(reads, { accountId: account.id, from, to: today });
     const ledgerSum = round2(
       rows
         // The feed side counts settled items only, so pending rows can't be on the ledger side.
@@ -269,19 +276,28 @@ async function checkCancellationWatches(
 ) {
   if (!watches) return;
   const seen: Array<{ id?: string; status?: string }> = [];
-  for (const watch of watches) {
-    if (!(watch.status ?? '').toLowerCase().startsWith('open')) continue;
-    const merchant = watch.merchant ?? '';
-    const token = merchant.split(/\s+/)[0] ?? '';
-    const dates = (watch.escalate_if ?? '').match(/\d{4}-\d{2}-\d{2}/g) ?? [];
-    const chargeFrom = dates[0];
-    const confirmBy = dates.length > 1 ? dates.at(-1) : undefined;
-    if (chargeFrom && token) {
-      const rows = await searchAll(reads, {
-        query: token,
-        from: sweepFrom ?? chargeFrom,
-        to: today,
-      });
+  const checks = await Promise.all(
+    watches.map((watch) => {
+      if (!(watch.status ?? '').toLowerCase().startsWith('open')) return Promise.resolve(null);
+      const merchant = watch.merchant ?? '';
+      const token = merchant.split(/\s+/)[0] ?? '';
+      const dates = (watch.escalate_if ?? '').match(/\d{4}-\d{2}-\d{2}/g) ?? [];
+      const chargeFrom = dates[0];
+      const confirmBy = dates.length > 1 ? dates.at(-1) : undefined;
+      const rowsPromise =
+        chargeFrom && token
+          ? searchAll(reads, { query: token, from: sweepFrom ?? chargeFrom, to: today }).then(
+              (rows) => ({ rows, chargeFrom, token }),
+            )
+          : Promise.resolve(null);
+      return rowsPromise.then((matched) => ({ watch, merchant, confirmBy, matched }));
+    }),
+  );
+  for (const check of checks) {
+    if (!check) continue;
+    const { watch, merchant, confirmBy, matched } = check;
+    if (matched) {
+      const { rows, token, chargeFrom } = matched;
       for (const row of rows) {
         if (
           !row.pending &&
@@ -346,19 +362,35 @@ async function checkStatementPayments(
     due: string;
     paid_in_window: number;
   }> = [];
-  for (const card of credit) {
-    const mask = masks.get(card.account_id);
-    if (!mask) continue;
-    const hits = accounts.filter((account) => account.accountNumber === mask);
-    const account = hits.length === 1 ? hits[0] : undefined;
-    const statement = card.last_statement_balance;
-    const issue = card.last_statement_issue_date;
-    const due = card.next_payment_due_date ?? card.last_payment_due_date;
-    if (!account || statement === null || statement === undefined || !issue || !due) continue;
-    const graceEnd = isoPlusDays(due, 3);
-    // A late payment still clears the statement, so count everything paid up to today.
-    const to = graceEnd > today ? graceEnd : today;
-    const rows = await searchAll(reads, { accountId: account.id, from: issue, to });
+  const cardChecks = await Promise.all(
+    credit.map((card) => {
+      const mask = masks.get(card.account_id);
+      if (!mask) return Promise.resolve(null);
+      const hits = accounts.filter((account) => account.accountNumber === mask);
+      const account = hits.length === 1 ? hits[0] : undefined;
+      const statement = card.last_statement_balance;
+      const issue = card.last_statement_issue_date;
+      const due = card.next_payment_due_date ?? card.last_payment_due_date;
+      if (!account || statement === null || statement === undefined || !issue || !due) {
+        return Promise.resolve(null);
+      }
+      const graceEnd = isoPlusDays(due, 3);
+      // A late payment still clears the statement, so count everything paid up to today.
+      const to = graceEnd > today ? graceEnd : today;
+      return searchAll(reads, { accountId: account.id, from: issue, to }).then((rows) => ({
+        account,
+        statement,
+        issue,
+        due,
+        graceEnd,
+        to,
+        rows,
+      }));
+    }),
+  );
+  for (const check of cardChecks) {
+    if (!check) continue;
+    const { account, statement, issue, due, graceEnd, to, rows } = check;
     const paid = round2(
       rows
         .filter(

@@ -179,7 +179,6 @@ describe('finance link', () => {
           providerAccountId: 'old-id',
           accountNumber: '4242',
         }),
-        // Different last digits: nothing says it's the same account.
         account('unrelated', {
           currencyCode: 'USD',
           provider: 'plaid',

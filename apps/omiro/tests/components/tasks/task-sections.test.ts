@@ -10,7 +10,7 @@ import {
 
 import { makeTaskListItem } from '../../fixtures';
 
-const now = new Date(2026, 9, 7, 12, 0); // Wed Oct 7 2026
+const now = new Date(2026, 9, 7, 12, 0);
 
 function at(day: number, hour = 0, minute = 0) {
   return new Date(2026, 9, day, hour, minute).toISOString();

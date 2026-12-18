@@ -50,9 +50,6 @@ export class ResumeParseError extends Error {
   kind: 'ai-parse' | 'schema-validation';
   issues?: z.ZodIssue[];
   cause?: unknown;
-  // Set whenever the underlying AI completion succeeded (the failure happened
-  // in the JSON/schema handling that runs after) so callers can still record
-  // the AI usage/cost event that was actually incurred.
   usage: AIUsageMetrics | null;
   model: string | null;
 
@@ -101,9 +98,6 @@ export type ParsedResume = {
   model: string;
 };
 
-// Throws ResumeParseError if the AI parse or the schema validation fails. The
-// underlying completion may have still succeeded (and incurred cost) even
-// when this throws — see ResumeParseError.usage/model.
 export async function parseResumeWithAI(pdfText: string): Promise<ParsedResume> {
   const systemPrompt = await loadResumeParserSystemPrompt();
 
@@ -161,7 +155,6 @@ function truncateSlugBase(slug: string, suffix = ''): string {
   return slug.slice(0, maxBaseLength).replace(/-$/g, '') || 'portfolio';
 }
 
-// Appends a numeric suffix if the slug is already taken
 export async function generateUniqueSlug(
   handle: DbHandle,
   base: string,
@@ -211,10 +204,6 @@ const SOCIAL_FIELD_MAP: Array<{ field: SocialLinkField; label: string }> = [
   { field: 'website', label: 'Website' },
 ];
 
-// Diffs freshly-parsed resume data against the current profile. Scalar
-// fields only show up in the diff if they actually changed, but every
-// parsed work-experience/skill/project entry is included regardless — those
-// are new rows, not sub-fields you can diff against an existing one.
 export function buildResumeImportDiff(
   parsed: ConvertedResumeData,
   currentProfile: CareerProfileRecord | null,

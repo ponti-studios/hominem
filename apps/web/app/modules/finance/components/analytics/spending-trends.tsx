@@ -1,17 +1,17 @@
 import type { SpendingTimeSeriesOutput } from '@hominem/rpc/finance';
-import { useState } from 'react';
-import {
-  Area,
-  Bar,
-  CartesianGrid,
-  ComposedChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Suspense, useState } from 'react';
 
 import { FilterTabs, PanelState, SectionCard, Stat } from '~/components/design';
+import {
+  LazyArea,
+  LazyBar,
+  LazyCartesianGrid,
+  LazyComposedChart,
+  LazyResponsiveContainer,
+  LazyTooltip,
+  LazyXAxis,
+  LazyYAxis,
+} from '~/modules/finance/components/lazy-recharts';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import { bucketLabel, type GroupBy } from '~/modules/finance/lib/ranges';
 
@@ -96,59 +96,65 @@ export function SpendingTrends({ data, currency, groupBy, loading, error }: Spen
         role="img"
         aria-label={`Income and spending per ${groupBy}`}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={points} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
-            <CartesianGrid vertical={false} stroke="var(--border-default)" strokeDasharray="3 5" />
-            <XAxis
-              dataKey="name"
-              axisLine={false}
-              tickLine={false}
-              minTickGap={24}
-              tick={axisTick}
-            />
-            <YAxis
-              axisLine={false}
-              tickLine={false}
-              tickCount={4}
-              width={64}
-              tick={axisTick}
-              tickFormatter={(value: number) => money(value)}
-            />
-            <Tooltip
-              formatter={(value) => money(Number(value))}
-              contentStyle={{
-                backgroundColor: 'var(--popover)',
-                borderColor: 'var(--border-default)',
-                color: 'var(--text-primary)',
-                borderRadius: '12px',
-              }}
-              labelStyle={{ color: 'var(--text-secondary)' }}
-            />
-            {SERIES.map((series) =>
-              chartType === 'area' ? (
-                <Area
-                  key={series.key}
-                  type="monotone"
-                  dataKey={series.key}
-                  stroke={series.color}
-                  strokeWidth={2}
-                  fill={series.color}
-                  fillOpacity={0.1}
-                  isAnimationActive={false}
-                />
-              ) : (
-                <Bar
-                  key={series.key}
-                  dataKey={series.key}
-                  fill={series.color}
-                  radius={[6, 6, 0, 0]}
-                  maxBarSize={32}
-                  isAnimationActive={false}
-                />
-              ),
-            )}
-          </ComposedChart>
-        </ResponsiveContainer>
+        <Suspense fallback={<div className="size-full" />}>
+          <LazyResponsiveContainer width="100%" height="100%">
+            <LazyComposedChart data={points} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+              <LazyCartesianGrid
+                vertical={false}
+                stroke="var(--border-default)"
+                strokeDasharray="3 5"
+              />
+              <LazyXAxis
+                dataKey="name"
+                axisLine={false}
+                tickLine={false}
+                minTickGap={24}
+                tick={axisTick}
+              />
+              <LazyYAxis
+                axisLine={false}
+                tickLine={false}
+                tickCount={4}
+                width={64}
+                tick={axisTick}
+                tickFormatter={(value: number) => money(value)}
+              />
+              <LazyTooltip
+                formatter={(value) => money(Number(value))}
+                contentStyle={{
+                  backgroundColor: 'var(--popover)',
+                  borderColor: 'var(--border-default)',
+                  color: 'var(--text-primary)',
+                  borderRadius: '12px',
+                }}
+                labelStyle={{ color: 'var(--text-secondary)' }}
+              />
+              {SERIES.map((series) =>
+                chartType === 'area' ? (
+                  <LazyArea
+                    key={series.key}
+                    type="monotone"
+                    dataKey={series.key}
+                    stroke={series.color}
+                    strokeWidth={2}
+                    fill={series.color}
+                    fillOpacity={0.1}
+                    isAnimationActive={false}
+                  />
+                ) : (
+                  <LazyBar
+                    key={series.key}
+                    dataKey={series.key}
+                    fill={series.color}
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={32}
+                    isAnimationActive={false}
+                  />
+                ),
+              )}
+            </LazyComposedChart>
+          </LazyResponsiveContainer>
+        </Suspense>
       </div>
     </SectionCard>
   );

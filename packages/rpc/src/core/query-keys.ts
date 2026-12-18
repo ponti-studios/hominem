@@ -1,6 +1,3 @@
-// shared React Query key factory, used by both web and mobile
-// keys follow [domain, operation, ...params]
-
 export const queryKeys = {
   inbox: {
     all: ['inbox'] as const,

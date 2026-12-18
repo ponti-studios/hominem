@@ -5,10 +5,10 @@ Pod::Spec.new do |s|
   s.summary        = 'Expo bridge for HominemAuth'
   s.description    = 'Connects Omiro React Native auth flows to the HominemAuth Swift package.'
   s.author         = 'Ponti Studios'
-  s.homepage       = 'https://github.com/charlesponti/HominemAuth'
-  s.license        = { :type => 'MIT' }
-  s.platforms      = { :ios => '15.0' }
-  s.source         = { :git => 'https://github.com/charlesponti/HominemAuth.git', :tag => 'v0.2.0' }
+  s.homepage       = 'https://github.com/ponti-studios/hominem'
+  s.license        = { :type => 'ISC' }
+  s.platforms      = { :ios => '18.0' }
+  s.source         = { :git => 'https://github.com/ponti-studios/hominem.git', :tag => s.version.to_s }
   s.swift_version  = '6.0'
   s.static_framework = true
   s.dependency 'ExpoModulesCore'

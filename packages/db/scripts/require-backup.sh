@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Fails when migrations are pending and no fresh, matching backup is on record. BACKUP_RECORD is
-# what scripts/backup-production.sh leaves behind after verifying a dump.
 set -euo pipefail
 
 max_age_seconds=7200

@@ -5,14 +5,12 @@ import { sql } from 'kysely';
 import type { DbHandle, TransactionHandle } from '../../transaction';
 import { FinanceCategoryRepository } from './category.repository';
 
-/** Category rulebooks, and the writes that file a transaction under a category. */
 export const FinanceRulingRepository = {
   async applyClassification(
     handle: TransactionHandle,
     userId: string,
     transactionId: string,
     category: string,
-    /** Replaces the transaction's tags. Leave it out to keep them. */
     tags?: string[],
   ) {
     const categoryRow = await FinanceCategoryRepository.findOrCreate(handle, userId, category);
@@ -35,7 +33,6 @@ export const FinanceRulingRepository = {
       }
       tagIds.push(tag.id);
     }
-    // A person picked this classification (a bulk edit), so it's theirs now.
     await handle
       .updateTable('app.financeTransactions')
       .set({ categoryId: categoryRow.id, categorySetBy: 'person' })

@@ -1,10 +1,3 @@
-/**
- * Native Plaid connector.
- *
- * `hominem plaid auth` creates a Link token, opens Plaid Link in the browser,
- * exchanges the resulting public token, and saves the connection in
- * ~/.hominem/plaid_items.json, one per bank. Read commands cover every bank.
- */
 import { execFile } from 'node:child_process';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 
@@ -104,7 +97,6 @@ if (!Plaid) {
 </script>`;
 }
 
-/** Opens Plaid Link and resolves with the bank it connected, or the one it repaired. */
 async function runLink(repair?: PlaidItem): Promise<PlaidItem> {
   const { linkToken } = await plaidLinkTokenCreate({}, repair);
   let resolveLink: (item: PlaidItem) => void = () => {};
@@ -126,7 +118,6 @@ async function runLink(repair?: PlaidItem): Promise<PlaidItem> {
           send(res, 400, 'Missing public token');
           return;
         }
-        // A repair keeps the same connection, so there's nothing new to exchange.
         const item = repair ?? (await plaidExchangePublicToken(publicToken));
         send(res, 200, 'ok');
         resolveLink(item);
@@ -164,7 +155,6 @@ async function runLink(repair?: PlaidItem): Promise<PlaidItem> {
   }
 }
 
-/** Runs one read against every connected bank, or the one asked for, and merges the answers. */
 async function eachBank(
   credentialId: string | undefined,
   read: (cfg: PlaidConfig & { itemId: string }) => Promise<PlaidBody>,
@@ -205,7 +195,6 @@ async function eachBank(
   };
 }
 
-/** Each connected bank and whether its sign-in still works. */
 async function bankStates() {
   const states = [];
   for (const item of await plaidConnectedItems()) {

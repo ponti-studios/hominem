@@ -10,8 +10,6 @@ export interface PossessionImageRecord {
   displayOrder: number;
   altText: string | null;
   originalFilename: string | null;
-  // Stored (unsigned) object URL and type of the backing file; the API signs the URL before it
-  // reaches a client.
   fileUrl: string;
   mimetype: string;
   createdAt: string;
@@ -24,7 +22,6 @@ export interface AttachPossessionImageInput {
   altText?: string | null;
 }
 
-// Images always come with their ready file; a row whose file is gone or not ready is invisible.
 const imageQuery = (handle: DbHandle, userId: string) =>
   handle
     .selectFrom('app.possessionImages as pi')
@@ -46,7 +43,6 @@ const imageQuery = (handle: DbHandle, userId: string) =>
 type ImageRow = Awaited<ReturnType<ReturnType<typeof imageQuery>['execute']>>[number];
 
 function toImage(row: ImageRow): PossessionImageRecord {
-  // The inner join on app.files guarantees a file, but the column itself is nullable.
   if (row.fileId === null) throw new Error(`possession image ${row.id} has no file`);
   return {
     id: row.id,
@@ -61,8 +57,6 @@ function toImage(row: ImageRow): PossessionImageRecord {
   };
 }
 
-// Photos change what a client sees of a possession, so touching the row puts it back into the
-// `since` delta that sync clients pull.
 async function touchPossession(handle: DbHandle, userId: string, possessionId: string) {
   await handle
     .updateTable('app.possessions')
@@ -73,7 +67,6 @@ async function touchPossession(handle: DbHandle, userId: string, possessionId: s
 }
 
 export const PossessionImageRepository = {
-  // Photos of the given possessions, in display order. Owner-scoped.
   async listByPossessionIds(
     handle: DbHandle,
     userId: string,
@@ -88,7 +81,6 @@ export const PossessionImageRepository = {
     return rows.map(toImage);
   },
 
-  // Every file linked to one possession, ready or not.
   async listFileIds(handle: DbHandle, userId: string, possessionId: string): Promise<string[]> {
     const rows = await handle
       .selectFrom('app.possessionImages')
@@ -99,9 +91,6 @@ export const PossessionImageRepository = {
     return rows.flatMap((row) => (row.fileId === null ? [] : [row.fileId]));
   },
 
-  // Appends after the last photo. Attaching the same file to the same possession twice returns
-  // the existing row, so a retried client request never duplicates. The caller has already
-  // verified the possession and the (ready) file belong to the user.
   async attach(
     handle: DbHandle,
     input: AttachPossessionImageInput,
@@ -142,7 +131,6 @@ export const PossessionImageRepository = {
     return { image: toImage(row), created: true };
   },
 
-  // Returns the removed image's file id so the caller can log it and clean up the file.
   async remove(
     handle: DbHandle,
     userId: string,
@@ -161,9 +149,6 @@ export const PossessionImageRepository = {
     return { fileId: row.fileId };
   },
 
-  // Rewrites display_order to match `orderedIds` (every image of the possession, once each).
-  // Two passes through negative numbers so the (possession_id, display_order) unique key never
-  // collides mid-update.
   async reorder(
     handle: DbHandle,
     userId: string,

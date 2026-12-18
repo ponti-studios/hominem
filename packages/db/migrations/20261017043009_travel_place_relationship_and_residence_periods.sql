@@ -13,8 +13,6 @@ END $$;
 DROP TRIGGER IF EXISTS app_places_travel_identity_transition_guard ON app.places;
 DROP FUNCTION IF EXISTS app.guard_travel_place_identity_transition();
 
--- The previous migration chain left travel_places as a projection. Restore it
--- as the approved relationship keyed by the canonical Place UUID.
 DROP VIEW app.travel_places;
 CREATE TABLE app.travel_places (
   place_id uuid PRIMARY KEY,
@@ -48,8 +46,6 @@ CREATE TRIGGER app_travel_places_audit
 
 ALTER TABLE app.places DROP COLUMN is_travel_place;
 
--- Keep the Residence parent UUID and Place reference. Normalize its grouped
--- period payload into independently addressable period rows.
 CREATE TABLE app.place_residence_periods (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   residence_id uuid NOT NULL,

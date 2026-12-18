@@ -23,8 +23,102 @@ import { messageFor, useKitchenSave } from './use-kitchen-save';
 
 type KitchenTab = 'stock' | 'activity' | 'meal';
 
+const SCREEN_TEST_ID = 'health-kitchen-screen';
+
 function stockTone(item: KitchenStock) {
   return item.quantity <= 0 ? 'bad' : null;
+}
+
+function KitchenStockList({
+  onSelect,
+  stock,
+}: {
+  onSelect: (item: KitchenStock) => void;
+  stock: KitchenStock[];
+}) {
+  const styles = useStyles((theme) => ({
+    hint: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
+  }));
+  return (
+    <HealthGroup testID="health-kitchen-stock">
+      {stock.map((item) => {
+        const tone = stockTone(item);
+        return (
+          <HealthRow
+            key={item.id}
+            onPress={() => onSelect(item)}
+            testID={`health-kitchen-item-${slugify(item.name)}`}
+            title={item.name}
+            trailing={
+              tone ? (
+                <HealthBadge tone={tone}>Out</HealthBadge>
+              ) : (
+                <Text style={styles.hint}>{`${item.quantity} ${item.unit}`}</Text>
+              )
+            }
+          />
+        );
+      })}
+    </HealthGroup>
+  );
+}
+
+function KitchenTabs({ tab, onSwitch }: { tab: KitchenTab; onSwitch: (tab: KitchenTab) => void }) {
+  if (tab === 'meal') {
+    return null;
+  }
+  return (
+    <HealthSegmented<'stock' | 'activity'>
+      onChange={onSwitch}
+      options={[
+        { key: 'stock', label: 'Stock', testID: 'health-kitchen-tab-stock' },
+        { key: 'activity', label: 'Meals', testID: 'health-kitchen-tab-activity' },
+      ]}
+      value={tab}
+    />
+  );
+}
+
+function KitchenActivity({
+  busy,
+  meals,
+  onLogMeal,
+  onUndo,
+}: {
+  busy: boolean;
+  meals: Parameters<typeof KitchenMealList>[0]['meals'];
+  onLogMeal: () => void;
+  onUndo: Parameters<typeof KitchenMealList>[0]['onUndo'];
+}) {
+  return (
+    <>
+      <KitchenMealList busy={busy} meals={meals} onUndo={onUndo} />
+      <Button
+        label="Log a meal"
+        onPress={onLogMeal}
+        size="lg"
+        testID="health-kitchen-activity-log-meal"
+      />
+    </>
+  );
+}
+
+function resolveKitchenError(sheet: StockSheetTarget | null, error: string, queryError: string) {
+  if (sheet) {
+    return queryError;
+  }
+  return error || queryError;
+}
+
+function KitchenLoading() {
+  const styles = useStyles((theme) => ({
+    hint: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
+  }));
+  return (
+    <HealthScreen testID={SCREEN_TEST_ID}>
+      <Text style={styles.hint}>…</Text>
+    </HealthScreen>
+  );
 }
 
 export function KitchenScreen() {
@@ -35,14 +129,10 @@ export function KitchenScreen() {
   const [sheet, setSheet] = useState<StockSheetTarget | null>(null);
   const [meal, setMeal] = useState('');
   const [parts, setParts] = useState<Record<number, string>>({});
-  const styles = useStyles((theme) => ({
-    hint: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
-  }));
 
   const stock = snapshot?.stock ?? [];
   const meals = snapshot?.meals ?? [];
   const selected = stock.filter((item) => Object.hasOwn(parts, item.id));
-  const screenTestID = 'health-kitchen-screen';
 
   const switchTo = (next: KitchenTab) => {
     Keyboard.dismiss();
@@ -81,16 +171,12 @@ export function KitchenScreen() {
   };
 
   if (snapshotQuery.isPending && !snapshot) {
-    return (
-      <HealthScreen testID={screenTestID}>
-        <Text style={styles.hint}>…</Text>
-      </HealthScreen>
-    );
+    return <KitchenLoading />;
   }
 
   if (snapshotQuery.isError && !snapshot) {
     return (
-      <HealthScreen testID={screenTestID}>
+      <HealthScreen testID={SCREEN_TEST_ID}>
         <HealthNotice>{messageFor(snapshotQuery.error, 'Kitchen couldn’t load.')}</HealthNotice>
         <Button
           label="Try again"
@@ -106,7 +192,7 @@ export function KitchenScreen() {
   const queryError = snapshotQuery.isError
     ? messageFor(snapshotQuery.error, 'Couldn’t load the kitchen.')
     : '';
-  const shownError = sheet ? queryError : error || queryError;
+  const shownError = resolveKitchenError(sheet, error, queryError);
 
   return (
     <HealthScreen
@@ -114,7 +200,7 @@ export function KitchenScreen() {
         void snapshotQuery.refetch();
       }}
       refreshing={snapshotQuery.isRefetching}
-      testID={screenTestID}
+      testID={SCREEN_TEST_ID}
     >
       <Stack.Screen
         options={{
@@ -129,41 +215,13 @@ export function KitchenScreen() {
         }}
       />
 
-      {tab === 'meal' ? null : (
-        <HealthSegmented<'stock' | 'activity'>
-          onChange={switchTo}
-          options={[
-            { key: 'stock', label: 'Stock', testID: 'health-kitchen-tab-stock' },
-            { key: 'activity', label: 'Meals', testID: 'health-kitchen-tab-activity' },
-          ]}
-          value={tab}
-        />
-      )}
+      <KitchenTabs onSwitch={switchTo} tab={tab} />
 
       {shownError ? <HealthNotice>{shownError}</HealthNotice> : null}
 
       {tab === 'stock' ? (
         <>
-          <HealthGroup testID="health-kitchen-stock">
-            {stock.map((item) => {
-              const tone = stockTone(item);
-              return (
-                <HealthRow
-                  key={item.id}
-                  onPress={() => setSheet({ kind: 'item', item })}
-                  testID={`health-kitchen-item-${slugify(item.name)}`}
-                  title={item.name}
-                  trailing={
-                    tone ? (
-                      <HealthBadge tone={tone}>Out</HealthBadge>
-                    ) : (
-                      <Text style={styles.hint}>{`${item.quantity} ${item.unit}`}</Text>
-                    )
-                  }
-                />
-              );
-            })}
-          </HealthGroup>
+          <KitchenStockList onSelect={(item) => setSheet({ kind: 'item', item })} stock={stock} />
           <Button
             label="Log a meal"
             onPress={() => switchTo('meal')}
@@ -174,21 +232,14 @@ export function KitchenScreen() {
       ) : null}
 
       {tab === 'activity' ? (
-        <>
-          <KitchenMealList
-            busy={busy}
-            meals={meals}
-            onUndo={(entry) => {
-              void save(() => ({ kind: 'undo', meal: entry.id }));
-            }}
-          />
-          <Button
-            label="Log a meal"
-            onPress={() => switchTo('meal')}
-            size="lg"
-            testID="health-kitchen-activity-log-meal"
-          />
-        </>
+        <KitchenActivity
+          busy={busy}
+          meals={meals}
+          onLogMeal={() => switchTo('meal')}
+          onUndo={(entry) => {
+            void save(() => ({ kind: 'undo', meal: entry.id }));
+          }}
+        />
       ) : null}
 
       {tab === 'meal' ? (

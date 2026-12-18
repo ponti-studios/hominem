@@ -42,6 +42,4 @@ CREATE TRIGGER app_user_mark_travel_owner_deletion
 -- +goose StatementBegin
 DROP TRIGGER IF EXISTS app_user_mark_travel_owner_deletion ON "user";
 DROP FUNCTION IF EXISTS app.mark_travel_owner_deletion();
--- Retain this function because updated_at triggers from the prior migration
--- still depend on it after this migration is rolled back.
 -- +goose StatementEnd

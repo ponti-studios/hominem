@@ -11,6 +11,50 @@ import t from '~/translations';
 
 const telegramConnectionKey = ['telegram', 'connection'] as const;
 
+type TelegramConnection = {
+  available?: boolean;
+  configured?: boolean;
+  connected?: boolean;
+  accountId?: string;
+};
+
+function telegramDescription({
+  isError,
+  isPending,
+  status,
+}: {
+  isError: boolean;
+  isPending: boolean;
+  status: TelegramConnection | undefined;
+}) {
+  if (isPending) {
+    return t.settings.telegram.loading;
+  }
+  if (status?.connected) {
+    return t.settings.telegram.connected;
+  }
+  if (status?.available === false) {
+    return t.settings.telegram.unavailable;
+  }
+  if (status?.configured === false) {
+    return t.settings.telegram.needsSetup;
+  }
+  if (isError) {
+    return t.settings.telegram.errorMessage;
+  }
+  return t.settings.telegram.disconnected;
+}
+
+function showSetupAlert(accountId: string) {
+  Alert.alert(t.settings.telegram.setupTitle, t.settings.telegram.setupMessage, [
+    {
+      text: t.settings.telegram.copyAccountId,
+      onPress: () => Clipboard.setStringAsync(accountId),
+    },
+    { text: t.settings.telegram.ok },
+  ]);
+}
+
 export function TelegramSection() {
   const client = useApiClient();
   const queryClient = useQueryClient();
@@ -55,40 +99,34 @@ export function TelegramSection() {
       return;
     }
     if (!status.configured) {
-      Alert.alert(t.settings.telegram.setupTitle, t.settings.telegram.setupMessage, [
-        {
-          text: t.settings.telegram.copyAccountId,
-          onPress: () => Clipboard.setStringAsync(status.accountId),
-        },
-        { text: t.settings.telegram.ok },
-      ]);
+      showSetupAlert(status.accountId ?? '');
       return;
     }
     link.mutate();
   };
 
+  const confirmUnlink = () => {
+    Alert.alert(t.settings.telegram.unlinkTitle, t.settings.telegram.unlinkMessage, [
+      { text: t.settings.telegram.cancel, style: 'cancel' },
+      { text: t.settings.telegram.unlink, style: 'destructive', onPress: () => unlink.mutate() },
+    ]);
+  };
+
   const onPress = () => {
     if (status?.connected) {
-      Alert.alert(t.settings.telegram.unlinkTitle, t.settings.telegram.unlinkMessage, [
-        { text: t.settings.telegram.cancel, style: 'cancel' },
-        { text: t.settings.telegram.unlink, style: 'destructive', onPress: () => unlink.mutate() },
-      ]);
+      confirmUnlink();
       return;
     }
     startLink();
   };
 
-  const description = connection.isPending
-    ? t.settings.telegram.loading
-    : status?.connected
-      ? t.settings.telegram.connected
-      : status?.available === false
-        ? t.settings.telegram.unavailable
-        : status?.configured === false
-          ? t.settings.telegram.needsSetup
-          : connection.isError
-            ? t.settings.telegram.errorMessage
-            : t.settings.telegram.disconnected;
+  const description = telegramDescription({
+    isError: connection.isError,
+    isPending: connection.isPending,
+    status,
+  });
+  const pending = connection.isPending || link.isPending || unlink.isPending;
+  const canPress = status?.available ? onPress : undefined;
 
   return (
     <View style={{ gap: 8 }}>
@@ -98,10 +136,10 @@ export function TelegramSection() {
           icon="paperplane"
           label={t.settings.telegram.label}
           description={description}
-          onPress={status?.available ? onPress : undefined}
+          onPress={canPress}
           testID="settings-telegram-connection"
           accessory={
-            connection.isPending || link.isPending || unlink.isPending ? (
+            pending ? (
               <ActivityIndicator size="small" color={tertiaryColor} />
             ) : status?.available ? (
               <AppIcon name="chevron.right" size={12} tintColor={tertiaryColor} />

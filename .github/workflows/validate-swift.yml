@@ -1,0 +1,91 @@
+name: validate-swift
+
+on:
+  push:
+    branches: [main]
+    paths: &swift-paths
+      - 'packages/hominem-swift/**'
+      - 'packages/thames-core/**'
+      - '.github/workflows/validate-swift.yml'
+  pull_request:
+    branches: [main, preview]
+    paths: *swift-paths
+
+concurrency:
+  group: validate-swift-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate-swift:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: packages/hominem-swift
+    steps:
+      - name: checkout-repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: build-and-test
+        run: |
+          set -euo pipefail
+          swift build
+          swift test
+
+      - name: format-check
+        run: |
+          set -euo pipefail
+          if ! command -v swift-format >/dev/null 2>&1; then
+            brew install swift-format
+          fi
+          swift-format lint --recursive Package.swift packages/*/Sources packages/*/Tests
+
+      - name: watchos-hominem-auth-build
+        run: |
+          set -euo pipefail
+          xcodebuild -scheme HominemAuth \
+            -destination 'generic/platform=watchOS' \
+            -quiet build
+
+      - name: ios-hominem-auth-ui-build
+        run: |
+          set -euo pipefail
+          xcodebuild -scheme HominemAuthUI \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -quiet build
+
+  validate-thames-core:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: packages/thames-core
+    steps:
+      - name: checkout-repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: build-and-test
+        run: |
+          set -euo pipefail
+          swift build
+          swift test
+
+      - name: format-check
+        run: |
+          set -euo pipefail
+          if ! command -v swift-format >/dev/null 2>&1; then
+            brew install swift-format
+          fi
+          swift-format lint --recursive Package.swift Sources Tests
+
+      - name: watchos-watch-runtime-build
+        run: |
+          set -euo pipefail
+          xcodebuild -scheme WatchRuntime \
+            -destination 'generic/platform=watchOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -quiet build

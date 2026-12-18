@@ -1,5 +1,4 @@
 import type { CallOptions, ClientContext, LimitOptions } from '../context.ts';
-/** Port of ytmusicapi/mixins/playlists.py. */
 import {
   getContinuationContents,
   getContinuationParams,
@@ -40,7 +39,6 @@ import type { JsonObject } from '../types/json.ts';
 import type { Playlist, PrivacyStatus } from '../types/results.ts';
 import { validateWriteResponse } from './library.ts';
 
-/** Sort order of a playlist, for {@link YTMusic.editPlaylist}. */
 export type PlaylistSortOrder = 'MANUAL' | 'NEWEST_FIRST' | 'NEWEST_LAST' | 'TOP_VOTED';
 const SORT_ORDER_VALUES: Record<PlaylistSortOrder, number> = {
   MANUAL: 0,
@@ -49,7 +47,6 @@ const SORT_ORDER_VALUES: Record<PlaylistSortOrder, number> = {
   TOP_VOTED: 6,
 };
 
-/** Who may vote on items of a playlist. `COLLABORATORS_ONLY` requires collaboration to be on. */
 export type PlaylistVoteOption = 'EVERYONE_CAN_VOTE' | 'COLLABORATORS_ONLY' | 'OFF';
 const VOTE_OPTION_VALUES: Record<PlaylistVoteOption, number> = {
   EVERYONE_CAN_VOTE: 1,
@@ -57,68 +54,43 @@ const VOTE_OPTION_VALUES: Record<PlaylistVoteOption, number> = {
   OFF: 3,
 };
 
-/** `"STATUS_SUCCEEDED"` on success, otherwise the full response. */
 export type WriteStatus = 'STATUS_SUCCEEDED' | (string & {}) | JsonObject;
 
-/** Options of {@link YTMusic.getPlaylist}. */
 export interface GetPlaylistOptions extends CallOptions {
-  /** How many tracks to return; `null` returns all. Default: 100. */
   limit?: number | null;
-  /** Fetch related playlists (owned playlists also fetch suggestions for this). */
   related?: boolean;
-  /** How many suggestions to return (owned playlists only, 7 per request). Default: 0. */
   suggestionsLimit?: number;
 }
 
-/** Options of {@link YTMusic.editPlaylist}. Only the options you pass are changed. */
 export interface EditPlaylistOptions extends CallOptions {
-  /** New title. */
   title?: string;
-  /** New description. */
   description?: string;
-  /** New privacy status. */
   privacyStatus?: PrivacyStatus;
-  /** `true` creates an invite link (returned as `joinCollaborationToken`), `false` closes it. */
   collaboration?: boolean;
-  /** Move an item (by `setVideoId`) before another one: `setVideoId` or `[setVideoId, successorSetVideoId]`. */
   moveItem?: string | readonly [string, string];
-  /** Append all items of another playlist. */
   addPlaylistId?: string;
-  /** New sort order. */
   sortOrder?: PlaylistSortOrder;
-  /** Whether new items are added to the top of the playlist. */
   addToTop?: boolean;
-  /** Who can vote on items of a collaborative playlist. */
   voteOption?: PlaylistVoteOption;
 }
 
-/** Options of {@link YTMusic.createPlaylist}. */
 export interface CreatePlaylistOptions extends CallOptions {
-  /** Default: `"PRIVATE"`. */
   privacyStatus?: PrivacyStatus;
-  /** Video ids to add. */
   videoIds?: readonly string[];
-  /** Id of a playlist to copy the items of. */
   sourcePlaylist?: string;
 }
 
-/** Options of {@link YTMusic.addPlaylistItems}. Pass `videoIds`, `sourcePlaylist` or both. */
 export interface AddPlaylistItemsOptions extends CallOptions {
-  /** Video ids to add. */
   videoIds?: readonly string[];
-  /** Id of a playlist whose items are all added. */
   sourcePlaylist?: string;
-  /** Allow adding songs that are already in the playlist. Default: `false`. */
   duplicates?: boolean;
 }
 
-/** Result of {@link YTMusic.addPlaylistItems}. */
 export interface AddPlaylistItemsResult {
   status: string;
   playlistEditResults: ({ videoId: string; setVideoId: string; multiSelectData?: any } | null)[];
 }
 
-/** Removes HTML tags (YouTube does not allow them in playlist descriptions). */
 export function htmlToText(html: string): string {
   return html.replace(/<[^>]+>/g, '');
 }
@@ -129,7 +101,6 @@ function statusOrResponse(response: any): WriteStatus {
 }
 
 export const playlistMethods = {
-  /** A playlist and its tracks. Owned playlists also include `setVideoId`s for editing. */
   async getPlaylist(
     this: ClientContext,
     playlistId: string,
@@ -188,7 +159,6 @@ export const playlistMethods = {
       ]);
     }
 
-    // the play button has no endpoint on e.g. Liked Music (LM), and SE has no buttons; upstream returns None
     playlist.id ??= playlistId.startsWith('VL') ? playlistId.slice(2) : playlistId;
 
     const descriptionShelf = nav(header, ['description', ...DESCRIPTION_SHELF], true);
@@ -203,7 +173,6 @@ export const playlistMethods = {
       parseSongRuns((nav(header, SUBTITLE_RUNS) as any[]).slice(2 + (playlist.owned ? 2 : 0))),
     );
 
-    // suggestions and related are missing e.g. on liked songs
     playlist.related = [];
     if (has(sectionList, 'continuations')) {
       let additionalParams = getContinuationParams(sectionList);
@@ -242,8 +211,6 @@ export const playlistMethods = {
     if (has(contentData, 'contents')) {
       const parseFn = (contents: any[]) => parsePlaylistItems(contents, false, isCollaborative);
       playlist.tracks = parseFn(contentData.contents);
-      // upstream passes `limit` unchanged, so it fetches another page even when the first one already has
-      // enough tracks (getLikedSongs({ limit: 50 }) returned 200 tracks)
       const remaining = limit == null ? null : limit - playlist.tracks.length;
       playlist.tracks.push(
         ...(await getContinuations2025(contentData, remaining, requestBodyFn, parseFn)),
@@ -254,22 +221,16 @@ export const playlistMethods = {
     return playlist as Playlist;
   },
 
-  /** The "Liked music" playlist (requires authentication). */
   async getLikedSongs(this: ClientContext, options: LimitOptions = {}): Promise<Playlist> {
     this.checkAuth();
     return playlistMethods.getPlaylist.call(this, 'LM', { limit: 100, ...options });
   },
 
-  /** The "Episodes for later" playlist (requires authentication). */
   async getSavedEpisodes(this: ClientContext, options: LimitOptions = {}): Promise<Playlist> {
     this.checkAuth();
     return playlistMethods.getPlaylist.call(this, 'SE', { limit: 100, ...options });
   },
 
-  /**
-   * Creates a playlist.
-   * @returns the new playlist id, or the full response if it has none
-   */
   async createPlaylist(
     this: ClientContext,
     title: string,
@@ -277,7 +238,6 @@ export const playlistMethods = {
     options: CreatePlaylistOptions = {},
   ): Promise<string | JsonObject> {
     this.checkAuth();
-    // ytmusic will crash if these are part of the title
     const invalid = ['<', '>'].filter((c) => title.includes(c));
     if (invalid.length > 0)
       throw new YTMusicUserError(`${title} contains invalid characters: ${invalid.join(', ')}`);
@@ -299,7 +259,6 @@ export const playlistMethods = {
     return response;
   },
 
-  /** Joins a collaborative playlist with the token from its invite link (`jct` parameter). */
   async joinCollaborativePlaylist(
     this: ClientContext,
     playlistId: string,
@@ -319,7 +278,6 @@ export const playlistMethods = {
     );
   },
 
-  /** Edits title, description, privacy, collaboration, order or voting of an owned playlist. */
   async editPlaylist(
     this: ClientContext,
     playlistId: string,
@@ -386,7 +344,6 @@ export const playlistMethods = {
     return statusOrResponse(response);
   },
 
-  /** Deletes an owned playlist. */
   async deletePlaylist(
     this: ClientContext,
     playlistId: string,
@@ -398,7 +355,6 @@ export const playlistMethods = {
       signal: options.signal,
       retry: false,
     });
-    // YTM now confirms with a deletion command instead of `status` (seen live 2026-11-09)
     const commands: any[] =
       nav(response, ['command', 'commandExecutorCommand', 'commands'], true) ?? [];
     if (!has(response, 'status') && commands.some((c) => has(c, 'handlePlaylistDeletionCommand')))
@@ -406,10 +362,6 @@ export const playlistMethods = {
     return statusOrResponse(response);
   },
 
-  /**
-   * Adds songs and/or all items of another playlist to an owned playlist.
-   * @returns status and the `setVideoId` of each added item
-   */
   async addPlaylistItems(
     this: ClientContext,
     playlistId: string,
@@ -442,7 +394,6 @@ export const playlistMethods = {
     }
     if (sourcePlaylist) {
       actions.push({ action: 'ACTION_ADD_PLAYLIST', addedFullListId: sourcePlaylist });
-      // an empty ACTION_ADD_VIDEO makes YTM return the videoId → setVideoId mapping
       if (!videoIds?.length) actions.push({ action: 'ACTION_ADD_VIDEO', addedVideoId: null });
     }
 
@@ -463,10 +414,6 @@ export const playlistMethods = {
     return response;
   },
 
-  /**
-   * Removes items from an owned playlist. Items need `videoId` and `setVideoId`, as returned by
-   * {@link getPlaylist} for owned playlists.
-   */
   async removePlaylistItems(
     this: ClientContext,
     playlistId: string,
@@ -497,5 +444,4 @@ export const playlistMethods = {
   },
 };
 
-/** Playlist methods of {@link YTMusic}. */
 export type PlaylistMethods = typeof playlistMethods;

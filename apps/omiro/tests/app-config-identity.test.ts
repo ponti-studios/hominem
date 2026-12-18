@@ -24,9 +24,6 @@ afterEach(() => {
   }
 });
 
-// This resolver exists because a locally-run "production" build once picked
-// up an ambient APP_ENV from .env.development.local and quietly shipped the
-// dev app identity to the App Store. It should never guess.
 describe('getAppEnvironment', () => {
   it('defaults to development outside EAS and CI', () => {
     delete process.env.APP_ENV;
@@ -94,8 +91,6 @@ describe('getAppEnvironment', () => {
 });
 
 describe('launch splash', () => {
-  // The in-app launch overlay continues the native splash, so both must draw the mascot at the same
-  // size; otherwise it visibly jumps when the native splash goes away.
   it('draws the mascot at the width the launch overlay expects', async () => {
     const { LAUNCH_MASCOT_WIDTH } = await import('~/components/auth/brand-layout');
     process.env.APP_ENV = 'development';

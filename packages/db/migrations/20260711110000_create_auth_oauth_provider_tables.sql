@@ -1,9 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Better Auth OIDC provider schema (backs the `mcp()` plugin's dynamic
--- client registration + token issuance). Do NOT manually edit these
--- tables — they are owned by Better Auth.
 
 CREATE TABLE "oauthApplication" (
   id TEXT PRIMARY KEY,

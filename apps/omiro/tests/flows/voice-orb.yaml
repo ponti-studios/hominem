@@ -1,0 +1,57 @@
+appId: com.pontistudios.hakumi.dev
+tags:
+  - regression
+---
+# Voice mode and the Waveform orb: listening orb in a chat, transcript send,
+# thinking/speaking states, and the Notes dictation orb. The simulator uses
+# the development-only EXPO_PUBLIC_DEV_VOICE_TRANSCRIPT stand-in because the
+# simulator has no speech recognizer.
+
+- runFlow: ../subflows/reset-to-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'inbox-item-chat'
+    timeout: 20000
+- tapOn:
+    id: 'inbox-item-chat'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'chat-composer-input'
+    timeout: 15000
+
+# Listening: the recording panel shows the 88pt listening orb.
+- tapOn:
+    id: 'composer-mic-button'
+- extendedWaitUntil:
+    visible:
+      id: 'voice-dock'
+    timeout: 15000
+- assertVisible: 'Listening…'
+- waitForAnimationToEnd:
+    timeout: 1200
+- takeScreenshot: omiro-voice-01-chat-listening-orb
+
+# Stop and send: transcription runs on-device (stand-in on the simulator) and
+# the transcript is sent as an audio-reply voice turn. The thinking state can
+# be brief; the screen recording made by the sweep captures it, and this
+# screenshot captures the speaking dock when it is on screen.
+- tapOn:
+    id: 'voice-dock-stop'
+- takeScreenshot: omiro-voice-02-after-stop
+- extendedWaitUntil:
+    visible: 'What is a good way to learn to play the guitar\?'
+    timeout: 30000
+- takeScreenshot: omiro-voice-03-reply-state
+- runFlow:
+    when:
+      visible:
+        id: 'voice-dock-stop'
+    commands:
+      - tapOn:
+          id: 'voice-dock-stop'
+- extendedWaitUntil:
+    visible:
+      id: 'chat-composer-input'
+    timeout: 30000
+- takeScreenshot: omiro-voice-04-sent-returned-to-composer

@@ -38,6 +38,7 @@
   "ignoreDependencies": [
     "@expo/plist",
     "expo-build-properties",
+    "expo-font",
     "expo-splash-screen",
     "kysely-codegen",
     "tailwindcss",

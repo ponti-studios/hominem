@@ -36,8 +36,9 @@ export default defineConfig({
               'LinearGradient is not part of the approved mobile design system. Use flat color backgrounds instead.',
           },
           {
-            group: ['lucide-react-native'],
-            message: 'Use Apple SF Symbols on mobile.',
+            group: ['expo-symbols', 'expo-symbols/*'],
+            message:
+              'Use AppIcon (components/ui/icon) with Lucide icons so icons work on iOS, Android and web.',
           },
         ],
       },

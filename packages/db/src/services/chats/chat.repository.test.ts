@@ -309,7 +309,6 @@ describe('ChatRepository message deletion', () => {
         file,
       }),
     ).toBe(true);
-    // A second attach is a no-op rather than a second audio file.
     expect(
       await ChatRepository.attachAudioFile(db, {
         chatId: fixture.chatId,

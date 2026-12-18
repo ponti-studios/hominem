@@ -5,10 +5,6 @@ import type { DbHandle } from '../../transaction';
 import { runInTransaction } from '../../transaction';
 import type { AppHealthActivities, AppHealthObservations } from '../../types/database';
 
-// Apple Health samples pushed from the app (docs/tasks/health-domain.md).
-// Weight is an observation, a workout is an activity; both carry the sample's
-// HealthKit UUID as external_id so re-syncing updates instead of duplicating.
-
 export const HEALTHKIT_SOURCE = 'apple_health';
 
 type ObservationRow = Selectable<AppHealthObservations>;
@@ -59,8 +55,6 @@ function toWeight(row: ObservationRow): HealthWeightRecord {
   return { id: row.id, kg: numberOrNull(row.value) ?? 0, measuredAt: toIso(row.observedAt) };
 }
 
-// The Kysely camel-case plugin renames nested JSON keys on read (duration_s -> durationS),
-// so read either spelling.
 function metric(metrics: Record<string, unknown>, snake: string, camel: string): number | null {
   return numberOrNull(metrics[snake] ?? metrics[camel]);
 }
@@ -78,7 +72,6 @@ function toWorkout(row: ActivityRow): HealthWorkoutRecord {
   };
 }
 
-/** Upserts a batch of samples in one transaction. Returns how many of each were written. */
 export async function syncHealthKit(input: {
   userId: string;
   weights: HealthWeightSample[];
@@ -176,7 +169,6 @@ export async function listHealthWorkouts(
   return rows.map(toWorkout);
 }
 
-/** When the newest synced sample started, so the app can sync only what is new. */
 export async function getHealthKitCursor(
   db: DbHandle,
   input: { userId: string },

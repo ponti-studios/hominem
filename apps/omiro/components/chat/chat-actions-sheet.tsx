@@ -19,7 +19,6 @@ import t from '~/translations';
 
 export type ChatActionsSheetHandle = { present: () => void };
 
-// An item that opens a page inside this sheet instead of closing it. Its onPress is not called.
 export type ChatActionsItem = ActionMenuItem & { opens?: ChatSheetPage };
 export type ChatActionsSection = Omit<ActionMenuSection, 'items'> & { items: ChatActionsItem[] };
 
@@ -100,7 +99,6 @@ export function ChatActionsSheet({
       onDismiss={dismiss}
     >
       <BottomSheetScrollView
-        // Long pages (sources) scroll inside the sheet instead of growing up under the status bar.
         style={{ maxHeight: height - top - 72 }}
         contentContainerStyle={[styles.content, { paddingBottom: bottom + 24 }]}
         testID="chat-actions-menu"
