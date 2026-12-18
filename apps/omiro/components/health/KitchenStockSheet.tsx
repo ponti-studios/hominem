@@ -11,7 +11,6 @@ import { HealthGroup, HealthInputRow, HealthNotice, HealthSegmented } from './he
 
 const UNITS: KitchenUnit[] = ['g', 'ml', 'each', 'packs'];
 
-// One tap of the stepper: weights and volumes move in 50s, countable things in 1s.
 function stepFor(unit: KitchenUnit) {
   return unit === 'g' || unit === 'ml' ? 50 : 1;
 }
@@ -92,7 +91,6 @@ function Stepper({
   );
 }
 
-/** The one place stock changes: a new item, or add/set on an existing row. */
 export function KitchenStockSheet({
   busy,
   error,
@@ -120,6 +118,107 @@ export function KitchenStockSheet({
       ) : null}
     </BottomSheet>
   );
+}
+
+function StockModeControl({
+  item,
+  mode,
+  onModeChange,
+}: {
+  item: KitchenStock;
+  mode: 'restock' | 'count';
+  onModeChange: (mode: 'restock' | 'count') => void;
+}) {
+  return (
+    <HealthSegmented
+      onChange={onModeChange}
+      options={[
+        {
+          key: 'restock',
+          label: 'Add',
+          testID: `health-kitchen-add-stock-${slugify(item.name)}`,
+        },
+        {
+          key: 'count',
+          label: 'Set count',
+          testID: `health-kitchen-set-count-${slugify(item.name)}`,
+        },
+      ]}
+      value={mode}
+    />
+  );
+}
+
+function NewStockFields({
+  name,
+  onNameChange,
+  onUnitChange,
+  unit,
+}: {
+  name: string;
+  onNameChange: (name: string) => void;
+  onUnitChange: (unit: KitchenUnit) => void;
+  unit: KitchenUnit;
+}) {
+  const styles = useStyles(() => ({
+    units: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  }));
+  return (
+    <>
+      <HealthGroup>
+        <HealthInputRow
+          autoCorrect={false}
+          maxLength={100}
+          onChangeText={onNameChange}
+          placeholder="Item name"
+          testID="health-kitchen-item-name"
+          value={name}
+        />
+      </HealthGroup>
+      <View style={styles.units}>
+        {UNITS.map((candidate) => (
+          <Chip
+            key={candidate}
+            label={candidate}
+            onPress={() => onUnitChange(candidate)}
+            testID={`health-kitchen-unit-${candidate}`}
+            tone={unit === candidate ? 'selected' : 'tonal'}
+          />
+        ))}
+      </View>
+    </>
+  );
+}
+
+function stockEditFor(
+  item: KitchenStock | null,
+  mode: 'restock' | 'count',
+  name: string,
+  unit: KitchenUnit,
+  qty: string,
+): StockEdit {
+  return item
+    ? { kind: mode, item: String(item.id), amount: parseKitchenAmount(qty) }
+    : { kind: 'new', name, unit, amount: parseKitchenAmount(qty) };
+}
+
+function isValidAmount(
+  item: KitchenStock | null,
+  mode: 'restock' | 'count',
+  qty: string,
+  amount: number,
+) {
+  if (!Number.isFinite(amount) || qty.trim() === '') {
+    return false;
+  }
+  return !(item && mode === 'restock' && amount <= 0);
+}
+
+function previewQuantity(item: KitchenStock | null, mode: 'restock' | 'count', amount: number) {
+  if (!item) {
+    return null;
+  }
+  return mode === 'restock' ? item.quantity + amount : amount;
 }
 
 function SheetBody({
@@ -150,20 +249,20 @@ function SheetBody({
       textAlign: 'center',
     },
     resultValue: { color: theme.colors.foreground, fontWeight: '600' },
-    units: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   }));
 
   const amount = Number(qty.replace(',', '.'));
-  const valid =
-    Number.isFinite(amount) && qty.trim() !== '' && !(item && mode === 'restock' && amount <= 0);
-  const after = item && valid ? (mode === 'restock' ? item.quantity + amount : amount) : null;
+  const valid = isValidAmount(item, mode, qty, amount);
+  const after = previewQuantity(item, mode, amount);
+  const canSave = valid && (item !== null || name.trim().length > 0);
+
+  const changeMode = (next: 'restock' | 'count') => {
+    setMode(next);
+    setQty(next === 'count' && item ? String(item.quantity) : '0');
+  };
 
   const submit = async () => {
-    const saved = await onSave(
-      item
-        ? { kind: mode, item: String(item.id), amount: parseKitchenAmount(qty) }
-        : { kind: 'new', name, unit, amount: parseKitchenAmount(qty) },
-    );
+    const saved = await onSave(stockEditFor(item, mode, name, unit, qty));
     if (saved) {
       onClose();
     }
@@ -174,58 +273,18 @@ function SheetBody({
       <Text style={styles.title}>{item ? item.name : 'New item'}</Text>
       {error ? <HealthNotice>{error}</HealthNotice> : null}
       {item ? (
-        <HealthSegmented
-          onChange={(next) => {
-            setMode(next);
-            setQty(next === 'count' ? String(item.quantity) : '0');
-          }}
-          options={[
-            {
-              key: 'restock',
-              label: 'Add',
-              testID: `health-kitchen-add-stock-${slugify(item.name)}`,
-            },
-            {
-              key: 'count',
-              label: 'Set count',
-              testID: `health-kitchen-set-count-${slugify(item.name)}`,
-            },
-          ]}
-          value={mode}
-        />
+        <StockModeControl item={item} mode={mode} onModeChange={changeMode} />
       ) : (
-        <>
-          <HealthGroup>
-            <HealthInputRow
-              autoCorrect={false}
-              maxLength={100}
-              onChangeText={setName}
-              placeholder="Item name"
-              testID="health-kitchen-item-name"
-              value={name}
-            />
-          </HealthGroup>
-          <View style={styles.units}>
-            {UNITS.map((candidate) => (
-              <Chip
-                key={candidate}
-                label={candidate}
-                onPress={() => setUnit(candidate)}
-                testID={`health-kitchen-unit-${candidate}`}
-                tone={unit === candidate ? 'selected' : 'tonal'}
-              />
-            ))}
-          </View>
-        </>
+        <NewStockFields name={name} onNameChange={setName} onUnitChange={setUnit} unit={unit} />
       )}
       <Stepper onChange={setQty} step={stepFor(activeUnit)} value={qty} />
-      {item && after !== null ? (
+      {item && valid ? (
         <Text style={styles.result}>
           {item.quantity} → <Text style={styles.resultValue}>{`${after} ${item.unit}`}</Text>
         </Text>
       ) : null}
       <Button
-        disabled={busy || !valid || (!item && !name.trim())}
+        disabled={busy || !canSave}
         label="Save"
         loading={busy}
         onPress={() => {

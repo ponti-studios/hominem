@@ -6,10 +6,6 @@ import {
   textVariants,
 } from '~/components/theme/tokens';
 
-// A stand-in for `~/components/theme` backed by the real design tokens, so
-// component tests style against real values instead of hand-rolled partials
-// that go stale whenever a token is added. (The restyle runtime itself can't
-// load under vitest, which is why tokens live in their own module.)
 const theme = { borderRadii, colors: lightColors, shadows, spacing, textVariants };
 
 export const themeModuleMock = {

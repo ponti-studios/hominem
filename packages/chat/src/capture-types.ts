@@ -1,7 +1,3 @@
-// Shared domain types for the capture lifecycle. These are the canonical
-// definitions — @hominem/rpc re-exports them for transport consumers, and no
-// other package should redefine them.
-
 export type ArtifactType = 'note' | 'task' | 'task_list';
 
 export const ENABLED_ARTIFACT_TYPES: ArtifactType[] = ['note', 'task', 'task_list'];

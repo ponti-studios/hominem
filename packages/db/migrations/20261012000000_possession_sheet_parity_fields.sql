@@ -1,8 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Sheet-parity fields for the possessions migration (plan §5): first-class weight, volume,
--- vessel token, lifecycle enums, and vessel/tracking config on containers.
 
 ALTER TABLE app.possessions
   ADD COLUMN IF NOT EXISTS weight_kg numeric(8,3),

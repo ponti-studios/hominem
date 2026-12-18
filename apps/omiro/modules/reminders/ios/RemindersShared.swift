@@ -5,8 +5,6 @@ import os.log
 
 let remindersLog = OSLog(subsystem: "com.hominem.omiro", category: "Reminders")
 
-// Mirrors OnDeviceAIException: a stable `code` string the JS side can branch
-// on instead of parsing free-text error messages.
 final class RemindersException: Exception, @unchecked Sendable {
   private let messageText: String
   private let codeText: String
@@ -70,9 +68,7 @@ func requestRemindersAuthorization() async -> EKAuthorizationStatus {
   return EKEventStore.authorizationStatus(for: .reminder)
 }
 
-// EKReminder.priority uses the iCal/vCal 0-9 scale: 0 = none, 1-4 = high,
-// 5 = medium, 6-9 = low. We only ever write the canonical value for each
-// bucket so round-tripping through JS stays lossless.
+// EKReminder.priority uses iCal's 0-9 scale: 0 none, 1-4 high, 5 medium, 6-9 low.
 func priorityString(_ value: Int) -> String {
   switch value {
   case 1...4: return "high"
@@ -130,9 +126,6 @@ func iso8601Date(_ value: String) -> Date? {
   return formatter.date(from: value)
 }
 
-// The only alarm a reminder created by Omiro ever carries is the one used to
-// surface `location` the same way Reminders.app shows it -- a title with no
-// geofence, since we never collect coordinates.
 func locationTitle(_ reminder: EKReminder) -> String? {
   reminder.alarms?.first?.structuredLocation?.title
 }

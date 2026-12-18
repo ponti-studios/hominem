@@ -1,7 +1,5 @@
 -- +goose Up
 
--- Target rows were migrated to application WISHLIST rows earlier. Do not silently
--- reintroduce that obsolete representation during this migration.
 -- +goose StatementBegin
 DO $$
 BEGIN
@@ -20,7 +18,6 @@ GROUP BY owner_userid
 ORDER BY count(*) DESC, owner_userid
 LIMIT 1;
 
--- Keep direct project links from the legacy table represented in the new join table.
 INSERT INTO app.career_project_engagements (project_id, engagement_id, owner_userid)
 SELECT p.id, p.position_id, p.owner_userid
 FROM app.career_projects p
@@ -37,8 +34,6 @@ WHERE position.id = p.position_id
   AND position.owner_userid = p.owner_userid
   AND p.organization IS NULL;
 
--- The identified owner's seven actual initiatives become standalone portfolio
--- projects. The instructor and volunteer records remain work engagements.
 INSERT INTO app.career_projects (
   id,
   owner_userid,
@@ -162,5 +157,3 @@ $$;
 
 -- +goose Down
 
--- Data cleanup is intentionally forward-only. Structural rollback retains the
--- normalized project rows and cannot losslessly recreate deleted position rows.

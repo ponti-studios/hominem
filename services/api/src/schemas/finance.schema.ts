@@ -53,14 +53,12 @@ const financeAccountBalanceSchema = z.object({
   balanceAsOf: z.string().nullable(),
 });
 
-export const financeNetWorthInputSchema = z
-  .object({
-    includeClosed: z
-      .boolean()
-      .default(false)
-      .describe('Whether to include closed accounts in the current balance totals.'),
-  })
-  .strict();
+export const financeNetWorthInputSchema = z.strictObject({
+  includeClosed: z
+    .boolean()
+    .default(false)
+    .describe('Whether to include closed accounts in the current balance totals.'),
+});
 
 export const financeNetWorthOutputSchema = z.object({
   asOf: z.string(),
@@ -104,7 +102,7 @@ const financeTransactionSchema = z.object({
 });
 
 export const financeRecentTransactionsInputSchema = z
-  .object({
+  .strictObject({
     accountId: financeAccountIdSchema
       .optional()
       .describe(
@@ -120,7 +118,6 @@ export const financeRecentTransactionsInputSchema = z
       .default(20)
       .describe('Maximum number of transactions to return, from 1 to 50.'),
   })
-  .strict()
   .superRefine((value, context) => {
     if (value.from && value.to && value.from > value.to) {
       context.addIssue({
@@ -139,7 +136,7 @@ export const financeRecentTransactionsOutputSchema = z.object({
 // -- finance_spending_by_category --
 
 export const financeSpendingByCategoryInputSchema = z
-  .object({
+  .strictObject({
     from: isoDateSchema
       .optional()
       .describe('Inclusive ISO calendar date (YYYY-MM-DD) in the user timezone.'),
@@ -150,7 +147,6 @@ export const financeSpendingByCategoryInputSchema = z
       .default(20)
       .describe('Maximum number of categories to return, from 1 to 50.'),
   })
-  .strict()
   .superRefine((value, context) => {
     if (value.from && value.to && value.from > value.to) {
       context.addIssue({
@@ -214,11 +210,9 @@ const tagField = z
 
 // -- finance_accounts --
 
-export const financeAccountsInputSchema = z
-  .object({
-    includeClosed: z.boolean().default(false).describe('Whether to include closed accounts.'),
-  })
-  .strict();
+export const financeAccountsInputSchema = z.strictObject({
+  includeClosed: z.boolean().default(false).describe('Whether to include closed accounts.'),
+});
 
 export const financeAccountsOutputSchema = z.object({
   accounts: z.array(
@@ -348,19 +342,17 @@ export const financeAccountCreateOutputSchema = z.object({
 
 // -- finance_account_summary --
 
-export const financeAccountSummaryInputSchema = z
-  .object({
-    accountId: z
-      .string()
-      .uuid()
-      .optional()
-      .describe('Restrict to a single account; omit to summarize every account.'),
-    includeClosed: z
-      .boolean()
-      .default(true)
-      .describe('Include closed accounts (default true — reconciliation must see everything).'),
-  })
-  .strict();
+export const financeAccountSummaryInputSchema = z.strictObject({
+  accountId: z
+    .string()
+    .uuid()
+    .optional()
+    .describe('Restrict to a single account; omit to summarize every account.'),
+  includeClosed: z
+    .boolean()
+    .default(true)
+    .describe('Include closed accounts (default true — reconciliation must see everything).'),
+});
 
 export const financeAccountSummaryOutputSchema = z.object({
   accounts: z.array(
@@ -394,14 +386,12 @@ export const financeAccountDeleteOutputSchema = z.object({
 
 // -- finance_top_merchants --
 
-const financeTopMerchantsFieldsSchema = z
-  .object({
-    ...dateRangeFields,
-    accountId: accountIdField,
-    tag: tagField,
-    limit: mcpLimitSchema.default(10).describe('Maximum merchants to return, from 1 to 50.'),
-  })
-  .strict();
+const financeTopMerchantsFieldsSchema = z.strictObject({
+  ...dateRangeFields,
+  accountId: accountIdField,
+  tag: tagField,
+  limit: mcpLimitSchema.default(10).describe('Maximum merchants to return, from 1 to 50.'),
+});
 
 export const financeTopMerchantsInputSchema =
   financeTopMerchantsFieldsSchema.superRefine(rejectInvertedRange);
@@ -425,14 +415,12 @@ export const financeTopMerchantsOutputSchema = z.object({
 
 // -- finance_tag_breakdown --
 
-const financeTagBreakdownFieldsSchema = z
-  .object({
-    ...dateRangeFields,
-    accountId: accountIdField,
-    tag: tagField,
-    limit: mcpLimitSchema.default(5).describe('Maximum tags to return, from 1 to 50.'),
-  })
-  .strict();
+const financeTagBreakdownFieldsSchema = z.strictObject({
+  ...dateRangeFields,
+  accountId: accountIdField,
+  tag: tagField,
+  limit: mcpLimitSchema.default(5).describe('Maximum tags to return, from 1 to 50.'),
+});
 
 export const financeTagBreakdownInputSchema =
   financeTagBreakdownFieldsSchema.superRefine(rejectInvertedRange);
@@ -514,15 +502,13 @@ export const financeTagBreakdownQuerySchema = z.preprocess(
 
 // -- finance_monthly_stats --
 
-export const financeMonthlyStatsInputSchema = z
-  .object({
-    month: z
-      .string()
-      .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Expected a month as YYYY-MM.')
-      .optional()
-      .describe('Month as YYYY-MM. Defaults to the current month.'),
-  })
-  .strict();
+export const financeMonthlyStatsInputSchema = z.strictObject({
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Expected a month as YYYY-MM.')
+    .optional()
+    .describe('Month as YYYY-MM. Defaults to the current month.'),
+});
 
 export const financeMonthlyStatsOutputSchema = z.object({
   month: z.string(),
@@ -561,7 +547,7 @@ export const financeMonthlyStatsOutputSchema = z.object({
 // -- finance_transaction_search --
 
 export const financeTransactionSearchInputSchema = z
-  .object({
+  .strictObject({
     query: z
       .string()
       .min(1)
@@ -584,7 +570,6 @@ export const financeTransactionSearchInputSchema = z
     limit: mcpLimitSchema.default(20).describe('Maximum transactions to return, from 1 to 50.'),
     offset: z.number().int().min(0).default(0).describe('Number of matches to skip, for paging.'),
   })
-  .strict()
   .superRefine(rejectInvertedRange);
 
 export const financeTransactionSearchOutputSchema = z.object({
@@ -596,32 +581,28 @@ export const financeTransactionSearchOutputSchema = z.object({
 
 // -- finance_runway --
 
-export const financeRunwayInputSchema = z
-  .object({
-    monthlyBudgets: z
-      .array(
-        z
-          .object({
-            category: z.string().min(1),
-            amountCents: z.number().int().min(0),
-            note: z.string().optional(),
-          })
-          .strict(),
-      )
-      .default([])
-      .describe(
-        'Optional monthly spending caps per category, in cents, used as the flat variable allowance.',
-      ),
-    projectionWeeks: z
-      .number()
-      .int()
-      .min(1)
-      .max(52)
-      .default(16)
-      .describe('Number of weeks to project, from 1 to 52.'),
-    asOf: isoDateSchema.optional().describe('Projection start date. Defaults to today.'),
-  })
-  .strict();
+export const financeRunwayInputSchema = z.strictObject({
+  monthlyBudgets: z
+    .array(
+      z.strictObject({
+        category: z.string().min(1),
+        amountCents: z.number().int().min(0),
+        note: z.string().optional(),
+      }),
+    )
+    .default([])
+    .describe(
+      'Optional monthly spending caps per category, in cents, used as the flat variable allowance.',
+    ),
+  projectionWeeks: z
+    .number()
+    .int()
+    .min(1)
+    .max(52)
+    .default(16)
+    .describe('Number of weeks to project, from 1 to 52.'),
+  asOf: isoDateSchema.optional().describe('Projection start date. Defaults to today.'),
+});
 
 export const financeRunwayOutputSchema = z.object({
   asOfDate: z.string(),
@@ -655,17 +636,15 @@ export const financeRunwayOutputSchema = z.object({
 
 // -- finance_budget_breakdown --
 
-export const financeBudgetBreakdownInputSchema = z
-  .object({
-    monthlyIncomeCents: z.number().int().min(0).describe('Monthly take-home income, in cents.'),
-    savingsTargetCents: z
-      .number()
-      .int()
-      .min(0)
-      .optional()
-      .describe('Desired monthly savings in cents. Capped at 20% of income.'),
-  })
-  .strict();
+export const financeBudgetBreakdownInputSchema = z.strictObject({
+  monthlyIncomeCents: z.number().int().min(0).describe('Monthly take-home income, in cents.'),
+  savingsTargetCents: z
+    .number()
+    .int()
+    .min(0)
+    .optional()
+    .describe('Desired monthly savings in cents. Capped at 20% of income.'),
+});
 
 export const financeBudgetBreakdownOutputSchema = z.object({
   needs: z.number(),
@@ -802,7 +781,7 @@ const financeBudgetStatusSchema = z.object({
   updatedAt: z.string(),
 });
 
-export const financeBudgetListInputSchema = z.object({}).strict();
+export const financeBudgetListInputSchema = z.strictObject({});
 
 const financeBudgetStoredSchema = z.object({
   id: z.string(),
@@ -833,11 +812,9 @@ export const financeBudgetListOutputSchema = z.object({
   storedBudgets: z.array(financeBudgetStoredSchema),
 });
 
-export const financeBudgetGetInputSchema = z
-  .object({
-    budgetId: z.string().uuid().describe('Stable budget id returned by finance_budget_list.'),
-  })
-  .strict();
+export const financeBudgetGetInputSchema = z.strictObject({
+  budgetId: z.string().uuid().describe('Stable budget id returned by finance_budget_list.'),
+});
 
 export const financeBudgetGetOutputSchema = z.object({
   budget: z.union([financeBudgetStatusSchema, financeBudgetStoredSchema]).nullable(),
@@ -846,7 +823,7 @@ export const financeBudgetGetOutputSchema = z.object({
 });
 
 export const financeBudgetCreateInputSchema = z
-  .object({
+  .strictObject({
     categoryId: budgetCategoryIdSchema.describe(
       'Category UUID from finance_categories. Dry runs may also use a preview-category placeholder.',
     ),
@@ -867,7 +844,6 @@ export const financeBudgetCreateInputSchema = z
     ),
     dryRun: z.boolean().default(false).describe('Project the budget without writing.'),
   })
-  .strict()
   .superRefine((value, context) => {
     if (value.categoryId.startsWith('preview-category:') && !value.dryRun) {
       context.addIssue({
@@ -913,13 +889,12 @@ export const financeBudgetCreateOutputSchema = z.object({
 });
 
 export const financeBudgetUpdateInputSchema = z
-  .object({
+  .strictObject({
     budgetId: z.string().uuid(),
     amountCents: z.number().int().positive().optional(),
     cadence: financeBudgetCadenceSchema.optional(),
     dryRun: z.boolean().default(false),
   })
-  .strict()
   .refine(
     (value) => value.amountCents !== undefined || value.cadence !== undefined,
     'Provide amountCents, cadence, or both.',
@@ -951,9 +926,10 @@ export const financeBudgetUpdateOutputSchema = z.object({
     .nullable(),
 });
 
-export const financeBudgetDeleteInputSchema = z
-  .object({ budgetId: z.string().uuid(), dryRun: z.boolean().default(false) })
-  .strict();
+export const financeBudgetDeleteInputSchema = z.strictObject({
+  budgetId: z.string().uuid(),
+  dryRun: z.boolean().default(false),
+});
 
 export const financeBudgetDeleteOutputSchema = z.object({
   removed: z.boolean(),
@@ -971,7 +947,7 @@ export const financeBudgetDeleteOutputSchema = z.object({
 });
 
 export const financeBudgetSetInputSchema = z
-  .object({
+  .strictObject({
     categoryId: budgetCategoryIdSchema.describe(
       'Category id from finance_categories or a dry-run placeholder.',
     ),
@@ -994,7 +970,6 @@ export const financeBudgetSetInputSchema = z
       ),
     dryRun: z.boolean().default(false).describe('Project the replacement without writing.'),
   })
-  .strict()
   .superRefine((value, context) => {
     if (value.categoryId.startsWith('preview-category:') && !value.dryRun) {
       context.addIssue({
@@ -1035,12 +1010,10 @@ export const financeBudgetSetOutputSchema = z.object({
     .nullable(),
 });
 
-export const financePrimaryCurrencySetInputSchema = z
-  .object({
-    currencyCode: primaryCurrencySchema,
-    dryRun: z.boolean().default(false),
-  })
-  .strict();
+export const financePrimaryCurrencySetInputSchema = z.strictObject({
+  currencyCode: primaryCurrencySchema,
+  dryRun: z.boolean().default(false),
+});
 
 export const financePrimaryCurrencySetOutputSchema = z.object({
   primaryCurrency: z.string(),
@@ -1063,7 +1036,7 @@ export const financePrimaryCurrencySetOutputSchema = z.object({
 
 // -- finance_categories --
 
-export const financeCategoriesInputSchema = z.object({}).strict();
+export const financeCategoriesInputSchema = z.strictObject({});
 
 export const financeCategoriesOutputSchema = z.object({
   categories: z.array(z.object({ id: z.string(), name: z.string() })),
@@ -1200,12 +1173,10 @@ export const financeTransactionsImportOutputSchema = z.object({
 
 // -- finance_transaction_delete --
 
-export const financeTransactionMoveInputSchema = z
-  .object({
-    ids: z.array(z.string().uuid()).min(1).max(200),
-    toAccount: z.string().uuid(),
-  })
-  .strict();
+export const financeTransactionMoveInputSchema = z.strictObject({
+  ids: z.array(z.string().uuid()).min(1).max(200),
+  toAccount: z.string().uuid(),
+});
 
 export const financeTransactionMoveOutputSchema = z.object({
   moved: z.array(z.string()),
@@ -1383,7 +1354,7 @@ export const financeCategoryMergeOutputSchema = z.object({
 });
 
 export const financeCategoryTagBreakdownInputSchema = z
-  .object({
+  .strictObject({
     category: z.string().min(1).describe('Category name or id to drill into.'),
     from: isoDateSchema
       .optional()
@@ -1393,7 +1364,6 @@ export const financeCategoryTagBreakdownInputSchema = z
       .describe('Inclusive ISO calendar date (YYYY-MM-DD); defaults to today.'),
     limit: mcpLimitSchema.default(25).describe('Maximum tag buckets to return.'),
   })
-  .strict()
   .superRefine(rejectInvertedRange);
 
 export const financeCategoryTagBreakdownOutputSchema = z.object({
@@ -1436,7 +1406,7 @@ const financeRuleSchema = z.object({
   category: categoryRefSchema.describe('The category matched transactions are filed into.'),
 });
 
-export const financeRulesInputSchema = z.object({}).strict();
+export const financeRulesInputSchema = z.strictObject({});
 
 export const financeRulesOutputSchema = z.object({
   rules: z.array(financeRuleSchema),
@@ -1761,31 +1731,27 @@ const financeBillWriteFields = {
     .describe('Linked finance account; the bill never moves money on it.'),
 };
 
-export const financeBillCreateInputSchema = z.object(financeBillWriteFields).strict();
+export const financeBillCreateInputSchema = z.strictObject(financeBillWriteFields);
 
 export const financeBillCreateOutputSchema = z.object({
   bill: financeBillDetailSchema,
 });
 
-export const financeBillListInputSchema = z
-  .object({
-    status: financeBillStatusSchema.optional(),
-    type: financeBillTypeSchema.optional(),
-    kind: financeBillKindSchema.optional(),
-    limit: mcpLimitSchema.default(20),
-  })
-  .strict();
+export const financeBillListInputSchema = z.strictObject({
+  status: financeBillStatusSchema.optional(),
+  type: financeBillTypeSchema.optional(),
+  kind: financeBillKindSchema.optional(),
+  limit: mcpLimitSchema.default(20),
+});
 
 export const financeBillListOutputSchema = z.object({
   bills: z.array(financeBillDetailSchema),
   count: z.number().int().min(0),
 });
 
-export const financeBillGetInputSchema = z
-  .object({
-    billId: z.string().uuid().describe('Stable bill id returned by finance_bill_list.'),
-  })
-  .strict();
+export const financeBillGetInputSchema = z.strictObject({
+  billId: z.string().uuid().describe('Stable bill id returned by finance_bill_list.'),
+});
 
 export const financeBillGetOutputSchema = z.object({
   bill: financeBillDetailWithLogSchema.nullable(),
@@ -1815,11 +1781,10 @@ const financeBillPatchFields = {
 };
 
 export const financeBillUpdateInputSchema = z
-  .object({
+  .strictObject({
     billId: z.string().uuid().describe('Stable bill id returned by finance_bill_list.'),
     ...financeBillPatchFields,
   })
-  .strict()
   .superRefine((value, context) => {
     const { billId: _billId, ...patch } = value;
     if (Object.keys(patch).length === 0) {
@@ -1835,12 +1800,10 @@ export const financeBillUpdateOutputSchema = z.object({
   bill: financeBillDetailSchema.nullable(),
 });
 
-export const financeBillDeleteInputSchema = z
-  .object({
-    billId: z.string().uuid().describe('Stable bill id returned by finance_bill_list.'),
-    dryRun: z.boolean().default(false),
-  })
-  .strict();
+export const financeBillDeleteInputSchema = z.strictObject({
+  billId: z.string().uuid().describe('Stable bill id returned by finance_bill_list.'),
+  dryRun: z.boolean().default(false),
+});
 
 export const financeBillDeleteOutputSchema = z.object({
   removed: z.boolean(),
@@ -1854,24 +1817,22 @@ export const financeBillDeleteOutputSchema = z.object({
   ),
 });
 
-export const financeBillLogBalanceInputSchema = z
-  .object({
-    billId: z.string().uuid().describe('Stable bill id returned by finance_bill_list.'),
-    checkedAt: z.iso
-      .datetime({ offset: true })
-      .describe('When the balance was observed; corrections are new rows, never edits.'),
-    balanceCents: z
-      .number()
-      .int()
-      .describe('Signed balance in minor units; negative when the supply sits in debt.'),
-    meterReadingKwh: z.number().optional().describe('A meter reading is a measurement, not money.'),
-    supplyStatus: financeBillSupplyStatusSchema,
-    source: financeBillBalanceSourceSchema.describe(
-      'Where the observation came from: the supplier portal, the user, or a meter photo.',
-    ),
-    note: z.string().optional(),
-  })
-  .strict();
+export const financeBillLogBalanceInputSchema = z.strictObject({
+  billId: z.string().uuid().describe('Stable bill id returned by finance_bill_list.'),
+  checkedAt: z.iso
+    .datetime({ offset: true })
+    .describe('When the balance was observed; corrections are new rows, never edits.'),
+  balanceCents: z
+    .number()
+    .int()
+    .describe('Signed balance in minor units; negative when the supply sits in debt.'),
+  meterReadingKwh: z.number().optional().describe('A meter reading is a measurement, not money.'),
+  supplyStatus: financeBillSupplyStatusSchema,
+  source: financeBillBalanceSourceSchema.describe(
+    'Where the observation came from: the supplier portal, the user, or a meter photo.',
+  ),
+  note: z.string().optional(),
+});
 
 export const financeBillLogBalanceOutputSchema = z.object({
   entry: financeBillBalanceEntrySchema.nullable(),

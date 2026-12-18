@@ -95,4 +95,3 @@ DROP FUNCTION pg_temp.chat_record_snapshot(uuid);
 -- +goose StatementEnd
 
 -- +goose Down
--- This migration only backfills durable snapshots; it is intentionally irreversible.

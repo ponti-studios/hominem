@@ -1,4 +1,3 @@
-/** instagram connector: logged passthrough over the Mac-local CLI. */
 import { strict as assert } from 'node:assert';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -79,7 +78,7 @@ test('instagram: in-band {ok:false} payload marks the error', async () => {
 console.log(JSON.stringify({ ok: false, error: "no viewer handle found - is Instagram signed in?" }));`,
   );
   const p = await runWrapper(IG, { HOMINEM_AGENT_DB: dbFile, IG_CLI: mock }, ['me']);
-  assert.equal(p.status, 0); // the toolkit reports failures in-band
+  assert.equal(p.status, 0);
   const row = rows(dbFile, 'events')[0]!;
   assert.equal(row['is_error'], 1);
   assert.equal(row['ok'], 0);

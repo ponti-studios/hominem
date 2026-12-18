@@ -1,4 +1,3 @@
-/** Port of ytmusicapi/mixins/explore.py and mixins/charts.py. */
 import type { CallOptions, ClientContext } from '../context.ts';
 import {
   CAROUSEL,
@@ -38,7 +37,6 @@ import type {
   PlaylistSummary,
 } from '../types/results.ts';
 
-// extra playlist carousel some countries return between the video charts and the artists
 const COUNTRY_EXTRA_CATEGORY: Record<string, string> = { US: 'genres', IN: 'languages' };
 
 function isPlaylistCarousel(contents: readonly any[]): boolean {
@@ -55,7 +53,6 @@ function parseCategory(category: any): MoodCategory {
 }
 
 export const exploreMethods = {
-  /** Mood and genre categories, grouped by section title. Use `params` with {@link getMoodPlaylists}. */
   async getMoodCategories(this: ClientContext, options: CallOptions = {}): Promise<MoodCategories> {
     const response = await this.sendRequest(
       'browse',
@@ -70,7 +67,6 @@ export const exploreMethods = {
     return sections;
   },
 
-  /** Playlists of a mood or genre, using `params` from {@link getMoodCategories}. */
   async getMoodPlaylists(
     this: ClientContext,
     params: string,
@@ -96,7 +92,6 @@ export const exploreMethods = {
     return playlists;
   },
 
-  /** The explore page: new releases, moods & genres, top songs, trending, top episodes, new videos. */
   async getExplore(this: ClientContext, options: CallOptions = {}): Promise<Explore> {
     const response = await this.sendRequest(
       'browse',
@@ -135,9 +130,6 @@ export const exploreMethods = {
     return explore as Explore;
   },
 
-  /**
-   * Latest charts of a country: video chart playlists, genre/language playlists (US/IN), artists.
-   */
   async getCharts(this: ClientContext, options: ChartsOptions = {}): Promise<Charts> {
     const { country = 'ZZ', signal } = options;
     const body: Record<string, any> = { browseId: 'FEmusic_charts' };
@@ -163,9 +155,6 @@ export const exploreMethods = {
       },
     };
 
-    // carousels carry no machine-readable identity, so recognize them by their contents;
-    // anything else (some regions add an album chart) is ignored instead of shifting the
-    // categories that come after it
     const carousels = results
       .slice(1)
       .map((section) => nav(section, CAROUSEL_CONTENTS, true))
@@ -176,11 +165,9 @@ export const exploreMethods = {
     let playlistNames = ['videos'];
     const extra = COUNTRY_EXTRA_CATEGORY[country];
     if (extra) playlistNames.push(extra);
-    // premium sessions get daily and weekly carousels in place of the "videos" one
     if (playlistCarousels.length > playlistNames.length)
       playlistNames = ['daily', 'weekly', ...playlistNames.slice(1)];
 
-    // like Python's zip: YTM omits categories unpredictably (e.g. "genres" in some US responses)
     playlistNames.slice(0, playlistCarousels.length).forEach((name, i) => {
       charts[name] = parseContentList(playlistCarousels[i]!, parseChartPlaylist, MTRIR);
     });
@@ -190,11 +177,8 @@ export const exploreMethods = {
   },
 };
 
-/** Options of {@link YTMusic.getCharts}. */
 export interface ChartsOptions extends CallOptions {
-  /** ISO 3166-1 alpha-2 country code. Default: `"ZZ"` (global). */
   country?: string;
 }
 
-/** Explore, mood and chart methods of {@link YTMusic}. */
 export type ExploreMethods = typeof exploreMethods;

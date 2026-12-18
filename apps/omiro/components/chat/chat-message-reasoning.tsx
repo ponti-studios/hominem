@@ -11,8 +11,6 @@ import { useToolCardStyles } from './chat-card.styles';
 import { ChatReasoningSheet } from './chat-reasoning-sheet';
 import { ShimmerText } from './chat-thinking-indicator';
 
-// The model's reasoning, as one quiet line above the reply. Tapping it opens the
-// full text in a sheet, so the page stays about the answer.
 export function MessageReasoning({ message }: { message: ChatMessageItem }) {
   const { mutedForeground } = useAppTheme().colors;
   const styles = useToolCardStyles();

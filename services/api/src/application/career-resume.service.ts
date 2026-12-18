@@ -703,7 +703,10 @@ function mapProjectPayload(payload: ConvertedResumeData['projects'][number]) {
 }
 
 async function applySelectedListItems(tx: DbHandle, userId: string, items: ResumeListItemChange[]) {
-  for (const item of items) {
+  let index = 0;
+  while (index < items.length) {
+    const item = items[index]!;
+    index += 1;
     if (item.group === 'workExperience') {
       await CareerRepository.createEngagement(
         tx,
@@ -835,7 +838,10 @@ async function saveResumeToDatabase(
       });
     }
 
-    for (const workExperience of data.workExperience) {
+    let workIndex = 0;
+    while (workIndex < data.workExperience.length) {
+      const workExperience = data.workExperience[workIndex]!;
+      workIndex += 1;
       await CareerRepository.createEngagement(tx, ownerUserId, {
         company: workExperience.company,
         title: workExperience.role,
@@ -844,7 +850,10 @@ async function saveResumeToDatabase(
         endDate: workExperience.end_date ?? null,
       });
     }
-    for (const skill of data.skills) {
+    let skillIndex = 0;
+    while (skillIndex < data.skills.length) {
+      const skill = data.skills[skillIndex]!;
+      skillIndex += 1;
       await SkillRepository.create(tx, ownerUserId, {
         name: skill.name,
         level: skill.level,
@@ -854,7 +863,10 @@ async function saveResumeToDatabase(
         sortOrder: 0,
       });
     }
-    for (const project of data.projects) {
+    let projectIndex = 0;
+    while (projectIndex < data.projects.length) {
+      const project = data.projects[projectIndex]!;
+      projectIndex += 1;
       await ProjectRepository.create(tx, ownerUserId, {
         title: project.title,
         description: project.description,

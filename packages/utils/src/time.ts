@@ -12,7 +12,6 @@ export function getDatesFromText(text: string) {
   const fullDate = text.match(/\d{4}-\d{2}-\d{2}/);
   const year = text.match(/(?<![\d.])\d{4}(?![\d.])/);
 
-  // doing basic date parsing by hand here instead of pulling in chrono-node
   const parsedDates: Array<{ start: string; end?: string }> = [];
 
   if (fullDate) {
@@ -23,9 +22,7 @@ export function getDatesFromText(text: string) {
           start: date.toISOString(),
         });
       }
-    } catch {
-      // not a valid date, skip it
-    }
+    } catch {}
   }
 
   return {
@@ -50,7 +47,6 @@ export const formatTime = (seconds: number) => {
   return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 };
 
-// turns a date into "5 minutes ago", "2 hours ago", etc.
 export function getTimeAgo(date: Date | string | null | undefined, fallback = 'Unknown'): string {
   if (!date) {
     return fallback;

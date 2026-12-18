@@ -63,7 +63,6 @@ describe('ChatSpeechRunRepository', () => {
     });
 
     expect(first.id).not.toBe(second.id);
-    // Unique per run: a fixed id collides with rows left behind by an interrupted run.
     const providerGenerationId = `gen-tts-${randomUUID()}`;
     await ChatSpeechRunRepository.setProviderGenerationId(db, {
       id: first.id,
@@ -79,7 +78,6 @@ describe('ChatSpeechRunRepository', () => {
       }),
     ).rejects.toThrow();
 
-    // Scope to this fixture: the shared test DB can hold other runs.
     const pending = await ChatSpeechRunRepository.listPending(db);
     expect(pending.filter((run) => run.ownerUserId === fixture.userId)).toEqual([]);
     await expect(ChatSpeechRunRepository.getUsageHealth(db)).resolves.toMatchObject({
@@ -208,7 +206,6 @@ describe('ChatSpeechRunRepository', () => {
         audioStored: false,
       });
 
-      // A second report, or a late sweep, does not rewrite what was recorded.
       const again = await ChatSpeechRunRepository.recordHeard(db, {
         id: run.id,
         heardStatus: 'heard',

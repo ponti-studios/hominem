@@ -1,27 +1,4 @@
 #!/usr/bin/env bash
-# Two-phase E2E login for the Omiro Maestro suite.
-#
-# Why two phases: the OTP is generated server-side when the app taps "send",
-# and OTPs are never served over HTTP (by design). Maestro's JS sandbox has
-# no filesystem access, so the only way a code enters a flow is `-e OTP=...`
-# injected from this shell — which can read the scripted mailbox file that
-# the dev API appends captures to (scripted capture is the local-dev default).
-#
-# Phase 1 runs auth-send-otp.yaml (email -> send -> OTP screen, app stays
-# put), this script polls the mailbox for the fresh code, phase 2 runs
-# auth-verify-otp.yaml (type code -> verify -> inbox). Phase 2 must NOT
-# re-send: a fresh send invalidates the captured code.
-#
-# Prerequisites: local dev API (scripted capture is the default; explicit
-# ENV=scripted enables it explicitly), app installed on the booted
-# simulator. The wrapper force-resets the app to a clean signed-out state
-# first (terminate + wipe Documents/mmkv + clear keychain) so a stale
-# query cache or resume target can't strand the login on a 404'd detail
-# screen. No manual log-out needed.
-#
-# Usage: ./maestro-auth.sh [email]   (default: e2e@test.hakumi.io)
-# Env:   E2E_USER_EMAIL, HOMINEM_SCRIPTED_MAILBOX (same default as the API)
-#        APP_ID (default: com.pontistudios.hakumi.dev)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -33,8 +10,6 @@ export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
 export MAESTRO_CLI_NO_ANALYTICS=true
 export MAESTRO_DISABLE_UPDATE_CHECK=true
 
-# STUDIO_SIM pins the target simulator (Omiro's dedicated sim); unset keeps
-# the historical any-booted-simulator behavior.
 SIM_UDID="${STUDIO_SIM:-booted}"
 UDID_FLAG=""
 [[ -n "${STUDIO_SIM:-}" ]] && UDID_FLAG="--udid $STUDIO_SIM"
@@ -56,9 +31,6 @@ fi
 command -v maestro >/dev/null || { echo "maestro not found (expected at ~/.maestro/bin/maestro)" >&2; exit 1; }
 command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
 
-# Keep direct use of this documented bootstrap safe too. The canonical runner
-# performs the same cleanup before its broader preflight. Only test runs, so a
-# connected `maestro mcp` server survives.
 pkill -f 'maestro\.cli\.AppKt test' 2>/dev/null || true
 pkill -f "test-without-building" 2>/dev/null || true
 pkill -f "maestro-driver-iosUITests-Runner" 2>/dev/null || true
@@ -80,9 +52,6 @@ fi
 maestro $UDID_FLAG test --config "$TESTS_DIR/config.yaml" -e "METRO_URL=$METRO_URL_ENCODED" "$SUBFLOWS_DIR/reset-app-state.yaml"
 
 echo "== phase 1: requesting OTP for $EMAIL (fresh signed-out state) =="
-# Snapshot the mailbox BEFORE the send: the capture is near-instant, so
-# reading "before" after phase 1 would already include the new code and the
-# poll below would never find a *different* one.
 before="$(read_otp)"
 maestro $UDID_FLAG test --config "$TESTS_DIR/config.yaml" -e "E2E_USER_EMAIL=$EMAIL" "$SUBFLOWS_DIR/auth-send-otp.yaml"
 otp=""

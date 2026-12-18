@@ -37,6 +37,7 @@ type StartChatInput = {
   message: string;
   fileIds?: string[];
   responseModality?: 'text' | 'audio';
+  generationId?: string;
 };
 
 export function useStartChat() {
@@ -51,6 +52,7 @@ export function useStartChat() {
       }),
   );
   const startedChatIdRef = useRef<string | null>(null);
+  const pendingAttemptRef = useRef<{ generationId: string; fingerprint: string } | null>(null);
 
   const reconcileStartedChat = useCallback(
     (chatId: string) =>
@@ -66,23 +68,37 @@ export function useStartChat() {
     Error,
     StartChatInput & StartChatOptions
   >({
-    mutationFn: async ({ onAccepted, ...input }) => {
+    mutationFn: async ({ onAccepted, generationId: requestedGenerationId, ...input }) => {
       const net = await NetInfo.fetch();
       if (net.isConnected === false) {
         throw new Error(OFFLINE_UNAVAILABLE_ERROR);
       }
 
       startedChatIdRef.current = null;
-      const generation = chatClient.start({
+      const requestBody = {
         ...input,
-        generationId: randomUUID(),
         responseLength: getChatResponseLength(),
         ...getChatReplyPrefs(),
-      });
+      };
+      const fingerprint = JSON.stringify(requestBody);
+      const generationId =
+        requestedGenerationId ??
+        (pendingAttemptRef.current?.fingerprint === fingerprint
+          ? pendingAttemptRef.current.generationId
+          : randomUUID());
+      pendingAttemptRef.current = { generationId, fingerprint };
+      let serverTerminal = false;
+      const generation = chatClient.start({ ...requestBody, generationId });
       let unsubscribe: () => void = () => {};
       unsubscribe = generation.subscribe((_state, event) => {
         if (!('payload' in event)) {
           return;
+        }
+        if (
+          event.payload.type === 'generation.failed' ||
+          event.payload.type === 'generation.cancelled'
+        ) {
+          serverTerminal = true;
         }
         if (event.payload.type === 'speech-chunk') {
           playSpeechChunk({ generationId: event.generationId, ...event.payload });
@@ -102,15 +118,6 @@ export function useStartChat() {
             userMessage ? [userMessage] : [],
           );
           void reconcileStartedChat(event.payload.chatId);
-          // Hand the live controller to whichever screen mounts next at this
-          // chatId: router.replace to the chat route unmounts this screen
-          // (and this ChatClient with it), so the destination screen's own
-          // useChatGeneration needs a way to pick up the generation already
-          // in flight. Adopting the controller directly -- rather than
-          // seeding a checkpoint and letting that screen resume from
-          // storage -- means one SSE connection total, and userMessageId
-          // travels as a plain object property instead of needing to
-          // survive a round trip through MMKV.
           if (onAccepted) {
             registerGenerationHandoff(event.payload.chatId, {
               controller: generation,
@@ -140,6 +147,9 @@ export function useStartChat() {
           throw new Error(completed.error ?? 'Generation failed.');
         }
       } catch (error) {
+        if (serverTerminal) {
+          pendingAttemptRef.current = null;
+        }
         if (startedChatIdRef.current) {
           void reconcileStartedChat(startedChatIdRef.current);
         }
@@ -153,6 +163,7 @@ export function useStartChat() {
       if (!startedChatIdRef.current) {
         throw new Error('Chat was not created');
       }
+      pendingAttemptRef.current = null;
       await reconcileStartedChat(startedChatIdRef.current);
       return startedChatIdRef.current;
     },

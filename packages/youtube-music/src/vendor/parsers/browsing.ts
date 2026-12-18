@@ -1,5 +1,4 @@
 import { YTMusicNavigationError } from '../errors.ts';
-/** Port of ytmusicapi/parsers/browsing.py. */
 import {
   BADGE_LABEL,
   CAROUSEL_STRAPLINE,
@@ -48,7 +47,6 @@ export interface MixedContentSection {
   contents: any[] | string;
 }
 
-/** Parses home/related style sections: carousels of mixed item types and description shelves. */
 export function parseMixedContent(rows: readonly any[]): MixedContentSection[] {
   const items: MixedContentSection[] = [];
   for (const row of rows) {
@@ -61,7 +59,6 @@ export function parseMixedContent(rows: readonly any[]): MixedContentSection[] {
     } else {
       const results = Object.values(row)[0] as any;
       if (!has(results, 'contents')) continue;
-      // some carousel headers only carry a strapline (e.g. "MORE FROM") instead of a title
       title = or(
         nav(results, [...CAROUSEL_TITLE, 'text'], true),
         nav(results, [...CAROUSEL_STRAPLINE, 'text'], true),
@@ -73,12 +70,9 @@ export function parseMixedContent(rows: readonly any[]): MixedContentSection[] {
         if (data) {
           const pageType = nav(data, [...TITLE, ...NAVIGATION_BROWSE, ...PAGE_TYPE], true);
           if (pageType === null) {
-            // song or watch_playlist
             if (nav(data, NAVIGATION_WATCH_PLAYLIST_ID, true) !== null)
               content = parseWatchPlaylist(data);
             else if (nav(data, NAVIGATION_VIDEO_ID, true) !== null) content = parseSong(data);
-            // Deleted uploads can still appear in Listen again
-            // without a usable browse or playback destination.
             else continue;
           } else if (
             pageType === 'MUSIC_PAGE_TYPE_ALBUM' ||
@@ -110,7 +104,6 @@ export function parseMixedContent(rows: readonly any[]): MixedContentSection[] {
   return items;
 }
 
-/** Parses the items of a carousel that use renderer `key`, skipping other renderer types. */
 export function parseContentList<T>(
   results: readonly any[],
   parseFunc: (data: any) => T,
@@ -118,7 +111,6 @@ export function parseContentList<T>(
 ): T[] {
   const contents: T[] = [];
   for (const result of results) {
-    // carousels can mix renderer types (e.g. songs/videos alongside playlists)
     if (!has(result, key)) continue;
     contents.push(parseFunc(result[key]));
   }
@@ -177,14 +169,11 @@ export function parseSong(result: any): Record<string, any> {
 
 export function parseSongFlat(data: any, withPlaylistId = false): Record<string, any> {
   const columns = (nav(data, ['flexColumns']) as any[]).map((_, i) => getFlexColumnItem(data, i));
-  // podcast episodes link their title to the episode page instead of a watchEndpoint,
-  // so the playable videoId must come from the play button instead
   const videoId = or(
     or(
       nav(columns[0], [...TEXT_RUN, ...NAVIGATION_VIDEO_ID], true),
       nav(data, [...PLAY_BUTTON, 'playNavigationEndpoint', ...WATCH_VIDEO_ID], true),
     ),
-    // greyed-out tracks have neither, only playlistItemData
     nav(data, ['playlistItemData', 'videoId'], true),
   );
   const song: Record<string, any> = {
@@ -199,7 +188,6 @@ export function parseSongFlat(data: any, withPlaylistId = false): Record<string,
     isExplicit: nav(data, BADGE_LABEL, true) !== null,
   };
   if (withPlaylistId) {
-    // optional: greyed-out tracks have no play button endpoint (upstream raises KeyError)
     song.playlistId = nav(
       data,
       [...PLAY_BUTTON, 'playNavigationEndpoint', ...WATCH_PLAYLIST_ID],
@@ -252,7 +240,6 @@ export function parsePlaylist(data: any): Record<string, any> {
   const playlistId = (nav(data, [...TITLE, ...NAVIGATION_BROWSE_ID]) as string).slice(2);
   const menuItems: any[] = nav(data, ['menu', 'menuRenderer', 'items'], true) ?? [];
   const playlist: Record<string, any> = {
-    // rare but possible for playlist title to be missing
     title: nav(data, TITLE_TEXT, true),
     playlistId,
     thumbnails: nav(data, THUMBNAIL_RENDERER, true),

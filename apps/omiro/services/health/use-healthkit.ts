@@ -16,7 +16,6 @@ export function useHealthKitStatus() {
   return useQuery({
     queryKey: healthKeys.healthKitStatus(),
     queryFn: () => OmiroHealth.getAuthorizationStatus(),
-    // The permission sheet is the only thing that changes it, and the connect mutation refreshes it.
     staleTime: Infinity,
   });
 }
@@ -58,7 +57,6 @@ export function useHealthKitConnect() {
   return useSyncMutation('connect');
 }
 
-/** Syncs once when the screen opens, if the person has already allowed access. */
 export function useAutoHealthKitSync(status: string | undefined) {
   const { mutate } = useHealthKitSync();
   const ran = useRef(false);

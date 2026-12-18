@@ -12,8 +12,6 @@ const starlingAccountsSchema = z.object({
     }),
   ),
 });
-// Spaces are categories on the account: a savings space is a savings goal, a spending space
-// backs a Kite or Connected card. Each has its own feed.
 const starlingSpacesSchema = z.object({
   savingsGoals: z
     .array(z.object({ savingsGoalUid: z.string().min(1), name: z.string().nullable().optional() }))
@@ -22,7 +20,6 @@ const starlingSpacesSchema = z.object({
     .array(z.object({ spaceUid: z.string().min(1), name: z.string().nullable().optional() }))
     .default([]),
 });
-// The same endpoint with the money in each space, for comparing the ledger to Starling's balances.
 const starlingSpaceBalancesSchema = z.object({
   savingsGoals: z.array(z.looseObject({})).default([]),
   spendingSpaces: z
@@ -36,7 +33,6 @@ const starlingSpaceBalancesSchema = z.object({
     .default([]),
 });
 const feedSchema = z.object({ feedItems: z.array(z.unknown()) });
-// A card purchase that rounds up to a savings space.
 const roundUpPurchaseSchema = z.object({
   feedItemUid: z.string().min(1),
   transactionTime: z.string().min(1),
@@ -95,17 +91,13 @@ function providerBase(value: string): string {
   return url.toString().replace(/\/$/, '');
 }
 
-// Every permission the CLI reads with, so one token covers sync, balances and the integrity check.
 const STARLING_SCOPES =
   'account-list:read, account:read, balance:read, savings-goal:read, space:read and transaction:read';
 
-// A personal token gets 5 requests a second. A long history or several spaces can pass that, and
-// Starling says how long to wait, so wait and ask again before giving up.
 const STARLING_RETRIES = 5;
 const STARLING_MAX_WAIT_MS = 30_000;
 
 function retryDelayMs(response: Response): number {
-  // A missing header is null, and Number(null) is 0: that would skip the one-second fallback.
   const header = response.headers.get('retry-after')?.trim();
   const seconds = header ? Number(header) : Number.NaN;
   return Number.isFinite(seconds) && seconds >= 0
@@ -157,28 +149,24 @@ export async function starlingAccounts(options: StarlingConfig) {
   return starlingAccountsSchema.parse(await starlingRequest(options)('/api/v2/accounts')).accounts;
 }
 
-// Starling rejects a feed request that spans more than this.
 const STARLING_MAX_DAYS = 364;
 
 function plusDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** Cuts an inclusive date range into feed queries Starling will accept, oldest first. */
 function starlingWindows(since: string, until: string) {
   const windows: Array<Record<string, string>> = [];
   for (let start = since; start <= until; start = plusDays(start, STARLING_MAX_DAYS + 1)) {
     const last = plusDays(start, STARLING_MAX_DAYS);
     windows.push({
       minTransactionTimestamp: `${start}T00:00:00+00:00`,
-      // The end date is inclusive, or today's spending never shows up.
       maxTransactionTimestamp: `${last < until ? last : until}T23:59:59.999+00:00`,
     });
   }
   return windows;
 }
 
-// Starling opened in 2014, so nothing is older. Used when an account doesn't say when it opened.
 const STARLING_EARLIEST = '2014-01-01';
 
 function accountStart(createdAt: string | undefined): string {
@@ -186,16 +174,6 @@ function accountStart(createdAt: string | undefined): string {
   return date && z.iso.date().safeParse(date).success ? date : STARLING_EARLIEST;
 }
 
-/**
- * Starling moves a round-up out of the main account into the savings space at once, but only the
- * space's feed shows it (a credit). The main feed shows the purchase alone, so an account's
- * ledger would read high by every round-up. This adds the missing debit, one per purchase, with
- * its own stable id so a second sync adds nothing. It stays settled even when the purchase is
- * pending or was reversed, because the space credit is already settled and stays put.
- *
- * A debit only goes out when its space's feed was read, so the credit lands with it. Without the
- * credit the account would read low by the round-up, so those debits wait for a sync that can.
- */
 function roundUpDebits(items: unknown[], readSpaces: ReadonlySet<string>) {
   const debits: unknown[] = [];
   let held = 0;
@@ -220,11 +198,6 @@ function roundUpDebits(items: unknown[], readSpaces: ReadonlySet<string>) {
   return { debits, held };
 }
 
-/**
- * Reads every feed Starling has for the account: the main one plus each space.
- * With no `since`, each account is read from the day it opened, so a first sync brings all of it.
- * `since` in the result is the earliest day actually read.
- */
 export async function pullStarlingFeeds(
   since: string | null,
   until: string,
@@ -239,8 +212,6 @@ export async function pullStarlingFeeds(
     feedItems: unknown[];
   }> = [];
   const notes: string[] = [];
-  // Accounts whose main feed and every space were read: only then does a row the bank doesn't list
-  // mean anything.
   const complete = new Set<string>();
   let earliest: string | null = null;
   for (const account of accounts) {
@@ -265,7 +236,6 @@ export async function pullStarlingFeeds(
       return feedItems;
     };
     const main = await collect(account.defaultCategory, null);
-    // Only the main feed is missing round-ups; a space's feed already has its credits.
     const readSpaces = new Set<string>();
     try {
       const spaces = starlingSpacesSchema.parse(
@@ -296,7 +266,6 @@ export async function pullStarlingFeeds(
 
 const checkedItemSchema = z.object({ feedItemUid: z.string(), status: z.string().optional() });
 
-/** Every ID Starling listed for the accounts read in full, and which of them it says didn't happen. */
 function starlingCheck(
   feeds: Array<{ accountUid: string; feedItems: unknown[] }>,
   complete: ReadonlySet<string>,
@@ -325,7 +294,6 @@ export async function starlingBalances(options: StarlingConfig) {
     account: (typeof accounts)[number];
     balance: unknown;
     savingsGoalList: unknown[];
-    /** False when the spaces couldn't be read, so the balance is only part of the money. */
     spacesRead: boolean;
   }> = [];
   const notes: string[] = [];
@@ -345,7 +313,6 @@ export async function starlingBalances(options: StarlingConfig) {
       const spaces = starlingSpaceBalancesSchema.parse(
         await request(`/api/v2/account/${accountUid}/spaces`),
       );
-      // A spending space holds money too, so it's listed with the savings goals.
       savingsGoalList = [
         ...spaces.savingsGoals,
         ...spaces.spendingSpaces.map(({ spaceUid, name, balance: totalSaved }) => ({
@@ -418,7 +385,6 @@ const plaidErrorSchema = z.object({
   error_message: z.string().nullable().optional(),
 });
 
-/** Plaid's own explanation, with our credentials scrubbed in case it ever echoes one back. */
 async function plaidReason(response: Response, secrets: string[]): Promise<string> {
   const body = plaidErrorSchema.safeParse(await response.json().catch(() => null));
   if (!body.success) return '';
@@ -432,7 +398,6 @@ export async function plaidAccounts(options: PlaidConfig) {
   return plaidAccountsSchema.parse(await plaidRequest(options)('/accounts/get', {})).accounts;
 }
 
-/** Plaid fetches a newly connected bank's history in the background, newest first. */
 async function plaidHistoryLoading(request: ReturnType<typeof plaidRequest>): Promise<boolean> {
   const { transactions_update_status: status } = z
     .object({ transactions_update_status: z.string().optional() })
@@ -440,11 +405,9 @@ async function plaidHistoryLoading(request: ReturnType<typeof plaidRequest>): Pr
   return status !== 'HISTORICAL_UPDATE_COMPLETE';
 }
 
-/** `loading` means Plaid doesn't have all the history yet, so this pull may be missing rows. */
 export async function pullPlaidTransactions(since: string, until: string, options: PlaidConfig) {
   const request = plaidRequest(options);
   const { accounts } = plaidAccountsSchema.parse(await request('/accounts/get', {}));
-  // Asked before the pull: "done" then means everything below is there.
   const loading = await plaidHistoryLoading(request);
   const transactions: unknown[] = [];
   let total = Number.POSITIVE_INFINITY;
@@ -457,7 +420,6 @@ export async function pullPlaidTransactions(since: string, until: string, option
         options: { count: 500, offset: transactions.length },
       });
     } catch (error) {
-      // The first minute or so after connecting, there's nothing to hand out at all.
       if (loading && String(error).includes('PRODUCT_NOT_READY')) break;
       throw error;
     }

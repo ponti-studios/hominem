@@ -2,7 +2,6 @@ import type { ChatMessageItem } from '@hominem/chat';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
-// A bubble keeps one key from first paint to final message, so that is its identity here.
 const identityOf = (message: ChatMessageItem) => message.renderKey ?? message.id;
 
 function announceMessage(message: ChatMessageItem, previous?: ChatMessageItem) {
@@ -43,7 +42,6 @@ export function useChatMessageListLifecycle({
   isMessagesLoading: boolean;
   showSearch: boolean;
   hasSearchQuery: boolean;
-  // Fired once when the reader sends a message, with that message's identity key.
   onNewUserMessage: (key: string) => void;
 }) {
   const prevCountRef = useRef(renderedMessages.length);

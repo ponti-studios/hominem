@@ -1,0 +1,32 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Visual sweep with system Reduce Motion enabled: the listening orb must hold
+# still and the voice controls must remain reachable.
+- runFlow: ../subflows/open-dev-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'inbox-item-chat'
+    timeout: 20000
+- tapOn:
+    id: 'inbox-item-chat'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'chat-composer-input'
+    timeout: 15000
+- tapOn:
+    id: 'composer-mic-button'
+- extendedWaitUntil:
+    visible:
+      id: 'voice-dock'
+    timeout: 15000
+- assertVisible: 'Listening…'
+- waitForAnimationToEnd:
+    timeout: 1200
+- takeScreenshot: omiro-visual-14-reduce-motion-listening-orb
+- tapOn:
+    id: 'voice-dock-cancel'
+- extendedWaitUntil:
+    visible:
+      id: 'chat-composer-input'
+    timeout: 10000

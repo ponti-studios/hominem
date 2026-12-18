@@ -5,7 +5,6 @@ import { hairline, useAppTheme, useStyles } from '~/components/theme';
 import { PressableScale } from './pressable-scale';
 import { Surface } from './surface';
 
-// Web's button variants. `floating` sits over content on its own surface.
 type ButtonVariant = 'primary' | 'secondary' | 'destructive' | 'outline' | 'ghost' | 'floating';
 
 interface ButtonProps {

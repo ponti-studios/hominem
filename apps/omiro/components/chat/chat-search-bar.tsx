@@ -23,9 +23,6 @@ interface ChatSearchBarProps {
   isSearching: boolean;
 }
 
-// Search, as the composer flattened into one line. It takes the composer's
-// place in the dock, so it floats above the keyboard and the header stays as
-// small as it is: no card dropping in from the top, no field under the header.
 export function ChatSearchBar({
   inputRef,
   onChangeQuery,

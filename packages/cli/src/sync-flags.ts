@@ -1,6 +1,5 @@
 import { Flags } from '@oclif/core';
 
-/** Flags both sync commands take. `sync` in wealth.ts checks the dates. */
 export const syncFlags = {
   from: Flags.string({
     description:

@@ -1,14 +1,12 @@
 import type { StoredTask } from '../sync/task-mapping';
 import type { TaskPatch, TaskService } from '../sync/task-service';
 
-// The notification category that gives a task reminder its buttons.
 export const REMINDER_CATEGORY = 'task-reminder';
 
 export const REMINDER_ACTION = { complete: 'complete', snooze: 'snooze' } as const;
 
 const SNOOZE_MINUTES = 60;
 
-// Moves a task an hour on from `now`. A time block keeps its length.
 export function snoozePatch(task: Pick<StoredTask, 'startAt' | 'dueAt'>, now: Date): TaskPatch {
   const next = new Date(now.getTime() + SNOOZE_MINUTES * 60_000);
   if (!task.startAt) {
@@ -28,9 +26,6 @@ interface ReminderResponse {
   taskId: unknown;
 }
 
-// Applies a button pressed on a task reminder to the local task database (the
-// sync and the rescheduling follow from the change). Returns false when the
-// response was not one of ours, or the task is gone or already done.
 export function applyReminderAction(
   service: Pick<TaskService, 'get' | 'complete' | 'update'>,
   { actionIdentifier, taskId }: ReminderResponse,

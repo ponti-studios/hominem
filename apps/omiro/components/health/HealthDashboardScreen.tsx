@@ -4,6 +4,7 @@ import { Text } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { ActionMenu } from '~/components/ui/action-menu';
+import type { HealthAppointment, HealthSymptom } from '~/services/health/health-types';
 import { useHealthAppointments } from '~/services/health/use-health-appointments';
 import { useHealthKitchen } from '~/services/health/use-health-kitchen';
 import { useHealthSymptoms } from '~/services/health/use-health-symptoms';
@@ -39,6 +40,179 @@ import {
   HealthScreen,
 } from './health-ui';
 
+function nextVisit(appointments: HealthAppointment[]) {
+  return appointments
+    .filter(isUpcomingVisit)
+    .sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`))[0];
+}
+
+function isDashboardLoading(
+  symptomsQuery: ReturnType<typeof useHealthSymptoms>,
+  appointmentsQuery: ReturnType<typeof useHealthAppointments>,
+) {
+  const symptomsLoading = symptomsQuery.isPending && !symptomsQuery.isError;
+  const appointmentsLoading = appointmentsQuery.isPending && !appointmentsQuery.isError;
+  return symptomsLoading || appointmentsLoading;
+}
+
+function AddMenu({
+  visible,
+  onClose,
+  router,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  router: ReturnType<typeof useRouter>;
+}) {
+  return (
+    <ActionMenu
+      onClose={onClose}
+      sections={[
+        {
+          key: 'add',
+          items: [
+            {
+              key: 'symptom',
+              label: 'Track a symptom',
+              icon: 'waveform.path.ecg',
+              onPress: () => router.push(HEALTH_SYMPTOMS_ROUTE),
+            },
+            {
+              key: 'visit',
+              label: 'Add a visit',
+              icon: 'calendar.badge.plus',
+              onPress: () => router.push(HEALTH_NEW_APPOINTMENT_ROUTE),
+            },
+          ],
+        },
+      ]}
+      testID="health-add-menu"
+      visible={visible}
+    />
+  );
+}
+
+function DashboardHero({
+  loading,
+  next,
+}: {
+  loading: boolean;
+  next: HealthAppointment | undefined;
+}) {
+  const value = loading ? '…' : next ? visitHeadline(next.date, next.time) : 'None booked';
+  return (
+    <HealthHero
+      muted={!next}
+      overline="Next visit"
+      sub={next ? [next.doctorName, next.specialty].filter(Boolean).join(' · ') : undefined}
+      value={value}
+    />
+  );
+}
+
+function SymptomRow({
+  router,
+  symptom,
+}: {
+  router: ReturnType<typeof useRouter>;
+  symptom: HealthSymptom;
+}) {
+  const tone = painTone(symptom.painLevel);
+  return (
+    <HealthRow
+      onPress={() => router.push(getHealthSymptomRoute(symptom.id))}
+      subtitle={sinceLabel(symptom.createdAt)}
+      testID={`health-symptom-row-${symptom.id}`}
+      title={symptom.name}
+      trailing={tone ? <HealthBadge tone={tone}>{symptom.painLevel}</HealthBadge> : null}
+      trailingIcon="chevron"
+    />
+  );
+}
+
+function SymptomsGroup({
+  active,
+  resolvedCount,
+  router,
+  symptoms,
+}: {
+  active: HealthSymptom[];
+  resolvedCount: number;
+  router: ReturnType<typeof useRouter>;
+  symptoms: HealthSymptom[];
+}) {
+  const allLabel = active.length > 3 ? 'All symptoms' : 'Resolved';
+  const allCount = active.length > 3 ? symptoms.length : resolvedCount;
+  const showAll = resolvedCount > 0 || active.length > 3;
+  return (
+    <HealthGroup title="Symptoms">
+      {active.slice(0, 3).map((symptom) => (
+        <SymptomRow key={symptom.id} router={router} symptom={symptom} />
+      ))}
+      {active.length === 0 ? (
+        <HealthRow
+          leading="plus"
+          onPress={() => router.push(HEALTH_SYMPTOMS_ROUTE)}
+          testID="health-open-symptoms"
+          title="Track a symptom"
+          trailingIcon="chevron"
+        />
+      ) : null}
+      {showAll ? (
+        <HealthRow
+          muted
+          onPress={() => router.push(HEALTH_SYMPTOMS_ROUTE)}
+          testID="health-open-symptoms-all"
+          title={allLabel}
+          trailing={<HealthBadge tone="good">{allCount}</HealthBadge>}
+          trailingIcon="chevron"
+        />
+      ) : null}
+    </HealthGroup>
+  );
+}
+
+function ToolsGroup({
+  router,
+  stockCount,
+  weight,
+}: {
+  router: ReturnType<typeof useRouter>;
+  stockCount: number;
+  weight: ReturnType<typeof weightSummary>;
+}) {
+  const styles = useStyles((theme) => ({
+    weight: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
+  }));
+  return (
+    <HealthGroup title="Tools">
+      <HealthRow
+        leading="fork.knife"
+        onPress={() => router.push(HEALTH_KITCHEN_ROUTE)}
+        testID="health-open-kitchen"
+        title="Kitchen"
+        trailing={stockCount > 0 ? <HealthBadge tone="good">{stockCount}</HealthBadge> : undefined}
+        trailingIcon="chevron"
+      />
+      <HealthRow
+        leading="figure.run"
+        onPress={() => router.push(HEALTH_BODY_ROUTE)}
+        testID="health-open-body"
+        title="Body"
+        trailing={weight ? <Text style={styles.weight}>{formatKg(weight.kg)}</Text> : undefined}
+        trailingIcon="chevron"
+      />
+      <HealthRow
+        leading="pills"
+        onPress={() => router.push(HEALTH_MEDICATION_ROUTE)}
+        testID="health-open-medication"
+        title="Medication"
+        trailingIcon="chevron"
+      />
+    </HealthGroup>
+  );
+}
+
 export function HealthDashboardScreen() {
   const router = useRouter();
   const [addOpen, setAddOpen] = useState(false);
@@ -49,21 +223,14 @@ export function HealthDashboardScreen() {
   const weightsQuery = useHealthWeights();
   useAutoHealthKitSync(healthKitStatus.data);
   const weight = weightSummary(weightsQuery.data ?? []);
-  const styles = useStyles((theme) => ({
-    weight: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
-  }));
   const symptoms = symptomsQuery.data ?? [];
   const appointments = appointmentsQuery.data ?? [];
 
-  const loading =
-    (symptomsQuery.isPending && !symptomsQuery.isError) ||
-    (appointmentsQuery.isPending && !appointmentsQuery.isError);
+  const loading = isDashboardLoading(symptomsQuery, appointmentsQuery);
   const failed = symptomsQuery.isError || appointmentsQuery.isError;
   const active = symptoms.filter((symptom) => !symptom.resolvedAt);
   const resolvedCount = symptoms.length - active.length;
-  const next = appointments
-    .filter(isUpcomingVisit)
-    .sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`))[0];
+  const next = nextVisit(appointments);
   const stockCount = kitchenQuery.data?.stock.length ?? 0;
 
   const refreshAll = () => {
@@ -83,39 +250,11 @@ export function HealthDashboardScreen() {
           ),
         }}
       />
-      <ActionMenu
-        onClose={() => setAddOpen(false)}
-        sections={[
-          {
-            key: 'add',
-            items: [
-              {
-                key: 'symptom',
-                label: 'Track a symptom',
-                icon: 'waveform.path.ecg',
-                onPress: () => router.push(HEALTH_SYMPTOMS_ROUTE),
-              },
-              {
-                key: 'visit',
-                label: 'Add a visit',
-                icon: 'calendar.badge.plus',
-                onPress: () => router.push(HEALTH_NEW_APPOINTMENT_ROUTE),
-              },
-            ],
-          },
-        ]}
-        testID="health-add-menu"
-        visible={addOpen}
-      />
+      <AddMenu onClose={() => setAddOpen(false)} router={router} visible={addOpen} />
 
       {failed ? <HealthNotice>Couldn’t open your records. Pull down to retry.</HealthNotice> : null}
 
-      <HealthHero
-        muted={!next}
-        overline="Next visit"
-        sub={next ? [next.doctorName, next.specialty].filter(Boolean).join(' · ') : undefined}
-        value={loading ? '…' : next ? visitHeadline(next.date, next.time) : 'None booked'}
-      />
+      <DashboardHero loading={loading} next={next} />
       {!loading && !next ? (
         <HealthGroup>
           <HealthRow
@@ -128,73 +267,13 @@ export function HealthDashboardScreen() {
         </HealthGroup>
       ) : null}
 
-      <HealthGroup title="Symptoms">
-        {active.slice(0, 3).map((symptom) => {
-          const tone = painTone(symptom.painLevel);
-          return (
-            <HealthRow
-              key={symptom.id}
-              onPress={() => router.push(getHealthSymptomRoute(symptom.id))}
-              subtitle={sinceLabel(symptom.createdAt)}
-              testID={`health-symptom-row-${symptom.id}`}
-              title={symptom.name}
-              trailing={tone ? <HealthBadge tone={tone}>{symptom.painLevel}</HealthBadge> : null}
-              trailingIcon="chevron"
-            />
-          );
-        })}
-        {active.length === 0 ? (
-          <HealthRow
-            leading="plus"
-            onPress={() => router.push(HEALTH_SYMPTOMS_ROUTE)}
-            testID="health-open-symptoms"
-            title="Track a symptom"
-            trailingIcon="chevron"
-          />
-        ) : null}
-        {resolvedCount > 0 || active.length > 3 ? (
-          <HealthRow
-            muted
-            onPress={() => router.push(HEALTH_SYMPTOMS_ROUTE)}
-            testID="health-open-symptoms-all"
-            title={active.length > 3 ? 'All symptoms' : 'Resolved'}
-            trailing={
-              <HealthBadge tone="good">
-                {active.length > 3 ? symptoms.length : resolvedCount}
-              </HealthBadge>
-            }
-            trailingIcon="chevron"
-          />
-        ) : null}
-      </HealthGroup>
-
-      <HealthGroup title="Tools">
-        <HealthRow
-          leading="fork.knife"
-          onPress={() => router.push(HEALTH_KITCHEN_ROUTE)}
-          testID="health-open-kitchen"
-          title="Kitchen"
-          trailing={
-            stockCount > 0 ? <HealthBadge tone="good">{stockCount}</HealthBadge> : undefined
-          }
-          trailingIcon="chevron"
-        />
-        <HealthRow
-          leading="figure.run"
-          onPress={() => router.push(HEALTH_BODY_ROUTE)}
-          testID="health-open-body"
-          title="Body"
-          trailing={weight ? <Text style={styles.weight}>{formatKg(weight.kg)}</Text> : undefined}
-          trailingIcon="chevron"
-        />
-        <HealthRow
-          leading="pills"
-          onPress={() => router.push(HEALTH_MEDICATION_ROUTE)}
-          testID="health-open-medication"
-          title="Medication"
-          trailingIcon="chevron"
-        />
-      </HealthGroup>
+      <SymptomsGroup
+        active={active}
+        resolvedCount={resolvedCount}
+        router={router}
+        symptoms={symptoms}
+      />
+      <ToolsGroup router={router} stockCount={stockCount} weight={weight} />
     </HealthScreen>
   );
 }

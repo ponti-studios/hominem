@@ -1,7 +1,3 @@
-// Dev-only measurement for the streaming reply path. Counters are inert unless
-// a bench run is recording, and every entry point bails out of production
-// builds, so none of this costs anything for users.
-
 type Recording = {
   renders: Record<string, number>;
   commits: number;
@@ -21,7 +17,6 @@ export function stopRecording() {
   return finished;
 }
 
-// Call from a component body: counts how often that component re-rendered.
 export function countRender(name: string) {
   if (!__DEV__ || !recording) {
     return;
@@ -29,8 +24,6 @@ export function countRender(name: string) {
   recording.renders[name] = (recording.renders[name] ?? 0) + 1;
 }
 
-// Fed by <PerfProfiler>: React's own measure of time spent rendering the
-// profiled subtree per commit.
 export function recordCommit(actualDuration: number) {
   if (!__DEV__ || !recording) {
     return;
@@ -49,9 +42,6 @@ function percentile(sorted: number[], p: number) {
   return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))]!;
 }
 
-// Samples the JS thread once per animation frame. A starved JS thread shows up
-// as long gaps between frames; this does not see UI-thread hitches (use
-// Instruments' Animation Hitches for those).
 export function startFrameSampler() {
   const gaps: number[] = [];
   let last = performance.now();
@@ -73,7 +63,6 @@ export function startFrameSampler() {
       p95GapMs: round(percentile(sorted, 0.95)),
       p99GapMs: round(percentile(sorted, 0.99)),
       maxGapMs: round(sorted.at(-1) ?? 0),
-      // Frames that took longer than 2 / 6 vsync intervals at 60Hz.
       jank33: gaps.filter((gap) => gap > 33.4).length,
       frozen100: gaps.filter((gap) => gap > 100).length,
     };

@@ -1,9 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Restore the scheduling field required by the task API. A historical local
--- migration ledger entry exists without its matching migration file, so this
--- must be safe both for intact databases and for the drifted development DB.
 ALTER TABLE app.tasks
   ADD COLUMN IF NOT EXISTS duration_minutes integer;
 
@@ -23,8 +20,5 @@ CREATE INDEX IF NOT EXISTS app_tasks_owner_scheduling_window_idx
 
 -- +goose Down
 -- +goose StatementBegin
--- This repair migration may only restore schema drift. The duration column,
--- constraint, and index belong to the historical task-time migration, so this
--- migration deliberately has no destructive rollback.
 
 -- +goose StatementEnd

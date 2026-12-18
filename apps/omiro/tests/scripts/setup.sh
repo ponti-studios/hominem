@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# One-time (and repeatable) setup for working on Omiro in any checkout or git worktree:
-# dependencies, workspace packages the app imports, and the scripted API's own database.
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -13,9 +11,7 @@ cd "$REPO_DIR"
 note 'Dependencies'
 pnpm install --frozen-lockfile
 
-# Metro resolves these through their built output, so a fresh checkout cannot bundle without them.
 note 'Workspace packages the app imports'
-# "..." builds the package's own workspace dependencies first (auth imports @hominem/utils).
 pnpm --filter "@ponti-studios/auth..." build
 
 note 'App environment'
@@ -37,7 +33,6 @@ export PGOPTIONS='--client-min-messages=error'
 psql "$admin_url" -Atc "select 1" >/dev/null 2>&1 ||
   fail "Postgres is not reachable at ${admin_url%%@*}@… Start the Docker services (foundation-db on port 5434)."
 if [[ "$(psql "$admin_url" -Atc "select 1 from pg_database where datname='$db_name'")" != 1 ]]; then
-  # template0, because template1 in the shared Docker Postgres has an out-of-date collation version.
   psql "$admin_url" -c "create database \"$db_name\" template template0" >/dev/null
   echo "created database $db_name"
 fi

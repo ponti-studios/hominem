@@ -1,12 +1,6 @@
 import { db, sql } from '@hominem/db/core';
 import type { DbHandle } from '@hominem/db/core';
 
-/**
- * Refills a transaction's minor-unit amounts and review flag from the columns they come from. Call
- * it after any write to a transaction's amount, currency, settled amount, account or source, in the
- * same database transaction. The rules match the backfill in the migration that added the columns:
- * nothing is converted, and a row that can't be filled is flagged for review.
- */
 export async function refreshTransactionMoney(ids: string[], within: DbHandle = db): Promise<void> {
   if (ids.length === 0) return;
   await sql`

@@ -24,14 +24,12 @@ const billRecord = z.object({
 
 const snapshot = z.object({ bills: z.array(billRecord) });
 
-export const financeWealthBriefInputSchema = z
-  .object({
-    date: date.optional(),
-    run_id: z.number().int().optional(),
-    bills_only: z.boolean().default(false),
-    snapshot: snapshot.nullable().optional(),
-  })
-  .strict();
+export const financeWealthBriefInputSchema = z.strictObject({
+  date: date.optional(),
+  run_id: z.number().int().optional(),
+  bills_only: z.boolean().default(false),
+  snapshot: snapshot.nullable().optional(),
+});
 
 const briefFlag = z.object({
   type: z.string(),
@@ -145,27 +143,23 @@ const salary = z.object({
   label: z.string(),
 });
 
-export const financeWealthLookInputSchema = z
-  .object({
-    as_of: date.optional(),
-    inputs: z
-      .object({
-        balance_floors: z.record(z.string(), z.number().finite().nullable()).optional(),
-        credit_limits_usd: amounts.optional(),
-        salary: salary.optional(),
-      })
-      .strict()
-      .optional(),
-    fx: z
-      .object({
-        rate_usd_to_gbp: z.number().finite().positive(),
-        rate_date: date.nullable().optional(),
-        rate_source: z.string().optional(),
-      })
-      .strict()
-      .optional(),
-  })
-  .strict();
+export const financeWealthLookInputSchema = z.strictObject({
+  as_of: date.optional(),
+  inputs: z
+    .strictObject({
+      balance_floors: z.record(z.string(), z.number().finite().nullable()).optional(),
+      credit_limits_usd: amounts.optional(),
+      salary: salary.optional(),
+    })
+    .optional(),
+  fx: z
+    .strictObject({
+      rate_usd_to_gbp: z.number().finite().positive(),
+      rate_date: date.nullable().optional(),
+      rate_source: z.string().optional(),
+    })
+    .optional(),
+});
 
 const timeline = z.object({
   date,
@@ -275,45 +269,43 @@ const anchor = z.object({
   basis: z.string(),
 });
 
-export const financeWealthCloseInputSchema = z
-  .object({
-    month: z
-      .string()
-      .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
-      .optional(),
-    today: date.optional(),
-    anchors: z
-      .object({ anchors: z.array(anchor).optional(), tax_status: z.array(z.string()).optional() })
-      .optional(),
-    cache: z
-      .object({
-        spending: z
-          .object({
-            categories: z
-              .array(
-                z.object({
-                  categoryName: z.string(),
-                  currencyCode: z.string(),
-                  spent: z.number().finite(),
-                }),
-              )
-              .optional(),
-          })
-          .optional(),
-      })
-      .optional(),
-    anchors_error: z
-      .string()
-      .max(300)
-      .optional()
-      .describe('Why the local anchors file was skipped, such as "is not valid JSON".'),
-    cache_error: z
-      .string()
-      .max(300)
-      .optional()
-      .describe('Why the local hygiene-check cache file was skipped.'),
-  })
-  .strict();
+export const financeWealthCloseInputSchema = z.strictObject({
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .optional(),
+  today: date.optional(),
+  anchors: z
+    .object({ anchors: z.array(anchor).optional(), tax_status: z.array(z.string()).optional() })
+    .optional(),
+  cache: z
+    .object({
+      spending: z
+        .object({
+          categories: z
+            .array(
+              z.object({
+                categoryName: z.string(),
+                currencyCode: z.string(),
+                spent: z.number().finite(),
+              }),
+            )
+            .optional(),
+        })
+        .optional(),
+    })
+    .optional(),
+  anchors_error: z
+    .string()
+    .max(300)
+    .optional()
+    .describe('Why the local anchors file was skipped, such as "is not valid JSON".'),
+  cache_error: z
+    .string()
+    .max(300)
+    .optional()
+    .describe('Why the local hygiene-check cache file was skipped.'),
+});
 
 export const financeWealthCloseOutputSchema = z.object({
   md: z.string(),
@@ -333,67 +325,61 @@ const plaidAccount = z.object({
     .optional(),
 });
 
-export const financeWealthIntegrityInputSchema = z
-  .object({
-    date: date.optional(),
-    run_id: z.number().int().optional(),
-    sync_state: z.object({ starling_max: date.optional(), plaid_max: date.optional() }).optional(),
-    manual_anchors: z.record(z.string(), z.number().finite().nonnegative()).optional(),
-    cancellation_watches: z
-      .array(
-        z.object({
-          id: z.string().optional(),
-          merchant: z.string().optional(),
-          status: z.string().optional(),
-          escalate_if: z.string().optional(),
-        }),
-      )
-      .optional(),
-    sweep_from: date.optional(),
-    plaid: z
-      .object({
-        accounts: z.array(plaidAccount),
-        transactions: z
-          .array(
-            z.object({
-              account_id: z.string(),
-              date,
-              amount: z.number().finite(),
-              pending: z.boolean().optional(),
-            }),
-          )
-          .default([]),
-        transactions_since: date.optional(),
-        liabilities: z
-          .object({
-            accounts: z.array(
-              z.object({ account_id: z.string(), mask: z.string().nullable().optional() }),
+export const financeWealthIntegrityInputSchema = z.strictObject({
+  date: date.optional(),
+  run_id: z.number().int().optional(),
+  sync_state: z.object({ starling_max: date.optional(), plaid_max: date.optional() }).optional(),
+  manual_anchors: z.record(z.string(), z.number().finite().nonnegative()).optional(),
+  cancellation_watches: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        merchant: z.string().optional(),
+        status: z.string().optional(),
+        escalate_if: z.string().optional(),
+      }),
+    )
+    .optional(),
+  sweep_from: date.optional(),
+  plaid: z
+    .strictObject({
+      accounts: z.array(plaidAccount),
+      transactions: z
+        .array(
+          z.object({
+            account_id: z.string(),
+            date,
+            amount: z.number().finite(),
+            pending: z.boolean().optional(),
+          }),
+        )
+        .default([]),
+      transactions_since: date.optional(),
+      liabilities: z
+        .object({
+          accounts: z.array(
+            z.object({ account_id: z.string(), mask: z.string().nullable().optional() }),
+          ),
+          liabilities: z.object({
+            credit: z.array(
+              z.object({
+                account_id: z.string(),
+                last_statement_balance: z.number().finite().nullable().optional(),
+                last_statement_issue_date: date.nullable().optional(),
+                last_payment_due_date: date.nullable().optional(),
+                next_payment_due_date: date.nullable().optional(),
+              }),
             ),
-            liabilities: z.object({
-              credit: z.array(
-                z.object({
-                  account_id: z.string(),
-                  last_statement_balance: z.number().finite().nullable().optional(),
-                  last_statement_issue_date: date.nullable().optional(),
-                  last_payment_due_date: date.nullable().optional(),
-                  next_payment_due_date: date.nullable().optional(),
-                }),
-              ),
-            }),
-          })
-          .optional(),
-        liabilities_skipped: z
-          .array(z.object({ institution: z.string().optional(), error: z.string() }))
-          .optional(),
-      })
-      .strict()
-      .optional(),
-    starling: z
-      .object({ feeds: z.array(starlingFeedSchema).max(100) })
-      .strict()
-      .optional(),
-  })
-  .strict();
+          }),
+        })
+        .optional(),
+      liabilities_skipped: z
+        .array(z.object({ institution: z.string().optional(), error: z.string() }))
+        .optional(),
+    })
+    .optional(),
+  starling: z.strictObject({ feeds: z.array(starlingFeedSchema).max(100) }).optional(),
+});
 
 export const financeWealthIntegrityOutputSchema = z.object({
   ok: z.boolean(),

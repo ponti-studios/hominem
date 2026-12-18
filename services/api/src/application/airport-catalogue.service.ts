@@ -169,7 +169,7 @@ const upperCode = (code: string) => code.trim().toUpperCase();
 const stringValue = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 const numberValue = (value: unknown): number | null => (typeof value === 'number' ? value : null);
 
-const referenceRank = `
+const referenceRank = sql`
   CASE
     WHEN scheduled_service THEN 0
     WHEN lower(type) IN ('large_airport', 'medium_airport') THEN 1
@@ -194,7 +194,7 @@ async function selectAirport(
   const curation = curated.rows[0];
   const pinId = curation?.referenceId ?? preferredReferenceId ?? null;
   const [reference, referenced] = await Promise.all([
-    sql<AirportRow>`SELECT id, source_id AS "sourceId", code, name, city, country, latitude, longitude, type, scheduled_service AS "scheduledService", active, missing_from_source AS "missingFromSource" FROM app.travel_airport_reference WHERE upper(code)=${normalized} ORDER BY CASE WHEN id=${pinId} THEN 0 ELSE 1 END, ${sql.raw(referenceRank)} LIMIT 20`.execute(
+    sql<AirportRow>`SELECT id, source_id AS "sourceId", code, name, city, country, latitude, longitude, type, scheduled_service AS "scheduledService", active, missing_from_source AS "missingFromSource" FROM app.travel_airport_reference WHERE upper(code)=${normalized} ORDER BY CASE WHEN id=${pinId} THEN 0 ELSE 1 END, ${referenceRank} LIMIT 20`.execute(
       trx,
     ),
     sql<{
@@ -299,7 +299,7 @@ export async function listTravelAirports(
           a.scheduled_service,a.active,a.missing_from_source
         FROM app.travel_airport_reference a WHERE upper(a.code)=upper(c.code)
           AND (curated.reference_airport_id IS NULL OR a.id=curated.reference_airport_id)
-        ORDER BY ${sql.raw(referenceRank)} LIMIT 1
+        ORDER BY ${referenceRank} LIMIT 1
       ) ref ON NOT coalesce(curated.standalone,false)
       WHERE (${country}::text IS NULL OR coalesce(curated.country, ref.country, '')=${country})
         AND (${query} <> '' OR curated.id IS NOT NULL OR EXISTS (
@@ -367,7 +367,7 @@ export async function updateTravelAirportCuration(
         trx,
       );
     const reference =
-      await sql<AirportRow>`SELECT id, name, city, country, latitude, longitude FROM app.travel_airport_reference WHERE upper(code)=${code} ORDER BY ${sql.raw(referenceRank)} LIMIT 1`.execute(
+      await sql<AirportRow>`SELECT id, name, city, country, latitude, longitude FROM app.travel_airport_reference WHERE upper(code)=${code} ORDER BY ${referenceRank} LIMIT 1`.execute(
         trx,
       );
     const existing = current.rows[0];

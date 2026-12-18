@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-/**
- * A single replaceable timeout. Scheduling replaces any pending one, and a
- * pending one is cleared on unmount.
- */
 export function useTimerSlot() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 

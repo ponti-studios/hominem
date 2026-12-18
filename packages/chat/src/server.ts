@@ -18,8 +18,6 @@ import {
 } from './generation-schemas';
 import { GENERATION_TIMING } from './generation-timing';
 
-// Recovery helpers remain server-private to consumers; applications should
-// not construct or reduce generation state directly.
 export {
   createGenerationState,
   MAX_TOOL_CALLS_PER_GENERATION,
@@ -167,9 +165,6 @@ export function parseArguments(call: GenerationToolCall): ChatMessageJsonObject 
   return parsed.data;
 }
 
-// Lenient variant retained for record-keeping paths (toToolRecord, pendingToolCall
-// args) where a malformed argument string should not abort the whole generation;
-// the bad string is still visible in the model transcript. Not the default.
 export function parseArgumentsLenient(call: GenerationToolCall): ChatMessageJsonObject {
   if (!call.arguments) return {};
   try {
@@ -182,11 +177,6 @@ export function parseArgumentsLenient(call: GenerationToolCall): ChatMessageJson
   }
 }
 
-// Runs ONE generation turn end to end (start -> stream -> commit/fail),
-// wiring the pure state machine to real provider/tools/persistence via
-// generation-interpreter.ts's adapters. Framework- and transport-agnostic: it
-// knows nothing about HTTP, routes, or auth. Concrete instances (real
-// OpenRouter provider, real DB store) are assembled in services/api, not here.
 export type GenerationRunner<TEvent extends ChatServerPersistedEvent = ChatServerPersistedEvent> = {
   generate: (
     input: ChatServerGenerationInput,
@@ -214,9 +204,6 @@ export function createGenerationRunner<
         chatId: input.chatId,
       };
 
-      // Usage accumulation lives with the caller (see executeGenerationTurn's
-      // typed addUsage): the provider's onUsage is forwarded untouched so there
-      // is exactly one accumulator per generation.
       const model = provider({
         ...input.model,
         requiresConfirmation: (toolName) =>

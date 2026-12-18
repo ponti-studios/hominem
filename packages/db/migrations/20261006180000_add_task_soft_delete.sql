@@ -1,8 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Offline clients pull tasks by `updatedat` cursor, so a delete must stay
--- visible as a tombstone until every device has seen it.
 ALTER TABLE app.tasks
   ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
 

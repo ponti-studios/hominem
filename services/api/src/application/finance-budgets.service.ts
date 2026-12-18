@@ -336,8 +336,10 @@ async function assertNestedBudgets(
 }
 
 export async function listBudgets(ownerUserId: string, now: Date = new Date()) {
-  const primaryCurrency = await FinanceBudgetRepository.getPrimaryCurrency(db, ownerUserId);
-  const categoryBudgets = await FinanceBudgetRepository.list(db, ownerUserId, 500);
+  const [primaryCurrency, categoryBudgets] = await Promise.all([
+    FinanceBudgetRepository.getPrimaryCurrency(db, ownerUserId),
+    FinanceBudgetRepository.list(db, ownerUserId, 500),
+  ]);
   const budgets = primaryCurrency
     ? categoryBudgets
     : (
@@ -391,8 +393,10 @@ export async function listBudgets(ownerUserId: string, now: Date = new Date()) {
 }
 
 export async function getBudget(ownerUserId: string, budgetId: string, now: Date = new Date()) {
-  const budget = await FinanceBudgetRepository.get(db, ownerUserId, budgetId);
-  const primaryCurrency = await FinanceBudgetRepository.getPrimaryCurrency(db, ownerUserId);
+  const [budget, primaryCurrency] = await Promise.all([
+    FinanceBudgetRepository.get(db, ownerUserId, budgetId),
+    FinanceBudgetRepository.getPrimaryCurrency(db, ownerUserId),
+  ]);
   if (!primaryCurrency) {
     return {
       budget: budget
@@ -714,8 +718,10 @@ export async function setPrimaryCurrency(
   options?: { dryRun?: boolean },
 ) {
   if (options?.dryRun) {
-    const previousCurrency = await FinanceBudgetRepository.getPrimaryCurrency(db, ownerUserId);
-    const categoryBudgets = await FinanceBudgetRepository.list(db, ownerUserId, 500);
+    const [previousCurrency, categoryBudgets] = await Promise.all([
+      FinanceBudgetRepository.getPrimaryCurrency(db, ownerUserId),
+      FinanceBudgetRepository.list(db, ownerUserId, 500),
+    ]);
     const affectedBudgets = (
       await Promise.all(
         categoryBudgets.map((budget) =>
@@ -742,17 +748,17 @@ export async function setPrimaryCurrency(
       },
     };
   }
-  const previousCurrency = await FinanceBudgetRepository.getPrimaryCurrency(db, ownerUserId);
-  const primaryCurrency = await FinanceBudgetRepository.setPrimaryCurrency(
-    db,
-    ownerUserId,
-    currencyCode.toUpperCase(),
+  return FinanceBudgetRepository.getPrimaryCurrency(db, ownerUserId).then(
+    async (previousCurrency) => ({
+      primaryCurrency: await FinanceBudgetRepository.setPrimaryCurrency(
+        db,
+        ownerUserId,
+        currencyCode.toUpperCase(),
+      ),
+      dryRun: false,
+      preview: { previousCurrency, affectedBudgets: [] },
+    }),
   );
-  return {
-    primaryCurrency,
-    dryRun: false,
-    preview: { previousCurrency, affectedBudgets: [] },
-  };
 }
 
 /** Seeds Groceries £250/month and Dining Out £300/month as the first budget rows. */

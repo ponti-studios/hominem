@@ -6,8 +6,6 @@ import { z } from 'zod';
 import { writeFileAtomic } from './files.ts';
 import { CLIENT_SECRET_PATH, TOKEN_PATH } from './paths.ts';
 
-// Same full scope set as the Python setup.py default (`--services all`), so
-// the token keeps working for Gmail, Calendar, Drive, Docs, Sheets, Contacts.
 export const SCOPES = [
   'https://www.googleapis.com/auth/calendar',
   'https://www.googleapis.com/auth/calendar.events',
@@ -37,7 +35,6 @@ export const tokenFileSchema = z.object({
   token_uri: z.string(),
   client_id: z.string(),
   client_secret: z.string(),
-  // The Python skill's file may omit these. Only the five fields above are needed to refresh.
   scopes: z.array(z.string()).optional(),
   universe_domain: z.string().optional(),
   account: z.string().optional(),
@@ -69,8 +66,8 @@ export class GoogleAuthError extends Error {
       | 'TOKEN_MISSING'
       | 'TOKEN_REVOKED'
       | 'REFRESH_FAILED'
-      | 'API_UNAUTHORIZED' // Google said no: the token is dead
-      | 'API_FAILED' // Google errored: we can't tell
+      | 'API_UNAUTHORIZED'
+      | 'API_FAILED'
       | 'NETWORK',
     message: string,
   ) {
@@ -101,7 +98,6 @@ async function saveToken(token: TokenFile, path = TOKEN_PATH): Promise<void> {
   );
 }
 
-// What the shell passes in, so tests can swap the network, clock and disk.
 export type Deps = {
   fetch: typeof fetch;
   now: () => number;
@@ -109,7 +105,6 @@ export type Deps = {
 };
 const defaultDeps: Deps = { fetch, now: Date.now, save: (token) => saveToken(token) };
 
-// Offline surfaces as a TypeError from fetch; say so instead of looking like a dead token.
 async function send(deps: Deps, input: string, init?: RequestInit): Promise<Response> {
   try {
     return await deps.fetch(input, init);
@@ -121,13 +116,10 @@ async function send(deps: Deps, input: string, init?: RequestInit): Promise<Resp
   }
 }
 
-// Google's tokens expire ~hourly; refresh once the access token is close to it.
 export function isFresh(token: TokenFile, now: number): boolean {
-  // No expiry on file means we can't trust the access token: refresh.
   return token.expiry !== undefined && Date.parse(token.expiry) - now > 60_000;
 }
 
-// `invalid_grant` means the refresh token was revoked or expired; anything else may be transient.
 export function classifyRefreshFailure(body: string): 'TOKEN_REVOKED' | 'REFRESH_FAILED' {
   return body.includes('invalid_grant') ? 'TOKEN_REVOKED' : 'REFRESH_FAILED';
 }
@@ -156,7 +148,6 @@ export async function refreshToken(
   const refreshed: TokenFile = {
     ...token,
     token: data.access_token,
-    // Google rarely rotates the refresh token, but when it does the old one stops working.
     refresh_token: data.refresh_token ?? token.refresh_token,
     expiry: new Date(deps.now() + data.expires_in * 1000).toISOString(),
   };
@@ -164,14 +155,12 @@ export async function refreshToken(
   return refreshed;
 }
 
-// Returns a usable access token, refreshing and saving when needed.
 async function accessToken(overrides: Partial<Deps> = {}): Promise<string> {
   const deps = { ...defaultDeps, ...overrides };
   const token = await loadToken();
   return isFresh(token, deps.now()) ? token.token : (await refreshToken(token, deps)).token;
 }
 
-// The real health check: refresh if needed, then make one API call.
 export async function checkLive(overrides: Partial<Deps> = {}): Promise<void> {
   const deps = { ...defaultDeps, ...overrides };
   const access = await accessToken(deps);
@@ -196,7 +185,6 @@ const QUOTA_REASONS = new Set([
   'storageQuotaExceeded',
 ]);
 
-// A 403 can mean "slow down" rather than "signed out"; only the error reason tells them apart.
 export function isQuotaError(body: string): boolean {
   try {
     const parsed = z
@@ -208,7 +196,6 @@ export function isQuotaError(body: string): boolean {
   }
 }
 
-// PKCE (RFC 7636): verifier stays local, challenge goes in the consent URL.
 export function makePkce() {
   const verifier = randomBytes(64).toString('base64url');
   const challenge = createHash('sha256').update(verifier).digest('base64url');
@@ -274,7 +261,6 @@ export async function exchangeCode(
     token_uri: options.client.token_uri,
     client_id: options.client.client_id,
     client_secret: options.client.client_secret,
-    // Store what Google actually granted, not what we asked for.
     scopes: data.scope ? data.scope.split(' ') : SCOPES,
     universe_domain: 'googleapis.com',
     account: '',

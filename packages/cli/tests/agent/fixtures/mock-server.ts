@@ -1,4 +1,3 @@
-/** A loopback JSON server for connector cases. Routes get the parsed URL and JSON body. */
 import { createServer, type IncomingMessage } from 'node:http';
 
 export type Route = (

@@ -1,10 +1,5 @@
 -- +goose Up
 
--- M5: Warehouse 1:1 — create finance_tax_filing_status_events, an
--- append-only status-transition log for tax filings. Each event records
--- a status_code and human-readable message from the import source.
--- No updated_at column (warehouse convention for immutable log tables;
--- rows are inserted once and never updated).
 
 CREATE TABLE app.finance_tax_filing_status_events (
   id uuid PRIMARY KEY DEFAULT uuidv7(),

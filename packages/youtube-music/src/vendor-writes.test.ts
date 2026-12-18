@@ -1,8 +1,3 @@
-/**
- * Vendored write-path checks (trimmed from upstream's
- * `test/unit/endpoints.test.ts`): the write bodies, the guard rails, and the
- * "a write is never retried" invariant the connector relies on.
- */
 import { describe, expect, it } from 'vitest';
 
 import { YTMusic } from './vendor/client.ts';

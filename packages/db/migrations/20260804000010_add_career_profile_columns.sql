@@ -1,6 +1,5 @@
 -- +goose Up
 
--- Add missing portfolio columns to app.career_profile
 ALTER TABLE app.career_profile
   ADD COLUMN slug              TEXT,
   ADD COLUMN title             TEXT,

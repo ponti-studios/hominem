@@ -7,10 +7,6 @@ interface UseComposerDraftOptions {
   onDraftChange?: (message: string) => void;
 }
 
-// Draft lives in an external store (not React state) so typing doesn't
-// re-render every component holding a `useComposerController` result --
-// only the leaf that subscribes to the store re-renders per keystroke. See
-// useComposerMessageStore.ts, ComposerInput.tsx, and ComposerToolbar.tsx.
 export function useComposerDraft({
   initialMessage = '',
   onDraftChange,

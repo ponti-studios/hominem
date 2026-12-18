@@ -27,23 +27,24 @@ export async function runScheduledPass(options: {
   const ownerIds = await GoalsRepository.listActiveOwnerIds(db);
   const asOf = options.now.toISOString();
   const triggerId = scheduledTriggerId(options.now);
-  let evaluated = 0;
-  let failed = 0;
-
-  for (const ownerId of ownerIds) {
-    try {
-      const run = await runEvaluation(ownerId, {
-        trigger: { kind: 'scheduled-pass', id: triggerId, ownerId, asOf },
-        ...(options.slot ? { slot: options.slot } : {}),
-      });
-      if (run.evaluations.length > 0) evaluated += 1;
-    } catch (error) {
-      failed += 1;
-      logger.error('proactivity_scheduled_pass_owner_failed', {
-        error: error instanceof Error ? error.message : String(error),
-      });
-    }
-  }
+  const outcomes = await Promise.all(
+    ownerIds.map(async (ownerId) => {
+      try {
+        const run = await runEvaluation(ownerId, {
+          trigger: { kind: 'scheduled-pass', id: triggerId, ownerId, asOf },
+          ...(options.slot ? { slot: options.slot } : {}),
+        });
+        return run.evaluations.length > 0 ? 'evaluated' : 'quiet';
+      } catch (error) {
+        logger.error('proactivity_scheduled_pass_owner_failed', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return 'failed';
+      }
+    }),
+  );
+  const evaluated = outcomes.filter((outcome) => outcome === 'evaluated').length;
+  const failed = outcomes.filter((outcome) => outcome === 'failed').length;
 
   return { owners: ownerIds.length, evaluated, failed };
 }

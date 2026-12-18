@@ -1,7 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Currency hardening, step 1 (PON-384). This only adds things: nothing reads the new columns yet.
 CREATE TABLE IF NOT EXISTS app.currency_catalogue (
   code text PRIMARY KEY CHECK (code ~ '^[A-Z]{3}$' AND code <> 'XXX'),
   numeric_code text NOT NULL UNIQUE CHECK (numeric_code ~ '^[0-9]{3}$'),
@@ -9,8 +8,6 @@ CREATE TABLE IF NOT EXISTS app.currency_catalogue (
   minor_unit_scale smallint NOT NULL CHECK (minor_unit_scale BETWEEN 0 AND 4)
 );
 
--- ISO 4217 list one, published 2026-09-17 by SIX. Codes with no minor unit (metals, test codes,
--- XXX) are left out.
 INSERT INTO app.currency_catalogue (code, numeric_code, name, minor_unit_scale) VALUES
   ('AED', '784', 'UAE Dirham', 2),
   ('AFN', '971', 'Afghani', 2),
@@ -195,10 +192,8 @@ ALTER TABLE app.finance_transactions
   ADD CONSTRAINT finance_transactions_account_money_pair_check
     CHECK ((account_amount_minor IS NULL) = (account_currency IS NULL));
 
--- The backfill isn't an edit, so it leaves updated_at alone.
 ALTER TABLE app.finance_transactions DISABLE TRIGGER app_finance_transactions_set_updated_at;
 
--- Original amount: every row whose currency is known and fits that currency's decimals.
 UPDATE app.finance_transactions AS t
 SET original_amount_minor = (t.amount * power(10::numeric, c.minor_unit_scale))::bigint,
     original_currency = c.code
@@ -208,8 +203,6 @@ WHERE c.code = t.currency_code
       = trunc(t.amount * power(10::numeric, c.minor_unit_scale))
   AND t.original_amount_minor IS NULL;
 
--- Account amount from the settled amount, which is what the account was charged. It is stored
--- without a sign, so it takes the sign of the transaction. Nothing is ever converted.
 UPDATE app.finance_transactions AS t
 SET account_amount_minor =
       (sign(t.amount) * t.settled_amount * power(10::numeric, c.minor_unit_scale))::bigint,
@@ -220,13 +213,10 @@ WHERE a.id = t.account_id
   AND t.settled_currency_code = a.currency_code
   AND t.settled_amount * power(10::numeric, c.minor_unit_scale)
       = trunc(t.settled_amount * power(10::numeric, c.minor_unit_scale))
-  -- A row already in the account's currency must agree with its settled amount.
   AND (t.currency_code <> a.currency_code OR t.settled_amount = abs(t.amount))
-  -- A zero amount gives no sign to copy.
   AND (t.amount <> 0 OR t.settled_amount = 0)
   AND t.account_amount_minor IS NULL;
 
--- Without a settled amount, only a row already in the account's currency has an account amount.
 UPDATE app.finance_transactions AS t
 SET account_amount_minor = t.original_amount_minor,
     account_currency = t.original_currency
@@ -247,7 +237,6 @@ SET needs_review = true,
     END
 WHERE t.original_amount_minor IS NULL OR t.account_amount_minor IS NULL;
 
--- Rows still labelled "manual" have no validated source. Flag them until an import matches them.
 UPDATE app.finance_transactions
 SET needs_review = true,
     review_reason = coalesce(review_reason, 'unvalidated_source')

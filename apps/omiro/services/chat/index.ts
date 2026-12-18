@@ -1,4 +1,5 @@
 export * from './chat-title';
+export * from './export-chat';
 export * from './use-auto-update-chat-title';
 export * from './use-chat-archive';
 export * from './use-chat-messages';

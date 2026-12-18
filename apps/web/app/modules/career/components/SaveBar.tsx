@@ -1,5 +1,5 @@
 import { Button } from '@ponti-studios/ui/primitives';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { cn } from '~/lib/utils';
 
@@ -18,19 +18,19 @@ export function SaveBar({
   label?: string;
   savingLabel?: string;
 }) {
-  const [rendered, setRendered] = useState(dirty);
-  const [exiting, setExiting] = useState(false);
+  const [status, setStatus] = useState({ dirty, rendered: dirty, exiting: false });
 
-  useEffect(() => {
+  if (status.dirty !== dirty) {
     if (dirty) {
-      setExiting(false);
-      setRendered(true);
-    } else if (rendered) {
-      setExiting(true);
+      setStatus({ dirty, rendered: true, exiting: false });
+    } else if (status.rendered) {
+      setStatus({ dirty, rendered: true, exiting: true });
+    } else {
+      setStatus({ dirty, rendered: false, exiting: false });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dirty]);
+  }
 
+  const { rendered, exiting } = status;
   if (!rendered) return null;
 
   return (
@@ -41,7 +41,7 @@ export function SaveBar({
           exiting ? 'animate-save-bar-out' : 'animate-save-bar-in',
         )}
         onAnimationEnd={() => {
-          if (exiting) setRendered(false);
+          if (exiting) setStatus((current) => ({ ...current, rendered: false }));
         }}
       >
         {error ? (

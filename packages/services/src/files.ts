@@ -16,9 +16,6 @@ export interface ProcessedFile {
   metadata?: Record<string, string | number | boolean>;
 }
 
-// handles the boring stuff only: detecting file type, pulling raw text out of
-// documents, size/support checks. actual AI analysis of the content (image
-// descriptions, summaries, etc.) lives with whatever feature needs it, not here
 export class FileProcessorService {
   static async processFile(
     buffer: ArrayBuffer,

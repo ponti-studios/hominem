@@ -70,6 +70,7 @@ vi.mock('~/components/theme', () => ({
       destructive: 'destructive',
       foreground: 'fg',
       mutedForeground: 'muted',
+      primary: 'primary',
       primaryForeground: 'pfg',
     },
   }),
@@ -78,8 +79,28 @@ vi.mock('~/components/theme', () => ({
 vi.mock('~/components/ui/icon', () => ({
   default: ({ name }: { name: string }) => <span data-testid={`icon-${name}`} />,
 }));
-vi.mock('~/components/voice/RecordingLevelMeter', () => ({
-  RecordingLevelMeter: () => <span data-testid="level-meter" />,
+vi.mock('@thecharlesponti/waveform-react-native', () => ({
+  VoiceOrb: ({
+    state,
+    size,
+    testID,
+    input,
+    tint,
+  }: {
+    state: string;
+    size: number;
+    testID?: string;
+    input?: { kind: string };
+    tint?: string;
+  }) => (
+    <span
+      data-input={input?.kind ?? 'none'}
+      data-size={size}
+      data-state={state}
+      data-testid={testID ?? 'voice-orb'}
+      data-tint={tint}
+    />
+  ),
 }));
 vi.mock('~/components/voice/useElapsedTimer', () => ({
   useElapsedTimer: () => '0:01',
@@ -105,7 +126,11 @@ describe('VoiceRecordingPanel', () => {
 
     expect(screen.getByText('Remind me tomorrow')).toBeTruthy();
     expect(screen.getByText('0:01')).toBeTruthy();
-    expect(screen.getByTestId('level-meter')).toBeTruthy();
+    const orb = screen.getByTestId('voice-recording-orb');
+    expect(orb.getAttribute('data-state')).toBe('listening');
+    expect(orb.getAttribute('data-size')).toBe('88');
+    expect(orb.getAttribute('data-input')).toBe('microphone');
+    expect(orb.getAttribute('data-tint')).toBe('primary');
 
     fireEvent.click(screen.getByRole('button', { name: 'Pause recording' }));
     expect(togglePause).toHaveBeenCalledTimes(1);
@@ -147,6 +172,18 @@ describe('VoiceRecordingPanel', () => {
 
     expect(screen.getByText('The final words')).toBeTruthy();
     expect(screen.getByTestId('composer-transcribing')).toBeTruthy();
+    expect(screen.getByTestId('voice-transcribing-orb').getAttribute('data-state')).toBe(
+      'thinking',
+    );
     expect(screen.queryByTestId('voice-dock-pause')).toBeNull();
+  });
+
+  it('shows the listening orb while dictating into a notes draft too', () => {
+    render(<VoiceRecordingPanel onCancel={vi.fn()} onDone={vi.fn()} startedAt={1} />);
+
+    const orb = screen.getByTestId('voice-dictation-orb');
+    expect(orb.getAttribute('data-state')).toBe('listening');
+    expect(orb.getAttribute('data-input')).toBe('microphone');
+    expect(screen.getByTestId('composer-stop-recording-button')).toBeTruthy();
   });
 });

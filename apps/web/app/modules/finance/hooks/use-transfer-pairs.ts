@@ -1,6 +1,7 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useApiClient } from '@hominem/rpc/react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useFinanceMutation, useFinanceQuery } from '~/modules/finance/lib/api';
+import { useFinanceQuery } from '~/modules/finance/lib/api';
 
 /** Money that left one account and landed in another, waiting for a yes or no. */
 export function useTransferPairs() {
@@ -22,10 +23,11 @@ export type TransferAnswer = {
 
 /** Yes links the two transactions as one transfer. No means never ask about them again. */
 export function useAnswerTransferPair() {
+  const client = useApiClient();
   const queryClient = useQueryClient();
-  const mutation = useFinanceMutation<unknown, TransferAnswer>(
-    async ({ finance }, { ids, moved, undo, keepAsTransfer }) => {
-      const { pair, unlink, dismiss, restore } = finance.transactions.transfer;
+  const mutation = useMutation({
+    mutationFn: async ({ ids, moved, undo, keepAsTransfer }: TransferAnswer) => {
+      const { pair, unlink, dismiss, restore } = client.api.finance.transactions.transfer;
       const response = !undo
         ? await (moved ? pair : dismiss).$post({ json: { ids } })
         : moved
@@ -34,15 +36,15 @@ export function useAnswerTransferPair() {
       if (!response.ok) throw new Error('Couldn’t save that. Try again.');
       return response.json();
     },
-  );
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['finance'] });
+    },
+  });
   return {
     ...mutation,
     answer: (input: TransferAnswer, onSaved?: () => void) =>
       mutation.mutate(input, {
-        onSuccess: () => {
-          onSaved?.();
-          return queryClient.invalidateQueries({ queryKey: ['finance'] });
-        },
+        onSuccess: () => onSaved?.(),
       }),
   };
 }

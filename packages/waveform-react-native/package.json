@@ -1,0 +1,41 @@
+{
+  "name": "@thecharlesponti/waveform-react-native",
+  "version": "0.1.0",
+  "description": "React Native / Expo binding for the Waveform voice orb",
+  "keywords": [
+    "audio",
+    "expo",
+    "orb",
+    "react-native",
+    "voice",
+    "waveform"
+  ],
+  "license": "MIT",
+  "files": [
+    "src",
+    "ios",
+    "app.plugin.js",
+    "expo-module.config.json",
+    "README.md"
+  ],
+  "main": "./src/index.tsx",
+  "types": "./src/index.tsx",
+  "exports": {
+    ".": {
+      "types": "./src/index.tsx",
+      "default": "./src/index.tsx"
+    },
+    "./app.plugin": "./app.plugin.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "format": "oxfmt src app.plugin.js --write",
+    "format:check": "oxfmt src app.plugin.js --check",
+    "lint": "oxlint --deny-warnings src app.plugin.js"
+  },
+  "peerDependencies": {
+    "expo": ">=58",
+    "react": ">=18",
+    "react-native": ">=0.76"
+  }
+}

@@ -17,8 +17,6 @@ import {
   summarizeDurations,
 } from './stream-perf';
 
-// A fixed reply so every run (and every code change) is compared on identical
-// input: several paragraphs, a list and inline formatting, ~1.4k characters.
 const REPLY = [
   'Here is a quick plan for the week, built around the things you told me matter most.',
   'Monday is for **clearing the inbox** and settling the two open decisions. Tuesday and Wednesday are deep work: the draft, then the review pass. Keep Thursday light so nothing slips.',
@@ -30,11 +28,8 @@ const REPLY = [
 
 export type BenchScenario = 'steady' | 'burst' | 'long';
 
-// long: the same reply five times over, to show how cost grows with length.
 const LONG_REPLY = Array.from({ length: 5 }, () => REPLY).join('\n\n');
 
-// steady: ~40 tokens/s the way a typical model streams.
-// burst: the whole reply in well under 100ms, the way a fast model hands it over.
 const SCENARIOS: Record<
   BenchScenario,
   { wordsPerEvent: number; intervalMs: number; reply: string }
@@ -128,7 +123,6 @@ export async function runStreamBench({
     await sleep(16);
   }
   const committedAt = performance.now();
-  // Let the post-commit markdown swap and any settling work land in the sample.
   await sleep(600);
 
   const frames = stopFrames();
@@ -145,7 +139,6 @@ export async function runStreamBench({
     chars: reply.length,
     timeToFirstWordMs: roundMs((firstWordAt ?? committedAt) - startedAt),
     streamSendMs: roundMs(streamEndedAt - startedAt),
-    // How long the reveal lagged behind the network after the last delta.
     catchUpAfterLastDeltaMs: roundMs(committedAt - streamEndedAt),
     totalToCommitMs: roundMs(committedAt - startedAt),
     handler: summarizeDurations(handlerMs),
@@ -155,7 +148,6 @@ export async function runStreamBench({
     maxReactCommitMs: roundMs(recorded?.maxCommitMs ?? 0),
     frames,
   };
-  // One line, greppable from the Metro log.
   console.log(`[stream-bench] ${JSON.stringify(result)}`);
   return result;
 }

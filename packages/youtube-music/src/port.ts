@@ -1,16 +1,3 @@
-/**
- * `hominem ytm port` — map a Spotify playlist onto YouTube Music.
- *
- * Dry run by default: resolve every Spotify track to the best YTM search
- * candidate, score it, and report what would be written. `--write` then
- * creates a private `<name>.port` playlist, adds the accepted tracks in
- * order, and verifies the readback before reporting success.
- *
- * The failure this guards against is not "no result" — it is a confident
- * match to the wrong recording (an extended mix for the original, a remix
- * for the base track). Version-word signatures plus a duration gate catch
- * that; anything uncertain is reported, never written silently.
- */
 import type { YTMusic } from './facade.ts';
 
 export interface PortTrack {
@@ -45,7 +32,6 @@ export interface PortMatch {
 export interface PortTrackResult {
   spotify: PortTrack;
   accepted: boolean;
-  /** The best candidate, shown even when rejected so the reason is visible. */
   best: PortMatch | null;
   match: PortMatch | null;
   score: PortScore | null;
@@ -78,17 +64,14 @@ interface Candidate {
   duration: string | null;
 }
 
-/** Confidence floor: total, title, artist, and duration must all clear their bar. */
 const MIN_TOTAL = 0.7;
 const MIN_TITLE = 0.75;
 const MIN_ARTIST = 0.5;
 const MIN_DURATION = 0.3;
-/** A match this good stops further query variants for the track. */
 const EARLY_EXIT = 0.9;
 const QUERY_PAUSE_MS = 250;
 const ADD_CHUNK = 100;
 const MAX_TITLE = 150;
-/** A freshly written playlist is not always readable immediately; verify with backoff. */
 const READBACK_ATTEMPTS = 5;
 const READBACK_PAUSE_MS = 500;
 
@@ -110,7 +93,6 @@ const normalize = (value: string): string =>
 const stem = (token: string): string =>
   token.length > 3 && token.endsWith('s') && !token.endsWith('ss') ? token.slice(0, -1) : token;
 
-/** Tokens for comparison: singularized, without one-letter noise ("LFOs" / "LFO's"). */
 const tokens = (value: string): Set<string> =>
   new Set(
     normalize(value)
@@ -132,7 +114,6 @@ const contains = (a: Set<string>, b: Set<string>): boolean => {
   return small.size > 0;
 };
 
-/** Words that mark a distinct version; a mismatch must never be accepted silently. */
 const VERSION_WORDS = new Set([
   'remix',
   'rmx',
@@ -155,10 +136,6 @@ const VERSION_WORDS = new Set([
   'version',
 ]);
 
-/**
- * Version tokens keep bracketed text: `normalize` drops `[...]` for title comparison, which
- * would hide `[Live]` and let a live recording pass as the original.
- */
 const signatureTokens = (value: string): Set<string> =>
   new Set(
     value
@@ -233,7 +210,6 @@ export const durationScore = (
   return 0;
 };
 
-/** YTM video titles often carry the channel/artist as a prefix: "Vernex - SIOUX". */
 const withoutArtistPrefix = (title: string, artists: string): string => {
   for (const artist of artists
     .split(',')
@@ -253,8 +229,6 @@ export const scoreCandidate = (track: PortTrack, candidate: Candidate): PortScor
     versionSignature(track.title ?? ''),
     versionSignature(candidateTitle),
   );
-  // A version-word mismatch is only fatal when the lengths also disagree: "Radio Edit"
-  // and "Official Audio" at the same length are the same recording; an extended mix is not.
   const baseTitle = baseTitleScore(track.title ?? '', candidateTitle);
   const title = sameVersion || duration >= 0.85 ? baseTitle : Math.min(baseTitle, 0.55);
   const artist = artistScore(track.artists, candidate.artists);
@@ -278,7 +252,6 @@ const toMatch = (candidate: Candidate): PortMatch => ({
 
 const VERSION_WORD = /\b(?:remix|mix|version|edit|dub|live)\b/i;
 
-/** Drops a trailing ` - <version word>` segment. Linear scan: no regex backtracking. */
 export const stripVersionSuffix = (title: string): string => {
   const marker = title.lastIndexOf(' - ');
   if (marker === -1) return title;
@@ -287,7 +260,6 @@ export const stripVersionSuffix = (title: string): string => {
   return title.slice(0, marker);
 };
 
-/** Query shapes, most specific first; album context is the last resort for rare tracks. */
 const queryVariants = (track: PortTrack): string[] => {
   const base = stripVersionSuffix(track.title ?? '').trim();
   const album = track.album && !/^(single|ep)$/i.test(track.album) ? track.album : null;
@@ -307,7 +279,6 @@ export interface ResolveOptions {
   onProgress?: (done: number, total: number, title: string) => void;
 }
 
-/** Resolves every track, best-first, stopping each track's search at a confident match. */
 export async function resolvePlaylist(
   ytm: YTMusic,
   playlist: PortPlaylist,
@@ -321,8 +292,6 @@ export async function resolvePlaylist(
     const candidates = new Map<string, Candidate>();
     let ranked: { candidate: Candidate; score: PortScore }[] = [];
 
-    // Songs first; canonical recordings that only exist as official-audio videos
-    // (common when a label keeps the album off the songs shelf) come from `videos`.
     search: for (const query of queryVariants(track)) {
       for (const filter of ['songs', 'videos'] as const) {
         const found: Candidate[] = await ytm.search(query, { filter, limit: 10 });
@@ -338,8 +307,6 @@ export async function resolvePlaylist(
       }
     }
 
-    // The top total can fail a gate the next one clears (a too-long exact title, an
-    // official-audio upload at the right length), so choose the match independently.
     const best = ranked[0];
     const match = ranked.find((entry) => accepted(entry.score));
     results.push({
@@ -378,7 +345,6 @@ export async function resolvePlaylist(
   };
 }
 
-/** YTM-safe target title: `<spotify name>.port`, capped at the API's 150 chars. */
 export const portTitle = (name: string): string =>
   `${name
     .replace(/[<>]/g, '')
@@ -390,11 +356,6 @@ const chunk = <T>(items: T[], size: number): T[][] =>
     items.slice(index * size, index * size + size),
   );
 
-/**
- * Creates the `.port` playlist and fills it in order, then verifies the readback.
- * Refuses to touch an existing playlist with the same title; on a verification
- * mismatch the new playlist is left in place for inspection, not silently kept.
- */
 export async function materializePlaylist(
   ytm: YTMusic,
   report: PortReport,
@@ -448,7 +409,6 @@ export async function materializePlaylist(
         return { playlistId, title, count: lastCount, orderVerified: true, duplicatesSkipped };
       }
     } catch (error) {
-      // A new playlist can briefly 404 or come back without contents.
       lastError = error;
     }
     if (attempt < READBACK_ATTEMPTS - 1 && pauseMs) await pause(pauseMs * 2 ** attempt);

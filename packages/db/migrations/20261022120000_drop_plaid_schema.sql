@@ -1,12 +1,7 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Plaid is gone: no code reads or writes these (the app stopped touching them
--- in the plaid-removal PR). Dropping the table also wipes any stored access
--- tokens. DROP ... IF EXISTS keeps this idempotent since CI runs goose up twice.
 
--- finance_accounts links first: the FK, the indexes and the not-blank check
--- all hang off these two columns and go away with them.
 ALTER TABLE app.finance_accounts
   DROP COLUMN IF EXISTS plaid_item_id,
   DROP COLUMN IF EXISTS plaid_account_id;
@@ -20,7 +15,6 @@ DROP TABLE IF EXISTS app.plaid_items;
 -- +goose Down
 -- +goose StatementBegin
 
--- Structure only: dropped rows (and their access tokens) are not coming back.
 CREATE TABLE IF NOT EXISTS app.plaid_items (
   id uuid PRIMARY KEY DEFAULT uuidv7(),
   user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,

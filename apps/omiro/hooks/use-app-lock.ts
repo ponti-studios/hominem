@@ -16,8 +16,6 @@ export function setAppLockEnabled(value: boolean) {
   storage.set(LOCK_ENABLED_KEY, value);
 }
 
-// Resolves true when the device can't authenticate at all (nothing to gate
-// on) or the user passed the prompt.
 async function requestUnlock(): Promise<boolean> {
   const [hasHardware, isEnrolled] = await Promise.all([
     LocalAuthentication.hasHardwareAsync(),

@@ -1,4 +1,3 @@
-/** Connector wrapper ports: mock-backend tests (gws, notion, linear, ponti). */
 import { strict as assert } from 'node:assert';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,8 +17,6 @@ beforeEach(() => {
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
-
-// ---------------------------------------------------------------- gws
 
 const GWS = 'connectors/gws-log/gws_log.ts';
 
@@ -69,7 +66,7 @@ console.log(JSON.stringify({ error: { code: 429, status: "RATE_LIMIT", message: 
     'calendar',
     'events',
   ]);
-  assert.equal(p.status, 0); // in-band error
+  assert.equal(p.status, 0);
   const row = rows(dbFile, 'events')[0]!;
   assert.equal(row['is_error'], 1);
   assert.equal(row['ok'], 0);
@@ -99,8 +96,6 @@ test('gws: schema routing and unrouted service', async () => {
   const services = rows(dbFile, 'events').map((r) => r['service']);
   assert.deepEqual(services, ['gmail', 'other']);
 });
-
-// ---------------------------------------------------------------- notion
 
 const NOTION = 'connectors/notion-log/notion_log.ts';
 
@@ -151,7 +146,7 @@ console.log(JSON.stringify({ ok: true, result: { isError: false,
   ]);
   assert.equal(p.status, 0);
   const row = rows(dbFile, 'events')[0]!;
-  assert.equal(row['is_error'], 0); // faithful: envelope isError false; the error is in-band
+  assert.equal(row['is_error'], 0);
   assert.equal(row['http_status'], 401);
   assert.equal(j(row['error']).error, 'unauthorized');
   assert.equal(j(row['error']).message, 'bad token');
@@ -183,8 +178,6 @@ console.log(JSON.stringify({ ok: true, result: { isError: true, content: [] } })
   assert.equal(row['is_error'], 1);
   assert.equal(j(row['error']).error, 'isError');
 });
-
-// ---------------------------------------------------------------- linear
 
 const LINEAR = 'connectors/linear-log/linear_log.ts';
 
@@ -236,7 +229,7 @@ console.log(JSON.stringify({ ok: true, result: { isError: false,
   assert.equal(p.status, 0);
   const row = rows(dbFile, 'events')[0]!;
   assert.equal(row['is_error'], 0);
-  assert.equal(row['ok'], 1); // CLI ok; the error was in-band
+  assert.equal(row['ok'], 1);
   assert.equal(row['http_status'], 404);
   assert.equal(j(row['error']).requestId, 'req-9');
 });
@@ -255,12 +248,10 @@ process.stderr.write("linear cli crashed\\n"); process.exit(5);`,
   ]);
   assert.equal(p.status, 5);
   const row = rows(dbFile, 'events')[0]!;
-  assert.equal(row['is_error'], null); // faithful: error lives in the error column
+  assert.equal(row['is_error'], null);
   assert.equal(row['exit_code'], 5);
   assert.equal(j(row['error']).error, 'cli_exit_nonzero');
 });
-
-// ---------------------------------------------------------------- ponti
 
 const PONTI = 'connectors/ponti-log/ponti_log.ts';
 
@@ -288,7 +279,7 @@ console.log(JSON.stringify({ isError: false,
   assert.equal(p.status, 0);
   const row = rows(dbFile, 'events')[0]!;
   assert.equal(row['connector'], 'ponti');
-  assert.equal(row['service'], 'mcp2'); // client selector audited
+  assert.equal(row['service'], 'mcp2');
   assert.equal(row['ok'], 1);
   assert.equal(row['http_status'], 200);
   assert.deepEqual(j(row['params']), {

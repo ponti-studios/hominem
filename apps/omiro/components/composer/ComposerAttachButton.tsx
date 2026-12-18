@@ -12,10 +12,7 @@ import t from '~/translations';
 
 interface ComposerAttachButtonProps {
   disabled: boolean;
-  // Receives the text read out of a photo (Scan Text). The option is hidden
-  // where there is no composer to put the text in.
   onInsertText?: (text: string) => void;
-  // More rows for the same menu, under the attachment ones.
   extraOptions?: ActionSheetOption[];
 }
 

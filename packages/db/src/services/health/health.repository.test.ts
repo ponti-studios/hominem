@@ -231,7 +231,6 @@ describe('HealthRepository kitchen', () => {
     });
     expect(undoneAgain.stock[0]!.quantity).toBe(500);
 
-    // Another user sees an empty kitchen and cannot spend against this stock.
     expect(await HealthRepository.getKitchenSnapshot(db, { userId: other })).toEqual({
       stock: [],
       meals: [],

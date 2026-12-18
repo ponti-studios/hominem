@@ -85,14 +85,12 @@ export const ChatsRetryGenerationSchema = z.object({
 
 export const ChatsSpeechHeardSchema = speechHeardReportSchema;
 
-export const ChatsToolCallRespondSchema = z
-  .object({
-    approved: z.boolean(),
-    responseLength: replyLengthSchema.optional(),
-    replyStyle: z.enum(['partner', 'friend', 'straight']).optional(),
-    replyModel: z.string().refine(isReplyModelId, 'Unknown reply model').optional(),
-  })
-  .strict();
+export const ChatsToolCallRespondSchema = z.strictObject({
+  approved: z.boolean(),
+  responseLength: replyLengthSchema.optional(),
+  replyStyle: z.enum(['partner', 'friend', 'straight']).optional(),
+  replyModel: z.string().refine(isReplyModelId, 'Unknown reply model').optional(),
+});
 
 export const ChatsMessagesQuerySchema = z.object({
   limit: z.string().optional(),

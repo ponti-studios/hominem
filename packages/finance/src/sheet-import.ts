@@ -42,7 +42,6 @@ export function resolvePreviewFinanceCategoryId(
 
 export interface SheetTransactionInput {
   postedOn: string;
-  /** Sheet Bank label or a Hominem account id (uuid). */
   account: string;
   description: string;
   amountCents: number;
@@ -50,23 +49,14 @@ export interface SheetTransactionInput {
   category?: string | null;
   tags?: string[];
   notes?: string | null;
-  /** Sheet col H — stored independently from notes. */
   orderNumber?: string | null;
   source?: string | null;
   excluded?: boolean;
   recurring?: boolean;
   transactionType?: 'adjustment' | 'debit' | 'credit' | 'transfer' | null;
-  /** Not posted by the bank yet. Kept out of money totals until it posts. */
   pending?: boolean;
-  /** Other leg of an internal transfer; must exist, be owned, and sit on a different account. */
   counterpartId?: string | null;
-  /** Stable provider identity; omitted rows continue using the natural key. */
   externalId?: string | null;
-  /**
-   * The amount actually charged for a foreign-currency row, in cents of
-   * `settledCurrencyCode`. Budgets count a foreign transaction at this amount; with no settled
-   * amount there is nothing truthful to count and the row is reported as uncounted.
-   */
   settledAmountCents?: number | null;
   settledCurrencyCode?: string | null;
 }
@@ -78,11 +68,8 @@ export interface SheetImportOptions {
 export interface SheetBatchOptions extends SheetImportOptions {
   mode?: 'append' | 'replace';
   dryRun?: boolean;
-  /** Explicit confirmation for mode: "replace". */
   iUnderstand?: boolean;
-  /** Allow provider rows to update category, tags, and notes on existing transactions. */
   overwriteAnnotations?: boolean;
-  /** `keep` makes the import insert-only: rows that already exist are never written. */
   existingRows?: 'update' | 'keep';
 }
 
@@ -125,7 +112,6 @@ export function isIsoDate(value: string): boolean {
   return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-/** Only validated sources count. Anything else is `null`, and the row gets rejected. */
 export function normalizeSource(value: string | null | undefined): SheetSource | null {
   const normalized = (value ?? '').trim().toLowerCase();
   return SHEET_SOURCE_VALUES.find((source) => source === normalized) ?? null;
@@ -135,15 +121,12 @@ function canOverwriteAnnotations(input: SheetTransactionInput, overwriteAnnotati
   return overwriteAnnotations || normalizeSource(input.source) === COPILOT_PROVIDER;
 }
 
-/** Who is writing a category, note or tags. */
 type AnnotationWriter = 'person' | 'import';
 
-/** Hand edits always win: only a person may replace what a person set. */
 function mayReplace(setBy: string | null, writer: AnnotationWriter) {
   return writer === 'person' || setBy !== 'person';
 }
 
-/** Re-checks at write time, so a hand edit saved while we were working still wins. */
 function unlessHandEdited<T>(
   writer: AnnotationWriter,
   setByColumn: 'categorySetBy' | 'notesSetBy' | 'tagsSetBy',
@@ -175,8 +158,6 @@ export function inferTransactionType(
   if (/transfer/i.test(description)) return 'transfer';
   if (amountCents > 0) return 'credit';
   if (amountCents < 0) return 'debit';
-  // Zero-amount rows are authorizations/placeholders with no direction; `adjustment` is the
-  // schema's existing home for a non-directional entry (the column's CHECK allows it).
   return 'adjustment';
 }
 
@@ -193,16 +174,13 @@ export function combineNotes(
   return parts.join('\n').slice(0, 2000);
 }
 
-/**
- * Read the order number back out of `notes` — there is no order-number column, the write
- * path folds it into notes as an `Order #: <value>` line (see combineNotes). Returns null
- * when the notes carry no order number.
- */
 export function extractOrderNumber(notes: string | null | undefined): string | null {
   if (!notes) return null;
   for (const line of notes.split('\n')) {
-    const match = /^Order #:\s*(.+)$/.exec(line.trim());
-    if (match?.[1]) return match[1].trim();
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('Order #:')) continue;
+    const value = trimmed.slice('Order #:'.length).trim();
+    if (value) return value;
   }
   return null;
 }
@@ -236,8 +214,6 @@ export function computeSheetExternalId(
     amountCents,
     currencyCode,
   ].join('|');
-  // SHA-256, not the PRD's SHA-1: same internal dedup role, no CodeQL-class
-  // weakness, zero interop cost (keys never leave the `sheet:` namespace).
   return `sheet:${createHash('sha256').update(key).digest('hex')}`;
 }
 
@@ -256,7 +232,6 @@ function validateRow(input: SheetTransactionInput): SheetRejectionReason | null 
     input.settledCurrencyCode !== undefined &&
     input.settledCurrencyCode !== null &&
     input.settledCurrencyCode.trim() !== '';
-  // A settled amount without a currency (or the reverse) has no truthful meaning.
   if (hasSettledAmount !== hasSettledCurrency) return 'invalid_amount';
   if (
     hasSettledAmount &&
@@ -270,10 +245,6 @@ function validateRow(input: SheetTransactionInput): SheetRejectionReason | null 
   return null;
 }
 
-// Replace arming binds a clean dry run to its exact payload: user → set of
-// {fingerprint, accountMap}. A replace consumes the
-// matching arm, so every wipe needs a fresh dry run of the same rows with
-// the same options. Process-local by design (same-session guard).
 const KNOWN_REJECTION_MESSAGES: readonly SheetRejectionReason[] = [
   'unknown_account',
   'currency_mismatch',
@@ -286,12 +257,6 @@ const KNOWN_REJECTION_MESSAGES: readonly SheetRejectionReason[] = [
   'unknown_item_key',
 ];
 
-/**
- * Classify a write-phase failure: recognized domain reasons are collected
- * per row, anything else (unique-index race, tag insert failure, transient
- * database error) rethrows so the batch fails loudly instead of masquerading
- * as an ordinary data rejection.
- */
 export function toSheetRejectionReason(error: unknown): SheetRejectionReason | null {
   const message = error instanceof Error ? error.message : String(error);
   for (const known of KNOWN_REJECTION_MESSAGES) {
@@ -314,11 +279,6 @@ export interface SheetBatchValidation {
   rejected: Array<{ index: number; reason: SheetRejectionReason; key?: string }>;
 }
 
-/**
- * Resolve a transfer counterpart: it must be an owned transaction on a *different* account.
- * Anything else is `invalid_counterpart` — the model holds a link once it is known, it never
- * guesses one.
- */
 async function resolveCounterpartId(
   userId: string,
   counterpartId: string,
@@ -335,8 +295,6 @@ async function resolveCounterpartId(
   return target.id;
 }
 
-/** Validate + resolve a batch with zero writes. Shared by dry runs, the
- * replace pre-wipe check, and the write phase. */
 export async function validateSheetBatch(
   userId: string,
   transactions: SheetTransactionInput[],
@@ -422,11 +380,6 @@ export interface CreateFinanceCategoryResult {
   created: boolean;
 }
 
-/**
- * Create a finance category, or return the existing one when the name matches
- * case-insensitively — the same identity rule the import's ensure step uses. `dryRun` reports
- * the outcome without writing; a would-be create has no id yet.
- */
 export async function createOrGetFinanceCategory(
   userId: string,
   name: string,
@@ -439,10 +392,6 @@ export async function createOrGetFinanceCategory(
   return { id: previewFinanceCategoryId(userId, trimmed), name: trimmed, created: true };
 }
 
-/**
- * Resolve a category by id or by case-insensitive name. Exported so the taxonomy merge resolves
- * categories exactly the way create/delete/import do.
- */
 export async function resolveFinanceCategory(
   userId: string,
   nameOrId: string,
@@ -461,19 +410,12 @@ export async function resolveFinanceCategory(
   return row ?? null;
 }
 
-/**
- * Category merge lives in `taxonomy.ts` — it is a staged taxonomy operation (preserve tags →
- * repoint rules → merge), not a plain reassignment. `deleteUnusedFinanceCategory` below is the
- * only remaining category mutation here.
- */
-
 export async function deleteUnusedFinanceCategory(
   userId: string,
   nameOrId: string,
 ): Promise<{
   category: { id: string; name: string } | null;
   referencingCount: number;
-  /** Names of automation rules still filing into this category. */
   referencingRules: string[];
   reason: 'category_in_use' | 'category_protected' | 'unknown_category' | null;
 }> {
@@ -518,9 +460,6 @@ export async function deleteUnusedFinanceCategory(
       .executeTakeFirst();
     const referencingCount = Number(references?.count ?? 0);
 
-    // Rules hold a RESTRICT foreign key, so deleting a category they file into would either
-    // lose the automation or fail on the constraint. Refusing with their names lets the caller
-    // repoint them (a merge does that for you).
     const rules = await trx
       .selectFrom('app.financeRules')
       .select('name')
@@ -565,9 +504,6 @@ export async function ensureTagIds(
 ): Promise<string[]> {
   const ids: string[] = [];
   for (const name of names) {
-    // app.tags is unique on (owner, lower(name)) and on (owner, slug), but a sheet tag
-    // arrives with whatever casing the sheet used. Match case-insensitively so "Art" finds
-    // the existing "art" instead of attempting an insert that the unique index rejects.
     const existing = await executor
       .selectFrom('app.tags')
       .select('id')
@@ -591,8 +527,6 @@ export async function ensureTagIds(
       ids.push(inserted.id);
       continue;
     }
-    // No row inserted: either unique index already holds this tag — under a different
-    // casing, or (via the slug) an equivalent name. Reuse it rather than fail the write.
     const retry = await executor
       .selectFrom('app.tags')
       .select('id')
@@ -702,10 +636,6 @@ async function getTransactionTagIds(transactionId: string, userId: string): Prom
   return result.map((row) => row.tagId);
 }
 
-/**
- * Mirror a transfer link: the counterpart points back at this row, and a link this row used to
- * hold is cleared from the other side, so re-pointing (or nulling) stays symmetric.
- */
 async function applyCounterpartLink(
   userId: string,
   transactionId: string,
@@ -798,11 +728,6 @@ export async function linkTransferPair(
   });
 }
 
-/**
- * A bank sync stamps the provider's own ID on rows, so an older natural-key
- * writer can no longer find them by ID. Find them by content instead, or it'd
- * insert the same transaction twice.
- */
 async function findProviderTwin(
   userId: string,
   row: {
@@ -814,7 +739,6 @@ async function findProviderTwin(
     description: string;
   },
 ): Promise<string | null> {
-  // Copilot isn't a bank feed, so there's no provider-ID twin to find.
   if (row.source === COPILOT_PROVIDER) return null;
   const candidates = await db
     .selectFrom('app.financeTransactions')
@@ -834,7 +758,6 @@ async function findProviderTwin(
   return twin?.id ?? null;
 }
 
-/** The source of a row that already passed validation. */
 function requireSource(input: SheetTransactionInput): SheetSource {
   const source = normalizeSource(input.source);
   if (!source) throw new Error('invalid_source');
@@ -842,9 +765,7 @@ function requireSource(input: SheetTransactionInput): SheetSource {
 }
 
 interface UpsertOptions extends SheetImportOptions {
-  /** A single upsert is a person's edit unless the caller says it's an import. */
   writer?: AnnotationWriter;
-  /** Allow category, tags and notes to change on an existing row. */
   overwriteAnnotations?: boolean;
   existingRows?: 'update' | 'keep';
   conflictRetry?: number;
@@ -1034,13 +955,11 @@ export async function upsertSheetTransaction(
     if (mutableSame) {
       return { id: existing.id, created: false, updated: false, accountId: resolved.accountId };
     }
-    // The update locks the row until commit, so a hand edit can't slip in before the tags change.
     await db.transaction().execute(async (trx) => {
       const stored = await trx
         .updateTable('app.financeTransactions')
         .set({
           externalId,
-          // Only touch what changed, so an untouched value keeps whoever set it.
           ...(categoryId === existing.categoryId
             ? {}
             : {
@@ -1161,7 +1080,6 @@ function isSheetExternalIdConflict(error: unknown): boolean {
   );
 }
 
-// Existing transaction tag names per id, owner-scoped, for the projection.
 async function existingTransactionTagNames(
   userId: string,
   ids: readonly string[],
@@ -1184,11 +1102,6 @@ async function existingTransactionTagNames(
   return map;
 }
 
-// Read-only projection of the create/update split for a dry run, mirroring what the real
-// upsert would do: a replace dry run wipes the store first, so every row projects as a
-// create; an append dry run counts a row as updated only when it actually changes
-// (matching upsertSheetTransaction's mutable-field comparison), and leaves unchanged rows
-// out of both counts.
 async function projectImportSplit(
   userId: string,
   valid: ValidatedSheetRow[],
@@ -1391,10 +1304,6 @@ function replaceRefused(count: number) {
   );
 }
 
-/**
- * Deletes first and checks what came back, all in one transaction. The delete waits for any edit
- * in flight and sees its result, and throwing rolls the whole wipe back.
- */
 async function wipeUnlessHandEdited(userId: string) {
   await db.transaction().execute(async (trx) => {
     const deleted = await trx
@@ -1409,7 +1318,6 @@ async function wipeUnlessHandEdited(userId: string) {
   });
 }
 
-/** The same refusal for a dry run, which mustn't delete anything. */
 async function assertNoHandEdits(userId: string) {
   const { count } = await db
     .selectFrom('app.financeTransactions')
@@ -1450,8 +1358,6 @@ export async function importSheetTransactions(
     accountsAutoProvisioned: [],
   };
 
-  // Phase 1 validates everything before any write, so a replace never wipes
-  // and then discovers rejections.
   const { valid, rejected } = await validateSheetBatch(userId, transactions, accountMap);
   summary.rejected.push(...rejected);
 
@@ -1464,12 +1370,6 @@ export async function importSheetTransactions(
     return summary;
   }
 
-  // Replace wipes the caller's transactions before inserting. It is gated on the explicit
-  // confirmation (iUnderstand) and on the payload being fully valid — the batch was
-  // validated above, so a replace can never wipe and then discover rejections. There is no
-  // in-process dry-run "arm": that state did not survive a restart (it silently made
-  // replace unusable after any deploy), and the inline validation is the guarantee it
-  // provided.
   if (mode === 'replace') {
     if (!iUnderstand) {
       throw new ValidationError('mode "replace" requires iUnderstand: true.');

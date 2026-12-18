@@ -27,8 +27,6 @@ interface ComposerPlusButtonProps {
   onPlan: ((message: string) => void) | undefined;
 }
 
-// Everything that isn't typing or sending lives behind the +: attachments,
-// improve writing and plan (once there are words), and reply style in a chat.
 function ComposerPlusButtonComponent({
   composerProps,
   messageStore,

@@ -1,7 +1,5 @@
 -- +goose Up
 -- +goose StatementBegin
--- A possession photo is an app.files row (uploaded through the presigned pipeline) attached to a
--- possession. file_id is the link; deleting the file removes the attachment with it.
 ALTER TABLE app.possession_images
   ADD COLUMN IF NOT EXISTS file_id uuid REFERENCES app.files(id) ON DELETE CASCADE;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_app_possession_images_file

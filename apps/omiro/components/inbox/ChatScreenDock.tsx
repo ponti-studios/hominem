@@ -4,13 +4,12 @@ import Animated from 'react-native-reanimated';
 import { ChatSearchBar } from '~/components/chat';
 import { Composer } from '~/components/composer/Composer';
 import { ComposerDock } from '~/components/composer/ComposerDock';
+import { PendingOutboxTurns } from '~/components/outbox/PendingOutboxTurns';
 import type { useChatSearch } from '~/hooks/use-chat-search';
 import type { ChatGenerationState } from '~/services/chat/chat-generation';
 import type { useSendMessage } from '~/services/chat/use-send-message';
 import { nativeMotionAnimations } from '~/services/motion/native-motion';
 
-// One keyed slot per dock surface, so a swap crossfades instead of cutting: the
-// outgoing surface fades out where it stood while the incoming one fades in.
 function DockSlot({ children, slot }: { children: ReactNode; slot: string }) {
   return (
     <Animated.View
@@ -28,7 +27,6 @@ type ChatScreenDockProps = {
   restingInset: number;
   isConversationGone: boolean;
   isAwaitingApproval: boolean;
-  // Bumped to remount the composer when a draft is written from outside it.
   draftRevision: number;
   generation: ChatGenerationState | null;
   onCancelGeneration: () => void;
@@ -51,11 +49,11 @@ export function ChatScreenDock({
     return null;
   }
 
-  // A failed reply has nothing left to stop, so the composer is free again.
   const isReplying = generation !== null && generation.stage !== 'failed' && !isAwaitingApproval;
 
   return (
     <ComposerDock inFlow restingInset={restingInset} testID="chat-composer-dock">
+      <PendingOutboxTurns orderingKey={`chat:${chatId}`} />
       {search.showSearch ? (
         <DockSlot slot="search">
           <ChatSearchBar

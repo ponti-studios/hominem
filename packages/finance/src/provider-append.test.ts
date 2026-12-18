@@ -20,9 +20,7 @@ describe('appendProviderTransactions', () => {
     async (source) => {
       const user = await seedUser();
       userIds.push(user.id);
-      // The importer only reads v4-style account IDs, which is what real account creation makes.
       const account = await seedAccount({ id: randomUUID(), userId: user.id, currencyCode: 'GBP' });
-      // Imported as -10.00 on the 1st, then edited to -12.00 on the 20th.
       const stored = await seedTransaction({
         userId: user.id,
         accountId: account.id,

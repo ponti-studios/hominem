@@ -1,4 +1,3 @@
-/** youtube-music connector: in-process operations + the audit contract. */
 import { strict as assert } from 'node:assert';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,7 +9,6 @@ import { YTMusic } from './facade.ts';
 import type { PlaylistDetail, PrivacyStatus } from './types.ts';
 import { CLIENT_TTL_S, getClient, resetClientCache, runYtm, USAGE, type YtmDeps } from './ytm.ts';
 
-/** The CLI adapter passes its audit log and Spotify read; tests keep the old call shape. */
 const main = (argv: string[], deps: Partial<YtmDeps>): Promise<number> =>
   runYtm(argv, { log: deps.log!, fetchSpotifyPlaylist: deps.fetchSpotifyPlaylist! }, deps);
 
@@ -148,7 +146,7 @@ test('ytm: an auth error re-harvests once and retries', async () => {
   };
   assert.equal(await main(['status'], h.deps), 0);
   assert.equal(calls, 2);
-  assert.equal(harvests, 2); // initial build + forced re-harvest
+  assert.equal(harvests, 2);
 });
 
 test('ytm: reauth forces a harvest and reports the cookie count', async () => {

@@ -1,9 +1,4 @@
-// These are inlined on purpose instead of imported from @hominem/utils. This
-// package publishes to GitHub Packages for consumers outside the monorepo
-// (see README.md), but @hominem/utils is workspace-only — importing it here
-// would ship an entry point external consumers can't resolve. packages/utils
-// keeps its own copy for its own consumers; duplicating a one-line string
-// function is cheaper than coupling a published package to an unpublished one.
+// Inlined on purpose: this published package cannot depend on workspace-only @hominem/utils.
 export function normalizeOtp(value: string, length = 6): string {
   return value.replace(/\D/g, '').slice(0, length);
 }

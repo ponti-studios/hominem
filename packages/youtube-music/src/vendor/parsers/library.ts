@@ -1,4 +1,3 @@
-/** Port of ytmusicapi/parsers/library.py. */
 import { getContinuations, type RequestFn } from '../continuations.ts';
 import {
   GRID,
@@ -113,7 +112,6 @@ export function parseLibraryPodcasts(
   const results = getLibraryContents(response, GRID);
   if (results === null) return Promise.resolve([]);
   const parseFn = (contents: any[]) => parseContentList(contents, parsePodcast);
-  // skip first entry "Add podcast"
   return parseLibraryContinued(
     results,
     parseFn(results.items.slice(1)),
@@ -142,7 +140,6 @@ export function parseLibraryArtists(
   );
 }
 
-/** Removes the random mix that conditionally appears at the start of library songs (in place). */
 export function popSongsRandomMix(results: any): void {
   if (results && results.contents.length >= 2) results.contents.shift();
 }
@@ -153,15 +150,9 @@ export function parseLibrarySongs(response: any): { results: any; parsed: any[] 
   return { results, parsed: results ? parsePlaylistItems(results.contents) : null };
 }
 
-/**
- * Finds library contents. Supports both the old and new library response layouts.
- * @param renderer GRID or MUSIC_SHELF
- */
 export function getLibraryContents(response: any, renderer: Path): any | null {
   const section = nav(response, [...SINGLE_COLUMN_TAB, ...SECTION_LIST], true);
   if (section === null) {
-    // empty library or uploads
-    // covers the case of non-premium subscribers - no downloads tab
     const numTabs = (nav(response, [...SINGLE_COLUMN, 'tabs']) as any[]).length;
     const libraryTab = numTabs < 3 ? TAB_1_CONTENT : TAB_2_CONTENT;
     return nav(

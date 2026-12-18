@@ -7,8 +7,6 @@ BEGIN
     WHERE table_schema = 'app' AND table_name = 'travel_journeys' AND column_name = 'legacy_id'
   ) THEN
     EXECUTE $travel_stmt_0_$
-    -- The sheet identifiers are kept in the operator's frozen mapping snapshot,
-    -- not in the live travel domain. Existing UUIDs and relationships stay intact.
     DROP INDEX IF EXISTS app.app_travel_transport_legacy_lookup_idx;
     $travel_stmt_0_$;
     EXECUTE $travel_stmt_1_$
@@ -52,8 +50,6 @@ BEGIN
       DROP COLUMN legacy_id CASCADE;
     $travel_stmt_11_$;
     EXECUTE $travel_stmt_12_$
-    -- Airport reference rows are operator-managed. Codes intentionally are not
-    -- unique because source datasets can contain reused or duplicate IATA codes.
     ALTER TABLE app.airport_catalogue RENAME TO travel_airport_reference;
     $travel_stmt_12_$;
     EXECUTE $travel_stmt_13_$
@@ -203,8 +199,6 @@ BEGIN
       FOR EACH ROW EXECUTE FUNCTION app.protect_travel_airport_reference();
     $travel_stmt_36_$;
     EXECUTE $travel_stmt_37_$
-    -- Curation stays owner-scoped. Its coordinates are optional pins for a
-    -- reference code, or required source fields for a standalone endpoint.
     ALTER TABLE app.travel_airports
       ALTER COLUMN name DROP NOT NULL,
       ALTER COLUMN serves_place DROP NOT NULL,
@@ -233,8 +227,6 @@ BEGIN
       FOREIGN KEY (reference_airport_id) REFERENCES app.travel_airport_reference(id) ON DELETE SET NULL;
     $travel_stmt_41_$;
     EXECUTE $travel_stmt_42_$
-    -- Keep legacy codes bound to the same catalogue row when the reference feed
-    -- already contains a match. Duplicate IATA codes use the runtime precedence.
     UPDATE app.travel_airports c SET reference_airport_id = (
       SELECT a.id FROM app.travel_airport_reference a
       WHERE upper(a.code) = upper(c.code)
@@ -283,8 +275,6 @@ BEGIN
       ));
     $travel_stmt_43_$;
     EXECUTE $travel_stmt_44_$
-    -- Airport requests are superseded by curation-only update, including the
-    -- standalone path for station codes such as NYP.
     DROP TABLE app.airport_catalogue_requests;
     $travel_stmt_44_$;
   END IF;
@@ -292,9 +282,6 @@ END $travel_migration$;
 -- +goose StatementEnd
 
 -- +goose Down
--- The removed sheet IDs and residence source dates are intentionally not
--- reconstructed. The operator's frozen mapping snapshot is the recovery source.
--- Restore the pre-curation airport reference shape for local schema rollback.
 -- +goose StatementBegin
 DROP TRIGGER IF EXISTS travel_airport_reference_drift_guard ON app.travel_airport_reference;
 DROP FUNCTION IF EXISTS app.protect_travel_airport_reference();

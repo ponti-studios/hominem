@@ -1,11 +1,8 @@
-// What to do with one request that hit the local OAuth callback server.
 export type CallbackAction =
-  | { kind: 'ignore' } // not ours: answer 404 and keep waiting
+  | { kind: 'ignore' }
   | { kind: 'code'; code: string }
   | { kind: 'fail'; reason: string };
 
-// Pure on purpose: the server in auth.ts only moves bytes. Requests with the wrong state, or
-// no code, are ignored rather than fatal, so a stray local request can't abort your sign-in.
 export function handleCallback(
   requestUrl: string,
   expectedState: string,

@@ -72,13 +72,10 @@ describeIntegration('finance diagnostics integration', () => {
 
   financeIntegrationTest('asks about money that left one account for another', async () => {
     await move(500, '2026-03-01', '2026-03-02');
-    // Only one side marked: the other still counts, so it's worth asking.
     await move(300, '2026-03-05', '2026-03-05', { out: 'transfer', in: 'credit' });
-    // Nothing to ask: both marked, too small, or too far apart.
     await move(400, '2026-03-01', '2026-03-01', { out: 'transfer', in: 'transfer' });
     await move(5, '2026-03-01', '2026-03-01');
     await move(700, '2026-03-01', '2026-03-10');
-    // Two withdrawals of the same amount are not money moving.
     for (const accountId of [checkingId, savingsId]) {
       await seedTransaction({
         userId: ownerId,

@@ -42,6 +42,7 @@ const Box = ({ children, testID }: { children?: React.ReactNode; testID?: string
 );
 
 vi.mock('react-native', () => ({
+  FlatList: Box,
   Pressable: Press,
   ScrollView: Box,
   Text: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
@@ -105,7 +106,6 @@ describe('TaskCommandBox', () => {
 
   it('fills the input from an example without sending it', () => {
     const { input } = setup();
-    // Examples show once the person is in the box.
     expect(screen.queryByRole('button', { name: 'delete “Gym”' })).toBeNull();
     fireEvent.focus(screen.getByTestId('task-composer-input'));
     fireEvent.click(screen.getByRole('button', { name: 'delete “Gym”' }));

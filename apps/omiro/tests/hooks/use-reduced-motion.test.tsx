@@ -23,9 +23,6 @@ vi.mock('react-native', async (importOriginal) => {
   };
 });
 
-// The hook keeps its "has the initial async value been fetched" flag at
-// module scope, so each test needs its own fresh module instance to see the
-// initial-fetch behavior in isolation.
 async function loadHook() {
   vi.resetModules();
   return import('~/hooks/use-reduced-motion');
@@ -38,19 +35,13 @@ describe('useReducedMotion', () => {
     mockRemove.mockReset();
   });
 
-  it(
-    'starts false and picks up the initial async accessibility value',
-    async () => {
-      mockIsReduceMotionEnabled.mockResolvedValueOnce(true);
-      const { useReducedMotion } = await loadHook();
-      const { result } = renderHook(() => useReducedMotion());
+  it('starts false and picks up the initial async accessibility value', async () => {
+    mockIsReduceMotionEnabled.mockResolvedValueOnce(true);
+    const { useReducedMotion } = await loadHook();
+    const { result } = renderHook(() => useReducedMotion());
 
-      await waitFor(() => expect(result.current).toBe(true));
-    },
-    // The dynamic re-import + render can exceed vitest's 5s default under a loaded parallel
-    // gate; the assertion itself is still bounded by waitFor.
-    20000,
-  );
+    await waitFor(() => expect(result.current).toBe(true));
+  }, 20000);
 
   it('reacts to reduceMotionChanged events', async () => {
     mockIsReduceMotionEnabled.mockResolvedValueOnce(false);

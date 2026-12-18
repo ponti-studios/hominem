@@ -23,29 +23,26 @@ import { StreamSkeleton } from './StreamSkeleton';
 
 export type InboxTabKind = 'chat' | 'note';
 
-// A page of the inbox that is mostly the other kind can leave this tab's list
-// short of a screenful; keep paging until there is enough to scroll.
 const MIN_ROWS_BEFORE_IDLE_PAGING = 12;
 
 interface InboxTabScreenProps {
   kind: InboxTabKind;
 }
 
-// "All chats" and "All notes": every one of that kind, newest first, with search. Reached from the
-// sidebar's See all rows, so it has a back button. New chats and notes start from the sidebar.
-export function InboxTabScreen({ kind }: InboxTabScreenProps) {
-  const router = useRouter();
-  const { search: openSearch } = useLocalSearchParams<{ search?: string }>();
-  const { mutedForeground, foreground } = useAppTheme().colors;
+type InboxEntry = {
+  source: InboxStreamItemData[];
+  filtered: InboxStreamItemData[];
+  seen: ReadonlySet<string>;
+  entering: ReadonlySet<string>;
+};
+
+type InboxQuery = ReturnType<typeof useInboxStreamItems>;
+
+function useInboxTabStyles() {
   const { bottom: bottomInset } = useSafeAreaInsets();
-  // These screens have no navigation bar, so they keep their rows out from under the status bar.
   const { top: statusBarHeight } = useSafeAreaInsets();
-  const inbox = useInboxStreamItems();
-  const styles = useStyles((theme) => ({
+  return useStyles((theme) => ({
     container: { flex: 1, backgroundColor: theme.colors.background, paddingTop: statusBarHeight },
-    // Without this, an unstyled FlashList nested in a `flex: 1` parent
-    // isn't bounded to the space Yoga reserved for it -- it renders past
-    // its own box and overlaps the composer dock sibling below it.
     list: { flex: 1 },
     content: { paddingBottom: 16 + bottomInset },
     archived: {
@@ -60,8 +57,6 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
     archivedText: { ...theme.textVariants.body, color: theme.colors.foreground },
     spinner: { paddingVertical: 12 },
     header: { paddingBottom: 12, paddingHorizontal: theme.spacing['2xl'], paddingTop: 6 },
-    // One Thing: search is a plain underlined line, revealed by the header button.
-    // The underline lives on the wrapper so TextField's animated border cannot win.
     searchLine: { borderBottomColor: theme.colors.border, borderBottomWidth: 1, marginTop: 10 },
     search: {
       backgroundColor: theme.colors.background,
@@ -71,11 +66,170 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
       paddingHorizontal: 2,
     },
   }));
+}
+
+function computeEntry(
+  previous: InboxEntry | null,
+  source: InboxStreamItemData[],
+  filtered: InboxStreamItemData[],
+): InboxEntry {
+  const seen = new Set(previous?.seen);
+  const entering = getEnteringItemIds(filtered, previous?.seen ?? new Set<string>());
+  for (const item of source) {
+    seen.add(item.id);
+  }
+  return { source, filtered, seen, entering };
+}
+
+function shouldFetchNextPage({
+  hasNextPage,
+  isFetchingNextPage,
+  isInitialLoading,
+  isSearching,
+  itemCount,
+}: {
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  isInitialLoading: boolean;
+  isSearching: boolean;
+  itemCount: number;
+}) {
+  if (isInitialLoading || isFetchingNextPage || !hasNextPage) {
+    return false;
+  }
+  return isSearching || itemCount < MIN_ROWS_BEFORE_IDLE_PAGING;
+}
+
+function InboxHeader({
+  kind,
+  onQueryChange,
+  onSearchPress,
+  query,
+  searchLabel,
+  searchOpen,
+  styles,
+}: {
+  kind: InboxTabKind;
+  onQueryChange: (value: string) => void;
+  onSearchPress: () => void;
+  query: string;
+  searchLabel: string;
+  searchOpen: boolean;
+  styles: ReturnType<typeof useInboxTabStyles>;
+}) {
+  const router = useRouter();
+  return (
+    <View style={styles.header}>
+      <RootHeader
+        label={kind === 'chat' ? t.sidebar.allChats : t.sidebar.allNotes}
+        onBack={() => router.back()}
+        search={{
+          label: searchLabel,
+          open: searchOpen,
+          testID: `${kind}-search-button`,
+          onPress: onSearchPress,
+        }}
+      />
+      {searchOpen ? (
+        <View style={styles.searchLine}>
+          <TextField
+            accessibilityLabel={searchLabel}
+            autoCorrect={false}
+            autoFocus
+            clearButtonMode="while-editing"
+            focusBorder={false}
+            onChangeText={onQueryChange}
+            placeholder={searchLabel}
+            returnKeyType="search"
+            style={styles.search}
+            testID={`${kind}-search`}
+            value={query}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function InboxListEmpty({
+  inbox,
+  isSearching,
+  kind,
+  query,
+}: {
+  inbox: InboxQuery;
+  isSearching: boolean;
+  kind: InboxTabKind;
+  query: string;
+}) {
+  if (inbox.isInitialLoading) {
+    return <StreamSkeleton />;
+  }
+  if (inbox.error && inbox.items.length === 0) {
+    return (
+      <StreamLoadError
+        onRetry={() => {
+          void inbox.refetch();
+        }}
+      />
+    );
+  }
+  if (isSearching) {
+    return <StreamSearchEmpty query={query.trim()} />;
+  }
+  return <StreamEmptyState kind={kind} />;
+}
+
+function InboxListFooter({
+  foreground,
+  inbox,
+  isSearching,
+  kind,
+  mutedForeground,
+  onOpenArchived,
+  styles,
+}: {
+  foreground: string;
+  inbox: InboxQuery;
+  isSearching: boolean;
+  kind: InboxTabKind;
+  mutedForeground: string;
+  onOpenArchived: () => void;
+  styles: ReturnType<typeof useInboxTabStyles>;
+}) {
+  const showArchived = kind === 'chat' && !isSearching;
+  return (
+    <>
+      {inbox.isFetchingNextPage ? (
+        <ActivityIndicator style={styles.spinner} testID={`${kind}-loading-more`} />
+      ) : null}
+      {showArchived ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onOpenArchived}
+          style={styles.archived}
+          testID="chat-archived-link"
+        >
+          <View style={styles.archivedLabel}>
+            <AppIcon name="archivebox" size={18} tintColor={mutedForeground} />
+            <Text style={styles.archivedText}>{t.sidebar.archived}</Text>
+          </View>
+          <AppIcon name="chevron.right" size={14} tintColor={foreground} />
+        </Pressable>
+      ) : null}
+    </>
+  );
+}
+
+export function InboxTabScreen({ kind }: InboxTabScreenProps) {
+  const router = useRouter();
+  const { search: openSearch } = useLocalSearchParams<{ search?: string }>();
+  const { mutedForeground, foreground } = useAppTheme().colors;
+  const inbox = useInboxStreamItems();
+  const styles = useInboxTabStyles();
 
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(openSearch === '1');
-  // The pull spinner is only for an actual pull. iOS draws it frozen when it is
-  // switched on from code, so background reloads get their own spinner.
   const [isPulling, setIsPulling] = useState(false);
   const isSearching = query.trim().length > 0;
   useSpotlightIndex(inbox.items);
@@ -94,37 +248,29 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
   const { fetchNextPage, hasNextPage, isFetchingNextPage, isInitialLoading } = inbox;
   useEffect(() => {
     if (
-      !isInitialLoading &&
-      hasNextPage &&
-      !isFetchingNextPage &&
-      // A search looks through everything, not just the pages loaded so far.
-      (isSearching || items.length < MIN_ROWS_BEFORE_IDLE_PAGING)
+      shouldFetchNextPage({
+        hasNextPage,
+        isFetchingNextPage,
+        isInitialLoading,
+        isSearching,
+        itemCount: items.length,
+      })
     ) {
       void fetchNextPage();
     }
   }, [fetchNextPage, hasNextPage, isFetchingNextPage, isInitialLoading, isSearching, items.length]);
 
-  // Seeded with whatever the first settled render holds (including empty),
-  // then grows with every commit -- the same gating ChatMessageList uses so
-  // historical rows never count as new.
-  const [entry, setEntry] = useState<{
-    source: InboxStreamItemData[];
-    filtered: InboxStreamItemData[];
-    seen: ReadonlySet<string>;
-    entering: ReadonlySet<string>;
-  } | null>(null);
+  const [entry, setEntry] = useState<InboxEntry | null>(null);
   if (
     !inbox.isInitialLoading &&
     (entry === null || entry.source !== inbox.items || entry.filtered !== items)
   ) {
-    const seen = new Set(entry?.seen);
-    const entering = getEnteringItemIds(items, entry?.seen ?? new Set<string>());
-    for (const item of inbox.items) {
-      seen.add(item.id);
-    }
-    setEntry({ source: inbox.items, filtered: items, seen, entering });
+    setEntry(computeEntry(entry, inbox.items, items));
   }
-  const enteringIds: ReadonlySet<string> = entry?.entering ?? new Set<string>();
+  const enteringIds = useMemo<ReadonlySet<string>>(
+    () => entry?.entering ?? new Set<string>(),
+    [entry],
+  );
 
   const renderItem = useCallback<ListRenderItem<InboxStreamItemData>>(
     ({ item, index }) => (
@@ -137,50 +283,32 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
     [enteringIds, kind],
   );
 
-  const header = (
-    <View style={styles.header}>
-      <RootHeader
-        label={kind === 'chat' ? t.sidebar.allChats : t.sidebar.allNotes}
-        onBack={() => router.back()}
-        search={{
-          label: searchLabel,
-          open: searchOpen,
-          testID: `${kind}-search-button`,
-          onPress: () => {
-            if (searchOpen) {
-              setQuery('');
-              setSearchOpen(false);
-            } else {
-              setSearchOpen(true);
-            }
-          },
-        }}
-      />
-      {searchOpen ? (
-        <View style={styles.searchLine}>
-          <TextField
-            accessibilityLabel={searchLabel}
-            autoCorrect={false}
-            autoFocus
-            clearButtonMode="while-editing"
-            focusBorder={false}
-            onChangeText={setQuery}
-            placeholder={searchLabel}
-            returnKeyType="search"
-            style={styles.search}
-            testID={`${kind}-search`}
-            value={query}
-          />
-        </View>
-      ) : null}
-    </View>
-  );
+  const onSearchPress = () => {
+    if (searchOpen) {
+      setQuery('');
+      setSearchOpen(false);
+      return;
+    }
+    setSearchOpen(true);
+  };
+
+  const onEndReached = () => {
+    if (inbox.hasNextPage && !inbox.isFetchingNextPage) {
+      void inbox.fetchNextPage();
+    }
+  };
 
   return (
     <View style={styles.container} testID={`${kind}-tab-screen`}>
-      {/* Fixed above the list, not in its header: pull-to-refresh must spin
-          below the title bar, and the bar must not scroll away. */}
-      {header}
+      <InboxHeader
+        kind={kind}
+        onQueryChange={setQuery}
+        onSearchPress={onSearchPress}
+        query={query}
+        searchLabel={searchLabel}
+        searchOpen={searchOpen}
+        styles={styles}
+      />
       {inbox.isRefreshing && !isPulling ? (
         <ActivityIndicator style={styles.spinner} testID={`${kind}-refreshing`} />
       ) : null}
@@ -190,53 +318,25 @@ export function InboxTabScreen({ kind }: InboxTabScreenProps) {
         contentInsetAdjustmentBehavior="never"
         data={items}
         keyExtractor={(item) => item.id}
-        // New rows land at the top of this list (an optimistic note, a fresh
-        // chat). Keeping the visible row pinned would scroll the list away from
-        // them, so let the content grow from the top instead.
         maintainVisibleContentPosition={{ disabled: true }}
         keyboardDismissMode="on-drag"
-        ListEmptyComponent={
-          inbox.isInitialLoading ? (
-            <StreamSkeleton />
-          ) : inbox.error && inbox.items.length === 0 ? (
-            <StreamLoadError
-              onRetry={() => {
-                void inbox.refetch();
-              }}
-            />
-          ) : isSearching ? (
-            <StreamSearchEmpty query={query.trim()} />
-          ) : (
-            <StreamEmptyState kind={kind} />
-          )
-        }
-        onEndReached={() => {
-          if (inbox.hasNextPage && !inbox.isFetchingNextPage) {
-            void inbox.fetchNextPage();
-          }
-        }}
+        ListEmptyComponent=<InboxListEmpty
+          inbox={inbox}
+          isSearching={isSearching}
+          kind={kind}
+          query={query}
+        />
+        onEndReached={onEndReached}
         onEndReachedThreshold={0.4}
-        ListFooterComponent={
-          <>
-            {inbox.isFetchingNextPage ? (
-              <ActivityIndicator style={styles.spinner} testID={`${kind}-loading-more`} />
-            ) : null}
-            {kind === 'chat' && !isSearching ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push(ARCHIVED_CHATS_ROUTE)}
-                style={styles.archived}
-                testID="chat-archived-link"
-              >
-                <View style={styles.archivedLabel}>
-                  <AppIcon name="archivebox" size={18} tintColor={mutedForeground} />
-                  <Text style={styles.archivedText}>{t.sidebar.archived}</Text>
-                </View>
-                <AppIcon name="chevron.right" size={14} tintColor={foreground} />
-              </Pressable>
-            ) : null}
-          </>
-        }
+        ListFooterComponent=<InboxListFooter
+          foreground={foreground}
+          inbox={inbox}
+          isSearching={isSearching}
+          kind={kind}
+          mutedForeground={mutedForeground}
+          onOpenArchived={() => router.push(ARCHIVED_CHATS_ROUTE)}
+          styles={styles}
+        />
         refreshControl=<RefreshControl
           refreshing={isPulling}
           onRefresh={() => {

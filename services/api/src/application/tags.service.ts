@@ -25,7 +25,7 @@ export const ENTITY_TABLE_MAP: Record<EntityType, string> = {
 async function ensureOwnedEntity(ownerUserId: string, entityType: EntityType, entityId: string) {
   const entityTable = ENTITY_TABLE_MAP[entityType];
   const result = await sql<{ id: string }>`
-    SELECT id FROM ${sql.raw(entityTable)} WHERE id = ${entityId} AND owner_userid = ${ownerUserId}
+    SELECT id FROM ${sql.table(entityTable)} WHERE id = ${entityId} AND owner_userid = ${ownerUserId}
   `.execute(db);
   if (!result.rows.length) throw new Error('Entity not found');
 }
@@ -190,22 +190,21 @@ export async function getEntityDisplayName(
   }
 
   if (entityType.startsWith('travel_')) {
-    const displayColumns: Record<EntityType, string> = {
-      people: 'display_name',
-      places: 'name',
-      possessions: 'name',
-      notes: 'title',
-      travel_journeys: 'name',
-      travel_journey_segments:
-        '(SELECT name FROM app.places WHERE id = app.travel_journey_segments.place_id)',
-      travel_transport: "concat(origin, ' → ', destination)",
-      travel_stays: 'property',
-      travel_airports: 'coalesce(name, code)',
-      travel_ideas: 'idea',
-      residence: 'place_id',
+    const displayColumns = {
+      people: sql`display_name`,
+      places: sql`name`,
+      possessions: sql`name`,
+      notes: sql`title`,
+      travel_journeys: sql`name`,
+      travel_journey_segments: sql`(SELECT name FROM app.places WHERE id = app.travel_journey_segments.place_id)`,
+      travel_transport: sql`concat(origin, ' → ', destination)`,
+      travel_stays: sql`property`,
+      travel_airports: sql`coalesce(name, code)`,
+      travel_ideas: sql`idea`,
+      residence: sql`place_id`,
     };
     const result = await sql<{ displayName: string | null }>`
-      SELECT ${sql.raw(displayColumns[entityType])} as "displayName" FROM ${sql.raw(ENTITY_TABLE_MAP[entityType])}
+      SELECT ${displayColumns[entityType]} as "displayName" FROM ${sql.table(ENTITY_TABLE_MAP[entityType])}
       WHERE id = ${entityId} AND owner_userid = ${ownerUserId}
     `.execute(db);
     if (result.rows.length) {

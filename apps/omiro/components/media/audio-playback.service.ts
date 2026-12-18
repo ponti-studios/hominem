@@ -11,7 +11,6 @@ import { createStore, type Listener } from './create-store';
 
 export type SpeechChunk = {
   generationId: string;
-  // The chat the reply belongs to, which the report of what was heard is addressed to.
   chatId?: string;
   index: number;
   mimeType: string;
@@ -19,7 +18,6 @@ export type SpeechChunk = {
   final: boolean;
 };
 
-// A spoken reply that has stopped, for whatever reason, and how much of it was heard.
 export type SpeechEnded = {
   generationId: string;
   chatId: string;
@@ -31,16 +29,10 @@ type SpeechEndedHandler = (ended: SpeechEnded) => void;
 type PlaybackSnapshot = {
   activeMessageId: string | null;
   playing: boolean;
-  // True when the reply started by itself (a spoken turn), not from a tapped speaker button.
   auto: boolean;
+  paused?: boolean;
 };
 
-// Sibling to audio.service.ts, but for playback: a single-active-player
-// singleton (only one reply plays at a time -- starting a new one stops
-// whatever was playing), keyed by chat message id instead of a recording
-// ownerId. Uses expo-audio's non-hook createAudioPlayer so it's callable
-// from module-level code (SSE event handlers, chat-message action buttons),
-// not tied to one component's lifecycle.
 function createPlaybackController() {
   const store = createStore<PlaybackSnapshot>({
     activeMessageId: null,
@@ -48,17 +40,17 @@ function createPlaybackController() {
     auto: false,
   });
   let player: AudioPlayer | null = null;
-  // Bumped by every play and stop, so a play that was still getting ready when it was
-  // replaced or stopped knows to give up.
+  let paused = false;
   let generation = 0;
 
-  // A spoken reply arrives as clips while the model is still writing. They play in order, and the
-  // next clip is loaded before the current one ends so there is no gap between sentences.
+  const publish = (base: { activeMessageId: string | null; playing: boolean; auto: boolean }) => {
+    store.setSnapshot(paused ? { ...base, paused: true } : base);
+  };
+
   type SpeechClip = { player: AudioPlayer; file: File };
   type SpeechStream = {
     generationId: string;
     chatId: string | null;
-    // Clips received, and clips played to their end. What the listener heard is the difference.
     generated: number;
     heard: number;
     pending: File[];
@@ -68,16 +60,10 @@ function createPlaybackController() {
     started: boolean;
   };
   let speech: SpeechStream | null = null;
-  // Replies whose audio already played live (their stored file must not play again), and replies
-  // the listener stopped (clips still arriving for them are dropped).
   const spokenGenerations = new Set<string>();
   const stoppedGenerations = new Set<string>();
-  // Clips are handled one at a time, in arrival order.
   let speechQueue: Promise<void> = Promise.resolve();
 
-  // Pause before removing. remove() only drops the native handle from expo-audio's registry; it
-  // does not stop the AVPlayer, which keeps playing until the handle is garbage collected. Without
-  // this, tapping stop leaves the voice talking on for however long the collector takes.
   const silenceAndRemove = (target: AudioPlayer) => {
     try {
       target.pause();
@@ -104,8 +90,6 @@ function createPlaybackController() {
 
   let speechEndedHandler: SpeechEndedHandler | null = null;
 
-  // Says how much of the reply was heard, once, as the reply stops. Whatever the listener did not
-  // hear to the end is audio that was made for nothing, which is worth knowing about later.
   const concludeSpeech = (reason: SpeechHeardReport['reason']) => {
     const ending = speech;
     if (!ending) {
@@ -158,48 +142,43 @@ function createPlaybackController() {
 
   const stop = (reason: SpeechHeardReport['reason'] = 'stopped') => {
     generation += 1;
+    paused = false;
     if (speech) {
       stoppedGenerations.add(speech.generationId);
       concludeSpeech(reason);
     }
     teardownPlayer();
-    store.setSnapshot({ activeMessageId: null, playing: false, auto: false });
+    publish({ activeMessageId: null, playing: false, auto: false });
   };
 
-  // The reply this speech belongs to failed or was cancelled: go quiet now, and ignore any clip
-  // still on its way. No closing marker ever comes for such a reply, so nothing else would end it.
   const stopSpeechFor = (generationId: string, reason: 'failed' | 'cancelled') => {
     stoppedGenerations.add(generationId);
     if (speech?.generationId !== generationId) {
       return;
     }
     concludeSpeech(reason);
-    store.setSnapshot({ activeMessageId: null, playing: false, auto: false });
+    paused = false;
+    publish({ activeMessageId: null, playing: false, auto: false });
   };
 
-  // The provider turn started over, so what was spoken belongs to text that is no longer the
-  // reply. Drop it, but keep listening: the retry's clips arrive under the same generation id.
   const restartSpeechFor = (generationId: string) => {
     if (speech?.generationId !== generationId) {
       return;
     }
     endSpeech();
-    store.setSnapshot({ activeMessageId: null, playing: false, auto: false });
+    paused = false;
+    publish({ activeMessageId: null, playing: false, auto: false });
   };
 
   const play = async (messageId: string, url: string, auto: boolean) => {
     const current = store.getSnapshot();
     if (current.activeMessageId === messageId && current.playing) {
-      // A reply that starts by itself can be asked for twice (when its audio arrives and
-      // when its text finishes); the second ask must not stop it. A tap still toggles.
       if (!auto) {
         stop();
       }
       return;
     }
 
-    // A reply being spoken live must not keep talking under the one that was just chosen, and its
-    // closing clip must not cut the new one off when it ends.
     if (speech) {
       stoppedGenerations.add(speech.generationId);
       concludeSpeech('replaced');
@@ -207,10 +186,9 @@ function createPlaybackController() {
     teardownPlayer();
     generation += 1;
     const mine = generation;
-    store.setSnapshot({ activeMessageId: messageId, playing: true, auto });
+    paused = false;
+    publish({ activeMessageId: messageId, playing: true, auto });
 
-    // The recorder leaves the session set up for recording, and playing after it can end up
-    // quiet or in the wrong place. Set it for playback, and wait for that, every time.
     try {
       await Audio.setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
     } catch (error) {
@@ -246,11 +224,39 @@ function createPlaybackController() {
           stop();
         }
       });
-      nextPlayer.play();
+      if (!paused) {
+        nextPlayer.play();
+      }
     } catch (error) {
       logger.error('[audio-playback] play failed', toError(error));
       stop();
     }
+  };
+
+  const togglePause = () => {
+    const current = store.getSnapshot();
+    if (!current.activeMessageId || !current.playing) {
+      return;
+    }
+    if (paused) {
+      paused = false;
+      if (speech?.current) {
+        speech.current.player.play();
+      } else if (speech) {
+        advanceSpeech(speech);
+      } else {
+        player?.play();
+      }
+      publish({ activeMessageId: current.activeMessageId, playing: true, auto: current.auto });
+      return;
+    }
+    paused = true;
+    if (speech?.current) {
+      speech.current.player.pause();
+    } else {
+      player?.pause();
+    }
+    publish({ activeMessageId: current.activeMessageId, playing: true, auto: current.auto });
   };
 
   const makeClip = (file: File, owner: SpeechStream): SpeechClip => {
@@ -285,7 +291,6 @@ function createPlaybackController() {
     return { player: clipPlayer, file };
   };
 
-  // Gets the next clip loaded while the current one plays, so starting it later is instant.
   const preloadNext = (owner: SpeechStream) => {
     if (speech !== owner || !owner.current || owner.next) {
       return;
@@ -296,9 +301,8 @@ function createPlaybackController() {
     }
   };
 
-  // Starts the next clip, or ends the reply once the last one is done and nothing more is coming.
   const advanceSpeech = (owner: SpeechStream) => {
-    if (speech !== owner || owner.current) {
+    if (speech !== owner || owner.current || paused) {
       return;
     }
     let clip = owner.next;
@@ -323,7 +327,6 @@ function createPlaybackController() {
       return;
     }
     if (!speech || speech.generationId !== chunk.generationId) {
-      // A new spoken reply replaces whatever was playing.
       if (speech) {
         concludeSpeech('replaced');
       }
@@ -342,7 +345,8 @@ function createPlaybackController() {
         started: false,
       };
       speech = owner;
-      store.setSnapshot({
+      paused = false;
+      publish({
         activeMessageId: `speech:${chunk.generationId}`,
         playing: true,
         auto: true,
@@ -365,7 +369,6 @@ function createPlaybackController() {
       advanceSpeech(owner);
       return;
     }
-    // Received, whether or not it can be played: what the listener heard is measured against it.
     owner.generated += 1;
     try {
       const file = new File(Paths.cache, `speech-${chunk.generationId}-${chunk.index}.mp3`);
@@ -396,6 +399,7 @@ function createPlaybackController() {
     subscribe: store.subscribe,
     play,
     stop,
+    togglePause,
     setSpeechEndedHandler: (handler: SpeechEndedHandler | null) => {
       speechEndedHandler = handler;
       return () => {
@@ -429,11 +433,14 @@ export function stopAudioReply() {
   playback.stop();
 }
 
+export function toggleAudioPause() {
+  playback.togglePause();
+}
+
 export function stopSpeechForGeneration(generationId: string, reason: 'failed' | 'cancelled') {
   playback.stopSpeechFor(generationId, reason);
 }
 
-// Where the report of how much of a spoken reply was heard goes. Returns a function that removes it.
 export function setSpeechEndedHandler(handler: ((ended: SpeechEnded) => void) | null) {
   return playback.setSpeechEndedHandler(handler);
 }
@@ -446,7 +453,6 @@ export function playSpeechChunk(chunk: SpeechChunk) {
   playback.playSpeechChunk(chunk);
 }
 
-// True once any of this reply's audio has played live, so its stored copy isn't played again.
 export function hasStreamedSpeech(generationId: string) {
   return playback.hasStreamedSpeech(generationId);
 }

@@ -86,12 +86,6 @@ async function getLedgerSum(userId: string, accountId: string, asOf?: string): P
   return roundMoney(toNumber(row?.total ?? 0));
 }
 
-/**
- * Staleness view: every account with its current ledger balance and the date
- * of its most recent reconciling `adjustment` entry, oldest- and
- * never-reconciled first. Balances are always plain ledger sums — an account
- * is never "wrong", it is only due for a fresh reading.
- */
 export async function getReconciliationStaleness(
   userId: string,
 ): Promise<ReconciliationStaleness[]> {
@@ -140,12 +134,6 @@ export async function getReconciliationStaleness(
     .sort((left, right) => (left.lastReconciled ?? '').localeCompare(right.lastReconciled ?? ''));
 }
 
-/**
- * Per-description ledger breakdown for one account: row counts split by sign
- * plus signed and absolute sums, largest absolute sum first. A subset of
- * descriptions whose absolute sum lands exactly on a balance gap is the
- * classic signature of a sign bug on that subset.
- */
 export async function getAccountLedgerBreakdown(
   userId: string,
   accountId: string,
@@ -191,15 +179,6 @@ export async function getAccountLedgerBreakdown(
   };
 }
 
-/**
- * Reconcile one account to a real balance reading by posting a dated
- * `adjustment` plug transaction sized to close the gap exactly — the same
- * mechanism banks already use for reconciling entries. The gap is measured
- * as of the reading date (transactions after that date are untouched by the
- * plug, so both the historical reconciliation and later balances stay
- * correct). Never touches an existing row; a sub-cent gap is a no-op (no
- * $0 journal entry is booked).
- */
 export async function postReconciliationAdjustment(
   input: PostAdjustmentInput,
 ): Promise<PostAdjustmentResult> {

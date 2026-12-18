@@ -1,7 +1,3 @@
-// Reducers for the lifecycle stuff that isn't the provider stream or the
-// tool-call queue: kicking off a run, cancelling, and the two terminal
-// outcomes (saved/failed).
-
 import type { ChatMessageSnapshot } from '../generation-schemas';
 import { persistCommand, phaseCommands } from './shared';
 import type { GenerationInput, GenerationState, GenerationStep } from './types';

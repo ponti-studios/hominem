@@ -1,30 +1,3 @@
-/**
- * Finance bills. A bill is reference data about a recurring obligation (who, how it is paid, what it
- * should cost) plus the rules for reading it. It is never a payment mechanism: a bill never
- * creates, moves or edits a transaction, and nothing derived is stored. Period bounds, last paid,
- * burn and run-out are computed at read time (finance-bills.service.ts).
- *
- * Schedule. A recurrence needs a cadence, and a cadence needs something to be due on: `one_off`
- * needs `due_date`, other cadences need `due_day` (1-31, a short month clamps to its last day), and
- * weekly, quarterly and annual also step from `anchor_date`. A top-up bill has no cadence. A check
- * constraint enforces this, and this repository validates the merged row with readable errors
- * first. `currency_code` is the bill's own, unlike budgets, which use the profile currency.
- * Closed status is bookkeeping, not deletion.
- *
- * Detection lifecycle lives on the one row, so there is no dismissals table: `suggested` becomes
- * `confirmed` or `cancelled`; `cancelled` is terminal; a confirmed bill never returns to
- * suggested. Dismissal is `is_dismissed` and `last_dismissed_at` on a suggested row only, and
- * confirming clears it.
- *
- * Last paid. A transaction matches when any `merchant_match` string is a case-insensitive
- * substring (`strpos`, not `like`, so `%` and `_` in supplier codes cannot escape) of its merchant
- * name or description. Empty strings never match. Each transaction is awarded to the earliest
- * created matching bill. Excluded and pending rows are never claimed.
- *
- * Pay-as-you-go. Only a top-up bill has a balance log (app.finance_bill_balance_entries): append
- * only, one row per check, corrections are new rows, no currency column. Entries on other bills are
- * rejected. Deleting a bill deletes its log and leaves its transactions alone.
- */
 import { sql, type Selectable } from 'kysely';
 
 import { NotFoundError, ValidationError } from '../../errors';
@@ -90,7 +63,6 @@ export type FinanceBillType = (typeof FINANCE_BILL_TYPES)[number];
 export type FinanceBillSupplyStatus = (typeof FINANCE_BILL_SUPPLY_STATUSES)[number];
 export type FinanceBillBalanceSource = (typeof FINANCE_BILL_BALANCE_SOURCES)[number];
 
-/** The bill as the API exposes it: flat, JSON-serializable, no row types. */
 export type FinanceBillRecord = {
   id: string;
   userId: string;
@@ -172,7 +144,6 @@ export type FinanceBillListFilters = {
   limit?: number;
 };
 
-/** One append-only observation of a top-up bill's supplier balance. */
 export type FinanceBillBalanceEntryRecord = {
   id: string;
   userId: string;
@@ -195,11 +166,6 @@ export type FinanceBillBalanceWriteInput = {
   note?: string | null;
 };
 
-/**
- * A transaction matched to the earliest-created bill whose `merchant_match` contains a
- * case-insensitive substring of the transaction's merchant name or description. Excluded and
- * pending rows are never claimed: they are not payments.
- */
 export type FinanceBillClaim = {
   billId: string;
   transactionId: string;
@@ -239,12 +205,6 @@ function toBill(row: FinanceBillRow): FinanceBillRecord {
   };
 }
 
-/**
- * Mirrors the `finance_bills_schedule_check` constraint with readable errors: a recurrence
- * needs something to be due on, a one-off needs its date, a top-up bill has no recurrence,
- * and a variable bill carries no expected amount. Runs on the merged row, so partial updates
- * cannot store a half-schedule either.
- */
 function assertValidSchedule(input: {
   cadence?: string | null;
   dueDay?: number | null;
@@ -310,11 +270,6 @@ function toBalanceEntry(row: FinanceBillBalanceRow): FinanceBillBalanceEntryReco
   };
 }
 
-/**
- * Bills are reference data: the row stores who the bill is with and what it should cost, and
- * every derivation (next due date, last paid, pay-as-you-go burn) is computed at read time. A
- * bill never creates, moves or edits a transaction.
- */
 export const FinanceBillRepository = {
   async list(
     handle: DbHandle,
@@ -347,7 +302,6 @@ export const FinanceBillRepository = {
     return row ? toBill(row) : null;
   },
 
-  /** Verifies an optional linked account belongs to the caller; bills never touch the account. */
   async findAccount(
     handle: DbHandle,
     ownerUserId: string,
@@ -412,11 +366,6 @@ export const FinanceBillRepository = {
     return bill;
   },
 
-  /**
-   * Detection lifecycle: `suggested` materialises the same row a user later confirms, `cancelled`
-   * is terminal and can never be left, and dismissal lives on the suggested row itself. The
-   * query both enforces ownership and applies the patch in one round trip.
-   */
   async update(
     handle: DbHandle,
     ownerUserId: string,
@@ -483,7 +432,6 @@ export const FinanceBillRepository = {
       values.isDismissed = isDismissed;
       values.lastDismissedAt = isDismissed ? new Date().toISOString() : null;
     }
-    // Confirming a suggestion clears its dismissal: the decision is made.
     if (patch.type === 'confirmed' && current.type === 'suggested' && isDismissed === undefined) {
       values.isDismissed = false;
       values.lastDismissedAt = null;
@@ -507,7 +455,6 @@ export const FinanceBillRepository = {
     return FinanceBillRepository.get(handle, ownerUserId, id);
   },
 
-  /** Balance entries cascade from the bill row, so removing the bill removes its log. */
   async remove(handle: DbHandle, ownerUserId: string, id: string): Promise<boolean> {
     const result = await handle
       .deleteFrom('app.financeBills')
@@ -531,10 +478,6 @@ export const FinanceBillRepository = {
     return Number(row?.entryCount ?? 0);
   },
 
-  /**
-   * Append-only: a balance entry is an observation ("balance X as of checked_at"), never an
-   * edit — corrections are new rows. Only a top-up bill has a balance to observe.
-   */
   async appendBalanceEntry(
     handle: DbHandle,
     ownerUserId: string,
@@ -575,7 +518,6 @@ export const FinanceBillRepository = {
     return toBalanceEntry(entry);
   },
 
-  /** A bill's log, most recent first. Unknown or unowned bills read as not found. */
   async listBalanceEntries(
     handle: DbHandle,
     ownerUserId: string,
@@ -601,15 +543,6 @@ export const FinanceBillRepository = {
     return rows.map(toBalanceEntry);
   },
 
-  /**
-   * Awards every matched transaction to its earliest-created bill (`distinct on` + the
-   * `(created_at, id)` order). Matching is a plain case-insensitive substring (`strpos`, not
-   * `like`, so supplier codes containing `%` or `_` cannot escape the match) over the
-   * transaction's merchant name or description.
-   *
-   * The outer `distinct on (billId)` keeps the latest claimed transaction per bill *before*
-   * the row bound is applied, so a long transaction history can never hide the newest payment.
-   */
   async findClaimedTransactions(
     handle: DbHandle,
     ownerUserId: string,

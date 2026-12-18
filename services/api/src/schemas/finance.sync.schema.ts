@@ -40,7 +40,7 @@ const bankCheckSchema = z.object({
 });
 
 export const financeSyncInputSchema = z
-  .object({
+  .strictObject({
     starling: z.array(starlingFeedSchema).max(1000).default([]),
     plaid: plaidBodySchema.optional(),
     windows: z.object({
@@ -52,7 +52,6 @@ export const financeSyncInputSchema = z
     linkTransfers: z.boolean().default(true),
     bank_check: bankCheckSchema.optional(),
   })
-  .strict()
   .superRefine((value, context) => {
     if (
       value.starling.reduce((count, feed) => count + feed.feedItems.length, 0) +

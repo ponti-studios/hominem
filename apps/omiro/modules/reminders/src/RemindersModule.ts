@@ -38,8 +38,6 @@ type RemindersModuleType = {
   updateReminder(id: string, patch: ReminderInput): Promise<ReminderRecord>;
   completeReminder(id: string, completed: boolean): Promise<ReminderRecord>;
   deleteReminder(id: string): Promise<void>;
-  // Fires whenever EventKit's store changes, including a reminder edited
-  // directly in Reminders.app or synced in from iCloud.
   addListener(eventName: 'onRemindersStoreChanged', listener: () => void): { remove: () => void };
 };
 

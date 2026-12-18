@@ -1,7 +1,3 @@
--- The proactivity action ledger: what the engine offered, what the person
--- approved, and how to undo it. An action belongs to the run and goal that
--- produced it, so a finding can render "Done · Undo" after a restart and a
--- repeat tap cannot create a second task or pause a goal twice.
 
 -- +goose Up
 -- +goose StatementBegin
@@ -20,7 +16,6 @@ CREATE TABLE app.proactivity_actions (
 );
 -- +goose StatementEnd
 
--- One open action per finding and kind; an undone action frees the slot.
 CREATE UNIQUE INDEX IF NOT EXISTS proactivity_actions_open_idx
   ON app.proactivity_actions (owner_userId, trigger_id, goal_id, kind)
   WHERE status = 'applied';

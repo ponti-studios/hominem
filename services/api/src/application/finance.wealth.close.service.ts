@@ -51,25 +51,37 @@ async function pullMonth(
 ): Promise<MonthData> {
   const { from, to } = monthBounds(month);
   const warn = (tool: string, warning: string) => warnings.push(`${tool}: ${warning}`);
-  const spending = await reads.spendingByCategory({ from, to, limit: 50 });
+  const [
+    spending,
+    monthlyStats,
+    rawIncomeRows,
+    uncatRows,
+    businessBreakdown,
+    rawBusinessRows,
+    budgets,
+    netWorth,
+    foodRows,
+  ] = await Promise.all([
+    reads.spendingByCategory({ from, to, limit: 50 }),
+    reads.monthlyStats(month),
+    searchAll(reads, { categoryName: 'Income', from, to }),
+    searchAll(reads, { categoryName: 'Uncategorized', from, to }),
+    reads.tagBreakdown({ from, to, tag: 'Business', limit: 10 }),
+    searchAll(reads, { tag: 'Business', from, to }),
+    reads.budgetList(),
+    reads.netWorth(),
+    searchAll(reads, { categoryName: 'Food', from, to }),
+  ]);
+  const incomeRows = rawIncomeRows.filter((row) => !row.excluded && !row.pending && row.amount > 0);
+  const businessRows = rawBusinessRows.filter(isSpendRow);
   for (const warning of spending.warnings) warn('finance_spending_by_category', warning);
   if (spending.truncated) {
     warn('finance_spending_by_category', 'result truncated — totals may omit categories');
   }
-  const monthlyStats = await reads.monthlyStats(month);
   for (const warning of monthlyStats.warnings) warn('finance_monthly_stats', warning);
-  const incomeRows = (await searchAll(reads, { categoryName: 'Income', from, to })).filter(
-    (row) => !row.excluded && !row.pending && row.amount > 0,
-  );
-  const uncatRows = await searchAll(reads, { categoryName: 'Uncategorized', from, to });
-  const businessBreakdown = await reads.tagBreakdown({ from, to, tag: 'Business', limit: 10 });
   for (const warning of businessBreakdown.warnings) warn('finance_tag_breakdown', warning);
-  const businessRows = (await searchAll(reads, { tag: 'Business', from, to })).filter(isSpendRow);
-  const budgets = await reads.budgetList();
   if (budgets.warning) warn('finance_budget_list', budgets.warning);
-  const netWorth = await reads.netWorth();
   for (const warning of netWorth.warnings) warn('finance_net_worth', warning);
-  const foodRows = await searchAll(reads, { categoryName: 'Food', from, to });
   return {
     spending,
     monthlyStats,

@@ -9,8 +9,6 @@ export interface FinanceCategoryUpsert {
   created: boolean;
 }
 
-// Two names are the same category if they match ignoring case and surrounding spaces. If old
-// duplicates exist, the oldest one wins so everybody lands on the same row.
 async function findByName(
   handle: DbHandle,
   userId: string,
@@ -30,7 +28,6 @@ async function findByName(
 
 const isTransaction = (handle: DbHandle): handle is TransactionHandle => handle.isTransaction;
 
-// The per-owner lock lasts until commit, so a second writer waits and then sees our row.
 async function lockCategories(trx: TransactionHandle, userId: string) {
   await sql`select pg_advisory_xact_lock(hashtextextended(${`finance-categories:${userId}`}, 0))`.execute(
     trx,
@@ -62,11 +59,6 @@ export type FinanceCategoryRename =
 export const FinanceCategoryRepository = {
   findByName,
 
-  /**
-   * Renames in place, so transactions, budgets and rules keep pointing at the same row. A name
-   * another category already has is refused: that's a merge, not a rename. Shares the lock with
-   * creation so neither can slip a duplicate past the other.
-   */
   async rename(
     handle: DbHandle,
     userId: string,
@@ -95,7 +87,6 @@ export const FinanceCategoryRepository = {
         .where(sql<boolean>`lower(btrim(name)) = lower(${trimmed})`)
         .limit(1)
         .executeTakeFirst();
-      // Changing only the capitals of an existing duplicate is still allowed.
       if (taken && current.name.trim().toLowerCase() !== trimmed.toLowerCase()) {
         return { reason: 'name_taken' };
       }
@@ -110,7 +101,6 @@ export const FinanceCategoryRepository = {
     });
   },
 
-  /** The only way to create a finance category. Joins the caller's transaction if there is one. */
   async findOrCreate(
     handle: DbHandle,
     userId: string,
@@ -118,7 +108,6 @@ export const FinanceCategoryRepository = {
   ): Promise<FinanceCategoryUpsert> {
     const trimmed = name.trim();
     if (!trimmed) throw new ValidationError('Category name is required');
-    // Most calls hit an existing category, so only lock when we might have to write.
     const existing = await findByName(handle, userId, trimmed);
     if (existing) return { ...existing, created: false };
     if (isTransaction(handle)) return createLocked(handle, userId, trimmed);

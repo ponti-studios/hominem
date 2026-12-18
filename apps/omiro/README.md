@@ -2,10 +2,11 @@
 
 The mobile app is an Expo app that targets iOS only.
 
-Product and mobile behavior is documented in code: see the header comments in
-`components/tasks/task-time.ts`, `components/time/use-planner.ts` and
-`components/composer/useComposerController.ts`. Release operations are in
-the [`omiro-release` skill](../../.agents/skills/omiro-release/SKILL.md).
+The current feature map, architecture, and Thames migration state live in
+[`docs/README.md`](docs/README.md). Product and mobile behavior is also
+documented in code: see the header comments in `components/tasks/task-time.ts`,
+`components/time/use-planner.ts` and `components/composer/useComposerController.ts`.
+Release operations are in the [`omiro-release` skill](../../.agents/skills/omiro-release/SKILL.md).
 
 ## Quick Start
 

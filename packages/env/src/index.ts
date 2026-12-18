@@ -1,11 +1,6 @@
 import { isObject } from '@hominem/utils';
 import { z } from 'zod';
 
-// Vite's own `import.meta.env` mixes real env strings with native booleans
-// for its built-ins (DEV/PROD/SSR); Node's `process.env` is string-only. This
-// guard accepts either shape and defers actual value validation to the
-// caller's Zod schema — it only needs to confirm "this looks like an env
-// object", not pre-validate every property.
 type EnvSource = Record<string, string | boolean | undefined>;
 
 function isEnvSource(value: unknown): value is EnvSource {
@@ -62,9 +57,7 @@ export function createClientEnv<T extends z.ZodObject<z.ZodRawShape>>(
     );
   }
 
-  // Vite's dev-mode transform only inlines real values for a literal
-  // `import.meta.env` access; a Reflect.get indirection is invisible to that
-  // static analysis and always resolves to an empty object in the browser.
+  // Vite only inlines literal import.meta.env accesses; keep this expression literal.
   const source: unknown = import.meta.env;
   return parseEnv(schema, isEnvSource(source) ? source : {}, context);
 }

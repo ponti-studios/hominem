@@ -20,15 +20,12 @@ export interface TransferPairLeg {
   description: string | null;
   amount: number;
   currencyCode: string;
-  /** Already marked as a transfer before anyone answered, so undoing a "yes" leaves it so. */
   markedTransfer: boolean;
 }
 
 export interface TransferPair {
   absoluteAmount: number;
-  /** Where the money left. */
   from: TransferPairLeg;
-  /** Where the same amount landed. */
   to: TransferPairLeg;
 }
 
@@ -78,15 +75,6 @@ function toDateOnly(value: string | Date): string {
   return value.slice(0, 10);
 }
 
-/**
- * Money that left one account and landed in another, still counting as spending or income because
- * at least one side isn't marked as a transfer. These are questions for the person: linking the two
- * (yes) takes them out of both totals, dismissing them (no) means they're never asked again.
- *
- * Each transaction shows up at most once, with the match closest in date. Card purchases are never
- * asked about (paying a card off is, since the money arrives on the card). Pairs already linked,
- * dismissed, pending, excluded, or already marked as transfers on both sides have nothing to ask.
- */
 export async function findTransferPairs(input: FindTransferPairsInput): Promise<TransferPair[]> {
   const windowDays = input.windowDays ?? DEFAULT_WINDOW_DAYS;
   const minAmount = input.minAmount ?? DEFAULT_MIN_AMOUNT;
@@ -133,11 +121,9 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
       'out.currencyCode as currencyCode',
     ])
     .where('out.userId', '=', input.userId)
-    // Money "leaving" a credit card is a purchase, not a transfer.
     .where(sql<boolean>`lower("out_account".account_type) not in ('credit', 'credit_card')`)
     .where(sql<boolean>`"out".amount <= ${-minAmount} and "out".amount < 0`)
     .whereRef('out.accountId', '!=', 'into.accountId')
-    // The same figure in two currencies is two different amounts of money.
     .whereRef('out.currencyCode', '=', 'into.currencyCode')
     .where(sql<boolean>`abs("out".posted_on - "into".posted_on) <= ${windowDays}`)
     .where('out.pending', '=', false)
@@ -146,7 +132,6 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
     .where('into.excluded', '=', false)
     .where('out.counterpartId', 'is', null)
     .where('into.counterpartId', 'is', null)
-    // A balance correction isn't money moving.
     .where(sql<boolean>`"out".transaction_type is distinct from 'adjustment'`)
     .where(sql<boolean>`"into".transaction_type is distinct from 'adjustment'`)
     .where(
@@ -171,7 +156,6 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
 
   const taken = new Set<string>();
   const pairs: TransferPair[] = [];
-  // Closest dates come first, so the first match a transaction gets is its best one.
   for (const row of rows) {
     if (taken.has(row.outId) || taken.has(row.intoId)) continue;
     taken.add(row.outId).add(row.intoId);
@@ -203,13 +187,6 @@ export async function findTransferPairs(input: FindTransferPairsInput): Promise<
   return pairs.sort((a, b) => b.from.postedOn.localeCompare(a.from.postedOn)).slice(0, limit);
 }
 
-/**
- * Validation gates ported from the pfin build pipeline: referential
- * integrity, empty accounts, duplicate candidates (same account, date,
- * absolute amount, and case-insensitive description), sign consistency
- * (debits never positive, credits never negative), and category coverage.
- * A healthy ledger reads all zeros except the coverage count.
- */
 export async function getValidationGates(userId: string): Promise<ValidationGates> {
   const coverage = await db
     .selectFrom('app.financeTransactions')

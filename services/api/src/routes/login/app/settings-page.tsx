@@ -1,6 +1,6 @@
 // @jsxImportSource react
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
 import { AccountShell } from './account-shell';
 import { apiFetch } from './api';
@@ -109,7 +109,20 @@ function copyTextLegacy(text: string): boolean {
   return copied;
 }
 
+async function copyToClipboard(text: string): Promise<boolean> {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return copyTextLegacy(text);
+    }
+  }
+  return copyTextLegacy(text);
+}
+
 type SheetName = 'profile' | 'credit' | 'tokens' | 'data';
+type SaveStatus = { message: string; error?: boolean };
 
 const ICONS: Record<SheetName, string> = {
   profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0',
@@ -117,6 +130,57 @@ const ICONS: Record<SheetName, string> = {
   tokens: 'M15 7a4 4 0 1 1-3.5 6L4 20.5V17h3v-3h3l1.5-1.5A4 4 0 0 1 15 7Z',
   data: 'M12 4v10m0 0-4-4m4 4 4-4M5 19h14',
 };
+
+function accountSectionPath(section: SettingsInit['section']): string {
+  if (section === 'connections') return '/account/connections';
+  if (section === 'data') return '/account/data';
+  return '/account';
+}
+
+function settingsTitle(section: SettingsInit['section']): string {
+  if (section === 'connections') return 'Connected apps and tokens';
+  if (section === 'data') return 'Your data';
+  return 'Account';
+}
+
+function embeddedSectionSheet(section: SettingsInit['section']): SheetName | null {
+  if (section === 'connections') return 'tokens';
+  if (section === 'data') return 'data';
+  return null;
+}
+
+function sheetTitle(sheet: SheetName, creditUrl: string | null): string {
+  if (sheet === 'profile') return 'Profile';
+  if (sheet === 'credit') return creditUrl ? 'Credit' : 'AI usage';
+  if (sheet === 'tokens') return 'Connected assistants';
+  return 'Your data';
+}
+
+function buildSettingsRows(input: {
+  name: string;
+  email: string;
+  creditUrl: string | null;
+  creditPence: number | null;
+  usage: MonthlyUsage | undefined;
+  tokenCount: number;
+}): { icon: SheetName; label: string; value: string }[] {
+  const creditValue = input.creditPence === null ? '' : formatPounds(input.creditPence);
+  const usageValue = input.usage ? `${formatTokens(input.usage.totalTokens)} tokens` : '';
+  return [
+    { icon: 'profile', label: 'Profile', value: input.name || input.email },
+    {
+      icon: 'credit',
+      label: input.creditUrl ? 'Credit' : 'AI usage',
+      value: input.creditUrl ? creditValue : usageValue,
+    },
+    {
+      icon: 'tokens',
+      label: 'Connected assistants',
+      value: input.tokenCount ? String(input.tokenCount) : 'None',
+    },
+    { icon: 'data', label: 'Your data', value: '' },
+  ];
+}
 
 function NavRow({
   icon,
@@ -183,47 +247,730 @@ function Sheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const handleClick = (event: MouseEvent) => {
+      if (event.target === dialog) onClose();
+    };
+    dialog.addEventListener('click', handleClick);
+    return () => dialog.removeEventListener('click', handleClick);
   }, [onClose]);
+
   return (
-    <div className={styles.sheetLayer}>
-      <button aria-label="Close" className={styles.scrim} onClick={onClose} type="button" />
-      <div aria-label={title} aria-modal="true" className={styles.sheet} role="dialog">
-        <div className={styles.grab} />
-        <div className={styles.sheetHead}>
-          <h3 className={styles.sheetTitle}>{title}</h3>
-          <button className={styles.doneButton} onClick={onClose} type="button">
-            Done
+    <dialog
+      aria-label={title}
+      className={styles.sheet}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      ref={dialogRef}
+    >
+      <div className={styles.grab} />
+      <div className={styles.sheetHead}>
+        <h3 className={styles.sheetTitle}>{title}</h3>
+        <button className={styles.doneButton} onClick={onClose} type="button">
+          Done
+        </button>
+      </div>
+      <div className={styles.sheetBody}>{children}</div>
+    </dialog>
+  );
+}
+
+function ProfilePanel({
+  email,
+  initials,
+  nameInput,
+  nameChanged,
+  saveStatus,
+  onNameChange,
+  onSave,
+}: {
+  email: string;
+  initials: string;
+  nameInput: string;
+  nameChanged: boolean;
+  saveStatus: SaveStatus | null;
+  onNameChange: (value: string) => void;
+  onSave: () => void;
+}) {
+  return (
+    <section className={`${styles.section} w-full`}>
+      <div className={styles.identityRow}>
+        <span aria-hidden="true" className={styles.avatar}>
+          {initials}
+        </span>
+        <input
+          aria-label="Name"
+          className={styles.nameInput}
+          placeholder="Your name"
+          spellCheck={false}
+          type="text"
+          value={nameInput}
+          onChange={(event) => onNameChange(event.target.value)}
+        />
+      </div>
+      <p className={styles.email}>{email || 'Not available'}</p>
+      <div className={styles.saveRow}>
+        <button className={styles.saveButton} hidden={!nameChanged} onClick={onSave} type="button">
+          Save
+        </button>
+        <p
+          className={styles.saveStatus}
+          data-error={saveStatus?.error ? true : undefined}
+          hidden={!saveStatus && !nameChanged}
+        >
+          {saveStatus?.message ?? ''}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function CreditSummaryPanel({
+  creditUrl,
+  creditPence,
+  lastAdded,
+  historyEntries,
+}: {
+  creditUrl: string;
+  creditPence: number | null;
+  lastAdded: CreditEntry | undefined;
+  historyEntries: CreditEntry[] | undefined;
+}) {
+  const lastAddedCopy =
+    lastAdded && lastAdded.kind === 'topup'
+      ? `Last added ${formatPounds(lastAdded.amountPence)} on ${formatDay(lastAdded.at)} · `
+      : '';
+  return (
+    <section className={`${styles.section} w-full`}>
+      <p className={styles.bigAmount}>{creditPence === null ? '—' : formatPounds(creditPence)}</p>
+      <p className={styles.mcpCopy}>
+        {lastAddedCopy}
+        Doesn’t expire. Works in Thames.
+      </p>
+      <a
+        className={`${styles.saveButton} ${styles.primaryButton} ${styles.linkButton}`}
+        href={creditUrl}
+      >
+        Add credit
+      </a>
+      {historyEntries?.length ? (
+        <details className={styles.payments}>
+          <summary>Payments</summary>
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>What</th>
+                <th>Credit</th>
+              </tr>
+            </thead>
+            <tbody>
+              {historyEntries.map((entry) => (
+                <tr key={`${entry.at}-${entry.kind}`}>
+                  <td>{formatDay(entry.at)}</td>
+                  <td>{entry.kind === 'grant' ? 'Free credit' : 'Top-up'}</td>
+                  <td>{formatPounds(entry.amountPence)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className={styles.mcpCopy}>Receipts are emailed by Stripe.</p>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
+function UsageSummaryPanel({
+  usage,
+  percent,
+}: {
+  usage: MonthlyUsage | undefined;
+  percent: number;
+}) {
+  const usageLimitCopy = usage
+    ? usage.unlimited
+      ? 'No monthly cap · admin access'
+      : `of ${formatTokens(usage.limitTokens ?? 0)} tokens · ${percent.toFixed(0)}%`
+    : '\u00a0';
+  const usageResetCopy = usage?.unlimited
+    ? 'Unlimited Osmium access. Your AI usage does not pause.'
+    : usage?.isOverLimit
+      ? "You've reached this month's free AI usage limit. It resets at the start of next month."
+      : 'Resets at the start of next month.';
+  return (
+    <section className={`${styles.section} w-full`} data-settings-usage>
+      <p className={styles.sectionLabel}>AI usage · {formatUsagePeriod()}</p>
+      <div className={styles.usageSummary}>
+        <p className={styles.usageAmount}>{usage ? formatTokens(usage.totalTokens) : '—'}</p>
+        <p className={styles.usageLimit}>{usageLimitCopy}</p>
+      </div>
+      <div aria-hidden="true" className={styles.usageBar}>
+        <div className={styles.usageBarFill} style={{ width: `${percent}%` }} />
+      </div>
+      <p className={styles.usageReset} data-over-limit={usage?.isOverLimit ? true : undefined}>
+        {usageResetCopy}
+      </p>
+      <a
+        className="text-sm font-medium text-primary no-underline hover:underline hover:underline-offset-3"
+        href="/account/usage/ai"
+      >
+        Usage details →
+      </a>
+    </section>
+  );
+}
+
+function CreditPanel({
+  creditUrl,
+  creditPence,
+  lastAdded,
+  historyEntries,
+  usage,
+  percent,
+}: {
+  creditUrl: string | null;
+  creditPence: number | null;
+  lastAdded: CreditEntry | undefined;
+  historyEntries: CreditEntry[] | undefined;
+  usage: MonthlyUsage | undefined;
+  percent: number;
+}) {
+  return creditUrl ? (
+    <CreditSummaryPanel
+      creditPence={creditPence}
+      creditUrl={creditUrl}
+      historyEntries={historyEntries}
+      lastAdded={lastAdded}
+    />
+  ) : (
+    <UsageSummaryPanel percent={percent} usage={usage} />
+  );
+}
+
+function ConnectedClientsSection({
+  clients,
+  clientRevokeAsk,
+  revokePending,
+  onAskRevoke,
+  onConfirmRevoke,
+}: {
+  clients: OAuthClient[] | undefined;
+  clientRevokeAsk: string | null;
+  revokePending: boolean;
+  onAskRevoke: (clientId: string) => void;
+  onConfirmRevoke: (clientId: string) => void;
+}) {
+  if (!clients?.length) return null;
+  return (
+    <section className={`${styles.section} w-full`}>
+      <p className={styles.sectionLabel}>Connected apps</p>
+      <p className={styles.mcpCopy}>
+        Apps you signed in to with Hominem. Revoking cuts off access right away; an app may keep
+        working for up to an hour on what it already has.
+      </p>
+      <ul className={styles.tokenList}>
+        {clients.map((client) => (
+          <li className={styles.tokenItem} key={client.clientId}>
+            <div className={styles.tokenIdentity}>
+              <span className={styles.tokenName}>{clientLabel(client)}</span>
+              <span className={styles.tokenMeta}>
+                {client.scopes.length ? client.scopes.join(', ') : 'No scopes'} · connected{' '}
+                {formatDay(client.authorizedAt)}
+              </span>
+            </div>
+            {clientRevokeAsk === client.clientId ? (
+              <button
+                className={styles.tokenRevoke}
+                disabled={revokePending}
+                onClick={() => onConfirmRevoke(client.clientId)}
+                type="button"
+              >
+                Confirm
+              </button>
+            ) : (
+              <button
+                className={styles.tokenRevoke}
+                onClick={() => onAskRevoke(client.clientId)}
+                type="button"
+              >
+                Revoke
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function TokensListSection({
+  tokens,
+  revokeAsk,
+  revokePending,
+  onAskRevoke,
+  onConfirmRevoke,
+}: {
+  tokens: McpToken[] | undefined;
+  revokeAsk: string | null;
+  revokePending: boolean;
+  onAskRevoke: (tokenId: string) => void;
+  onConfirmRevoke: (tokenId: string) => void;
+}) {
+  if (!tokens?.length) return null;
+  return (
+    <ul className={styles.tokenList}>
+      {tokens.map((token) => (
+        <li className={styles.tokenItem} key={token.id}>
+          <div className={styles.tokenIdentity}>
+            <span className={styles.tokenName}>{token.name}</span>
+            <span className={styles.tokenMeta}>
+              {token.tokenPrefix}… · {scopeLabel(token)} · {usedLabel(token.lastUsedAt)}
+            </span>
+          </div>
+          {revokeAsk === token.id ? (
+            <button
+              className={styles.tokenRevoke}
+              disabled={revokePending}
+              onClick={() => onConfirmRevoke(token.id)}
+              type="button"
+            >
+              Confirm
+            </button>
+          ) : (
+            <button
+              className={styles.tokenRevoke}
+              onClick={() => onAskRevoke(token.id)}
+              type="button"
+            >
+              Revoke
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function TokenCreateSection({
+  createOpen,
+  tokenName,
+  tokenStatus,
+  revealedToken,
+  copyLabel,
+  tokenInputRef,
+  tokenValueRef,
+  createPending,
+  onToggleCreate,
+  onTokenNameChange,
+  onCreate,
+  onCopy,
+}: {
+  createOpen: boolean;
+  tokenName: string;
+  tokenStatus: SaveStatus | null;
+  revealedToken: string | null;
+  copyLabel: string;
+  tokenInputRef: RefObject<HTMLInputElement | null>;
+  tokenValueRef: RefObject<HTMLElement | null>;
+  createPending: boolean;
+  onToggleCreate: () => void;
+  onTokenNameChange: (value: string) => void;
+  onCreate: (value: string) => void;
+  onCopy: () => void;
+}) {
+  return (
+    <>
+      <div className={styles.tokenCreateHeader}>
+        <button className={styles.tokenAddButton} onClick={onToggleCreate} type="button">
+          {createOpen ? 'Cancel' : '+ Add token'}
+        </button>
+      </div>
+
+      <div className={styles.tokenCreateWrap} data-open={createOpen ? true : undefined}>
+        <div className={styles.tokenCreateRow}>
+          <input
+            aria-label="Token name"
+            autoFocus={createOpen}
+            className={styles.tokenNameInput}
+            placeholder="Token name"
+            ref={tokenInputRef}
+            spellCheck={false}
+            type="text"
+            value={tokenName}
+            onChange={(event) => onTokenNameChange(event.target.value)}
+          />
+          <button
+            className={styles.saveButton}
+            disabled={createPending}
+            onClick={() => onCreate(tokenName)}
+            type="button"
+          >
+            Create token
           </button>
         </div>
-        <div className={styles.sheetBody}>{children}</div>
       </div>
+
+      <p
+        className={styles.saveStatus}
+        data-error={tokenStatus?.error ? true : undefined}
+        hidden={!tokenStatus}
+      >
+        {tokenStatus?.message ?? ''}
+      </p>
+      <div className={styles.tokenReveal} hidden={!revealedToken}>
+        <p className={styles.mcpCopy}>Copy this token now — it won't be shown again.</p>
+        <div className={styles.tokenRevealRow}>
+          <code className={styles.tokenCode} ref={tokenValueRef}>
+            {revealedToken ?? ''}
+          </code>
+          <button className={styles.saveButton} onClick={onCopy} type="button">
+            {copyLabel}
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function TokensPanel({
+  clients,
+  tokens,
+  clientRevokeAsk,
+  revokeAsk,
+  revokeTokenPending,
+  revokeClientPending,
+  createOpen,
+  tokenName,
+  tokenStatus,
+  revealedToken,
+  copyLabel,
+  createTokenPending,
+  tokenInputRef,
+  tokenValueRef,
+  onAskClientRevoke,
+  onConfirmClientRevoke,
+  onAskTokenRevoke,
+  onConfirmTokenRevoke,
+  onToggleCreate,
+  onTokenNameChange,
+  onCreateToken,
+  onCopy,
+}: {
+  clients: OAuthClient[] | undefined;
+  tokens: McpToken[] | undefined;
+  clientRevokeAsk: string | null;
+  revokeAsk: string | null;
+  revokeTokenPending: boolean;
+  revokeClientPending: boolean;
+  createOpen: boolean;
+  tokenName: string;
+  tokenStatus: SaveStatus | null;
+  revealedToken: string | null;
+  copyLabel: string;
+  createTokenPending: boolean;
+  tokenInputRef: RefObject<HTMLInputElement | null>;
+  tokenValueRef: RefObject<HTMLElement | null>;
+  onAskClientRevoke: (clientId: string) => void;
+  onConfirmClientRevoke: (clientId: string) => void;
+  onAskTokenRevoke: (tokenId: string) => void;
+  onConfirmTokenRevoke: (tokenId: string) => void;
+  onToggleCreate: () => void;
+  onTokenNameChange: (value: string) => void;
+  onCreateToken: (value: string) => void;
+  onCopy: () => void;
+}) {
+  return (
+    <>
+      <ConnectedClientsSection
+        clientRevokeAsk={clientRevokeAsk}
+        clients={clients}
+        onAskRevoke={onAskClientRevoke}
+        onConfirmRevoke={onConfirmClientRevoke}
+        revokePending={revokeClientPending}
+      />
+      <section className={`${styles.section} w-full`}>
+        <p className={styles.mcpCopy}>
+          Let Muse, Claude or ChatGPT reach your data with a personal token. A token is shown once,
+          when you make it.
+        </p>
+        <TokensListSection
+          onAskRevoke={onAskTokenRevoke}
+          onConfirmRevoke={onConfirmTokenRevoke}
+          revokeAsk={revokeAsk}
+          revokePending={revokeTokenPending}
+          tokens={tokens}
+        />
+        <TokenCreateSection
+          copyLabel={copyLabel}
+          createOpen={createOpen}
+          createPending={createTokenPending}
+          onCopy={onCopy}
+          onCreate={onCreateToken}
+          onToggleCreate={onToggleCreate}
+          onTokenNameChange={onTokenNameChange}
+          revealedToken={revealedToken}
+          tokenInputRef={tokenInputRef}
+          tokenName={tokenName}
+          tokenStatus={tokenStatus}
+          tokenValueRef={tokenValueRef}
+        />
+      </section>
+    </>
+  );
+}
+
+function DataPanel({
+  creditUrl,
+  deleteOpen,
+  deleteEmail,
+  deleteError,
+  email,
+  deletePending,
+  onToggleDelete,
+  onDeleteEmailChange,
+  onDelete,
+}: {
+  creditUrl: string | null;
+  deleteOpen: boolean;
+  deleteEmail: string;
+  deleteError: string | null;
+  email: string;
+  deletePending: boolean;
+  onToggleDelete: () => void;
+  onDeleteEmailChange: (value: string) => void;
+  onDelete: () => void;
+}) {
+  const deleteDisabled = deletePending || deleteEmail.trim().toLowerCase() !== email.toLowerCase();
+  return (
+    <section className={`${styles.section} w-full`}>
+      {creditUrl ? (
+        <p className={styles.mcpCopy}>
+          Memory and saved conversations are managed in the Thames app, under Settings.
+        </p>
+      ) : null}
+      <div className={styles.actionRow}>
+        <a className={`${styles.saveButton} ${styles.linkButton}`} href="/auth/settings/export">
+          Download my data
+        </a>
+        <button
+          className={`${styles.saveButton} ${styles.dangerText}`}
+          onClick={onToggleDelete}
+          type="button"
+        >
+          {deleteOpen ? 'Cancel' : 'Delete my account'}
+        </button>
+      </div>
+      {deleteOpen ? (
+        <div className={styles.deleteBox}>
+          <p className={styles.mcpCopy}>
+            This removes your memory, saved conversations, tokens and any credit left. Credit isn’t
+            refunded. It can’t be undone. Type your email to confirm.
+          </p>
+          <div className={styles.tokenCreateRow}>
+            <input
+              aria-label="Your email"
+              autoCapitalize="none"
+              autoComplete="off"
+              className={styles.tokenNameInput}
+              placeholder={email}
+              spellCheck={false}
+              type="email"
+              value={deleteEmail}
+              onChange={(event) => onDeleteEmailChange(event.target.value)}
+            />
+            <button
+              className={`${styles.saveButton} ${styles.dangerText}`}
+              disabled={deleteDisabled}
+              onClick={onDelete}
+              type="button"
+            >
+              {deletePending ? 'Deleting…' : 'Delete'}
+            </button>
+          </div>
+          <p className={styles.saveStatus} data-error hidden={!deleteError}>
+            {deleteError ?? ''}
+          </p>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function AccountIdentity({
+  initials,
+  name,
+  email,
+}: {
+  initials: string;
+  name: string;
+  email: string;
+}) {
+  return (
+    <div className={styles.identityRow}>
+      <span aria-hidden="true" className={styles.avatar}>
+        {initials}
+      </span>
+      <span className={styles.who}>
+        <span className={styles.whoName}>{name || email}</span>
+        {name ? <span className={styles.whoEmail}>{email}</span> : null}
+      </span>
     </div>
   );
 }
 
-export function SettingsPage({
-  user,
-  loginNextUrl,
+function CreditHero({ creditUrl, creditPence }: { creditUrl: string; creditPence: number | null }) {
+  return (
+    <>
+      <div>
+        <p className={styles.heroLabel}>Credit</p>
+        <p className={styles.bigAmount}>{creditPence === null ? '—' : formatPounds(creditPence)}</p>
+        <p className={styles.heroNote}>Doesn’t expire. Works in Thames.</p>
+      </div>
+      <a className={styles.addButton} href={creditUrl}>
+        Add credit
+      </a>
+    </>
+  );
+}
+
+function UsageHero({ usage, percent }: { usage: MonthlyUsage | undefined; percent: number }) {
+  const limitCopy = usage
+    ? usage.unlimited
+      ? 'Unlimited admin access'
+      : `of ${formatTokens(usage.limitTokens ?? 0)} tokens this month`
+    : '\u00a0';
+  return (
+    <>
+      <div>
+        <p className={styles.heroLabel}>AI usage · {formatUsagePeriod()}</p>
+        <p className={styles.bigAmount}>
+          {usage ? `${formatTokens(usage.totalTokens)} tokens` : '—'}
+        </p>
+        <p className={styles.heroNote}>{limitCopy}</p>
+      </div>
+      {!usage?.unlimited ? (
+        <div aria-hidden="true" className={styles.usageBar}>
+          <div className={styles.usageBarFill} style={{ width: `${percent}%` }} />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function AccountHero({
+  initials,
+  name,
+  email,
   creditUrl,
   creditPence,
+  usage,
+  percent,
+}: {
+  initials: string;
+  name: string;
+  email: string;
+  creditUrl: string | null;
+  creditPence: number | null;
+  usage: MonthlyUsage | undefined;
+  percent: number;
+}) {
+  return (
+    <section className={styles.hero}>
+      <AccountIdentity email={email} initials={initials} name={name} />
+      {creditUrl ? (
+        <CreditHero creditPence={creditPence} creditUrl={creditUrl} />
+      ) : (
+        <UsageHero percent={percent} usage={usage} />
+      )}
+    </section>
+  );
+}
+
+function SettingsHome({
+  initials,
+  name,
+  email,
+  creditUrl,
+  creditPence,
+  usage,
+  percent,
+  rows,
   embedded,
-  section,
-}: SettingsInit) {
+  loginNextUrl,
+  onOpenSheet,
+}: {
+  initials: string;
+  name: string;
+  email: string;
+  creditUrl: string | null;
+  creditPence: number | null;
+  usage: MonthlyUsage | undefined;
+  percent: number;
+  rows: { icon: SheetName; label: string; value: string }[];
+  embedded: boolean;
+  loginNextUrl: string;
+  onOpenSheet: (sheet: SheetName) => void;
+}) {
+  return (
+    <>
+      <AccountHero
+        creditPence={creditPence}
+        creditUrl={creditUrl}
+        email={email}
+        initials={initials}
+        name={name}
+        percent={percent}
+        usage={usage}
+      />
+      <div className={styles.card}>
+        {rows.map((row, index) => (
+          <NavRow
+            href={row.icon === 'credit' && !creditUrl ? '/account/usage/ai' : undefined}
+            icon={row.icon}
+            key={row.icon}
+            label={row.label}
+            last={index === rows.length - 1}
+            onOpen={() => onOpenSheet(row.icon)}
+            value={row.value}
+          />
+        ))}
+      </div>
+      {embedded ? null : (
+        <form action="/logout" method="post">
+          <input name="next" type="hidden" value={loginNextUrl} />
+          <button className={styles.signOut} type="submit">
+            Sign out
+          </button>
+        </form>
+      )}
+    </>
+  );
+}
+
+function useSettingsController(input: { name: string; creditUrl: string | null }) {
+  const { name, creditUrl } = input;
   const queryClient = useQueryClient();
-  const name = user.name ?? '';
-  const email = user.email ?? '';
-  const initials = getInitials(name, email);
 
   const [nameInput, setNameInput] = useState(name);
-  const [saveStatus, setSaveStatus] = useState<{ message: string; error?: boolean } | null>(null);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus | null>(null);
   const [tokenName, setTokenName] = useState('');
-  const [tokenStatus, setTokenStatus] = useState<{ message: string; error?: boolean } | null>(null);
+  const [tokenStatus, setTokenStatus] = useState<SaveStatus | null>(null);
   const [revealedToken, setRevealedToken] = useState<string | null>(null);
   const [copyLabel, setCopyLabel] = useState('Copy');
   const [createOpen, setCreateOpen] = useState(false);
@@ -287,6 +1034,7 @@ export function SettingsPage({
     },
     onSuccess: () => {
       setSaveStatus({ message: 'Saved' });
+      void queryClient.invalidateQueries();
     },
     onError: (error: Error) => {
       setSaveStatus({ message: error.message, error: true });
@@ -320,7 +1068,10 @@ export function SettingsPage({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ email: deleteEmail }),
       }),
-    onSuccess: () => setDeleted(true),
+    onSuccess: () => {
+      setDeleted(true);
+      void queryClient.invalidateQueries();
+    },
     onError: (error: Error) => setDeleteError(error.message),
   });
 
@@ -355,17 +1106,7 @@ export function SettingsPage({
 
   const handleCopy = async () => {
     if (!revealedToken) return;
-    let copied = false;
-    if (navigator.clipboard?.writeText) {
-      try {
-        await navigator.clipboard.writeText(revealedToken);
-        copied = true;
-      } catch {
-        copied = copyTextLegacy(revealedToken);
-      }
-    } else {
-      copied = copyTextLegacy(revealedToken);
-    }
+    const copied = await copyToClipboard(revealedToken);
     if (copied) {
       setCopyLabel('Copied');
       setTimeout(() => setCopyLabel('Copy'), 1500);
@@ -373,11 +1114,101 @@ export function SettingsPage({
       setTokenStatus({ message: 'Copy failed — select the token text manually.', error: true });
     }
   };
+  return {
+    nameInput,
+    setNameInput,
+    saveStatus,
+    setSaveStatus,
+    tokenName,
+    setTokenName,
+    tokenStatus,
+    setTokenStatus,
+    revealedToken,
+    copyLabel,
+    createOpen,
+    setCreateOpen,
+    revokeAsk,
+    setRevokeAsk,
+    clientRevokeAsk,
+    setClientRevokeAsk,
+    deleteOpen,
+    setDeleteOpen,
+    deleteEmail,
+    setDeleteEmail,
+    deleteError,
+    setDeleteError,
+    deleted,
+    sheet,
+    setSheet,
+    tokenInputRef,
+    tokenValueRef,
+    usageQuery,
+    historyQuery,
+    tokensQuery,
+    clientsQuery,
+    saveName,
+    createToken,
+    deleteAccount,
+    revokeToken,
+    revokeClient,
+    handleCopy,
+  };
+}
+
+export function SettingsPage({
+  user,
+  loginNextUrl,
+  creditUrl,
+  creditPence,
+  embedded,
+  section,
+}: SettingsInit) {
+  const name = user.name ?? '';
+  const email = user.email ?? '';
+  const initials = getInitials(name, email);
+  const {
+    nameInput,
+    setNameInput,
+    saveStatus,
+    setSaveStatus,
+    tokenName,
+    setTokenName,
+    tokenStatus,
+    setTokenStatus,
+    revealedToken,
+    copyLabel,
+    createOpen,
+    setCreateOpen,
+    revokeAsk,
+    setRevokeAsk,
+    clientRevokeAsk,
+    setClientRevokeAsk,
+    deleteOpen,
+    setDeleteOpen,
+    deleteEmail,
+    setDeleteEmail,
+    deleteError,
+    setDeleteError,
+    deleted,
+    sheet,
+    setSheet,
+    tokenInputRef,
+    tokenValueRef,
+    usageQuery,
+    historyQuery,
+    tokensQuery,
+    clientsQuery,
+    saveName,
+    createToken,
+    deleteAccount,
+    revokeToken,
+    revokeClient,
+    handleCopy,
+  } = useSettingsController({ name, creditUrl });
 
   const usage = usageQuery.data;
   const percent = usage && !usage.unlimited ? usage.percentUsed : 0;
   const nameChanged = nameInput.trim() !== name;
-
   const lastAdded = historyQuery.data?.entries[0];
 
   if (deleted) {
@@ -398,464 +1229,128 @@ export function SettingsPage({
   const tokenCount =
     (tokensQuery.data?.tokens.filter((token) => !token.revokedAt).length ?? 0) +
     (clientsQuery.data?.clients.length ?? 0);
-  const creditValue = creditPence === null ? '' : formatPounds(creditPence);
-  const rows: { icon: SheetName; label: string; value: string }[] = [
-    { icon: 'profile', label: 'Profile', value: name || email },
-    {
-      icon: 'credit',
-      label: creditUrl ? 'Credit' : 'AI usage',
-      value: creditUrl ? creditValue : usage ? `${formatTokens(usage.totalTokens)} tokens` : '',
-    },
-    {
-      icon: 'tokens',
-      label: 'Connected assistants',
-      value: tokenCount ? String(tokenCount) : 'None',
-    },
-    { icon: 'data', label: 'Your data', value: '' },
-  ];
-  const sheetTitles: Record<SheetName, string> = {
-    profile: 'Profile',
-    credit: creditUrl ? 'Credit' : 'AI usage',
-    tokens: 'Connected assistants',
-    data: 'Your data',
-  };
-  const sheetBody: Record<SheetName, ReactNode> = {
+  const rows = buildSettingsRows({
+    name,
+    email,
+    creditUrl,
+    creditPence,
+    usage,
+    tokenCount,
+  });
+  const sheetBodies: Record<SheetName, ReactNode> = {
     profile: (
-      <>
-        <section className={`${styles.section} w-full`}>
-          <div className={styles.identityRow}>
-            <span aria-hidden="true" className={styles.avatar}>
-              {initials}
-            </span>
-            <input
-              aria-label="Name"
-              className={styles.nameInput}
-              placeholder="Your name"
-              spellCheck={false}
-              type="text"
-              value={nameInput}
-              onChange={(event) => {
-                setNameInput(event.target.value);
-                setSaveStatus(null);
-              }}
-            />
-          </div>
-          <p className={styles.email}>{email || 'Not available'}</p>
-          <div className={styles.saveRow}>
-            <button
-              className={styles.saveButton}
-              hidden={!nameChanged}
-              onClick={() => saveName.mutate()}
-              type="button"
-            >
-              Save
-            </button>
-            <p
-              className={styles.saveStatus}
-              data-error={saveStatus?.error ? true : undefined}
-              hidden={!saveStatus && !nameChanged}
-            >
-              {saveStatus?.message ?? ''}
-            </p>
-          </div>
-        </section>
-      </>
+      <ProfilePanel
+        email={email}
+        initials={initials}
+        nameChanged={nameChanged}
+        nameInput={nameInput}
+        onNameChange={(value) => {
+          setNameInput(value);
+          setSaveStatus(null);
+        }}
+        onSave={() => saveName.mutate()}
+        saveStatus={saveStatus}
+      />
     ),
     credit: (
-      <>
-        {creditUrl ? (
-          <section className={`${styles.section} w-full`}>
-            <p className={styles.bigAmount}>
-              {creditPence === null ? '—' : formatPounds(creditPence)}
-            </p>
-            <p className={styles.mcpCopy}>
-              {lastAdded && lastAdded.kind === 'topup'
-                ? `Last added ${formatPounds(lastAdded.amountPence)} on ${formatDay(lastAdded.at)} · `
-                : ''}
-              Doesn’t expire. Works in Thames.
-            </p>
-            <a
-              className={`${styles.saveButton} ${styles.primaryButton} ${styles.linkButton}`}
-              href={creditUrl}
-            >
-              Add credit
-            </a>
-            {historyQuery.data?.entries.length ? (
-              <details className={styles.payments}>
-                <summary>Payments</summary>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Date</th>
-                      <th>What</th>
-                      <th>Credit</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {historyQuery.data.entries.map((entry) => (
-                      <tr key={`${entry.at}-${entry.kind}`}>
-                        <td>{formatDay(entry.at)}</td>
-                        <td>{entry.kind === 'grant' ? 'Free credit' : 'Top-up'}</td>
-                        <td>{formatPounds(entry.amountPence)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <p className={styles.mcpCopy}>Receipts are emailed by Stripe.</p>
-              </details>
-            ) : null}
-          </section>
-        ) : (
-          <section className={`${styles.section} w-full`} data-settings-usage>
-            <p className={styles.sectionLabel}>AI usage · {formatUsagePeriod()}</p>
-            <div className={styles.usageSummary}>
-              <p className={styles.usageAmount}>{usage ? formatTokens(usage.totalTokens) : '—'}</p>
-              <p className={styles.usageLimit}>
-                {usage
-                  ? usage.unlimited
-                    ? 'No monthly cap · admin access'
-                    : `of ${formatTokens(usage.limitTokens ?? 0)} tokens · ${percent.toFixed(0)}%`
-                  : '\u00a0'}
-              </p>
-            </div>
-            <div aria-hidden="true" className={styles.usageBar}>
-              <div className={styles.usageBarFill} style={{ width: `${percent}%` }} />
-            </div>
-            <p
-              className={styles.usageReset}
-              data-over-limit={usage?.isOverLimit ? true : undefined}
-            >
-              {usage?.unlimited
-                ? 'Unlimited Osmium access. Your AI usage does not pause.'
-                : usage?.isOverLimit
-                  ? "You've reached this month's free AI usage limit. It resets at the start of next month."
-                  : 'Resets at the start of next month.'}
-            </p>
-            <a
-              className="text-sm font-medium text-primary no-underline hover:underline hover:underline-offset-3"
-              href="/account/usage/ai"
-            >
-              Usage details →
-            </a>
-          </section>
-        )}
-      </>
+      <CreditPanel
+        creditPence={creditPence}
+        creditUrl={creditUrl}
+        historyEntries={historyQuery.data?.entries}
+        lastAdded={lastAdded}
+        percent={percent}
+        usage={usage}
+      />
     ),
     tokens: (
-      <>
-        {clientsQuery.data?.clients.length ? (
-          <section className={`${styles.section} w-full`}>
-            <p className={styles.sectionLabel}>Connected apps</p>
-            <p className={styles.mcpCopy}>
-              Apps you signed in to with Hominem. Revoking cuts off access right away; an app may
-              keep working for up to an hour on what it already has.
-            </p>
-            <ul className={styles.tokenList}>
-              {clientsQuery.data.clients.map((client) => (
-                <li className={styles.tokenItem} key={client.clientId}>
-                  <div className={styles.tokenIdentity}>
-                    <span className={styles.tokenName}>{clientLabel(client)}</span>
-                    <span className={styles.tokenMeta}>
-                      {client.scopes.length ? client.scopes.join(', ') : 'No scopes'} · connected{' '}
-                      {formatDay(client.authorizedAt)}
-                    </span>
-                  </div>
-                  {clientRevokeAsk === client.clientId ? (
-                    <button
-                      className={styles.tokenRevoke}
-                      disabled={revokeClient.isPending}
-                      onClick={() => revokeClient.mutate(client.clientId)}
-                      type="button"
-                    >
-                      Confirm
-                    </button>
-                  ) : (
-                    <button
-                      className={styles.tokenRevoke}
-                      onClick={() => setClientRevokeAsk(client.clientId)}
-                      type="button"
-                    >
-                      Revoke
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-        <section className={`${styles.section} w-full`}>
-          <p className={styles.mcpCopy}>
-            Let Muse, Claude or ChatGPT reach your data with a personal token. A token is shown
-            once, when you make it.
-          </p>
-
-          {tokensQuery.data?.tokens.length ? (
-            <ul className={styles.tokenList}>
-              {tokensQuery.data.tokens.map((token) => (
-                <li className={styles.tokenItem} key={token.id}>
-                  <div className={styles.tokenIdentity}>
-                    <span className={styles.tokenName}>{token.name}</span>
-                    <span className={styles.tokenMeta}>
-                      {token.tokenPrefix}… · {scopeLabel(token)} · {usedLabel(token.lastUsedAt)}
-                    </span>
-                  </div>
-                  {revokeAsk === token.id ? (
-                    <button
-                      className={styles.tokenRevoke}
-                      disabled={revokeToken.isPending}
-                      onClick={() => revokeToken.mutate(token.id)}
-                      type="button"
-                    >
-                      Confirm
-                    </button>
-                  ) : (
-                    <button
-                      className={styles.tokenRevoke}
-                      onClick={() => setRevokeAsk(token.id)}
-                      type="button"
-                    >
-                      Revoke
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          <div className={styles.tokenCreateHeader}>
-            <button
-              className={styles.tokenAddButton}
-              onClick={() => setCreateOpen((open) => !open)}
-              type="button"
-            >
-              {createOpen ? 'Cancel' : '+ Add token'}
-            </button>
-          </div>
-
-          <div className={styles.tokenCreateWrap} data-open={createOpen ? true : undefined}>
-            <div className={styles.tokenCreateRow}>
-              <input
-                aria-label="Token name"
-                autoFocus={createOpen}
-                className={styles.tokenNameInput}
-                placeholder="Token name"
-                ref={tokenInputRef}
-                spellCheck={false}
-                type="text"
-                value={tokenName}
-                onChange={(event) => {
-                  setTokenName(event.target.value);
-                  setTokenStatus(null);
-                }}
-              />
-              <button
-                className={styles.saveButton}
-                disabled={createToken.isPending}
-                onClick={() => {
-                  const value = tokenName.trim();
-                  if (!value) {
-                    setTokenStatus({ message: 'Enter a name for the token.', error: true });
-                    return;
-                  }
-                  createToken.mutate(value);
-                }}
-                type="button"
-              >
-                Create token
-              </button>
-            </div>
-          </div>
-
-          <p
-            className={styles.saveStatus}
-            data-error={tokenStatus?.error ? true : undefined}
-            hidden={!tokenStatus}
-          >
-            {tokenStatus?.message ?? ''}
-          </p>
-          <div className={styles.tokenReveal} hidden={!revealedToken}>
-            <p className={styles.mcpCopy}>Copy this token now — it won't be shown again.</p>
-            <div className={styles.tokenRevealRow}>
-              <code className={styles.tokenCode} ref={tokenValueRef}>
-                {revealedToken ?? ''}
-              </code>
-              <button className={styles.saveButton} onClick={handleCopy} type="button">
-                {copyLabel}
-              </button>
-            </div>
-          </div>
-        </section>
-      </>
+      <TokensPanel
+        clientRevokeAsk={clientRevokeAsk}
+        clients={clientsQuery.data?.clients}
+        copyLabel={copyLabel}
+        createOpen={createOpen}
+        createTokenPending={createToken.isPending}
+        onAskClientRevoke={setClientRevokeAsk}
+        onAskTokenRevoke={setRevokeAsk}
+        onConfirmClientRevoke={(clientId) => revokeClient.mutate(clientId)}
+        onConfirmTokenRevoke={(id) => revokeToken.mutate(id)}
+        onCopy={handleCopy}
+        onCreateToken={(value) => {
+          const trimmed = value.trim();
+          if (!trimmed) {
+            setTokenStatus({ message: 'Enter a name for the token.', error: true });
+            return;
+          }
+          createToken.mutate(trimmed);
+        }}
+        onToggleCreate={() => setCreateOpen((open) => !open)}
+        onTokenNameChange={(value) => {
+          setTokenName(value);
+          setTokenStatus(null);
+        }}
+        revealedToken={revealedToken}
+        revokeAsk={revokeAsk}
+        revokeClientPending={revokeClient.isPending}
+        revokeTokenPending={revokeToken.isPending}
+        tokenInputRef={tokenInputRef}
+        tokenName={tokenName}
+        tokenStatus={tokenStatus}
+        tokenValueRef={tokenValueRef}
+        tokens={tokensQuery.data?.tokens}
+      />
     ),
     data: (
-      <>
-        <section className={`${styles.section} w-full`}>
-          {creditUrl ? (
-            <p className={styles.mcpCopy}>
-              Memory and saved conversations are managed in the Thames app, under Settings.
-            </p>
-          ) : null}
-          <div className={styles.actionRow}>
-            <a className={`${styles.saveButton} ${styles.linkButton}`} href="/auth/settings/export">
-              Download my data
-            </a>
-            <button
-              className={`${styles.saveButton} ${styles.dangerText}`}
-              onClick={() => setDeleteOpen((open) => !open)}
-              type="button"
-            >
-              {deleteOpen ? 'Cancel' : 'Delete my account'}
-            </button>
-          </div>
-          {deleteOpen ? (
-            <div className={styles.deleteBox}>
-              <p className={styles.mcpCopy}>
-                This removes your memory, saved conversations, tokens and any credit left. Credit
-                isn’t refunded. It can’t be undone. Type your email to confirm.
-              </p>
-              <div className={styles.tokenCreateRow}>
-                <input
-                  aria-label="Your email"
-                  autoCapitalize="none"
-                  autoComplete="off"
-                  className={styles.tokenNameInput}
-                  placeholder={email}
-                  spellCheck={false}
-                  type="email"
-                  value={deleteEmail}
-                  onChange={(event) => {
-                    setDeleteEmail(event.target.value);
-                    setDeleteError(null);
-                  }}
-                />
-                <button
-                  className={`${styles.saveButton} ${styles.dangerText}`}
-                  disabled={
-                    deleteAccount.isPending ||
-                    deleteEmail.trim().toLowerCase() !== email.toLowerCase()
-                  }
-                  onClick={() => deleteAccount.mutate()}
-                  type="button"
-                >
-                  {deleteAccount.isPending ? 'Deleting…' : 'Delete'}
-                </button>
-              </div>
-              <p className={styles.saveStatus} data-error hidden={!deleteError}>
-                {deleteError ?? ''}
-              </p>
-            </div>
-          ) : null}
-        </section>
-      </>
+      <DataPanel
+        creditUrl={creditUrl}
+        deleteEmail={deleteEmail}
+        deleteError={deleteError}
+        deleteOpen={deleteOpen}
+        deletePending={deleteAccount.isPending}
+        email={email}
+        onDelete={() => deleteAccount.mutate()}
+        onDeleteEmailChange={(value) => {
+          setDeleteEmail(value);
+          setDeleteError(null);
+        }}
+        onToggleDelete={() => setDeleteOpen((open) => !open)}
+      />
     ),
   };
 
-  const sectionSheet: SheetName | null =
-    section === 'connections' ? 'tokens' : section === 'data' ? 'data' : null;
+  const sectionSheet = embeddedSectionSheet(section);
   return (
-    <AccountShell
-      active={
-        section === 'connections'
-          ? '/account/connections'
-          : section === 'data'
-            ? '/account/data'
-            : '/account'
-      }
-    >
-      <>
-        <div className={styles.page}>
-          <h1 className={styles.pageTitle} id="settings-title">
-            {section === 'connections'
-              ? 'Connected apps and tokens'
-              : section === 'data'
-                ? 'Your data'
-                : 'Account'}
-          </h1>
+    <AccountShell active={accountSectionPath(section)}>
+      <div className={styles.page}>
+        <h1 className={styles.pageTitle} id="settings-title">
+          {settingsTitle(section)}
+        </h1>
 
-          {sectionSheet ? (
-            <div className={styles.card} data-account-section={section}>
-              {sheetBody[sectionSheet]}
-            </div>
-          ) : (
-            <>
-              <section className={styles.hero}>
-                <div className={styles.identityRow}>
-                  <span aria-hidden="true" className={styles.avatar}>
-                    {initials}
-                  </span>
-                  <span className={styles.who}>
-                    <span className={styles.whoName}>{name || email}</span>
-                    {name ? <span className={styles.whoEmail}>{email}</span> : null}
-                  </span>
-                </div>
-                {creditUrl ? (
-                  <>
-                    <div>
-                      <p className={styles.heroLabel}>Credit</p>
-                      <p className={styles.bigAmount}>
-                        {creditPence === null ? '—' : formatPounds(creditPence)}
-                      </p>
-                      <p className={styles.heroNote}>Doesn’t expire. Works in Thames.</p>
-                    </div>
-                    <a className={styles.addButton} href={creditUrl}>
-                      Add credit
-                    </a>
-                  </>
-                ) : (
-                  <>
-                    <div>
-                      <p className={styles.heroLabel}>AI usage · {formatUsagePeriod()}</p>
-                      <p className={styles.bigAmount}>
-                        {usage ? `${formatTokens(usage.totalTokens)} tokens` : '—'}
-                      </p>
-                      <p className={styles.heroNote}>
-                        {usage
-                          ? usage.unlimited
-                            ? 'Unlimited admin access'
-                            : `of ${formatTokens(usage.limitTokens ?? 0)} tokens this month`
-                          : '\u00a0'}
-                      </p>
-                    </div>
-                    {!usage?.unlimited ? (
-                      <div aria-hidden="true" className={styles.usageBar}>
-                        <div className={styles.usageBarFill} style={{ width: `${percent}%` }} />
-                      </div>
-                    ) : null}
-                  </>
-                )}
-              </section>
-
-              <div className={styles.card}>
-                {rows.map((row, index) => (
-                  <NavRow
-                    key={row.icon}
-                    icon={row.icon}
-                    label={row.label}
-                    last={index === rows.length - 1}
-                    href={row.icon === 'credit' && !creditUrl ? '/account/usage/ai' : undefined}
-                    onOpen={() => setSheet(row.icon)}
-                    value={row.value}
-                  />
-                ))}
-              </div>
-
-              {embedded ? null : (
-                <form action="/logout" method="post">
-                  <input name="next" type="hidden" value={loginNextUrl} />
-                  <button className={styles.signOut} type="submit">
-                    Sign out
-                  </button>
-                </form>
-              )}
-              {sheet && !sectionSheet ? (
-                <Sheet title={sheetTitles[sheet]} onClose={() => setSheet(null)}>
-                  {sheetBody[sheet]}
-                </Sheet>
-              ) : null}
-            </>
-          )}
-        </div>
-      </>
+        {sectionSheet ? (
+          <div className={styles.card} data-account-section={section}>
+            {sheetBodies[sectionSheet]}
+          </div>
+        ) : (
+          <>
+            <SettingsHome
+              creditPence={creditPence}
+              creditUrl={creditUrl}
+              email={email}
+              embedded={embedded}
+              initials={initials}
+              loginNextUrl={loginNextUrl}
+              name={name}
+              onOpenSheet={setSheet}
+              percent={percent}
+              rows={rows}
+              usage={usage}
+            />
+            {sheet ? (
+              <Sheet title={sheetTitle(sheet, creditUrl)} onClose={() => setSheet(null)}>
+                {sheetBodies[sheet]}
+              </Sheet>
+            ) : null}
+          </>
+        )}
+      </div>
     </AccountShell>
   );
 }

@@ -1,9 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Better Auth 1.7 OAuth Provider changed the OAuth schema and token model.
--- Keep the old data isolated for rollback investigation, but intentionally do
--- not copy clients or tokens: every MCP client must register and authorize again.
 ALTER TABLE IF EXISTS "oauthApplication" RENAME TO "oauthApplication_legacy_20260817";
 ALTER TABLE IF EXISTS "oauthAccessToken" RENAME TO "oauthAccessToken_legacy_20260817";
 ALTER TABLE IF EXISTS "oauthConsent" RENAME TO "oauthConsent_legacy_20260817";

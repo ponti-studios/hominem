@@ -1,8 +1,6 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- The legacy travel_trips, travel_segments, and travel_trip_attendees tables
--- are intentionally untouched. The v2 stop entity uses travel_journey_segments.
 CREATE TABLE app.travel_journeys (
   id uuid PRIMARY KEY DEFAULT uuidv7(), owner_userId text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
   legacy_id text NOT NULL, name text NOT NULL, start_date date, end_date date,

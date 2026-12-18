@@ -1,5 +1,3 @@
-/** Result shapes `hominem ytm` prints (unchanged from the Python toolkit). */
-
 export type PrivacyStatus = 'PRIVATE' | 'PUBLIC' | 'UNLISTED';
 
 export interface Playlist {

@@ -12,9 +12,6 @@ import { toError } from '~/services/to-error';
 
 const RETRY_AFTER_MS = 2_000;
 
-// Tells the server how much of each spoken reply was heard, so it can keep the audio of one that
-// was heard to the end and note the rest. Lives for the whole app, not one chat screen, because a
-// reply keeps talking after you leave the chat it came from.
 export function useSpeechHeardReporter() {
   const { getAuthHeaders } = useAuth();
   const queryClient = useQueryClient();
@@ -31,12 +28,9 @@ export function useSpeechHeardReporter() {
         generationId: ended.generationId,
         report: ended.report,
       });
-      // 404 is a reply the server no longer has; there is nothing to retry.
       if (!response.ok && response.status !== 404) {
         throw new Error(`speech report failed: ${response.status}`);
       }
-      // The server stores the audio of a reply heard to the end before it answers 200, after the
-      // message was already on screen. Reading the chat again is what gives it a speaker button.
       if (response.status === 200 && ended.report.heardToEnd) {
         void queryClient.invalidateQueries({ queryKey: chatKeys.messages(ended.chatId) });
       }
@@ -48,7 +42,6 @@ export function useSpeechHeardReporter() {
           await send(ended);
         })
         .catch((error: unknown) => {
-          // Best effort: a report that never arrives is recorded on the server as unreported.
           logger.warn('[speech-heard] report not delivered', { error: toError(error).message });
         });
     });

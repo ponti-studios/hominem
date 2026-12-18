@@ -1,6 +1,3 @@
--- Pinned chats and notes. A pin lives in its own table, not on chats and notes:
--- a note's updatedat trigger would count a pin as an edit and reshuffle the recents.
--- Each pin points at exactly one chat or one note and goes away with it.
 
 -- +goose Up
 -- +goose StatementBegin

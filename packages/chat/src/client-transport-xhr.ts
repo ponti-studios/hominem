@@ -22,9 +22,6 @@ export type Xhr = {
 
 export type XhrFactory = () => Xhr;
 
-// This transport only ever runs on React Native, which always provides a
-// global XMLHttpRequest — no feature-detection needed, just the ambient type
-// this package's `lib: ["ESNext"]` (no DOM lib) doesn't otherwise have.
 declare const XMLHttpRequest: new () => Xhr;
 
 const defaultXhrFactory: XhrFactory = () => new XMLHttpRequest();
@@ -53,10 +50,6 @@ export const xhrChatTransport = (
       signal?.addEventListener('abort', () => xhr.abort(), { once: true });
       void xhr.send(init.body ?? null);
     }),
-  // Unlike `request`, which can only resolve once the XHR is fully loaded,
-  // this delivers `xhr.responseText` progressively via `onreadystatechange`
-  // (readyState 3 = "loading", i.e. bytes are arriving) so callers see SSE
-  // events as they stream in rather than only after the connection closes.
   stream: ({ url, init, signal, onChunk }: ChatClientStreamRequest) =>
     new Promise<ChatClientStreamResult>((resolve, reject) => {
       const xhr = createXhr();

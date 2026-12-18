@@ -1,0 +1,27 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Visual sweep: the ported Export chat action in the conversation actions sheet,
+# through to the native share sheet.
+- runFlow: ../subflows/reset-to-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'inbox-item-chat'
+    timeout: 20000
+- tapOn:
+    id: 'inbox-item-chat'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'chat-composer-input'
+    timeout: 15000
+- tapOn:
+    id: 'chat-more-button'
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: omiro-visual-15-actions-with-export
+- tapOn:
+    text: 'Export chat'
+- extendedWaitUntil:
+    visible: 'Save to Files'
+    timeout: 10000
+- takeScreenshot: omiro-visual-16-export-share-sheet

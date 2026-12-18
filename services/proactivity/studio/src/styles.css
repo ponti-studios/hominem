@@ -1159,6 +1159,22 @@ a:focus-visible {
   animation: slide 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+.dialog-sheet {
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-right: 0;
+  max-width: none;
+  max-height: none;
+  height: 100dvh;
+  left: auto;
+  color: inherit;
+}
+
+.dialog-sheet::backdrop {
+  background: rgb(20 19 15 / 28%);
+}
+
 .sheet-head {
   display: flex;
   align-items: flex-start;

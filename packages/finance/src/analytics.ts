@@ -38,7 +38,6 @@ function analyticsFilters(
       )`
     : sql``;
 
-  // Money moved between your own accounts is neither spending nor income.
   return sql<SqlBool>`
     t.user_id = ${parsed.userId}
     and t.excluded = false
@@ -393,7 +392,6 @@ export async function getSpendingTimeSeriesByContract(input: {
   includeStats?: boolean;
   currencyCode?: string;
 }): Promise<{
-  /** Currencies present under the other filters, busiest first. */
   currencyCodes: string[];
   data: Array<{
     date: string;

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate, useRouteLoaderData } from 'react-router';
 
 import { DeleteButton, FormSection, ListHeader, PageHeader, PanelState } from '~/components/design';
-import { List } from '~/components/design/lists';
+import { List } from '~/components/design/list';
 import { SectionCard } from '~/components/design/surfaces';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
@@ -121,6 +121,7 @@ const dateFormatter = new Intl.DateTimeFormat('en-US', {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
+  timeZone: 'UTC',
 });
 
 function InviteMemberDialog({
@@ -206,6 +207,229 @@ function InviteMemberDialog({
   );
 }
 
+type CollectionDetailResult = NonNullable<ReturnType<typeof useCollectionDetail>['data']>;
+type CollectionRecord = NonNullable<CollectionDetailResult['collection']>;
+type CollectionItem = CollectionDetailResult['items'][number];
+type CollectionMember = CollectionDetailResult['members'][number];
+
+function collectionTitle(
+  collection: CollectionRecord | null | undefined,
+  isPending: boolean,
+): string {
+  return collection?.name ?? (isPending ? 'Loading…' : 'Collection');
+}
+
+function isMissingCollection(
+  collection: CollectionRecord | null | undefined,
+  error: unknown,
+  isPending: boolean,
+): boolean {
+  return !isPending && !error && !collection;
+}
+
+function CollectionPageActions({
+  canLeave,
+  collection,
+  collectionId,
+  isLeaving,
+  isOwner,
+  onDelete,
+  onLeave,
+}: {
+  canLeave: boolean;
+  collection: CollectionRecord;
+  collectionId: string;
+  isLeaving: boolean;
+  isOwner: boolean;
+  onDelete: () => void;
+  onLeave: () => void;
+}) {
+  return (
+    <>
+      {isOwner ? (
+        <>
+          <EditCollectionDialog
+            collectionId={collectionId}
+            description={collection.description}
+            name={collection.name}
+            visibility={collection.visibility}
+          />
+          <DeleteButton itemName={collection.name} onConfirm={onDelete} />
+        </>
+      ) : null}
+      {canLeave ? (
+        <Button disabled={isLeaving} onClick={onLeave} size="sm" variant="outline">
+          <LogOut className="size-4" /> Leave
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+function CollectionItemRow({
+  canManageItems,
+  item,
+  onRemove,
+}: {
+  canManageItems: boolean;
+  item: CollectionItem;
+  onRemove: (item: CollectionItem) => void;
+}) {
+  return (
+    <li className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="truncate text-sm font-medium text-foreground">
+            {item.entityName ?? '(unnamed)'}
+          </span>
+          <Badge variant="secondary">{item.entityType}</Badge>
+        </div>
+        {item.note ? (
+          <p className="truncate text-[13px] text-muted-foreground">{item.note}</p>
+        ) : null}
+      </div>
+      <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
+        {dateFormatter.format(new Date(item.addedAt))}
+      </span>
+      {canManageItems ? (
+        <DeleteButton
+          itemName={item.entityName ?? 'this item'}
+          label="Remove"
+          variant="ghost"
+          onConfirm={() => onRemove(item)}
+        />
+      ) : null}
+    </li>
+  );
+}
+
+function CollectionItemsCard({
+  canManageItems,
+  items,
+  onRemoveItem,
+}: {
+  canManageItems: boolean;
+  items: CollectionItem[];
+  onRemoveItem: (item: CollectionItem) => void;
+}) {
+  return (
+    <SectionCard>
+      <ListHeader count={items.length} title="Items" />
+      {items.length === 0 ? (
+        <PanelState title="Nothing in this collection yet" />
+      ) : (
+        <List.Items ariaLabel="Collection items">
+          {items.map((item) => (
+            <CollectionItemRow
+              canManageItems={canManageItems}
+              item={item}
+              key={item.id}
+              onRemove={onRemoveItem}
+            />
+          ))}
+        </List.Items>
+      )}
+    </SectionCard>
+  );
+}
+
+function CollectionMemberRow({
+  canManage,
+  collectionId,
+  currentUserId,
+  isOwner,
+  isRemoving,
+  member,
+  onRemove,
+}: {
+  canManage: boolean;
+  collectionId: string;
+  currentUserId: string | undefined;
+  isOwner: boolean;
+  isRemoving: boolean;
+  member: CollectionMember;
+  onRemove: (memberId: string) => void;
+}) {
+  const isSelf = member.userId === currentUserId;
+
+  return (
+    <li className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="truncate text-sm text-foreground">{memberDisplayName(member)}</span>
+        {isOwner && !isSelf && member.role !== 'owner' ? (
+          <RoleSelect collectionId={collectionId} memberId={member.id} role={member.role} />
+        ) : (
+          <Badge variant={member.role === 'owner' ? 'default' : 'secondary'}>{member.role}</Badge>
+        )}
+        {!member.acceptedAt ? (
+          <Badge className="gap-1" variant="outline">
+            <Mail className="size-3" /> Pending
+          </Badge>
+        ) : null}
+      </div>
+      {canManage ? (
+        <DeleteButton
+          itemName={memberDisplayName(member)}
+          label="Remove collaborator"
+          variant="ghost"
+          disabled={isRemoving}
+          onConfirm={() => onRemove(member.id)}
+        />
+      ) : null}
+    </li>
+  );
+}
+
+function CollectionMembersCard({
+  collectionId,
+  currentUserEmail,
+  currentUserId,
+  isOwner,
+  members,
+  onRemoveMember,
+  removingMemberId,
+}: {
+  collectionId: string;
+  currentUserEmail: string | undefined;
+  currentUserId: string | undefined;
+  isOwner: boolean;
+  members: CollectionMember[];
+  onRemoveMember: (memberId: string) => void;
+  removingMemberId: string | undefined;
+}) {
+  return (
+    <SectionCard>
+      <ListHeader
+        action={
+          isOwner ? (
+            <InviteMemberDialog collectionId={collectionId} ownEmail={currentUserEmail} />
+          ) : undefined
+        }
+        count={members.length}
+        title="Collaborators"
+      />
+      <List.Items ariaLabel="Collaborators">
+        {members.map((member) => {
+          const isSelf = member.userId === currentUserId;
+          const canManage = isOwner && !isSelf && member.role !== 'owner';
+          return (
+            <CollectionMemberRow
+              canManage={canManage}
+              collectionId={collectionId}
+              currentUserId={currentUserId}
+              isOwner={isOwner}
+              isRemoving={removingMemberId === member.id}
+              key={member.id}
+              member={member}
+              onRemove={onRemoveMember}
+            />
+          );
+        })}
+      </List.Items>
+    </SectionCard>
+  );
+}
+
 export function CollectionDetailPage({ collectionId }: { collectionId: string }) {
   const navigate = useNavigate();
   const layoutData = useRouteLoaderData<{ user: User | null }>('routes/layout');
@@ -240,40 +464,37 @@ export function CollectionDetailPage({ collectionId }: { collectionId: string })
     void refetch();
   }
 
+  function handleDelete() {
+    deleteCollection.mutate(undefined, { onSuccess: goToCollectionsList });
+  }
+
+  function handleRemoveItem(item: CollectionItem) {
+    removeItem.mutate({ entityType: item.entityType, entityId: item.entityId });
+  }
+
+  function handleRemoveMember(memberId: string) {
+    removeMember.mutate({ memberId });
+  }
+
+  const removingMemberId = removeMember.isPending ? removeMember.variables?.memberId : undefined;
+
   return (
     <div>
       <PageHeader
-        title={collection?.name ?? (isPending ? 'Loading…' : 'Collection')}
+        title={collectionTitle(collection, isPending)}
         description={collection?.description ?? undefined}
         actions={
-          <>
-            {collection && isOwner ? (
-              <>
-                <EditCollectionDialog
-                  collectionId={collectionId}
-                  description={collection.description}
-                  name={collection.name}
-                  visibility={collection.visibility}
-                />
-                <DeleteButton
-                  itemName={collection.name}
-                  onConfirm={() =>
-                    deleteCollection.mutate(undefined, { onSuccess: goToCollectionsList })
-                  }
-                />
-              </>
-            ) : null}
-            {collection && canLeave ? (
-              <Button
-                disabled={leaveCollection.isPending}
-                onClick={handleLeave}
-                size="sm"
-                variant="outline"
-              >
-                <LogOut className="size-4" /> Leave
-              </Button>
-            ) : null}
-          </>
+          collection ? (
+            <CollectionPageActions
+              canLeave={canLeave}
+              collection={collection}
+              collectionId={collectionId}
+              isLeaving={leaveCollection.isPending}
+              isOwner={isOwner}
+              onDelete={handleDelete}
+              onLeave={handleLeave}
+            />
+          ) : null
         }
       />
 
@@ -288,7 +509,7 @@ export function CollectionDetailPage({ collectionId }: { collectionId: string })
         />
       ) : null}
 
-      {!isPending && !error && !collection ? (
+      {isMissingCollection(collection, error, isPending) ? (
         <PanelState
           title="Not found"
           description="This collection doesn't exist, or you don't have access to it."
@@ -297,107 +518,20 @@ export function CollectionDetailPage({ collectionId }: { collectionId: string })
 
       {collection ? (
         <div className="flex flex-col gap-4">
-          <SectionCard>
-            <ListHeader count={items.length} title="Items" />
-            {items.length === 0 ? (
-              <PanelState title="Nothing in this collection yet" />
-            ) : (
-              <List.Items ariaLabel="Collection items">
-                {items.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-sm font-medium text-foreground">
-                          {item.entityName ?? '(unnamed)'}
-                        </span>
-                        <Badge variant="secondary">{item.entityType}</Badge>
-                      </div>
-                      {item.note ? (
-                        <p className="truncate text-[13px] text-muted-foreground">{item.note}</p>
-                      ) : null}
-                    </div>
-                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground tabular-nums">
-                      {dateFormatter.format(new Date(item.addedAt))}
-                    </span>
-                    {canManageItems ? (
-                      <DeleteButton
-                        itemName={item.entityName ?? 'this item'}
-                        label="Remove"
-                        variant="ghost"
-                        onConfirm={() =>
-                          removeItem.mutate({
-                            entityType: item.entityType,
-                            entityId: item.entityId,
-                          })
-                        }
-                      />
-                    ) : null}
-                  </li>
-                ))}
-              </List.Items>
-            )}
-          </SectionCard>
-
-          <SectionCard>
-            <ListHeader
-              action={
-                isOwner ? (
-                  <InviteMemberDialog collectionId={collectionId} ownEmail={currentUserEmail} />
-                ) : undefined
-              }
-              count={members.length}
-              title="Collaborators"
-            />
-            <List.Items ariaLabel="Collaborators">
-              {members.map((member) => {
-                const isSelf = member.userId === currentUserId;
-                const isPendingInvite = !member.acceptedAt;
-                const canManage = isOwner && !isSelf && member.role !== 'owner';
-                return (
-                  <li
-                    key={member.id}
-                    className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5"
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className="truncate text-sm text-foreground">
-                        {memberDisplayName(member)}
-                      </span>
-                      {isOwner && !isSelf && member.role !== 'owner' ? (
-                        <RoleSelect
-                          collectionId={collectionId}
-                          memberId={member.id}
-                          role={member.role}
-                        />
-                      ) : (
-                        <Badge variant={member.role === 'owner' ? 'default' : 'secondary'}>
-                          {member.role}
-                        </Badge>
-                      )}
-                      {isPendingInvite ? (
-                        <Badge className="gap-1" variant="outline">
-                          <Mail className="size-3" /> Pending
-                        </Badge>
-                      ) : null}
-                    </div>
-                    {canManage ? (
-                      <DeleteButton
-                        itemName={memberDisplayName(member)}
-                        label="Remove collaborator"
-                        variant="ghost"
-                        disabled={
-                          removeMember.isPending && removeMember.variables?.memberId === member.id
-                        }
-                        onConfirm={() => removeMember.mutate({ memberId: member.id })}
-                      />
-                    ) : null}
-                  </li>
-                );
-              })}
-            </List.Items>
-          </SectionCard>
+          <CollectionItemsCard
+            canManageItems={canManageItems}
+            items={items}
+            onRemoveItem={handleRemoveItem}
+          />
+          <CollectionMembersCard
+            collectionId={collectionId}
+            currentUserEmail={currentUserEmail}
+            currentUserId={currentUserId}
+            isOwner={isOwner}
+            members={members}
+            onRemoveMember={handleRemoveMember}
+            removingMemberId={removingMemberId}
+          />
         </div>
       ) : null}
     </div>

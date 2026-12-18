@@ -8,9 +8,6 @@ type ChatSpeechRunRow = Selectable<AppChatSpeechRuns>;
 
 export type ChatSpeechRunStatus = 'pending' | 'succeeded' | 'failed';
 export type ChatSpeechReconciliationStatus = 'pending' | 'succeeded' | 'failed';
-// Whether anyone listened to the audio a run made. `not_tracked` is on-demand speech and runs from
-// before this was recorded. `pending` is live audio still waiting for the phone's report, and
-// `unreported` is a report that never came.
 export type ChatSpeechHeardStatus =
   | 'not_tracked'
   | 'pending'
@@ -55,7 +52,6 @@ export interface CreateChatSpeechRunInput {
   usageEventId: string;
   provider: string;
   characterCount: number;
-  // Live audio that is still waiting to find out whether it was heard.
   heard?: ChatSpeechHeardInput;
 }
 
@@ -196,7 +192,6 @@ export const ChatSpeechRunRepository = {
     return row ? toRecord(row) : null;
   },
 
-  // The newest run for a message, which is the one a heard report is about.
   async getLatestByMessageId(
     handle: DbHandle,
     messageId: string,
@@ -213,8 +208,6 @@ export const ChatSpeechRunRepository = {
     return row ? toRecord(row) : null;
   },
 
-  // Records what the phone reported. Only a run still `pending` can change, so a report that
-  // arrives twice, or after the sweep gave up on it, does not rewrite the record.
   async recordHeard(
     handle: DbHandle,
     input: { id: string } & ChatSpeechHeardInput,

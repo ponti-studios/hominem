@@ -1,14 +1,7 @@
-# Sourced by maestro-run.sh, which provides TESTS_DIR, METRO_URL_ENCODED, booted_udid and
-# reset_keyboard_service.
-#
-# When the Maestro driver dies, the running flow and every flow after it fail within seconds, and a
-# busy Mac can keep it from starting at all. Flows the driver let down run again on a fresh one. A
-# flow that failed on its own is never rerun.
 
 MAESTRO_CRASH_RETRIES="${MAESTRO_CRASH_RETRIES:-2}"
 export MAESTRO_DRIVER_STARTUP_TIMEOUT="${MAESTRO_DRIVER_STARTUP_TIMEOUT:-180000}"
 
-# A flow the driver died under either logged that it lost the device, or stopped mid-command.
 flow_lost_driver() {
   grep -qE 'DeviceUnreachableException|XCUITestServerError\$Unreachable' "$1/logs/maestro.log" 2>/dev/null ||
     jq -e 'any(.[]; .metadata.status == "RUNNING")' "$1/commands.json" >/dev/null 2>&1
@@ -46,10 +39,8 @@ run_flows_surviving_driver_crashes() {
       fi
     done < <(find "$output_root/attempt-$attempt" -name commands.json 2>/dev/null)
 
-    # No flow wrote anything, so the driver never got going.
     [[ "$started" -eq 1 ]] || lost=("${targets[@]}")
 
-    # Nothing to rerun: the exit status of this attempt stands.
     [[ "${#lost[@]}" -gt 0 ]] || break
     if [[ "$attempt" -ge "$MAESTRO_CRASH_RETRIES" ]]; then
       echo "maestro: the driver still failed after $attempt reruns" >&2

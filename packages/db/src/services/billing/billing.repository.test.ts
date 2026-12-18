@@ -153,8 +153,6 @@ describe('billing repository', () => {
     expect(updated.founding).toBe(true);
     expect(updated.cancelAtPeriodEnd).toBe(true);
 
-    // An AI-tier update arrives with no founding request and a higher price. The seat still belongs
-    // to that subscription, so switching back to Core stays at the locked £7.99.
     const onAi = await save(
       input(holder, {
         tier: 'ai',

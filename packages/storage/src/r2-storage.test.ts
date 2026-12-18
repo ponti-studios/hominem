@@ -35,7 +35,6 @@ describe('direct upload (quarantine then finalize)', () => {
   const png = Buffer.from([
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52,
   ]);
-  // In test mode the service is backed by the in-memory store; narrow to its file map.
   if (!('files' in fileStorageService) || !(fileStorageService.files instanceof Map)) {
     throw new Error('expected in-memory storage in tests');
   }

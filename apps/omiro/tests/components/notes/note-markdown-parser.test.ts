@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { parseNoteMarkdown } from '~/components/notes/note-markdown-parser';
 
-// [type, the text the range covers], so expectations read like the note.
 function slices(input: string) {
   return parseNoteMarkdown(input).map((range) => [
     range.type,
@@ -120,8 +119,6 @@ describe('parseNoteMarkdown', () => {
     expect(slices('a\n**b**\n')).toEqual(slices('**b**'));
   });
 
-  // A long line of openers that never close used to rescan to the end from each one (quadratic). On the
-  // JS engine this finishes in about a millisecond; the generous bound only catches a regression.
   it.each(['_a ', '**a ', '~~a ', '`a ', 'a_b_c '])(
     'stays fast on 50,000 characters of "%s"',
     (unit) => {

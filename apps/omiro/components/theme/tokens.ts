@@ -1,5 +1,3 @@
-// Design tokens: plain data with no runtime dependencies, so they can be
-// shared by the restyle theme, native modules and tests alike.
 import { colorThemes, radii } from '@ponti-studios/ui/tokens';
 import type { TextStyle } from 'react-native';
 
@@ -7,15 +5,10 @@ export const fontFamilies = {
   sans: 'Geist',
   mono: 'Geist Mono',
   pixel: 'Geist Pixel Square',
-  // Fraunces, the studio serif. Used where someone is being spoken to: the hosted sign-in's
-  // headings, the assistant's replies and the new-chat greeting. Everything else stays sans.
   serif: 'Fraunces',
   serifMedium: 'Fraunces Medium',
 } as const;
 
-// The studio identity, read from `@ponti-studios/ui` so mobile and web share one
-// palette. This file only maps its roles onto the names screens use; it holds no
-// color values of its own.
 function palette(mode: ColorTheme) {
   return {
     background: mode.background,
@@ -45,7 +38,6 @@ function palette(mode: ColorTheme) {
     input: mode['control-border'],
     ring: mode['focus-ring'],
     overlayScrim: mode['overlay-scrim'],
-    // Text and icons over the dark image scrim, in both modes.
     scrimForeground: colorThemes.light.card,
     chart1: mode['chart-1'],
     chart2: mode['chart-2'],
@@ -75,7 +67,6 @@ export const spacing = {
   '6xl': 48,
 } as const;
 
-// Web's shapes: controls take 12, cards and sheets 24, badges are pills.
 export const borderRadii = {
   sm: radii.lg,
   md: radii.xl,
@@ -102,9 +93,6 @@ export const shadows = {
   md: [
     { color: '#00000024', offsetX: 0, offsetY: 3, blurRadius: 6, spreadDistance: 0, inset: false },
   ],
-  // The one soft shadow in the system, only under chrome that floats over
-  // content. List rows and cards stay flat -- blur shadows on every row are the
-  // classic scroll-jank source.
   float: [
     { color: '#14121F29', offsetX: 0, offsetY: 8, blurRadius: 24, spreadDistance: 0, inset: false },
   ],
@@ -191,7 +179,6 @@ export const textVariants = {
     fontWeight: '500',
     letterSpacing: 0.2,
   },
-  // The mono section label above titles and groups.
   overline: {
     fontFamily: fontFamilies.mono,
     fontSize: 11,

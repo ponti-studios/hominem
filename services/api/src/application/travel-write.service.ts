@@ -68,7 +68,7 @@ const FIELDS: Record<Entity, Record<string, string>> = {
   },
   idea: { idea: 'idea', type: 'type', status: 'status', notes: 'notes' },
 };
-const table = (entity: Entity) => sql.raw(`app.${TABLE[entity]}`);
+const table = (entity: Entity) => sql.id('app', TABLE[entity]);
 const snake = (value: Row): Row =>
   Object.fromEntries(
     Object.entries(value).map(([key, val]) => [

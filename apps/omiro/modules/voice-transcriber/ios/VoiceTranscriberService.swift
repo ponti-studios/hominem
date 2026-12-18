@@ -3,11 +3,6 @@ import Foundation
 import Speech
 import os.log
 
-// Reserves the locale's on-device model with the system and downloads its
-// assets if they aren't installed yet. Reservation is left in place after
-// this returns (rather than released at the end of each call) so repeat
-// transcriptions don't pay the download/allocation cost every time — this
-// mirrors Apple's own SpeechAnalyzer sample usage.
 func ensureModelReady(for transcriber: SpeechTranscriber, locale: Locale) async throws {
   let supportedLocales = await SpeechTranscriber.supportedLocales
   let isSupported = supportedLocales.contains { $0.identifier(.bcp47) == locale.identifier(.bcp47) }
@@ -50,11 +45,7 @@ func ensureModelReady(for transcriber: SpeechTranscriber, locale: Locale) async 
   }
 }
 
-// Reads the recorded file in chunks, converts each chunk to the analyzer's
-// negotiated format, and yields it into the analyzer's input stream —
-// SpeechAnalyzer has no built-in "transcribe this file" entry point, only a
-// live `AsyncSequence<AnalyzerInput>`, so a pre-recorded file is fed through
-// the same streaming interface a microphone would use.
+// SpeechAnalyzer has no file API: feed the file through the same AnalyzerInput stream as mic audio.
 func streamFile(
   at fileURL: URL,
   targetFormat: AVAudioFormat,
@@ -117,8 +108,6 @@ func transcribeAudioFile(at audioUri: String) async throws -> VoiceTranscription
     )
   }
 
-  // SpeechAnalyzer is on-device only by design — there is no server-based
-  // fallback mode to opt into, unlike the legacy SFSpeechRecognizer.
   let transcriber = SpeechTranscriber(
     locale: locale,
     transcriptionOptions: [],
@@ -137,10 +126,6 @@ func transcribeAudioFile(at audioUri: String) async throws -> VoiceTranscription
 
   let (inputSequence, inputBuilder) = AsyncStream<AnalyzerInput>.makeStream()
 
-  // Consumed concurrently with feeding the file below — SpeechAnalyzer
-  // streams results as they become available rather than returning a single
-  // value, so results are accumulated in a background task the same way
-  // Apple's own sample app does it.
   let resultsTask = Task<String, Error> {
     var finalizedText = ""
     for try await result in transcriber.results where result.isFinal {

@@ -1,9 +1,5 @@
 -- +goose Up
 -- +goose StatementBegin
--- The career worklog: a timestamped record of work as it happens. Unlike the rest of the
--- career domain (profile, engagements, projects, skills) this is the mutable layer — what
--- was broken, what was done, what it changed. `raw_note` holds the user's words verbatim
--- and is immutable after insert; everything else may be amended.
 CREATE TYPE app.career_worklog_impact_status AS ENUM ('open', 'closed');
 CREATE TYPE app.career_worklog_sensitivity AS ENUM ('public_safe', 'internal', 'mixed');
 
@@ -28,14 +24,9 @@ CREATE TABLE app.career_worklog_entries (
   known_limits text,
   evidence jsonb NOT NULL DEFAULT '[]'::jsonb,
   raw_note text NOT NULL,
-  -- The engagement is required, so the composite key pins it to the owner: a worklog
-  -- entry can never point at another user's engagement. Deleting the engagement deletes
-  -- its worklog entries, mirroring app.career_project_engagements.
   CONSTRAINT career_worklog_entries_owner_engagement_fkey
     FOREIGN KEY (owner_userid, engagement_id)
     REFERENCES app.career_engagements (owner_userid, id) ON DELETE CASCADE,
-  -- The project is optional, so the link is dropped rather than the entry: a deleted
-  -- project must not erase the record of the work that happened under it.
   CONSTRAINT career_worklog_entries_project_fkey
     FOREIGN KEY (project_id) REFERENCES app.career_projects (id) ON DELETE SET NULL,
   CONSTRAINT career_worklog_entries_window_check
@@ -66,10 +57,6 @@ CREATE TRIGGER set_updated_at_career_worklog_entries
   FOR EACH ROW EXECUTE FUNCTION set_updated_at_snake();
 
 ALTER TABLE app.career_worklog_entries ENABLE ROW LEVEL SECURITY;
--- FORCE as well as ENABLE: without it the table owner bypasses the policy, so the
--- owner check would give no defense if a future query ever dropped its owner
--- predicate. Every newer app.* table (finance, people, travel, notes, tasks) does
--- the same.
 ALTER TABLE app.career_worklog_entries FORCE ROW LEVEL SECURITY;
 CREATE POLICY career_worklog_entries_owner ON app.career_worklog_entries
   FOR ALL

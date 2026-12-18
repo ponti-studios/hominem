@@ -30,7 +30,7 @@ export function renderAuthShell(input: { entry: LoginEntry; init?: unknown; titl
           rel="stylesheet"
         />
         {assets.styles.map((href) => (
-          <link href={href} rel="stylesheet" />
+          <link href={href} key={href} rel="stylesheet" />
         ))}
         {input.init !== undefined ? (
           <script
@@ -40,7 +40,7 @@ export function renderAuthShell(input: { entry: LoginEntry; init?: unknown; titl
           />
         ) : null}
         {assets.scripts.map((src) => (
-          <script defer src={src} type="module" />
+          <script defer key={src} src={src} type="module" />
         ))}
       </head>
       <body>

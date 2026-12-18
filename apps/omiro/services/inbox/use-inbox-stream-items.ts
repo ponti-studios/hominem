@@ -50,7 +50,6 @@ export function useInboxStreamItems({ enabled = true }: UseInboxStreamItemsOptio
       return indexInboxPage(queryClient, page);
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor,
-    // Coming back to the list must not refetch every loaded page, unless something marked it stale.
     refetchOnMount: (query) => (query.state.isInvalidated ? 'always' : false),
     refetchOnWindowFocus: false,
     staleTime: INBOX_STREAM_STALE_TIME_MS,
@@ -77,7 +76,6 @@ export function useInboxStreamItems({ enabled = true }: UseInboxStreamItemsOptio
     items,
     error: inboxQuery.error,
     isInitialLoading: restoredState.isInitialLoading,
-    // Reloading what is already on screen, as opposed to loading older rows.
     isRefreshing: restoredState.isRefreshing && !inboxQuery.isFetchingNextPage,
     fetchNextPage: () => inboxQuery.fetchNextPage(),
     hasNextPage: inboxQuery.hasNextPage,

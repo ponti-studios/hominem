@@ -1,6 +1,6 @@
 import { format, isValid, parseISO } from 'date-fns';
 import { X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   FiltersSheet,
@@ -46,22 +46,23 @@ function describeDay(prefix: string, value: string) {
  */
 function Search({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const [text, setText] = useState(value);
-  const sent = useRef(value);
+  const [sent, setSent] = useState(value);
+  const [seenValue, setSeenValue] = useState(value);
 
-  useEffect(() => {
-    if (value === sent.current) return;
-    sent.current = value;
+  if (value !== seenValue) {
+    setSeenValue(value);
+    setSent(value);
     setText(value);
-  }, [value]);
+  }
 
   useEffect(() => {
-    if (text === sent.current) return;
+    if (text === sent) return;
     const timer = window.setTimeout(() => {
-      sent.current = text;
+      setSent(text);
       onChange(text);
     }, 200);
     return () => window.clearTimeout(timer);
-  }, [onChange, text]);
+  }, [onChange, sent, text]);
 
   return (
     <SearchInput
@@ -134,9 +135,10 @@ function appliedFilters(
   const entry = (key: string, label: string | null | undefined, remove: Applied['remove']) =>
     label ? [{ key, label, remove }] : [];
 
+  const accountIdSet = new Set(values.accountIds);
   return [
     ...accounts
-      .filter(({ id }) => values.accountIds.includes(id))
+      .filter(({ id }) => accountIdSet.has(id))
       .flatMap(({ id, name }) =>
         entry(id, name, { accountIds: values.accountIds.filter((other) => other !== id) }),
       ),

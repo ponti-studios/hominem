@@ -5,10 +5,6 @@ import type { AppProactivityRuns, Json } from '../../types/database';
 
 type RunRow = Selectable<AppProactivityRuns>;
 
-/**
- * One stored evaluation run. `run` is the engine's validated document; the
- * caller parses it against its own contract instead of db mirroring it.
- */
 export interface ProactivityRunRecord {
   id: string;
   ownerUserId: string;
@@ -36,11 +32,6 @@ function toRunRecord(row: RunRow): ProactivityRunRecord {
   };
 }
 
-/**
- * Stores evaluation runs. Commits are idempotent per (owner, trigger): a repeat
- * insert returns the run that is already stored, which is exactly the journal
- * contract the engine relies on.
- */
 export const ProactivityRunsRepository = {
   async commit(handle: DbHandle, input: CommitProactivityRunInput): Promise<ProactivityRunRecord> {
     const inserted = await handle

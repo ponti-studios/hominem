@@ -12,40 +12,42 @@ let timer: ReturnType<typeof setInterval> | null = null;
 export async function recordUnreported(
   lost: ReadonlyArray<{ generationId: string; userId: string }>,
 ): Promise<void> {
-  for (const { generationId, userId } of lost) {
-    try {
-      const run = await ChatRepository.getGenerationRunById(db, generationId, userId);
-      if (!run?.assistantMessageId) continue;
-      const speechRun = await ChatSpeechRunRepository.getLatestByMessageId(
-        db,
-        run.assistantMessageId,
-        userId,
-      );
-      if (!speechRun) continue;
-      const recorded = await ChatSpeechRunRepository.recordHeard(db, {
-        id: speechRun.id,
-        heardStatus: 'unreported',
-        generatedClipCount: speechRun.generatedClipCount,
-        unheardReason: 'no_report',
-        audioStored: false,
-      });
-      if (recorded) {
-        logger.info('chat_speech_audio_unheard', {
-          speechRunId: recorded.id,
-          generationId,
+  await Promise.all(
+    lost.map(async ({ generationId, userId }) => {
+      try {
+        const run = await ChatRepository.getGenerationRunById(db, generationId, userId);
+        if (!run?.assistantMessageId) return;
+        const speechRun = await ChatSpeechRunRepository.getLatestByMessageId(
+          db,
+          run.assistantMessageId,
+          userId,
+        );
+        if (!speechRun) return;
+        const recorded = await ChatSpeechRunRepository.recordHeard(db, {
+          id: speechRun.id,
           heardStatus: 'unreported',
-          reason: 'no_report',
-          generatedClips: recorded.generatedClipCount,
-          characterCount: recorded.characterCount,
+          generatedClipCount: speechRun.generatedClipCount,
+          unheardReason: 'no_report',
+          audioStored: false,
+        });
+        if (recorded) {
+          logger.info('chat_speech_audio_unheard', {
+            speechRunId: recorded.id,
+            generationId,
+            heardStatus: 'unreported',
+            reason: 'no_report',
+            generatedClips: recorded.generatedClipCount,
+            characterCount: recorded.characterCount,
+          });
+        }
+      } catch (error) {
+        logger.warn('chat_speech_unreported_failed', {
+          generationId,
+          errorName: error instanceof Error ? error.name : 'UnknownError',
         });
       }
-    } catch (error) {
-      logger.warn('chat_speech_unreported_failed', {
-        generationId,
-        errorName: error instanceof Error ? error.name : 'UnknownError',
-      });
-    }
-  }
+    }),
+  );
 }
 
 // Starts the sweep the first time audio is held, so a process that never speaks never runs it.

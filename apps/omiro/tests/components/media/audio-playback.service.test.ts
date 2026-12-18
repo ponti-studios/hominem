@@ -6,8 +6,6 @@ const players: FakePlayer[] = [];
 class FakePlayer {
   volume = 0;
   removed = false;
-  // Like the native player: only pause() silences it. remove() just drops the handle, and the
-  // sound carries on until the handle is garbage collected.
   playing = false;
   pausedBeforeRemove = false;
   listener: ((status: Record<string, unknown>) => void) | null = null;
@@ -70,6 +68,7 @@ const {
   setSpeechEndedHandler,
   stopAudioReply,
   stopSpeechForGeneration,
+  toggleAudioPause,
 } = await import('~/components/media/audio-playback.service');
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -147,9 +146,34 @@ describe('audio playback', () => {
     players[1]?.emit({ error: 'could not load' });
     expect(getPlaybackSnapshot()).toMatchObject({ activeMessageId: null, playing: false });
   });
+
+  it('pauses and resumes a stored reply without clearing it', async () => {
+    playAudioReply('m1', 'http://x/a.mp3', true);
+    await flush();
+
+    toggleAudioPause();
+    expect(players[0]?.playing).toBe(false);
+    expect(getPlaybackSnapshot()).toMatchObject({
+      activeMessageId: 'm1',
+      playing: true,
+      paused: true,
+    });
+
+    toggleAudioPause();
+    expect(players[0]?.playing).toBe(true);
+    expect(getPlaybackSnapshot()).toEqual({
+      activeMessageId: 'm1',
+      playing: true,
+      auto: true,
+    });
+  });
+
+  it('does nothing when toggling pause without an active reply', () => {
+    toggleAudioPause();
+    expect(getPlaybackSnapshot()).toMatchObject({ activeMessageId: null, playing: false });
+  });
 });
 
-// Each test speaks a reply of its own: a stopped reply's id stays stopped, as it should.
 let currentGeneration = 'g0';
 let generationCount = 0;
 const clip = (index: number, generationId = currentGeneration) => ({
@@ -196,7 +220,6 @@ describe('streamed speech', () => {
     playSpeechChunk(clip(1));
     await flush();
 
-    // Both players exist already; only the first is playing.
     expect(players).toHaveLength(2);
     expect(order.filter((step) => step === 'play')).toHaveLength(1);
 
@@ -210,7 +233,6 @@ describe('streamed speech', () => {
     playSpeechChunk(clip(0));
     await flush();
     players[0]?.emit({ didJustFinish: true });
-    // Nothing left but more may come, so it has not ended.
     expect(getPlaybackSnapshot().playing).toBe(true);
 
     playSpeechChunk(clip(1));
@@ -339,7 +361,6 @@ describe('streamed speech', () => {
       expect(stored?.source.uri).toBe('http://x/stored.mp3');
       expect(stored?.playing).toBe(true);
 
-      // The old reply's clip reporting that it finished must not end the new one.
       liveClip?.emit({ didJustFinish: true });
       expect(getPlaybackSnapshot()).toMatchObject({ activeMessageId: 'm-stored', playing: true });
       expect(stored?.playing).toBe(true);
@@ -367,7 +388,6 @@ describe('streamed speech', () => {
 
       expect(players.every((player) => !player.playing)).toBe(true);
       expect(getPlaybackSnapshot()).toEqual({ activeMessageId: null, playing: false, auto: false });
-      // A clip still on its way for that run is ignored.
       const before = players.length;
       speak('run-fails', 1);
       await flush();
@@ -428,7 +448,6 @@ describe('streamed speech', () => {
       data: final ? '' : 'AAAA',
       final,
     });
-    // The clip that is playing reports that it reached its end.
     const finishCurrent = () =>
       players
         .filter((player) => player.playing)
@@ -545,7 +564,6 @@ describe('streamed speech', () => {
       restartSpeechForGeneration('retry-me');
 
       expect(ended).toEqual([]);
-      // The retry is a fresh count: its own clips, its own ending.
       playSpeechChunk(clipOf('retry-me', 0));
       playSpeechChunk(clipOf('retry-me', 1, true));
       await flush();
@@ -591,5 +609,43 @@ describe('streamed speech', () => {
       expect(() => stopAudioReply()).not.toThrow();
       expect(getPlaybackSnapshot()).toEqual({ activeMessageId: null, playing: false, auto: false });
     });
+  });
+});
+
+describe('streamed speech pause', () => {
+  beforeEach(() => {
+    stopAudioReply();
+    currentGeneration = `gp${(generationCount += 1)}`;
+    order.length = 0;
+    players.length = 0;
+    deletedFiles.length = 0;
+  });
+
+  it('pauses the current clip and resumes where it left off', async () => {
+    playSpeechChunk(clip(0, currentGeneration));
+    await flush();
+    expect(players[0]?.playing).toBe(true);
+
+    toggleAudioPause();
+    expect(players[0]?.playing).toBe(false);
+    expect(getPlaybackSnapshot()).toMatchObject({ playing: true, paused: true });
+
+    toggleAudioPause();
+    expect(players[0]?.playing).toBe(true);
+    expect(getPlaybackSnapshot()).toMatchObject({ playing: true });
+    expect(getPlaybackSnapshot().paused).toBeUndefined();
+  });
+
+  it('holds the next clip until resumed', async () => {
+    playSpeechChunk(clip(0, currentGeneration));
+    playSpeechChunk(clip(1, currentGeneration));
+    await flush();
+    toggleAudioPause();
+    players[0]?.emit({ didJustFinish: true });
+    expect(order.filter((step) => step === 'play')).toHaveLength(1);
+
+    toggleAudioPause();
+    expect(order.filter((step) => step === 'play')).toHaveLength(2);
+    expect(players[1]?.playing).toBe(true);
   });
 });

@@ -18,7 +18,7 @@ export const webAuthConfig = {
   fallback: '/tasks',
 } as const;
 
-export function hostedLoginUrl(next?: string | null) {
+export function safeHostedLoginUrl(next?: string | null) {
   return buildHostedLoginUrl({
     apiBaseUrl: serverEnv.VITE_PUBLIC_API_URL,
     appOrigin: serverEnv.PUBLIC_APP_URL,

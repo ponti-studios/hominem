@@ -14,7 +14,10 @@ export async function financeSeed(userId: string, input: z.output<typeof finance
     ? await importSyncDoctrine(userId, { doctrine: input.doctrine })
     : null;
   const accounts = [];
-  for (const account of input.accounts) {
+  let accountIndex = 0;
+  while (accountIndex < input.accounts.length) {
+    const account = input.accounts[accountIndex]!;
+    accountIndex += 1;
     const type = (account.accountType ?? '').toUpperCase();
     const accountType = type.includes('SAVING') || type.includes('GOAL') ? 'savings' : 'checking';
     const request = financeAccountCreateInputSchema.parse({

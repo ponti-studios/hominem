@@ -1,6 +1,6 @@
 import { describeChange, type ChangeLine } from '@hominem/rpc/task-change';
-import type { ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { useCallback, type ReactNode } from 'react';
+import { FlatList, Text, View } from 'react-native';
 
 import { hairline, useStyles, withAlpha } from '~/components/theme';
 import { PressableScale } from '~/components/ui/pressable-scale';
@@ -46,8 +46,8 @@ function CardButton({ disabled, label, onPress, primary }: CardButtonProps) {
   );
 }
 
-function Lines({ lines }: { lines: ChangeLine[] }) {
-  const styles = useStyles((theme) => ({
+function useChangeLineStyles() {
+  return useStyles((theme) => ({
     list: { flexGrow: 0, maxHeight: 192 },
     line: {
       alignItems: 'center',
@@ -67,16 +67,42 @@ function Lines({ lines }: { lines: ChangeLine[] }) {
     },
     to: { ...theme.textVariants.subhead, color: theme.colors.background, fontWeight: '600' },
   }));
+}
+
+function ChangeLineRow({
+  index,
+  line,
+  styles,
+}: {
+  index: number;
+  line: ChangeLine;
+  styles: ReturnType<typeof useChangeLineStyles>;
+}) {
   return (
-    <ScrollView nestedScrollEnabled style={styles.list}>
-      {lines.map((line, index) => (
-        <View key={`${line.what}${line.to}`} style={[styles.line, index > 0 && styles.divided]}>
-          <Text style={styles.what}>{line.what}</Text>
-          {line.from ? <Text style={styles.from}>{line.from}</Text> : null}
-          {line.to ? <Text style={styles.to}>{line.to}</Text> : null}
-        </View>
-      ))}
-    </ScrollView>
+    <View style={[styles.line, index > 0 && styles.divided]}>
+      <Text style={styles.what}>{line.what}</Text>
+      {line.from ? <Text style={styles.from}>{line.from}</Text> : null}
+      {line.to ? <Text style={styles.to}>{line.to}</Text> : null}
+    </View>
+  );
+}
+
+function Lines({ lines }: { lines: ChangeLine[] }) {
+  const styles = useChangeLineStyles();
+  const renderItem = useCallback(
+    ({ item, index }: { item: ChangeLine; index: number }) => (
+      <ChangeLineRow index={index} line={item} styles={styles} />
+    ),
+    [styles],
+  );
+  return (
+    <FlatList
+      data={lines}
+      keyExtractor={(line, index) => `${line.what}-${line.to}-${index}`}
+      nestedScrollEnabled
+      renderItem={renderItem}
+      style={styles.list}
+    />
   );
 }
 
@@ -90,17 +116,8 @@ interface TaskReplyCardProps {
   reply: CommandReply;
 }
 
-// Web's dark answer card: what happened, one line per change, and what can be done about it.
-export function TaskReplyCard({
-  busy,
-  onAddPlain,
-  onChoose,
-  onConfirmDelete,
-  onDismiss,
-  onUndo,
-  reply,
-}: TaskReplyCardProps) {
-  const styles = useStyles((theme) => ({
+function useTaskReplyCardStyles() {
+  return useStyles((theme) => ({
     card: {
       backgroundColor: theme.colors.foreground,
       borderCurve: 'continuous',
@@ -113,59 +130,105 @@ export function TaskReplyCard({
     question: { ...theme.textVariants.subhead, color: theme.colors.background, fontWeight: '600' },
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   }));
-  const card = (children: ReactNode) => (
+}
+
+type CardStyles = ReturnType<typeof useTaskReplyCardStyles>;
+
+function ReplyCardShell({ children, styles }: { children: ReactNode; styles: CardStyles }) {
+  return (
     <View accessibilityLiveRegion="polite" style={styles.card} testID="task-reply">
       {children}
     </View>
   );
+}
 
-  if (reply.type === 'failed') {
-    return card(
-      <>
-        <Text style={styles.message}>{reply.message}</Text>
-        <View style={styles.actions}>
-          {reply.text ? (
-            <CardButton
-              disabled={busy}
-              label="Add as a plain task"
-              onPress={() => onAddPlain(reply.text)}
-              primary
-            />
-          ) : null}
-          <CardButton label="Okay" onPress={onDismiss} />
-        </View>
-      </>,
-    );
-  }
+function FailedReply({
+  busy,
+  onAddPlain,
+  onDismiss,
+  reply,
+  styles,
+}: {
+  busy: boolean;
+  onAddPlain: (text: string) => void;
+  onDismiss: () => void;
+  reply: Extract<CommandReply, { type: 'failed' }>;
+  styles: CardStyles;
+}) {
+  return (
+    <ReplyCardShell styles={styles}>
+      <Text style={styles.message}>{reply.message}</Text>
+      <View style={styles.actions}>
+        {reply.text ? (
+          <CardButton
+            disabled={busy}
+            label="Add as a plain task"
+            onPress={() => onAddPlain(reply.text)}
+            primary
+          />
+        ) : null}
+        <CardButton label="Okay" onPress={onDismiss} />
+      </View>
+    </ReplyCardShell>
+  );
+}
 
-  if (reply.type === 'receipt') {
-    return card(
-      <>
-        <Text style={styles.message}>{reply.message}</Text>
-        <Lines lines={reply.lines} />
-        <View style={styles.actions}>
-          {reply.undo.length > 0 || reply.plainTaskId ? (
-            <CardButton disabled={busy} label="Undo" onPress={() => onUndo(reply)} />
-          ) : null}
-          <CardButton label="Okay" onPress={onDismiss} />
-        </View>
-      </>,
-    );
-  }
+function ReceiptReply({
+  busy,
+  onDismiss,
+  onUndo,
+  reply,
+  styles,
+}: {
+  busy: boolean;
+  onDismiss: () => void;
+  onUndo: (reply: CommandReply) => void;
+  reply: Extract<CommandReply, { type: 'receipt' }>;
+  styles: CardStyles;
+}) {
+  const canUndo = reply.undo.length > 0 || reply.plainTaskId;
+  return (
+    <ReplyCardShell styles={styles}>
+      <Text style={styles.message}>{reply.message}</Text>
+      <Lines lines={reply.lines} />
+      <View style={styles.actions}>
+        {canUndo ? <CardButton disabled={busy} label="Undo" onPress={() => onUndo(reply)} /> : null}
+        <CardButton label="Okay" onPress={onDismiss} />
+      </View>
+    </ReplyCardShell>
+  );
+}
 
+function ResultReply({
+  busy,
+  onChoose,
+  onConfirmDelete,
+  onDismiss,
+  onUndo,
+  reply,
+  styles,
+}: {
+  busy: boolean;
+  onChoose: (text: string, taskId: string) => void;
+  onConfirmDelete: (result: CommandResult) => void;
+  onDismiss: () => void;
+  onUndo: (reply: CommandReply) => void;
+  reply: Extract<CommandReply, { type: 'result' }>;
+  styles: CardStyles;
+}) {
   const { result, text } = reply;
   const asking = result.deletes.length > 0;
-  return card(
-    <>
-      {/* A delete with nothing else done is just the question: the model tends to word it
-          as already happening. */}
-      {asking && result.changes.length === 0 ? null : (
-        <Text style={styles.message}>{result.reply}</Text>
-      )}
-      {result.changes.length > 0 ? <Lines lines={result.changes.flatMap(describeChange)} /> : null}
-      {result.matches.length > 0 ? (
-        <Lines lines={result.matches.map((task) => ({ what: task.title, from: '', to: '' }))} />
-      ) : null}
+  const showMessage = !asking || result.changes.length > 0;
+  const changes = result.changes.flatMap(describeChange);
+  const matches = result.matches.map((task) => ({ what: task.title, from: '', to: '' }));
+  const showUndo = result.changes.length > 0;
+  const label = asking ? 'Keep it' : result.choices.length > 0 ? 'Never mind' : 'Okay';
+
+  return (
+    <ReplyCardShell styles={styles}>
+      {showMessage ? <Text style={styles.message}>{result.reply}</Text> : null}
+      {result.changes.length > 0 ? <Lines lines={changes} /> : null}
+      {result.matches.length > 0 ? <Lines lines={matches} /> : null}
       {result.deletes.map((task) => (
         <Text key={task.id} style={styles.question}>
           {`Delete “${task.title}”${
@@ -193,14 +256,56 @@ export function TaskReplyCard({
             primary
           />
         ))}
-        {result.changes.length > 0 ? (
+        {showUndo ? (
           <CardButton disabled={busy} label="Undo" onPress={() => onUndo(reply)} />
         ) : null}
-        <CardButton
-          label={asking ? 'Keep it' : result.choices.length > 0 ? 'Never mind' : 'Okay'}
-          onPress={onDismiss}
-        />
+        <CardButton label={label} onPress={onDismiss} />
       </View>
-    </>,
+    </ReplyCardShell>
+  );
+}
+
+export function TaskReplyCard({
+  busy,
+  onAddPlain,
+  onChoose,
+  onConfirmDelete,
+  onDismiss,
+  onUndo,
+  reply,
+}: TaskReplyCardProps) {
+  const styles = useTaskReplyCardStyles();
+  if (reply.type === 'failed') {
+    return (
+      <FailedReply
+        busy={busy}
+        onAddPlain={onAddPlain}
+        onDismiss={onDismiss}
+        reply={reply}
+        styles={styles}
+      />
+    );
+  }
+  if (reply.type === 'receipt') {
+    return (
+      <ReceiptReply
+        busy={busy}
+        onDismiss={onDismiss}
+        onUndo={onUndo}
+        reply={reply}
+        styles={styles}
+      />
+    );
+  }
+  return (
+    <ResultReply
+      busy={busy}
+      onChoose={onChoose}
+      onConfirmDelete={onConfirmDelete}
+      onDismiss={onDismiss}
+      onUndo={onUndo}
+      reply={reply}
+      styles={styles}
+    />
   );
 }

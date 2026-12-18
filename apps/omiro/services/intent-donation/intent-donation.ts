@@ -19,7 +19,6 @@ function donateIntent(name: IntentName): void {
   );
 }
 
-/** Call when the user creates a new note manually. */
 export function donateAddNoteIntent(): void {
   donateIntent('AddNoteIntent');
 }

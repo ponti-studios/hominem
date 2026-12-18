@@ -164,7 +164,6 @@ export async function getFinanceRecentTransactions(
   return { transactions, count: transactions.length };
 }
 
-/** Tag names per transaction, owner-scoped, for a bounded set of transaction ids. */
 export async function getTransactionTagNames(
   ownerUserId: string,
   ids: readonly string[],

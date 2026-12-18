@@ -37,9 +37,7 @@ function hash(value: string): string {
 }
 
 export interface CreateImportPlanOptions {
-  /** Line numbers forced credit by a verified description-split rule. */
   forcedCreditLines?: ReadonlySet<number>;
-  /** Ledger composite keys already in the books (any source) — matches deselect by default. */
   existingCompositeKeys?: ReadonlySet<string>;
 }
 
@@ -150,9 +148,6 @@ export function updatePlanSelection(
   plan: ImportPlan,
   selectedRowIds: ReadonlySet<string>,
 ): ImportPlan {
-  // A ledger-duplicate row present in the submitted selection got there by
-  // explicit user tick (planning deselects them all), which clears the
-  // apply-time enforcement marker — the tick is the override.
   const transactions = plan.transactions.map((transaction) => ({
     ...transaction,
     selected: selectedRowIds.has(transaction.rowId),

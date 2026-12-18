@@ -1,6 +1,6 @@
 import { redirect } from 'react-router';
 
-import { webAuthConfig, hostedLoginUrl } from '~/lib/hosted-auth.server';
+import { webAuthConfig, safeHostedLoginUrl } from '~/lib/hosted-auth.server';
 import { userContext } from '~/lib/middleware';
 
 import type { Route } from './+types/index';
@@ -12,7 +12,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     throw redirect(webAuthConfig.fallback);
   }
   const next = new URL(request.url).searchParams.get('next');
-  throw redirect(hostedLoginUrl(next));
+  throw redirect(safeHostedLoginUrl(next));
 }
 
 export default function AuthEntryPage() {

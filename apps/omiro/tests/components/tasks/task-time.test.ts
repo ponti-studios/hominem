@@ -13,8 +13,7 @@ import {
 
 import { makeTaskListItem } from '../../fixtures';
 
-// Local-time constructors, because the app places tasks on local days.
-const wed = new Date(2026, 9, 7, 15, 30); // Wed Oct 7 2026
+const wed = new Date(2026, 9, 7, 15, 30);
 const fri = new Date(2026, 9, 9, 8, 0);
 const sat = new Date(2026, 9, 10, 8, 0);
 const sun = new Date(2026, 9, 11, 8, 0);
@@ -51,7 +50,6 @@ describe('placeOptions', () => {
   });
 
   it('drops a choice that repeats an earlier day', () => {
-    // On a Friday, Saturday is tomorrow.
     expect(days(placeOptions(fri))).toEqual({ today: 9, tomorrow: 10, nextWeek: 12 });
   });
 

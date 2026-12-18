@@ -65,9 +65,7 @@ describe('useChatArchive', () => {
 
   it('removes the chat from cached inbox pages optimistically', async () => {
     mockReadResumeTarget.mockReturnValue(null);
-    mockArchivePost.mockImplementation(
-      () => new Promise(() => {}), // never resolves, to inspect the optimistic state
-    );
+    mockArchivePost.mockImplementation(() => new Promise(() => {}));
     const { result, queryClient } = renderHookWithQueryClient(() =>
       useChatArchive({ chatId: CHAT_ID }),
     );

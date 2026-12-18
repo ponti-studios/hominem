@@ -3,13 +3,9 @@ import Foundation
 import os.log
 
 private let sampleRate = 16_000
-// The model needs a second of audio before it can say anything.
 private let minimumSamples = sampleRate
 private let pause = Duration.milliseconds(600)
 
-/// Words while you're still talking. Listens beside the recorder and, about once a second,
-/// re-reads everything heard so far, so earlier words get corrected as more context arrives.
-/// The finished recording is still transcribed from its file; this is only the preview.
 actor LiveTranscription {
   static let shared = LiveTranscription()
 
@@ -17,10 +13,8 @@ actor LiveTranscription {
   private let heard = SampleStore()
   private var loop: Task<Void, Never>?
   private var isListening = false
-  // Bumped by every start and stop, so a start that was overtaken while loading gives up.
   private var session = 0
 
-  /// Does nothing when the speech model isn't downloaded or doesn't know the language.
   func start(locale: Locale, onText: @escaping @Sendable (String) -> Void) async throws {
     await stop()
     let mine = session
@@ -64,7 +58,6 @@ actor LiveTranscription {
     }
   }
 
-  /// Returns once the last pass has finished, so the model is free for the final transcript.
   func stop() async {
     session += 1
     if isListening {
@@ -80,7 +73,6 @@ actor LiveTranscription {
   }
 }
 
-/// The audio so far. Written from the audio thread, read by the transcription loop.
 private final class SampleStore: @unchecked Sendable {
   private let lock = NSLock()
   private var samples: [Float] = []

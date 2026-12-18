@@ -1,43 +1,28 @@
 -- +goose Up
 -- +goose StatementBegin
 
--- Whole tables never referenced by any repository, route, or worker code
--- (verified: only the migrations and the generated Kysely types name them).
 DROP TABLE IF EXISTS app.finance_tax_filing_status_events;
 DROP TABLE IF EXISTS app.finance_tax_filings;
 DROP TABLE IF EXISTS app.finance_account_labels;
 
--- finance_statement_periods: only reader was getFinanceNetWorth's
--- statement-anchored balance calc, which now sums the full ledger instead
--- (see finance-mcp.service.ts). No create/update/list API route ever
--- existed for this table.
 DROP POLICY IF EXISTS app_finance_statement_periods_owner_policy ON app.finance_statement_periods;
 DROP TRIGGER IF EXISTS app_finance_statement_periods_set_updated_at ON app.finance_statement_periods;
 DROP TABLE IF EXISTS app.finance_statement_periods;
 
--- finance_categories.parent_id: category hierarchy is unused -- the app's
--- actual tagging feature operates on the separate app.tags table.
 DROP INDEX IF EXISTS app.idx_finance_categories_parent;
 ALTER TABLE app.finance_categories DROP CONSTRAINT IF EXISTS finance_categories_name_parent_id_key;
 ALTER TABLE app.finance_categories DROP COLUMN IF EXISTS parent_id;
 
--- finance_institutions: set at insert time via institutions.ts, but only
--- name/logo_url are ever read or written; these four were dead on arrival.
 ALTER TABLE app.finance_institutions
   DROP COLUMN IF EXISTS provider,
   DROP COLUMN IF EXISTS provider_institution_id,
   DROP COLUMN IF EXISTS country_code,
   DROP COLUMN IF EXISTS website_url;
 
--- plaid_items: provider relies on its DB default and is never read;
--- error_message is never set by any sync path and never displayed
--- (error_code carries the status that IS surfaced).
 ALTER TABLE app.plaid_items
   DROP COLUMN IF EXISTS provider,
   DROP COLUMN IF EXISTS error_message;
 
--- finance_accounts: none of these are set by createAccount/updateAccount
--- or the CSV import path, and none are read by any route or service.
 ALTER TABLE app.finance_accounts
   DROP COLUMN IF EXISTS account_subtype,
   DROP COLUMN IF EXISTS available_balance,
@@ -45,10 +30,6 @@ ALTER TABLE app.finance_accounts
   DROP COLUMN IF EXISTS opened_on,
   DROP COLUMN IF EXISTS is_active;
 
--- finance_transactions: account_mask/recurring are parsed off the Copilot
--- CSV row but never copied into these columns on insert, and
--- category_assignment_source is never read or written outside test
--- fixtures.
 ALTER TABLE app.finance_transactions
   DROP COLUMN IF EXISTS account_mask,
   DROP COLUMN IF EXISTS category_assignment_source,

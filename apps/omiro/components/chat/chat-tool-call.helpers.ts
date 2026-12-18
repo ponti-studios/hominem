@@ -21,12 +21,10 @@ export function getToolCallPhase(toolCall: ToolCall): ToolCallPhase {
   return 'running';
 }
 
-// A symbol that says what the tool does, so a card reads at a glance.
 export function getToolIcon(toolName: string): 'brain' | 'sparkles' {
   return /remember|memory/i.test(toolName) ? 'brain' : 'sparkles';
 }
 
-// "create_collection" -> "Create collection".
 export function formatToolName(toolName: string): string {
   const words = toolName
     .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -42,7 +40,6 @@ function formatValue(value: unknown): string {
   return single.length > MAX_VALUE_LENGTH ? `${single.slice(0, MAX_VALUE_LENGTH - 1)}…` : single;
 }
 
-// A readable "Label: value" list for the approval card instead of raw JSON.
 export function describeToolArgs(
   args: object | null | undefined,
 ): { label: string; value: string }[] {

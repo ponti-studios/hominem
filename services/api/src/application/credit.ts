@@ -273,7 +273,10 @@ export async function reconcileLimits(
   if (live.length === 0) return 0;
   const share = floor4(balanceUsd(snapshot.balancePence, deps.config.usdPerPound) / live.length);
   let changed = 0;
-  for (const row of live) {
+  let rowIndex = 0;
+  while (rowIndex < live.length) {
+    const row = live[rowIndex]!;
+    rowIndex += 1;
     const spent = snapshot.usage.get(row.keyHash) ?? 0;
     // Never zero: a zero limit might read as "no limit" at the provider.
     const desired = Math.max(round4(spent + share), round4(spent + 0.0001));

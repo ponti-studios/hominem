@@ -34,9 +34,7 @@ export interface BankAccount {
   name: string;
   currency: string;
   mask: string | null;
-  /** The Hominem account type to use if one has to be created. */
   accountType: 'checking' | 'savings' | 'credit_card' | 'loan' | 'investment' | 'other';
-  /** Whether it's ticked to start with. Loans and investments rarely have transactions. */
   suggested: boolean;
 }
 
@@ -62,7 +60,6 @@ const terminalPrompts: Prompts = {
 
 interface LinkDeps {
   bankAccounts: BankAccount[];
-  /** False when a connected bank couldn't be read, so no link can be called stale. */
   complete?: boolean;
   call: (tool: string, args: Record<string, unknown>) => Promise<unknown>;
   prompts: Prompts;
@@ -71,7 +68,6 @@ interface LinkDeps {
 }
 
 const BANK_NAMES: Record<Bank, string> = { starling: 'Starling', plaid: 'Plaid' };
-/** Picked instead of an account ID to make a new one. */
 const CREATE = 'create';
 
 function bankLabel(bank: BankAccount): string {
@@ -79,7 +75,6 @@ function bankLabel(bank: BankAccount): string {
   return `${BANK_NAMES[bank.provider]}: ${bank.name}${mask} (${bank.currency}, ${bank.accountType})`;
 }
 
-/** A name for a new account that no other account, existing or about to be made, already has. */
 function newName(bank: BankAccount, taken: string[]): string {
   const bankName = bank.provider === 'starling' ? `Starling ${bank.name}` : bank.name;
   const base = bank.mask ? `${bankName} ••${bank.mask}` : bankName;
@@ -93,10 +88,6 @@ function hominemLabel(account: HominemAccount): string {
   return `${account.name} (${account.accountType}, ${account.currencyCode} ${account.balance.toFixed(2)})`;
 }
 
-/**
- * Accounts a bank account could take over, with a matching last four digits listed first. A Plaid
- * link to an ID no connected bank reports, with the same digits, is left over from reconnecting.
- */
 function candidates(
   bank: BankAccount,
   accounts: HominemAccount[],
@@ -113,10 +104,6 @@ function candidates(
     .sort((a, b) => Number(b.accountNumber === bank.mask) - Number(a.accountNumber === bank.mask));
 }
 
-/**
- * Pairs bank accounts with Hominem accounts, creating one when you ask for it. It never replaces
- * a link to an account a connected bank still reports.
- */
 export async function linkAccounts(deps: LinkDeps): Promise<number> {
   const { bankAccounts, call, prompts, dryRun, print } = deps;
   const { accounts } = accountsSchema.parse(await call('finance_accounts', {}));
@@ -144,7 +131,6 @@ export async function linkAccounts(deps: LinkDeps): Promise<number> {
     unlinked.map((bank) => ({ name: bankLabel(bank), value: bank.id, checked: bank.suggested })),
   );
 
-  // `account` is the one to take over; without it, `name` is the account to create.
   const links: Array<{ bank: BankAccount; account: HominemAccount | null; name: string }> = [];
   for (const bank of unlinked.filter((candidate) => picked.includes(candidate.id))) {
     const open = candidates(bank, accounts, stale).filter(
@@ -189,7 +175,6 @@ export async function linkAccounts(deps: LinkDeps): Promise<number> {
         ...identity,
       }),
     );
-    // The server hands back a same-named account untouched, which wouldn't link anything.
     if (!result.created) {
       throw new WealthError(
         `Could not create "${result.name}": an account with that name exists. Pick it from the list instead.`,
@@ -197,7 +182,6 @@ export async function linkAccounts(deps: LinkDeps): Promise<number> {
     }
   };
 
-  // Check every pair before writing any, so one refusal doesn't leave you half linked.
   for (const link of links) await save(link, true);
   for (const { bank, account, name } of links) {
     print(`${bankLabel(bank)} -> ${account ? hominemLabel(account) : `new "${name}"`}`);
@@ -264,7 +248,6 @@ async function fromPlaid(
   });
 }
 
-/** The accounts at every connected bank, or just the one provider asked for. */
 async function connectedAccounts(
   bank: Bank | undefined,
   print: (line: string) => void,
@@ -312,7 +295,6 @@ export async function link({ bank, dryRun }: { bank?: Bank; dryRun: boolean }): 
       print,
     });
   } catch (error) {
-    // Ctrl+C at a prompt.
     if (error instanceof Error && error.name === 'ExitPromptError') {
       console.log('Cancelled.');
       return 130;

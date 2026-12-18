@@ -76,9 +76,7 @@ function writeLog(level: LogLevel, message: string, data?: LogValue) {
 
   try {
     telemetryLogSink?.(level, message, isRecord(data) ? data : undefined);
-  } catch {
-    // never let telemetry break actual logging
-  }
+  } catch {}
 
   switch (level) {
     case 'debug':

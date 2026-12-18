@@ -4,7 +4,6 @@ interface ResolveAuthRedirectInput {
   isPending: boolean;
   isSignedIn: boolean;
   isSigningOut: boolean;
-  // True while the login screen is finishing its success animation.
   isHoldingSignIn?: boolean;
   segments: string[];
 }

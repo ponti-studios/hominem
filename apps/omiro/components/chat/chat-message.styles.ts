@@ -1,8 +1,6 @@
 import type { Theme } from '~/components/theme';
 import { borderRadii, fontFamilies } from '~/components/theme/tokens';
 
-// Your words sit in a soft bubble on the right; the reply is set in serif
-// straight on the page, so who is speaking reads before a word does.
 export function createChatMessageStyles(theme: Theme) {
   return {
     message: { width: '100%' as const },

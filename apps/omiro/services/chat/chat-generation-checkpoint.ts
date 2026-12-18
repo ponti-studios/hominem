@@ -71,10 +71,6 @@ export function restoreGenerationCheckpoint(chatId: string): ChatGenerationState
   }
 }
 
-// The checkpoint only holds the generation id, phase and last durable sequence,
-// so most events in a stream (every text delta that carries no new sequence)
-// would rewrite identical bytes. Remember what was last written per chat and
-// skip the read-parse-write round trip when nothing changed.
 const lastWrittenCheckpoint = new Map<string, string>();
 
 export function persistGenerationCheckpoint(
@@ -130,9 +126,7 @@ export function createGenerationCheckpointStore(chatId: string) {
         if (state.lastDurableSequence === 0) {
           retryInput = stored?.retryInput;
         }
-      } catch {
-        // Drop malformed local metadata rather than propagating it into a checkpoint.
-      }
+      } catch {}
 
       storage.set(
         generationStorageKey(chatId),

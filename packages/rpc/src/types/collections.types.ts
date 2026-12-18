@@ -2,10 +2,6 @@ import type { InferRequestType, InferResponseType } from 'hono/client';
 
 import type { HonoClient } from '../core/api-client';
 
-// ============================================================================
-// LIST / CREATE
-// ============================================================================
-
 type _CollectionsListEndpoint = HonoClient['api']['collections']['$get'];
 export type ListCollectionsOutput = InferResponseType<_CollectionsListEndpoint, 200>;
 export type CollectionSummary = ListCollectionsOutput['collections'][number];
@@ -13,10 +9,6 @@ export type CollectionSummary = ListCollectionsOutput['collections'][number];
 type _CollectionsCreateEndpoint = HonoClient['api']['collections']['$post'];
 export type CreateCollectionInput = InferRequestType<_CollectionsCreateEndpoint>['json'];
 export type CreateCollectionOutput = InferResponseType<_CollectionsCreateEndpoint, 200>;
-
-// ============================================================================
-// DETAIL / UPDATE / DELETE
-// ============================================================================
 
 type _CollectionDetailEndpoint = HonoClient['api']['collections'][':collectionId']['$get'];
 export type CollectionDetailOutput = InferResponseType<_CollectionDetailEndpoint, 200>;
@@ -33,17 +25,9 @@ export type DeleteCollectionOutput = InferResponseType<_CollectionDeleteEndpoint
 type _CollectionLeaveEndpoint = HonoClient['api']['collections'][':collectionId']['leave']['$post'];
 export type LeaveCollectionOutput = InferResponseType<_CollectionLeaveEndpoint, 200>;
 
-// ============================================================================
-// ITEMS
-// ============================================================================
-
 type _CollectionItemRemoveEndpoint =
   HonoClient['api']['collections'][':collectionId']['items'][':entityType'][':entityId']['$delete'];
 export type RemoveCollectionItemOutput = InferResponseType<_CollectionItemRemoveEndpoint, 200>;
-
-// ============================================================================
-// MEMBERS
-// ============================================================================
 
 type _MemberInviteEndpoint = HonoClient['api']['collections'][':collectionId']['members']['$post'];
 export type InviteMemberInput = InferRequestType<_MemberInviteEndpoint>['json'];
@@ -57,10 +41,6 @@ export type UpdateMemberRoleOutput = InferResponseType<_MemberRoleUpdateEndpoint
 type _MemberRemoveEndpoint =
   HonoClient['api']['collections'][':collectionId']['members'][':memberId']['$delete'];
 export type RemoveMemberOutput = InferResponseType<_MemberRemoveEndpoint, 200>;
-
-// ============================================================================
-// INVITES (pending, accept, decline)
-// ============================================================================
 
 type _PendingInvitesEndpoint = HonoClient['api']['collections']['invites']['$get'];
 export type ListPendingCollectionInvitesOutput = InferResponseType<_PendingInvitesEndpoint, 200>;

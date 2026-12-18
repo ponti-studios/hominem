@@ -19,6 +19,22 @@ import { WeekStrip } from './components/week-strip';
 import { formatDateLong, IconPlay, IconRefresh, plural } from './format';
 import type { StudioResult, StudioView } from './types';
 
+type StudioState = {
+  setView: (view: StudioView) => void;
+  setSelectedDay: (day: number) => void;
+  setGoalFilter: (goalId: string | null) => void;
+  setInspect: (inspect: { resultId: string; tab: InspectTab } | null) => void;
+  setRunningEventId: (id: string | null) => void;
+  setProgress: (progress: { done: number; total: number; label: string } | null) => void;
+  setInjecting: (id: string | null) => void;
+  setRerunning: (rerunning: boolean) => void;
+  setBusy: (busy: boolean) => void;
+  setError: (error: string | null) => void;
+  setToast: (toast: string | null) => void;
+};
+
+type StudioData = ReturnType<typeof deriveStudioData>;
+
 export function App() {
   const [view, setView] = useState<StudioView | null>(null);
   const [selectedDay, setSelectedDay] = useState(3);
@@ -56,21 +72,398 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const dayEvents = useMemo(() => {
-    if (!view) return [];
-    return view.events.filter(
-      (event) =>
-        event.dayIndex === selectedDay && (!goalFilter || event.goalIds.includes(goalFilter)),
-    );
-  }, [view, selectedDay, goalFilter]);
+  const dayEvents = useMemo(
+    () => selectDayEvents(view, selectedDay, goalFilter),
+    [view, selectedDay, goalFilter],
+  );
 
   const day = view?.days[selectedDay];
+  if (!view || !day) return <LoadingScreen error={error} />;
+
+  const state: StudioState = {
+    setView,
+    setSelectedDay,
+    setGoalFilter,
+    setInspect,
+    setRunningEventId,
+    setProgress,
+    setInjecting,
+    setRerunning,
+    setBusy,
+    setError,
+    setToast,
+  };
+  const data = deriveStudioData(view, selectedDay, goalFilter, inspect, dayEvents);
+  const refresh = (action: () => Promise<StudioView>, success?: string) =>
+    runRefresh(state, action, success);
+
+  return (
+    <StudioPage
+      view={view}
+      day={day}
+      data={data}
+      state={state}
+      dayEvents={dayEvents}
+      selectedDay={selectedDay}
+      goalFilter={goalFilter}
+      inspect={inspect}
+      runningEventId={runningEventId}
+      progress={progress}
+      injecting={injecting}
+      rerunning={rerunning}
+      running={Boolean(progress) || busy}
+      error={error}
+      toast={toast}
+      onToday={() => selectToday(state, view)}
+      onNavigate={scrollToSection}
+      onRunDay={() => runDayAction(state, dayEvents, day)}
+      onRunWeek={() => runWeekAction(state, view)}
+      onRefresh={refresh}
+      onRunEvent={(eventId) => runSingleEvent(state, eventId)}
+      onInject={(presetId) => injectAction(state, presetId)}
+      onAccept={(result) => acceptAction(state, result)}
+      onResume={(goalId) => resumeAction(state, goalId)}
+      onRerun={(result) => rerunAction(state, result)}
+      onReset={() => resetAction(state)}
+    />
+  );
+}
+
+function StudioPage({
+  view,
+  day,
+  data,
+  state,
+  dayEvents,
+  selectedDay,
+  goalFilter,
+  inspect,
+  runningEventId,
+  progress,
+  injecting,
+  rerunning,
+  running,
+  error,
+  toast,
+  onToday,
+  onNavigate,
+  onRunDay,
+  onRunWeek,
+  onRefresh,
+  onRunEvent,
+  onInject,
+  onAccept,
+  onResume,
+  onRerun,
+  onReset,
+}: {
+  view: StudioView;
+  day: StudioView['days'][number];
+  data: StudioData;
+  state: StudioState;
+  dayEvents: StudioView['events'];
+  selectedDay: number;
+  goalFilter: string | null;
+  inspect: { resultId: string; tab: InspectTab } | null;
+  runningEventId: string | null;
+  progress: { done: number; total: number; label: string } | null;
+  injecting: string | null;
+  rerunning: boolean;
+  running: boolean;
+  error: string | null;
+  toast: string | null;
+  onToday: () => void;
+  onNavigate: (target: 'plan' | 'ledger') => void;
+  onRunDay: () => void;
+  onRunWeek: () => void;
+  onRefresh: (action: () => Promise<StudioView>, success?: string) => void;
+  onRunEvent: (eventId: string) => void;
+  onInject: (presetId: string) => void;
+  onAccept: (result: StudioResult) => void;
+  onResume: (goalId: string) => void;
+  onRerun: (result: StudioResult) => void;
+  onReset: () => void;
+}) {
+  return (
+    <>
+      <Topbar view={view} onToday={onToday} onNavigate={onNavigate} />
+      {error ? <ErrorBanner error={error} onDismiss={() => state.setError(null)} /> : null}
+      <div className="shell">
+        <Rail
+          view={view}
+          selectedDay={selectedDay}
+          selectedGoal={goalFilter}
+          onSelectDay={state.setSelectedDay}
+          onSelectGoal={state.setGoalFilter}
+          onToggleAction={(id, status) => onRefresh(() => setActionStatus(id, status))}
+          onResume={onResume}
+        />
+        <main className="main">
+          <div className="mobile-week">
+            <p className="eyebrow">This week</p>
+            <WeekStrip days={view.days} selected={selectedDay} onSelect={state.setSelectedDay} />
+          </div>
+          <Hero
+            view={view}
+            day={day}
+            data={data}
+            selectedGoal={goalFilter}
+            running={running}
+            progress={progress}
+            onRunDay={onRunDay}
+            onRunWeek={onRunWeek}
+            onClearGoal={() => state.setGoalFilter(null)}
+          />
+          <Feed
+            view={view}
+            events={dayEvents}
+            goalFilter={goalFilter}
+            runningEventId={runningEventId}
+            onRun={onRunEvent}
+            onInspect={(result, tab = 'decision') => state.setInspect({ resultId: result.id, tab })}
+            onAccept={onAccept}
+            onSnooze={(goalId) =>
+              onRefresh(() => setPreference(goalId, 'snooze', 3), 'Held for three days.')
+            }
+            onResume={onResume}
+          />
+          <Footer view={view} />
+        </main>
+        <SidePanel
+          view={view}
+          injecting={injecting}
+          disabled={running}
+          onInject={onInject}
+          onReset={onReset}
+        />
+      </div>
+      <InspectorOverlay
+        data={data}
+        inspect={inspect}
+        rerunning={rerunning}
+        onClose={() => state.setInspect(null)}
+        onRerun={onRerun}
+        onAccept={onAccept}
+        onResume={onResume}
+        onRefresh={onRefresh}
+      />
+      {toast ? (
+        <div className="toast" role="status" aria-live="polite">
+          {toast}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function LoadingScreen({ error }: { error: string | null }) {
+  return (
+    <div className="loading">
+      <span className="brand">hominem</span>
+      <p>{error ?? 'Opening the week…'}</p>
+      {error ? (
+        <button type="button" className="btn" onClick={() => window.location.reload()}>
+          Try again
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function ErrorBanner({ error, onDismiss }: { error: string; onDismiss: () => void }) {
+  return (
+    <div className="error-banner" role="alert">
+      <span>{error}</span>
+      <button type="button" onClick={onDismiss}>
+        Dismiss
+      </button>
+    </div>
+  );
+}
+
+function Hero({
+  view,
+  day,
+  data,
+  selectedGoal,
+  running,
+  progress,
+  onRunDay,
+  onRunWeek,
+  onClearGoal,
+}: {
+  view: StudioView;
+  day: StudioView['days'][number];
+  data: StudioData;
+  selectedGoal: string | null;
+  running: boolean;
+  progress: { done: number; total: number; label: string } | null;
+  onRunDay: () => void;
+  onRunWeek: () => void;
+  onClearGoal: () => void;
+}) {
+  const filteredGoal = selectedGoal
+    ? view.goals.find((goal) => goal.id === selectedGoal)
+    : undefined;
+  return (
+    <header className="hero">
+      <div className="hero-meta">
+        <span>{formatDateLong(day.date)}</span>
+        <span className="hero-week">Week of {view.weekLabel}</span>
+      </div>
+      <h1>{data.headline}</h1>
+      <p className="hero-sub">{data.sub}</p>
+      {selectedGoal ? (
+        <div className="filter-chip">
+          <span>Showing {filteredGoal?.title ?? 'one goal'}</span>
+          <button type="button" onClick={onClearGoal}>
+            Clear filter
+          </button>
+        </div>
+      ) : null}
+      <HeroActions
+        day={day}
+        pending={data.pending}
+        weekPending={data.weekPending}
+        running={running}
+        onRunDay={onRunDay}
+        onRunWeek={onRunWeek}
+      />
+      {progress ? <ProgressBar progress={progress} /> : null}
+    </header>
+  );
+}
+
+function HeroActions({
+  day,
+  pending,
+  weekPending,
+  running,
+  onRunDay,
+  onRunWeek,
+}: {
+  day: StudioView['days'][number];
+  pending: number;
+  weekPending: number;
+  running: boolean;
+  onRunDay: () => void;
+  onRunWeek: () => void;
+}) {
+  const dayLabel =
+    pending === 0 ? 'Everything checked' : day.isFuture ? 'Run ahead' : 'Run the checks';
+  return (
+    <div className="hero-actions">
+      <button
+        type="button"
+        className="btn"
+        onClick={onRunDay}
+        disabled={pending === 0 || running}
+        title="Runs a live check for each affected goal on this day."
+      >
+        <IconPlay size={12} />
+        {dayLabel}
+      </button>
+      <button
+        type="button"
+        className="btn secondary"
+        onClick={onRunWeek}
+        disabled={weekPending === 0 || running}
+        title="Runs the remaining checks in order. Each affected goal is a live model call."
+      >
+        <IconRefresh size={12} />
+        Play the week
+      </button>
+    </div>
+  );
+}
+
+function ProgressBar({ progress }: { progress: { done: number; total: number; label: string } }) {
+  const width = progress.total === 0 ? 0 : (progress.done / progress.total) * 100;
+  return (
+    <div className="progress" aria-live="polite">
+      <span>
+        {progress.label} · {progress.done}/{progress.total}
+      </span>
+      <div className="progress-track">
+        <i style={{ width: `${width}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function Footer({ view }: { view: StudioView }) {
+  return (
+    <footer className="page-foot">
+      <span>{view.owner.name} · synthetic week</span>
+      <span>
+        {view.stats.checks} checks · {view.stats.modelCalls} live model calls
+      </span>
+    </footer>
+  );
+}
+
+function InspectorOverlay({
+  data,
+  inspect,
+  rerunning,
+  onClose,
+  onRerun,
+  onAccept,
+  onResume,
+  onRefresh,
+}: {
+  data: StudioData;
+  inspect: { resultId: string; tab: InspectTab } | null;
+  rerunning: boolean;
+  onClose: () => void;
+  onRerun: (result: StudioResult) => void;
+  onAccept: (result: StudioResult) => void;
+  onResume: (goalId: string) => void;
+  onRefresh: (action: () => Promise<StudioView>, success?: string) => void;
+}) {
+  const { inspectResult, inspectEvent } = data;
+  if (!inspectResult || !inspectEvent || !inspect) return null;
+  return (
+    <Inspector
+      result={inspectResult}
+      event={inspectEvent}
+      actioned={data.inspectedActioned}
+      rerunning={rerunning}
+      initialTab={inspect.tab}
+      onClose={onClose}
+      onRerun={() => onRerun(inspectResult)}
+      onAccept={() => onAccept(inspectResult)}
+      onSnooze={() =>
+        onRefresh(() => setPreference(inspectResult.goalId, 'snooze', 3), 'Held for three days.')
+      }
+      onResume={() => onResume(inspectResult.goalId)}
+    />
+  );
+}
+
+function selectDayEvents(
+  view: StudioView | null,
+  selectedDay: number,
+  goalFilter: string | null,
+): StudioView['events'] {
+  if (!view) return [];
+  return view.events.filter(
+    (event) =>
+      event.dayIndex === selectedDay && (!goalFilter || event.goalIds.includes(goalFilter)),
+  );
+}
+
+function deriveStudioData(
+  view: StudioView,
+  selectedDay: number,
+  goalFilter: string | null,
+  inspect: { resultId: string; tab: InspectTab } | null,
+  dayEvents: StudioView['events'],
+) {
   const dayResults = dayEvents.flatMap((event) =>
     event.results.filter((result) => !goalFilter || result.goalId === goalFilter),
   );
-  const actionedKeys = new Set(
-    (view?.actions ?? []).map((action) => `${action.eventId}:${action.goalId}`),
-  );
+  const actionedKeys = new Set(view.actions.map((action) => `${action.eventId}:${action.goalId}`));
   const proposals = dayResults.filter(
     (result) =>
       result.decision.kind === 'propose' &&
@@ -85,338 +478,209 @@ export function App() {
     (event) => event.status === 'pending' || event.status === 'error',
   ).length;
   const checked = dayResults.length;
-  const weekPending = view
-    ? view.events.filter((event) => event.status === 'pending' || event.status === 'error').length
-    : 0;
-  const running = Boolean(progress) || busy;
-
-  const inspectResult = view && inspect ? findResult(view, inspect.resultId) : null;
+  const weekPending = view.events.filter(
+    (event) => event.status === 'pending' || event.status === 'error',
+  ).length;
+  const inspectResult = inspect ? findResult(view, inspect.resultId) : null;
   const inspectEvent = inspectResult
-    ? (view?.events.find((event) => event.id === inspectResult.eventId) ?? null)
+    ? (view.events.find((event) => event.id === inspectResult.eventId) ?? null)
     : null;
   const inspectedActioned = Boolean(
     inspectResult &&
-    view?.actions.some(
+    view.actions.some(
       (action) =>
         action.status === 'open' &&
         action.eventId === inspectResult.eventId &&
         action.goalId === inspectResult.goalId,
     ),
   );
-
-  if (!view || !day) {
-    return (
-      <div className="loading">
-        <span className="brand">hominem</span>
-        <p>{error ?? 'Opening the week…'}</p>
-        {error ? (
-          <button type="button" className="btn" onClick={() => window.location.reload()}>
-            Try again
-          </button>
-        ) : null}
-      </div>
-    );
+  const day = view.days[selectedDay];
+  if (!day) {
+    throw new Error(`Missing studio day ${selectedDay}.`);
   }
-
-  const headline = buildHeadline({ checked, proposals: proposals.length, pending, day });
-  const sub = buildSub({
-    checked,
-    proposals: proposals.length,
+  return {
+    headline: buildHeadline({ checked, proposals: proposals.length, pending, day }),
+    sub: buildSub({
+      checked,
+      proposals: proposals.length,
+      pending,
+      avoided,
+      held: held.length,
+      day,
+    }),
     pending,
-    avoided,
-    held: held.length,
-    day,
-  });
+    weekPending,
+    inspectResult,
+    inspectEvent,
+    inspectedActioned,
+  };
+}
 
-  async function refresh(action: () => Promise<StudioView>, success?: string) {
-    setBusy(true);
-    setError(null);
+function runRefresh(
+  state: StudioState,
+  action: () => Promise<StudioView>,
+  success?: string,
+): Promise<void> {
+  return (async () => {
+    state.setBusy(true);
+    state.setError(null);
     try {
-      setView(await action());
-      if (success) setToast(success);
+      state.setView(await action());
+      if (success) state.setToast(success);
     } catch (actionError) {
-      setError(messageOf(actionError));
+      state.setError(messageOf(actionError));
     } finally {
-      setBusy(false);
+      state.setBusy(false);
     }
+  })();
+}
+
+async function runSingleEvent(state: StudioState, eventId: string): Promise<void> {
+  state.setRunningEventId(eventId);
+  state.setError(null);
+  try {
+    state.setView(await runEvent(eventId));
+  } catch (runError) {
+    state.setError(messageOf(runError));
+  } finally {
+    state.setRunningEventId(null);
   }
+}
 
-  async function handleRunEvent(eventId: string) {
-    setRunningEventId(eventId);
-    setError(null);
-    try {
-      setView(await runEvent(eventId));
-    } catch (runError) {
-      setError(messageOf(runError));
-    } finally {
-      setRunningEventId(null);
-    }
-  }
-
-  async function handleRunDay() {
-    const queue = dayEvents.filter(
-      (event) => event.status === 'pending' || event.status === 'error',
-    );
-    if (queue.length === 0) return;
-    await runQueue(
-      queue.map((event) => event.id),
-      day?.isFuture ? 'Running ahead' : 'Checking the day',
-    );
-  }
-
-  async function handleRunWeek() {
-    const queue = view?.events
-      .filter((event) => event.status === 'pending' || event.status === 'error')
-      .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-    if (!queue || queue.length === 0) return;
-    await runQueue(
-      queue.map((event) => event.id),
-      'Playing the week',
-    );
-    if (view) setSelectedDay(view.storyDayIndex);
-  }
-
-  async function runQueue(ids: string[], label: string) {
-    setError(null);
-    setProgress({ done: 0, total: ids.length, label });
-    try {
-      for (const [index, id] of ids.entries()) {
-        setRunningEventId(id);
-        setProgress({ done: index, total: ids.length, label });
-        const next = await runEvent(id);
-        setView(next);
-      }
-      setProgress({ done: ids.length, total: ids.length, label });
-      setToast(`${ids.length} ${plural(ids.length, 'check')} complete.`);
-    } catch (runError) {
-      setError(messageOf(runError));
-    } finally {
-      setRunningEventId(null);
-      window.setTimeout(() => setProgress(null), 400);
-    }
-  }
-
-  async function handleInject(presetId: string) {
-    setInjecting(presetId);
-    setError(null);
-    try {
-      const result = await injectShock(presetId);
-      setView(result.view);
-      setSelectedDay(result.view.storyDayIndex);
-      setGoalFilter(null);
-      const injected = result.view.events.find((event) => event.id === result.eventId);
-      const first = injected?.results[0];
-      if (first) setInspect({ resultId: first.id, tab: 'decision' });
-      setToast('Injected. The engine just decided.');
-    } catch (injectError) {
-      setError(messageOf(injectError));
-    } finally {
-      setInjecting(null);
-    }
-  }
-
-  async function handleAccept(result: StudioResult) {
-    setBusy(true);
-    setError(null);
-    try {
-      const next = await acceptProposal(result.id);
-      setView(next.view);
-      setToast('Added to your plan.');
-    } catch (acceptError) {
-      setError(messageOf(acceptError));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleResume(goalId: string) {
-    await refresh(() => clearPreference(goalId), 'Delivery resumed.');
-  }
-
-  async function handleRerun() {
-    if (!inspectResult) return;
-    setRerunning(true);
-    setError(null);
-    try {
-      setView(await runEvent(inspectResult.eventId, true));
-      setToast('Fresh run complete.');
-    } catch (runError) {
-      setError(messageOf(runError));
-    } finally {
-      setRerunning(false);
-    }
-  }
-
-  async function handleReset() {
-    if (!window.confirm('Clear every run, preference, and plan item?')) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const next = await resetStudio();
-      setView(next);
-      setSelectedDay(next.storyDayIndex);
-      setGoalFilter(null);
-      setInspect(null);
-      setToast('The week is reset.');
-    } catch (resetError) {
-      setError(messageOf(resetError));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function handleToday() {
-    setSelectedDay(view?.storyDayIndex ?? 3);
-    setGoalFilter(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  function handleNavigate(target: 'plan' | 'ledger') {
-    document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
-
-  return (
-    <>
-      <Topbar view={view} onToday={handleToday} onNavigate={handleNavigate} />
-      {error ? (
-        <div className="error-banner" role="alert">
-          <span>{error}</span>
-          <button type="button" onClick={() => setError(null)}>
-            Dismiss
-          </button>
-        </div>
-      ) : null}
-
-      <div className="shell">
-        <Rail
-          view={view}
-          selectedDay={selectedDay}
-          selectedGoal={goalFilter}
-          onSelectDay={setSelectedDay}
-          onSelectGoal={setGoalFilter}
-          onToggleAction={(id, status) => refresh(() => setActionStatus(id, status))}
-          onResume={(goalId) => handleResume(goalId)}
-        />
-
-        <main className="main">
-          <div className="mobile-week">
-            <p className="eyebrow">This week</p>
-            <WeekStrip days={view.days} selected={selectedDay} onSelect={setSelectedDay} />
-          </div>
-          <header className="hero">
-            <div className="hero-meta">
-              <span>{formatDateLong(day.date)}</span>
-              <span className="hero-week">Week of {view.weekLabel}</span>
-            </div>
-            <h1>{headline}</h1>
-            <p className="hero-sub">{sub}</p>
-            {goalFilter ? (
-              <div className="filter-chip">
-                <span>
-                  Showing {view.goals.find((goal) => goal.id === goalFilter)?.title ?? 'one goal'}
-                </span>
-                <button type="button" onClick={() => setGoalFilter(null)}>
-                  Clear filter
-                </button>
-              </div>
-            ) : null}
-            <div className="hero-actions">
-              <button
-                type="button"
-                className="btn"
-                onClick={() => handleRunDay()}
-                disabled={pending === 0 || running}
-                title="Runs a live check for each affected goal on this day."
-              >
-                <IconPlay size={12} />
-                {pending === 0
-                  ? 'Everything checked'
-                  : day.isFuture
-                    ? 'Run ahead'
-                    : 'Run the checks'}
-              </button>
-              <button
-                type="button"
-                className="btn secondary"
-                onClick={() => handleRunWeek()}
-                disabled={weekPending === 0 || running}
-                title="Runs the remaining checks in order. Each affected goal is a live model call."
-              >
-                <IconRefresh size={12} />
-                Play the week
-              </button>
-            </div>
-            {progress ? (
-              <div className="progress" aria-live="polite">
-                <span>
-                  {progress.label} · {progress.done}/{progress.total}
-                </span>
-                <div className="progress-track">
-                  <i
-                    style={{
-                      width: `${progress.total === 0 ? 0 : (progress.done / progress.total) * 100}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            ) : null}
-          </header>
-
-          <Feed
-            view={view}
-            events={dayEvents}
-            goalFilter={goalFilter}
-            runningEventId={runningEventId}
-            onRun={(eventId) => handleRunEvent(eventId)}
-            onInspect={(result, tab = 'decision') => setInspect({ resultId: result.id, tab })}
-            onAccept={(result) => handleAccept(result)}
-            onSnooze={(goalId) =>
-              refresh(() => setPreference(goalId, 'snooze', 3), 'Held for three days.')
-            }
-            onResume={(goalId) => handleResume(goalId)}
-          />
-
-          <footer className="page-foot">
-            <span>{view.owner.name} · synthetic week</span>
-            <span>
-              {view.stats.checks} checks · {view.stats.modelCalls} live model calls
-            </span>
-          </footer>
-        </main>
-
-        <SidePanel
-          view={view}
-          injecting={injecting}
-          disabled={running}
-          onInject={(presetId) => handleInject(presetId)}
-          onReset={() => handleReset()}
-        />
-      </div>
-
-      {inspectResult && inspectEvent && inspect ? (
-        <Inspector
-          result={inspectResult}
-          event={inspectEvent}
-          actioned={inspectedActioned}
-          rerunning={rerunning}
-          initialTab={inspect.tab}
-          onClose={() => setInspect(null)}
-          onRerun={() => handleRerun()}
-          onAccept={() => handleAccept(inspectResult)}
-          onSnooze={() =>
-            refresh(() => setPreference(inspectResult.goalId, 'snooze', 3), 'Held for three days.')
-          }
-          onResume={() => handleResume(inspectResult.goalId)}
-        />
-      ) : null}
-
-      {toast ? (
-        <div className="toast" role="status" aria-live="polite">
-          {toast}
-        </div>
-      ) : null}
-    </>
+async function runDayAction(
+  state: StudioState,
+  dayEvents: StudioView['events'],
+  day: StudioView['days'][number],
+): Promise<void> {
+  const queue = dayEvents.filter((event) => event.status === 'pending' || event.status === 'error');
+  if (queue.length === 0) return;
+  await runQueueAction(
+    state,
+    queue.map((event) => event.id),
+    day.isFuture ? 'Running ahead' : 'Checking the day',
   );
+}
+
+async function runWeekAction(state: StudioState, view: StudioView): Promise<void> {
+  const queue = view.events
+    .filter((event) => event.status === 'pending' || event.status === 'error')
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  if (queue.length === 0) return;
+  await runQueueAction(
+    state,
+    queue.map((event) => event.id),
+    'Playing the week',
+  );
+  state.setSelectedDay(view.storyDayIndex);
+}
+
+async function runQueueAction(state: StudioState, ids: string[], label: string): Promise<void> {
+  state.setError(null);
+  state.setProgress({ done: 0, total: ids.length, label });
+  try {
+    await runQueueAt(state, ids, 0, label);
+    state.setProgress({ done: ids.length, total: ids.length, label });
+    state.setToast(`${ids.length} ${plural(ids.length, 'check')} complete.`);
+  } catch (runError) {
+    state.setError(messageOf(runError));
+  } finally {
+    state.setRunningEventId(null);
+    window.setTimeout(() => state.setProgress(null), 400);
+  }
+}
+
+async function runQueueAt(
+  state: StudioState,
+  ids: string[],
+  index: number,
+  label: string,
+): Promise<void> {
+  if (index >= ids.length) return;
+  const id = ids[index];
+  if (!id) return;
+  state.setRunningEventId(id);
+  state.setProgress({ done: index, total: ids.length, label });
+  const next = await runEvent(id);
+  state.setView(next);
+  await runQueueAt(state, ids, index + 1, label);
+}
+
+async function injectAction(state: StudioState, presetId: string): Promise<void> {
+  state.setInjecting(presetId);
+  state.setError(null);
+  try {
+    const result = await injectShock(presetId);
+    state.setView(result.view);
+    state.setSelectedDay(result.view.storyDayIndex);
+    state.setGoalFilter(null);
+    const injected = result.view.events.find((event) => event.id === result.eventId);
+    const first = injected?.results[0];
+    if (first) state.setInspect({ resultId: first.id, tab: 'decision' });
+    state.setToast('Injected. The engine just decided.');
+  } catch (injectError) {
+    state.setError(messageOf(injectError));
+  } finally {
+    state.setInjecting(null);
+  }
+}
+
+async function acceptAction(state: StudioState, result: StudioResult): Promise<void> {
+  state.setBusy(true);
+  state.setError(null);
+  try {
+    const next = await acceptProposal(result.id);
+    state.setView(next.view);
+    state.setToast('Added to your plan.');
+  } catch (acceptError) {
+    state.setError(messageOf(acceptError));
+  } finally {
+    state.setBusy(false);
+  }
+}
+
+async function resumeAction(state: StudioState, goalId: string): Promise<void> {
+  await runRefresh(state, () => clearPreference(goalId), 'Delivery resumed.');
+}
+
+async function rerunAction(state: StudioState, result: StudioResult): Promise<void> {
+  state.setRerunning(true);
+  state.setError(null);
+  try {
+    state.setView(await runEvent(result.eventId, true));
+    state.setToast('Fresh run complete.');
+  } catch (runError) {
+    state.setError(messageOf(runError));
+  } finally {
+    state.setRerunning(false);
+  }
+}
+
+async function resetAction(state: StudioState): Promise<void> {
+  if (!window.confirm('Clear every run, preference, and plan item?')) return;
+  state.setBusy(true);
+  state.setError(null);
+  try {
+    const next = await resetStudio();
+    state.setView(next);
+    state.setSelectedDay(next.storyDayIndex);
+    state.setGoalFilter(null);
+    state.setInspect(null);
+    state.setToast('The week is reset.');
+  } catch (resetError) {
+    state.setError(messageOf(resetError));
+  } finally {
+    state.setBusy(false);
+  }
+}
+
+function selectToday(state: StudioState, view: StudioView): void {
+  state.setSelectedDay(view.storyDayIndex);
+  state.setGoalFilter(null);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function scrollToSection(target: 'plan' | 'ledger'): void {
+  document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function findResult(view: StudioView, resultId: string): StudioResult | null {

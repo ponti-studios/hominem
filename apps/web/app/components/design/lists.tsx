@@ -77,7 +77,7 @@ export function RowLink({ to, chevron = false, className, ...content }: RowLinkP
         {chevron ? (
           <ChevronRight
             aria-hidden
-            className="size-4 text-muted-foreground transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-foreground"
+            className="size-4 text-muted-foreground transition-[translate,color] duration-200 group-hover:translate-x-0.5 group-hover:text-foreground"
           />
         ) : null}
       </RowContent>
@@ -86,7 +86,7 @@ export function RowLink({ to, chevron = false, className, ...content }: RowLinkP
 }
 
 /** The same row without a destination, for rows that select or open in place. */
-function ListRow({ className, ...content }: RowContentProps & { className?: string }) {
+export function ListRow({ className, ...content }: RowContentProps & { className?: string }) {
   return (
     <div className={cn(rowClass, className)}>
       <RowContent {...content} />
@@ -102,7 +102,7 @@ type ListItemsProps = {
   as?: 'div' | 'ul';
 };
 
-function ListItems({
+export function ListItems({
   children,
   variant = 'divided',
   ariaLabel,
@@ -131,7 +131,7 @@ function ListItems({
   );
 }
 
-function ListSearch({
+export function ListSearch({
   children,
   className,
   id,
@@ -150,7 +150,7 @@ function ListSearch({
   );
 }
 
-function ListPagination({
+export function ListPagination({
   currentPage,
   totalPages,
   onPageChange,
@@ -193,7 +193,7 @@ function ListPagination({
   );
 }
 
-function ListRoot({
+export function ListRoot({
   children,
   className,
   variant = 'grouped',
@@ -214,10 +214,3 @@ function ListRoot({
     </div>
   );
 }
-
-export const List = Object.assign(ListRoot, {
-  Search: ListSearch,
-  Items: ListItems,
-  Row: ListRow,
-  Pagination: ListPagination,
-});

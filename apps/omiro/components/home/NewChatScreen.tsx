@@ -5,6 +5,7 @@ import { Composer } from '~/components/composer/Composer';
 import { ComposerDock, useComposerDockMetrics } from '~/components/composer/ComposerDock';
 import { NewChatGreeting } from '~/components/home/NewChatGreeting';
 import { NativeMenuButton } from '~/components/navigation/native-menu-button';
+import { PendingOutboxTurns } from '~/components/outbox/PendingOutboxTurns';
 import { useStyles } from '~/components/theme';
 import {
   clearNewChatDraft,
@@ -37,6 +38,7 @@ export function NewChatScreen() {
         <NewChatGreeting />
       </View>
       <ComposerDock restingInset={restingInset} testID="new-chat-composer-dock">
+        <PendingOutboxTurns orderingKey="new-chat" />
         <Composer
           entryMode="chat"
           initialMessage={initialMessage}

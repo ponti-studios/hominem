@@ -32,12 +32,10 @@ import {
 import { useInboxStreamItems } from '~/services/inbox/use-inbox-stream-items';
 import t from '~/translations';
 
-// The pages the chat actions sheet can show besides its menu. They render inside that one sheet.
 export type ChatSheetPage = 'settings' | 'sources';
 
 type Choice = { id: string; name: string; note?: string; value?: string };
 
-/** Back chevron plus the page title, shown at the top of every page but the menu. */
 export function ChatSheetHeader({ title, onBack }: { title: string; onBack: () => void }) {
   const { foreground } = useAppTheme().colors;
   const styles = useStyles(() => ({
@@ -61,7 +59,6 @@ export function ChatSheetHeader({ title, onBack }: { title: string; onBack: () =
   );
 }
 
-/** The three reply preferences. Choosing one swaps this page for its picker. */
 export function ChatSettingsPage({
   onOpenPicker,
 }: {
@@ -139,12 +136,10 @@ function useChoices(kind: ChatReplyPickerKind) {
   }, [kind, prices, replyModel, replyStyle, responseLength]);
 }
 
-/** Title for a picker page, so the sheet header can show it. */
 export function useChatPickerTitle(kind: ChatReplyPickerKind) {
   return useChoices(kind).title;
 }
 
-/** One reply preference's options, in place of the settings rows. Picking one saves and goes back. */
 export function ChatPickerPage({
   kind,
   onDone,
@@ -203,7 +198,6 @@ export function ChatPickerPage({
   );
 }
 
-/** The notes attached to this chat, and the ones that can still be added. */
 export function ChatSourcesPage({ chatId }: { chatId: string }) {
   const { mutedForeground: textSecondary, destructive } = useAppTheme().colors;
   const styles = useStyles((theme) => ({

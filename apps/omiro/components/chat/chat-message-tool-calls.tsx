@@ -34,7 +34,6 @@ export function MessageToolCalls({ toolCalls }: { toolCalls: ToolCall[] }) {
   );
 }
 
-// One line per thing the assistant did. Tap it to see what it did it with.
 function ToolStep({ toolCall }: { toolCall: ToolCall }) {
   const { destructive, mutedForeground } = useAppTheme().colors;
   const styles = useToolCardStyles();
@@ -55,7 +54,6 @@ function ToolStep({ toolCall }: { toolCall: ToolCall }) {
   return (
     <View testID={`tool-call-${phase}`}>
       <Pressable
-        // Without this the icons read themselves out: "selected, List collections".
         accessibilityLabel={phase === 'running' ? t.chat.toolCall.running(name) : label}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}

@@ -72,8 +72,6 @@ export function Transaction({
       {content}
     </button>
   ) : (
-    <div role="listitem" className={rowClassName}>
-      {content}
-    </div>
+    <li className={rowClassName}>{content}</li>
   );
 }

@@ -1,13 +1,10 @@
-import type { SymbolViewProps } from 'expo-symbols';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
-import AppIcon from '~/components/ui/icon';
+import AppIcon, { type IconName } from '~/components/ui/icon';
 import { PressableScale } from '~/components/ui/pressable-scale';
 import { Surface } from '~/components/ui/surface';
-
-type IconName = SymbolViewProps['name'];
 
 export interface ActionSheetOption {
   key: string;
@@ -25,8 +22,6 @@ interface ActionSheetProps {
   testID?: string;
 }
 
-// The designed replacement for ActionSheetIOS: a floating card of
-// options with a separate Cancel pill, over a dimmed page.
 export function ActionSheet({
   visible,
   onClose,

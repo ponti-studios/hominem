@@ -13,14 +13,6 @@ function formatUpdateDate(date: Date | null) {
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-/**
- * `expo-updates` is only enabled for production builds.
- * Development and E2E builds do not have OTA updates, so they fall back to
- * a "development build" label.
- *
- * @see app.config.js
- */
-
 function getUpdateDescription() {
   if (!Updates.isEnabled) {
     return t.settings.about.developmentBuild;

@@ -44,7 +44,6 @@ export function normalizeAllowedCurrencies(
 type CreateAccountInput = Partial<Insertable<AppFinanceAccounts>> & {
   userId: string;
   name: string;
-  // Required so a write can't quietly fall back to the database's currency default.
   currencyCode: string;
 };
 
@@ -94,7 +93,6 @@ async function withBalances<T extends Selectable<AppFinanceAccounts>>(
 export async function createAccount(input: CreateAccountInput): Promise<AccountWithBalance> {
   const result = await db
     .insertInto('app.financeAccounts')
-    // Spread the whole input so nothing the type accepts (currency, provider, ...) gets dropped.
     .values({
       ...input,
       id: input.id ?? crypto.randomUUID(),
@@ -118,9 +116,7 @@ export interface CreateOrGetAccountInput {
   allowedCurrencies?: string[];
   institution?: string | null;
   mask?: string | null;
-  /** Sync provider slug, e.g. starling or plaid; the routing half of provider identity. */
   provider?: string | null;
-  /** Bank-side account id (Starling account/saver UIDs); null means no identity routing. */
   providerAccountId?: string | null;
   status?: 'open' | 'closed';
   accountType?: string;
@@ -140,17 +136,6 @@ export interface CreateOrGetAccountResult {
   created: boolean;
 }
 
-/**
- * Create an account, or return the existing one. Matching order: when both
- * halves of a provider identity are given, an account with that
- * (provider, providerAccountId) pair wins — external syncs route by bank-side
- * ids because names change. Otherwise the name matches case-insensitively,
- * open and closed alike, so re-creating a closed account returns it instead of
- * duplicating it. A name match never stamps the requested identity onto the
- * existing account — use finance_account_update for that, so gets stay
- * side-effect free. `dryRun` reports the outcome without writing; a would-be
- * create has no id yet.
- */
 export async function createOrGetAccount(
   input: CreateOrGetAccountInput,
 ): Promise<CreateOrGetAccountResult> {
@@ -459,12 +444,10 @@ export interface AccountImportSnapshot {
   csvImportKey: string | null;
 }
 
-/** Narrow account rows for the import preflight flow (no balance queries). */
 export async function listImportAccountSnapshots(userId: string): Promise<AccountImportSnapshot[]> {
   return accountsForUser(userId).select(['id', 'name', 'mask', 'csvImportKey']).execute();
 }
 
-/** How many of the given ids are owned by the user (idempotency/ownership guard). */
 export async function countOwnedAccounts(userId: string, accountIds: string[]): Promise<number> {
   const uniqueIds = [...new Set(accountIds)];
   if (uniqueIds.length === 0) return 0;
@@ -525,12 +508,6 @@ export interface AccountSummaries {
   totalCount: number;
 }
 
-/**
- * Per-account reconciliation totals: transaction and excluded counts, per-currency sums, and
- * the posted-on span. Counts and sums cover every row (pending and excluded included) so the
- * figures reconcile against a full ledger enumeration. Closed accounts are included by
- * default — reconciliation has to see everything.
- */
 export async function getAccountSummaries(
   userId: string,
   options?: { accountId?: string; includeClosed?: boolean },
@@ -676,19 +653,6 @@ function accountRefusal(reason: AccountUpdateReason): AccountUpdateResult {
   };
 }
 
-/**
- * Partial update of an account's mutable fields, addressed by id (names are mutable, so a
- * name is never the handle). An omitted field is unchanged; an explicit null clears
- * `institution`/`accountNumber`. Identity — id, transactions, balances-by-history, links — is
- * untouched. The provider routing identity (provider, providerAccountId) is the
- * one mutable identity: it is unique per user and clashes are refused with
- * `identity_conflict`; a provider id without a provider is refused with
- * `identity_requires_provider`. `currencyCode` is immutable here: changing it would reinterpret every stored
- * amount, which is a migration rather than an update. Status transitions are unrestricted
- * among the states the registry uses (open/closed/historical, plus the schema's `unknown`), so
- * there is no restricted transition graph to violate and `invalid_status_transition` is never
- * returned today. `dryRun` projects the change set without writing.
- */
 export async function applyAccountUpdate(
   userId: string,
   accountId: string,
@@ -744,8 +708,6 @@ export async function applyAccountUpdate(
   if (input.providerAccountId !== undefined) {
     nextProviderAccountId = input.providerAccountId?.trim() || null;
   }
-  // A provider id without a provider is not addressable, so it is refused rather
-  // than stored as a dangling half-identity.
   if (nextProviderAccountId !== null && nextProvider === null) {
     return accountRefusal('identity_requires_provider');
   }
@@ -773,8 +735,6 @@ export async function applyAccountUpdate(
   }
 
   if (nextName !== existing.name) {
-    // Uniqueness is checked against every *other* account, open and closed; re-casing the
-    // account's own name is allowed and is a real change.
     const clash = await db
       .selectFrom('app.financeAccounts')
       .select('id')
@@ -790,8 +750,6 @@ export async function applyAccountUpdate(
     nextProviderAccountId !== null &&
     (nextProvider !== existing.provider || nextProviderAccountId !== existing.providerAccountId)
   ) {
-    // Provider identity routes external syncs, so it is unique per user — checked
-    // against every other account, like the name clash above.
     const clash = await db
       .selectFrom('app.financeAccounts')
       .select('id')

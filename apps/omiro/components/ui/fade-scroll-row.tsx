@@ -1,22 +1,26 @@
-import { useState, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { type ReactNode } from 'react';
+import { View } from 'react-native';
+import Animated, {
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 
 const FADE_WIDTH = 64;
 const FADE_HEIGHT = 64;
-// The oval's centre sits this far inside the row edge, so the gradient
-// reaches fully transparent before an ancestor's clip edge (the sheet's
-// 20pt padding, say) can slice it — a clipped oval ends in a flat line.
 const FADE_INSET = 8;
-// Sub-pixel scroll offsets shouldn't leave a fade showing at the very end.
 const SLACK = 1;
 
-// A soft oval at one edge: the page colour washes the items out, with a light
-// primary glow over it. Fully clear on every side, and clear before any
-// clipping ancestor, so no flat line shows.
-function EdgeFade({ side }: { side: 'start' | 'end' }) {
+function EdgeFade({
+  animatedStyle,
+  side,
+}: {
+  animatedStyle: ReturnType<typeof useAnimatedStyle>;
+  side: 'start' | 'end';
+}) {
   const { background, primary } = useAppTheme().colors;
   const styles = useStyles(() => ({
     fade: { height: FADE_HEIGHT, marginTop: -FADE_HEIGHT / 2, position: 'absolute', top: '50%' },
@@ -24,9 +28,9 @@ function EdgeFade({ side }: { side: 'start' | 'end' }) {
     end: { right: FADE_INSET - FADE_WIDTH / 2 },
   }));
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
-      style={[styles.fade, side === 'start' ? styles.start : styles.end]}
+      style={[styles.fade, side === 'start' ? styles.start : styles.end, animatedStyle]}
       testID={`fade-${side}`}
     >
       <Svg height={FADE_HEIGHT} width={FADE_WIDTH}>
@@ -44,32 +48,44 @@ function EdgeFade({ side }: { side: 'start' | 'end' }) {
         <Ellipse cx="50%" cy="50%" fill="url(#wash)" rx="50%" ry="50%" />
         <Ellipse cx="50%" cy="50%" fill="url(#glow)" rx="50%" ry="50%" />
       </Svg>
-    </View>
+    </Animated.View>
   );
 }
 
-// One sideways-scrolling row. Each edge fades only while something is hidden past it.
 export function FadeScrollRow({ children }: { children: ReactNode }) {
-  const [offset, setOffset] = useState(0);
-  const [width, setWidth] = useState(0);
-  const [contentWidth, setContentWidth] = useState(0);
+  const offset = useSharedValue(0);
+  const width = useSharedValue(0);
+  const contentWidth = useSharedValue(0);
   const styles = useStyles(() => ({ content: { gap: 8 } }));
+  const scrollHandler = useAnimatedScrollHandler((event) => {
+    offset.set(event.contentOffset.x);
+  });
+  const startOpacity = useAnimatedStyle(() => ({
+    opacity: offset.value > SLACK ? 1 : 0,
+  }));
+  const endOpacity = useAnimatedStyle(() => ({
+    opacity: contentWidth.value - width.value - offset.value > SLACK ? 1 : 0,
+  }));
   return (
     <View>
-      <ScrollView
+      <Animated.ScrollView
         contentContainerStyle={styles.content}
         horizontal
         keyboardShouldPersistTaps="handled"
-        onContentSizeChange={(next) => setContentWidth(next)}
-        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        onScroll={(event) => setOffset(event.nativeEvent.contentOffset.x)}
+        onContentSizeChange={(next) => {
+          contentWidth.set(next);
+        }}
+        onLayout={(event) => {
+          width.set(event.nativeEvent.layout.width);
+        }}
+        onScroll={scrollHandler}
         scrollEventThrottle={32}
         showsHorizontalScrollIndicator={false}
       >
         {children}
-      </ScrollView>
-      {offset > SLACK ? <EdgeFade side="start" /> : null}
-      {contentWidth - width - offset > SLACK ? <EdgeFade side="end" /> : null}
+      </Animated.ScrollView>
+      <EdgeFade animatedStyle={startOpacity} side="start" />
+      <EdgeFade animatedStyle={endOpacity} side="end" />
     </View>
   );
 }

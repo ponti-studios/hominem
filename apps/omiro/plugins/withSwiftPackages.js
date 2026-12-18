@@ -1,25 +1,23 @@
 const { withPodfile } = require('expo/config-plugins');
 
-// CocoaPods can't depend on a Swift package, so each one is attached to the pod that imports it.
+const HOMINEM_SWIFT_PATH = '../../../../packages/hominem-swift';
 const PACKAGES = [
   {
     pod: 'HominemAuthBridge',
     product: 'HominemAuth',
-    url: 'https://github.com/charlesponti/HominemAuth.git',
-    version: '0.2.0',
+    localPath: HOMINEM_SWIFT_PATH,
   },
   {
     pod: 'VoiceTranscriber',
     product: 'Transcribe',
     url: 'https://github.com/ponti-studios/transcribe.git',
     revision: '429edeccdfb578ed81d52d585182f4fe405fcd5b',
-    // Point this at a local clone to build against unreleased changes.
     localPath: process.env.TRANSCRIBE_PACKAGE_PATH,
   },
 ];
 
 const INSTALLER = `
-def add_swift_package(installer, pod:, product:, url:, version: nil, revision: nil, local_path: nil)
+def add_swift_package(installer, pod:, product:, url: nil, version: nil, revision: nil, local_path: nil)
   project = installer.pods_project
   kind = local_path ? 'XCLocalSwiftPackageReference' : 'XCRemoteSwiftPackageReference'
   package = project.root_object.package_references.find do |reference|
@@ -60,9 +58,10 @@ end
 const quote = (value) => `'${value.replaceAll("'", "\\\\'")}'`;
 
 function installCall({ pod, product, url, version, revision, localPath }) {
-  const pin = revision ? `revision: ${quote(revision)}` : `version: ${quote(version)}`;
-  const local = localPath ? `, local_path: ${quote(localPath)}` : '';
-  return `    add_swift_package(installer, pod: ${quote(pod)}, product: ${quote(product)}, url: ${quote(url)}, ${pin}${local})`;
+  const source = localPath
+    ? `local_path: ${quote(localPath)}`
+    : `url: ${quote(url)}, ${revision ? `revision: ${quote(revision)}` : `version: ${quote(version)}`}`;
+  return `    add_swift_package(installer, pod: ${quote(pod)}, product: ${quote(product)}, ${source})`;
 }
 
 function withSwiftPackages(config) {

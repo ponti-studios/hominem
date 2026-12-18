@@ -10,10 +10,7 @@ public class OnDeviceAIModule: Module {
 
     Events("onCalendarStoreChanged")
 
-    // EventKit syncs externally-hosted calendars (Google/Exchange via CalDAV)
-    // into the local store asynchronously, sometimes after our first read has
-    // already returned. Forward EKEventStoreChanged so JS can refetch once
-    // that background sync lands instead of being stuck on an empty result.
+    // External CalDAV/Exchange sync can land after the first read; forward store changes so JS can refetch.
     OnStartObserving {
       self.calendarChangeObserver = NotificationCenter.default.addObserver(
         forName: .EKEventStoreChanged,
@@ -54,15 +51,13 @@ public class OnDeviceAIModule: Module {
       try await OnDeviceAICalendarCoordinator.shared.presentDraft(draft)
     }
 
-    // Free slots across EventKit events and the task busy intervals the caller
-    // passes in. Calendar data never leaves the device.
+    // Calendar data never leaves the device; the caller supplies task busy intervals.
     AsyncFunction("findCalendarOpenings") { (
       startDate: String,
       endDate: String,
       durationMinutes: Int,
       taskBusyIntervals: [TaskBusyIntervalRecord]
     ) async throws -> [AvailabilityChoiceRecord] in
-      // Same ten-year bound as the event listing: the range comes from a model.
       let (start, end) = try calendarRange(startDate: startDate, endDate: endDate)
       let intervals = taskBusyIntervals.compactMap { interval -> TaskBusyInterval? in
         guard let start = iso8601Date(interval.startDate), let end = iso8601Date(interval.endDate), start < end else {
@@ -95,8 +90,7 @@ public class OnDeviceAIModule: Module {
       }
     }
 
-    // Events in the range whose title matches what the user typed, best match
-    // first. Matching runs on-device so titles are never sent to a model.
+    // Matching runs on-device so calendar titles never leave the phone.
     AsyncFunction("matchCalendarEvents") { (
       query: String,
       startDate: String,

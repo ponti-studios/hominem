@@ -67,7 +67,6 @@ CREATE TRIGGER app_health_supplements_set_updated_at
   FOR EACH ROW
   EXECUTE FUNCTION public.set_updated_at();
 
--- ── RLS ─────────────────────────────────────────────────────────────
 
 ALTER TABLE app.health_observations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE app.health_observations FORCE ROW LEVEL SECURITY;

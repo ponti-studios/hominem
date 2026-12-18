@@ -7,7 +7,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { YTMusic } from './facade.ts';
 import { YTMusic as VendorClient } from './vendor/client.ts';
 
-/** A vendored-client stub: the facade only maps its results and forwards arguments. */
 const stubClient = (overrides: Record<string, unknown> = {}): VendorClient => {
   const calls = {
     getLibraryPlaylists: vi.fn(async () => []),

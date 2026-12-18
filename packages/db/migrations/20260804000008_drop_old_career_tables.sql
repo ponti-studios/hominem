@@ -1,7 +1,5 @@
 -- +goose Up
 
--- Drop all old career tables in FK-safe order.
--- CASCADE drops any dependent objects (policies, indexes, triggers).
 
 DROP TABLE IF EXISTS app.application_notes CASCADE;
 DROP TABLE IF EXISTS app.application_files CASCADE;
@@ -23,9 +21,6 @@ DROP TABLE IF EXISTS app.portfolios CASCADE;
 
 -- +goose Down
 
--- Restore old career tables from the original migration DDL.
--- This is a best-effort restore — schemas match the original 20260602124500 migration.
--- Data cannot be restored from the DOWN migration alone.
 
 CREATE TABLE IF NOT EXISTS app.portfolios (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

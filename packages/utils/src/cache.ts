@@ -4,11 +4,9 @@ interface CacheEntry<T> {
   ttl: number;
 }
 
-/** Process-local TTL cache. Entries are not shared across workers or servers. */
 export class QueryCache {
   private readonly cache = new Map<string, CacheEntry<unknown>>();
 
-  /** Returns undefined for a miss; null is cacheable and expired entries are removed on read. */
   get<T>(key: string): T | undefined {
     const entry = this.cache.get(key);
     if (!entry) return undefined;
@@ -18,7 +16,6 @@ export class QueryCache {
       return undefined;
     }
 
-    // The caller owns the value type associated with each string key.
     // oxlint-disable-next-line typescript/consistent-type-assertions
     return entry.data as T;
   }
@@ -31,7 +28,6 @@ export class QueryCache {
     this.cache.delete(key);
   }
 
-  /** Invalidates keys matching a fresh copy of the pattern. */
   invalidatePattern(pattern: RegExp): void {
     const matcher = new RegExp(pattern.source, pattern.flags.replace('g', ''));
     for (const key of this.cache.keys()) {
@@ -43,7 +39,6 @@ export class QueryCache {
     this.cache.clear();
   }
 
-  /** Counts expired entries until a read removes them or clear() is called. */
   getStats(): { total: number; valid: number; expired: number } {
     const now = Date.now();
     let valid = 0;
@@ -56,10 +51,8 @@ export class QueryCache {
   }
 }
 
-/** Shared cache for this process; use explicit keys and keep user data scoped. */
 export const queryCache = new QueryCache();
 
-/** Default TTLs used by server query callers, in milliseconds. */
 export const CACHE_TTL = {
   VERDICT_STATS: 30 * 1000,
   CASE_LIST: 60 * 1000,
@@ -67,7 +60,6 @@ export const CACHE_TTL = {
   USER_SESSION: 5 * 60 * 1000,
 } as const;
 
-/** Returns a cached non-undefined result, or loads and stores it; concurrent misses are independent. */
 export async function withCache<T>(key: string, fn: () => Promise<T>, ttlMs: number): Promise<T> {
   const cached = queryCache.get<T>(key);
   if (cached !== undefined) return cached;
@@ -77,7 +69,6 @@ export async function withCache<T>(key: string, fn: () => Promise<T>, ttlMs: num
   return data;
 }
 
-/** Invalidates detail, stats, and list keys affected by a case update. */
 export function invalidateCaseCache(caseId: string): void {
   queryCache.invalidate(`case:${caseId}`);
   queryCache.invalidate(`case:${caseId}:stats`);

@@ -1,6 +1,3 @@
-// Leaf utilities shared by every reducer module. Only imports from
-// `types.ts` so it can't ever cause a cross-module import cycle.
-
 import type {
   GenerationActivePhase,
   GenerationCommand,

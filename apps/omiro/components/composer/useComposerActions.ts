@@ -25,9 +25,6 @@ interface UseComposerActionsInput {
   onChangeMessage: (message: string) => void;
 }
 
-// What the tray and the trailing action both need to agree on: whether there is
-// anything to send and which actions are allowed. Subscribes to the message store, so only the components that call
-// it re-render while typing (see useComposerMessageStore.ts).
 export function useComposerActions({
   composerProps,
   messageStore,

@@ -31,17 +31,11 @@ import {
 } from './wealth-providers.js';
 import { accountKey } from './wealth-state.js';
 
-/** How far behind the checkpoint to re-read, for items that settle late. Re-reads are free. */
 const OVERLAP_DAYS = 14;
 const FIRST_RUN_DAYS = 364;
-/** Plaid holds up to two years, which is what `plaid auth` asks it for. */
 const PLAID_FIRST_RUN_DAYS = 730;
 const BATCH_SIZE = 1000;
 
-/**
- * Cuts rows into server-sized batches without separating rows that share a key. The server can
- * only weigh one bank row against another inside a batch.
- */
 function batchByKey<Row>(rows: Row[], key: (row: Row) => string): Row[][] {
   const groups = new Map<string, Row[]>();
   for (const row of rows) {
@@ -68,7 +62,6 @@ function batchByKey<Row>(rows: Row[], key: (row: Row) => string): Row[][] {
   return batches;
 }
 
-/** What two bank rows must share to compete for the same stored row. */
 function amountKey(...parts: unknown[]): string {
   return JSON.stringify(parts);
 }
@@ -85,7 +78,6 @@ function plaidTransactionIds(transactions: unknown[]): string[] {
 const stateSchema = z
   .object({
     starling_max: z.iso.date().optional(),
-    /** The latest of the per-bank checkpoints below. */
     plaid_max: z.iso.date().optional(),
     plaid_items: z.record(z.string(), z.iso.date()).optional(),
   })
@@ -189,7 +181,6 @@ export function starlingConfig() {
   return { token, baseUrl: process.env.STARLING_API_BASE };
 }
 
-/** Every connected Plaid bank, each with what it takes to read it. */
 export async function plaidBanks() {
   const clientId = process.env.PLAID_CLIENT_ID;
   const secret = process.env.PLAID_SECRET;
@@ -205,17 +196,12 @@ export async function plaidBanks() {
   }));
 }
 
-/**
- * Every connected account, read this run or remembered from an earlier one. The server uses it so
- * one bank's rows never land on an account that belongs to another.
- */
 function connectedAccounts(
   banks: Array<{ item: PlaidItem }>,
   pulls: Array<{ item: PlaidItem; pull: Awaited<ReturnType<typeof pullPlaidTransactions>> }>,
 ) {
   const ids = new Set<string>();
   const masks: string[] = [];
-  // A bank that wasn't read and left nothing behind could end in any digits at all.
   let unknownBank = false;
   for (const { item } of banks) {
     const pulled = pulls.find((entry) => entry.item.itemId === item.itemId)?.pull.accounts;
@@ -229,7 +215,6 @@ function connectedAccounts(
   return { known_account_ids: [...ids], shared_masks: [...new Set(shared)] };
 }
 
-/** A provider's complaint about one bank, with the fix when it wants you to sign in again. */
 function bankFailure(item: PlaidItem, error: WealthProviderError): string {
   const repair = error.message.includes('ITEM_LOGIN_REQUIRED')
     ? ` Run \`hominem plaid auth --repair ${item.itemId}\`, then sync again.`
@@ -239,19 +224,15 @@ function bankFailure(item: PlaidItem, error: WealthProviderError): string {
 
 type Identified = (userKey: string) => void;
 
-/** Logs a run that blew up, then rethrows so the CLI prints its usual failure. */
 async function recorded(
   routine: string,
   run: (identified: Identified) => Promise<number>,
 ): Promise<number> {
-  // Nobody knows whose run this is until sign-in works.
   let key = 'signed-out';
   try {
     return await run((userKey) => (key = userKey));
   } catch (error) {
-    // The friendly message only: raw errors can carry things we don't want on disk.
     const entry = { run_id: randomInt(1, 2 ** 48 - 1), ok: false, routine };
-    // A log that can't be written mustn't hide why the run failed.
     await logRun(key, { ...entry, error: describeError(error) }).catch(() => undefined);
     throw error;
   }
@@ -327,8 +308,6 @@ export interface SyncOptions {
 }
 
 function resolveSyncOptions({ bank, from, until: end, dryRun = false }: SyncOptions) {
-  // Bank timestamps are UTC, so "today" has to be too. A local date would cut off evening
-  // spending west of Greenwich and leave the checkpoint ahead of the next run's end date.
   const until = end ?? process.env.WEALTH_SYNC_TODAY ?? new Date().toISOString().slice(0, 10);
   const dates = from === undefined ? [until] : [from, until];
   if (!dates.every((date) => z.iso.date().safeParse(date).success)) {
@@ -348,10 +327,6 @@ const balanceCheckSchema = z.object({
   ),
 });
 
-/**
- * Holds each Starling account's ledger up against Starling's own balance. The sync's own checks
- * read the same feed it stored, so they can't tell when the feed itself left something out.
- */
 async function balanceDifferences(
   hominem: HominemMcp,
   config: Parameters<typeof starlingBalances>[0],
@@ -370,7 +345,6 @@ async function balanceDifferences(
     }
     return warnings;
   } catch (error) {
-    // The rows are already saved, so a failed check is a warning, never a failed sync.
     const why = error instanceof z.ZodError ? 'invalid response' : String(error);
     return [`Hominem's totals were not compared to Starling's balances: ${why}`];
   }
@@ -389,7 +363,6 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
     from ?? minusDays(checkpoint ?? until, checkpoint ? OVERLAP_DAYS : firstRun);
   const wantsPlaid = bank !== 'starling';
   const banks = wantsPlaid ? await plaidBanks() : [];
-  // A token from the env file predates per-bank checkpoints, so the old shared one is its own.
   const checkpoint = (item: PlaidItem) =>
     state.plaid_items?.[item.itemId] ??
     (item.accessToken === process.env.PLAID_ACCESS_TOKEN ? state.plaid_max : undefined);
@@ -401,7 +374,6 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
     plaid_since: [...bankSince.values()].sort()[0] ?? since(state.plaid_max, PLAID_FIRST_RUN_DAYS),
     until,
   };
-  // The overlap would hide a checkpoint that's past `until`, so check the checkpoints themselves.
   const checkpoints = [state.starling_max, ...banks.map(({ item }) => checkpoint(item))];
   if (!from && checkpoints.some((date) => date && date > until)) {
     throw new WealthError(
@@ -427,7 +399,6 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
     );
   }
   if (!starlingToken) warnings.push('Starling skipped: STARLING_API_TOKEN is not set.');
-  // One bank that won't answer mustn't stop the rest, Starling included.
   let bankFailed = false;
   let starlingFailed = false;
   let starling: Awaited<ReturnType<typeof pullStarlingFeeds>> = {
@@ -438,7 +409,6 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
   };
   if (starlingToken) {
     try {
-      // With no checkpoint and no --from, this reads each account back to the day it opened.
       starling = await pullStarlingFeeds(
         !from && !state.starling_max ? null : windows.starling_since,
         until,
@@ -475,11 +445,8 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
 
   const batches: Array<{
     body: Record<string, unknown>;
-    /** Set for a Plaid batch, which has its own bank and date window. */
     plaid?: { itemId: string; since: string };
   }> = [];
-  // One account's feeds (main plus spaces) are batched together, so the server matches them
-  // against the ledger in one go.
   for (const accountUid of new Set(starling.feeds.map((feed) => feed.accountUid))) {
     const feeds = starling.feeds.filter((feed) => feed.accountUid === accountUid);
     const items = feeds.flatMap((feed) => feed.feedItems.map((item) => ({ feed, item })));
@@ -504,14 +471,11 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
         `Plaid is still loading ${bankName(item)}’s history, so some transactions are missing. Run sync again in a few minutes.`,
       );
     }
-    // Every chunk lists the whole pull, so the server can spot pending rows the bank dropped.
-    // Not while history is loading: a missing row proves nothing then.
     const present = loading ? {} : { present_ids: plaidTransactionIds(transactions) };
     const chunks = batchByKey(transactions, (transaction) => {
       const row = asRecord(transaction);
       return amountKey(row?.['account_id'], row?.['amount']);
     });
-    // An empty pull still goes out: that's how a lone cancelled authorization gets noticed.
     for (const chunk of chunks.length ? chunks : [[]]) {
       batches.push({
         body: {
@@ -579,11 +543,7 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
       bankMax.set(batch.plaid.itemId, plaid_max);
     }
   }
-  // Starling rows are dated by the UK day, which in summer evenings is already the next UTC day.
-  // Checkpoints live in the UTC days the windows use, or the next run would see one past its end.
   if (starlingMax && starlingMax > until) starlingMax = until;
-  // A row with no account is never saved, so say so, and don't call it a success if that's all
-  // there was.
   if (result.held.length) {
     const saved = Object.values(result.by_source).some((count) => count > 0);
     result.warnings.push(
@@ -596,8 +556,6 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
   const rowsOk = result.ok;
   result.ok &&= !bankFailed;
   if (!dryRun && rowsOk) {
-    // Sent last, once every batch has landed: each batch claims its own older rows, so checking
-    // earlier would flag rows a later batch is about to match. Only whole, successful pulls count.
     const checkedBanks = pulls.filter(({ pull }) => !pull.loading);
     const bankCheck = {
       ...(starlingToken && !starlingFailed && starling.check.accounts.length
@@ -644,10 +602,8 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
       result.held.filter((row) => {
         if (row.source !== source) return false;
         const id = asRecord(row['route'])?.['providerAccountId'];
-        // A row that doesn't say which bank it's from holds all of them back.
         return !accountIds || typeof id !== 'string' || accountIds.includes(id);
       });
-    // Where the next run should start: past what landed, or back at anything that didn't.
     const advance = (options: {
       source: string;
       current: string | undefined;
@@ -665,11 +621,8 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
         (earliest, row) => (row.date < earliest ? row.date : earliest),
         options.from,
       );
-      // The overlap already re-reads anything this close to the checkpoint. Only move it back for
-      // older rows, or it'd creep further into the past on every run.
       return !current || retryFrom < minusDays(current, OVERLAP_DAYS) ? retryFrom : current;
     };
-    // A bank that wasn't read has nothing to checkpoint.
     if (starlingToken && !starlingFailed) {
       const next = advance({
         source: 'Starling API',
@@ -684,11 +637,9 @@ async function runSync(options: SyncOptions, identified: Identified): Promise<nu
     for (const { item, since: bankWindow, pull } of pulls) {
       const accountIds = pull.accounts.map((account) => account.account_id);
       const masks = pull.accounts.flatMap((account) => (account.mask ? [account.mask] : []));
-      // A token that lives in the env file stays there; no second copy of it.
       if (item.accessToken !== process.env.PLAID_ACCESS_TOKEN) {
         await savePlaidItem({ ...item, accountIds, masks });
       }
-      // Moving past a half-loaded history would skip the older rows for good.
       if (pull.loading) continue;
       const next = advance({
         source: bankName(item),
@@ -882,7 +833,6 @@ async function runClose(identified: Identified): Promise<number> {
   return 0;
 }
 
-/** Why a provider read failed, or a rethrow when it's a bug of ours. */
 function providerFailure(error: unknown): string {
   if (error instanceof WealthProviderError) return error.message;
   if (error instanceof z.ZodError || error instanceof SyntaxError) return 'invalid response';
@@ -909,7 +859,6 @@ async function runIntegrity(identified: Identified): Promise<number> {
   const input: Record<string, unknown> = {
     date,
     run_id: randomInt(1, 2 ** 48 - 1),
-    // The service takes the shared checkpoints; the per-bank ones are this client's business.
     ...(state && Object.keys(state).length
       ? { sync_state: { starling_max: state.starling_max, plaid_max: state.plaid_max } }
       : {}),
@@ -918,7 +867,6 @@ async function runIntegrity(identified: Identified): Promise<number> {
   };
   const banks = await plaidBanks();
   if (banks.length) {
-    // A month before the checkpoint covers each ledger's gap window; the service reports shortfalls.
     const since = minusDays(state?.plaid_max ?? date, 30);
     const feeds: Array<Awaited<ReturnType<typeof pullPlaidTransactions>>> = [];
     const liabilities: Array<Awaited<ReturnType<typeof pullPlaidLiabilities>>> = [];
@@ -933,7 +881,6 @@ async function runIntegrity(identified: Identified): Promise<number> {
           `${institution} transactions could not be read: ${providerFailure(error)}`,
         );
       }
-      // Liabilities are a separate read, so statements still get checked when transactions fail.
       try {
         liabilities.push(await pullPlaidLiabilities(config));
       } catch (error) {
@@ -944,7 +891,6 @@ async function runIntegrity(identified: Identified): Promise<number> {
       input.plaid = {
         accounts: feeds.flatMap((feed) => feed.accounts),
         transactions: feeds.flatMap((feed) => feed.transactions),
-        // Claiming a window when a bank is missing would read as missing money.
         ...(feeds.length === banks.length ? { transactions_since: since } : {}),
         ...(liabilities.length
           ? {
@@ -961,7 +907,6 @@ async function runIntegrity(identified: Identified): Promise<number> {
     }
   }
   if (process.env.STARLING_API_TOKEN) {
-    // A superset of the checked window; the service trims it to the reconciliation dates.
     const until = new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
     const starling = starlingConfig();
     try {

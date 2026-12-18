@@ -3,8 +3,6 @@ import { Text, View } from 'react-native';
 import { useAppTheme, useStyles } from '~/components/theme';
 import AppIcon from '~/components/ui/icon';
 
-// Shown in place of the Today list once everything planned for today is done.
-// One Thing: a flat line, no card — the tick sits in an accent-ringed circle.
 export function TodayClearCard() {
   const { primary } = useAppTheme().colors;
   const styles = useStyles((theme) => ({

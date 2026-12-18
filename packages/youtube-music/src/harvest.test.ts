@@ -1,4 +1,3 @@
-/** youtube-music harvest: Chrome cookie decryption + chmod-600 auth file. */
 import { strict as assert } from 'node:assert';
 import { createCipheriv, createHash, randomBytes } from 'node:crypto';
 import {
@@ -26,7 +25,6 @@ import {
 const KEY = randomBytes(16);
 const IV = Buffer.alloc(16, ' ');
 
-/** Encrypts like Chrome: v10 prefix, 32-byte host hash, AES-128-CBC, PKCS7. */
 const chromeEncrypt = (value: string, key = KEY): Buffer => {
   const cipher = createCipheriv('aes-128-cbc', key, IV);
   const plain = Buffer.concat([randomBytes(32), Buffer.from(value)]);
@@ -58,7 +56,6 @@ test('harvest: readCookieFile reads only YouTube-domain rows from a Chrome Cooki
   const insert = db.prepare('INSERT INTO cookies VALUES (?, ?, ?, ?)');
   insert.run('.youtube.com', '__Secure-3PAPISID', '', chromeEncrypt('sap'));
   insert.run('.youtube.com', 'SID', 'youtube-sid', '');
-  // other Google domains belong to whichever account is primary there, not the YouTube account
   insert.run('.google.com', 'SID', 'google-sid', '');
   insert.run('.example.com', 'OTHER', 'other', '');
   insert.run('evilyoutube.com', 'LOOKALIKE', 'nope', '');
@@ -80,7 +77,6 @@ test('harvest: writes an atomic chmod-600 headers file and returns the cookie co
 
   assert.equal(count, 3);
   assert.equal(existsSync(`${authPath}.tmp`), false);
-  // One handle for the mode check and the read, so they describe the same file.
   const handle = openSync(authPath, 'r');
   try {
     assert.equal(fstatSync(handle).mode & 0o777, 0o600);

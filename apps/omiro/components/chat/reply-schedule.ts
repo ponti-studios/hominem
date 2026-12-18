@@ -1,5 +1,3 @@
-// Only enhance a complete trailing list. Leave mixed content, code, and rich
-// Markdown in the original renderer so nothing in the answer is concealed.
 const range =
   /^(?:[-*] +)?(?:\*\*)?((?:[01]?\d|2[0-3]):[0-5]\d) *(?:–|—|-) *((?:[01]?\d|2[0-3]):[0-5]\d)(?:\*\*)?(?: *[:—–-])? +([^*_`[<>]+)$/;
 export function parseReplySchedule(content: string) {

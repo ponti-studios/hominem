@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-/**
- * Logged wrapper for the Ponti API MCP clients.
- *
- * Hominem TypeScript port of the tested Python port (original rule: Charlie,
- * 1 Nov 2026). Every Ponti call goes through this wrapper; one audit row
- * per call in ~/.hominem/agent.db (events, connector "ponti") — rows, not
- * log files. The original's mcp/mcp2 client selector lands in the `service`
- * column; `tool` and arguments fold into `params`. Transparent passthrough.
- *
- * The real client resolves from the PONTI_CLI environment variable (law 4);
- * a missing variable is a named error, not a guess.
- */
 import { spawnSync } from 'node:child_process';
 
 import { asRecord } from '../../guards.ts';
@@ -40,8 +28,6 @@ export function main(args = process.argv.slice(2)): number {
     return 2;
   }
 
-  // Client selector: `mcp`/`mcp2` as the first argument (audit column:
-  // events.service), otherwise the default client.
   let argv = args;
   let client: string | null = null;
   if (argv.length > 0 && (argv[0] === 'mcp' || argv[0] === 'mcp2')) {
@@ -58,7 +44,6 @@ export function main(args = process.argv.slice(2)): number {
   const stdout = proc.stdout ?? '';
   const stderr = proc.stderr ?? '';
 
-  // Request side: `call <tool> --args '{...}'` / `--params`
   let tool: string | null = null;
   let arguments_: unknown = null;
   const named = argv[1];
@@ -76,7 +61,6 @@ export function main(args = process.argv.slice(2)): number {
     }
   }
 
-  // Response side
   const body = parseJson(stdout);
   const bodyRecord = asRecord(body);
 
@@ -88,7 +72,6 @@ export function main(args = process.argv.slice(2)): number {
     isError = Boolean(bodyRecord['isError']);
     const rpcErr = asRecord(bodyRecord['error']);
     if (rpcErr) {
-      // JSON-RPC error object
       isError = true;
       error = { error: rpcErr['code'], message: rpcErr['message'], requestId: null };
     }

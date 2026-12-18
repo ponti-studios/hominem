@@ -32,13 +32,10 @@ export interface PreparedUpload {
   expiresAt: Date;
 }
 
-// Where a direct-to-R2 upload lands before we have looked at its bytes. Nothing under this
-// prefix is ever served; a bucket lifecycle rule also expires it.
 export interface UploadIntent {
   id: string;
   quarantineKey: string;
   uploadUrl: string;
-  // Signed into the URL. The client must send these exactly or R2 rejects the PUT.
   headers: Record<string, string>;
   expiresAt: Date;
 }

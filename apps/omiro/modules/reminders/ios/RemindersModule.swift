@@ -10,8 +10,6 @@ public class RemindersModule: Module {
 
     Events("onRemindersStoreChanged")
 
-    // Reminders synced from other devices/iCloud can land after our first
-    // read, same as EKEventStoreChanged for calendars.
     OnStartObserving {
       self.storeChangeObserver = NotificationCenter.default.addObserver(
         forName: .EKEventStoreChanged,

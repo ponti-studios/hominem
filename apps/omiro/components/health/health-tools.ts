@@ -1,13 +1,9 @@
-// Pure helpers for the health screens. No React, no storage — deterministic
-// enough to unit-test under node. Ported from the standalone Health app.
-
 const MAX_DOSES = 1_000_000;
 
 export type MedicationSupply =
   | { valid: true; fullDoses: number; remaining: number }
   | { valid: false; fullDoses: 0; remaining: 0 };
 
-/** Full doses in `supply` at `dosePerUnit` each, plus what's left over. Same units in, same units out. */
 export function medicationSupply(supply: string, dosePerUnit: string): MedicationSupply {
   const supplyValue = Number(supply);
   const doseValue = Number(dosePerUnit);
@@ -31,7 +27,6 @@ export function medicationSupply(supply: string, dosePerUnit: string): Medicatio
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^\d{2}:\d{2}$/;
 
-/** Visits saved by earlier versions used free-form dates; those were records, not bookings. */
 export function isLegacyVisit(date: string) {
   return !DATE_PATTERN.test(date);
 }
@@ -60,7 +55,6 @@ export function isUpcomingVisit(visit: VisitLike, now: number = Date.now()) {
   return Number.isFinite(value) && value >= now;
 }
 
-/** The wall-clock date and time an appointment form should store, in local time. */
 export function toVisitDateTime(value: Date): { date: string; time: string } {
   const pad = (part: number) => String(part).padStart(2, '0');
   return {
@@ -69,7 +63,6 @@ export function toVisitDateTime(value: Date): { date: string; time: string } {
   };
 }
 
-/** Parses a quantity someone typed, accepting a comma as the decimal mark. */
 export function parseKitchenAmount(input: string): number {
   const value = input.trim().replace(',', '.');
   if (!/^\d+(?:\.\d+)?$/.test(value)) {
@@ -78,7 +71,6 @@ export function parseKitchenAmount(input: string): number {
   return Number(value);
 }
 
-/** Default visit date/time for a new booking: the next whole hour from now. */
 export function defaultVisitTime(now: Date = new Date()): Date {
   const next = new Date(now);
   next.setSeconds(0, 0);
@@ -87,7 +79,6 @@ export function defaultVisitTime(now: Date = new Date()): Date {
   return next;
 }
 
-/** TestID-safe slug for items and labels entered by the user. */
 export function slugify(name: string) {
   return name
     .toLowerCase()
@@ -95,7 +86,6 @@ export function slugify(name: string) {
     .replace(/^-+|-+$/g, '');
 }
 
-/** Pain 1-3 reads as good, 4-6 as a warning, 7-10 as bad. No level yet has no tone. */
 export function painTone(level: number | null): 'good' | 'warn' | 'bad' | null {
   if (level === null || !Number.isFinite(level) || level < 1) {
     return null;
@@ -108,7 +98,6 @@ export function painTone(level: number | null): 'good' | 'warn' | 'bad' | null {
 
 const DAY_MS = 86_400_000;
 
-/** How long ago something started, in the fewest words: Today, 3 days, 2 weeks. */
 export function sinceLabel(iso: string, now: number = Date.now()) {
   const started = new Date(iso).getTime();
   if (!Number.isFinite(started)) {
@@ -125,7 +114,6 @@ export function sinceLabel(iso: string, now: number = Date.now()) {
   return weeks < 9 ? `${weeks} weeks` : `${Math.floor(days / 30)} months`;
 }
 
-/** A visit as a headline: "Tue 17 Dec, 9:30". Legacy free-form dates come back as they were saved. */
 export function visitHeadline(date: string, time: string) {
   if (!DATE_PATTERN.test(date) || !TIME_PATTERN.test(time)) {
     return date;
@@ -143,7 +131,6 @@ export function visitHeadline(date: string, time: string) {
   return `${day}, ${clock}`;
 }
 
-/** The two halves of a visit's date block in a row: weekday over day number. */
 export function visitDateBlock(date: string): { weekday: string; day: string } | null {
   if (!DATE_PATTERN.test(date)) {
     return null;
@@ -158,7 +145,6 @@ export function visitDateBlock(date: string): { weekday: string; day: string } |
   };
 }
 
-/** One-tap visit times for a new booking: tomorrow morning, next week, a fortnight out. */
 export function visitQuickTimes(now: Date = new Date()) {
   const at = (days: number, hour: number) => {
     const value = new Date(now);
@@ -175,7 +161,6 @@ export function visitQuickTimes(now: Date = new Date()) {
 
 const WEEK_MS = 7 * 86_400_000;
 
-/** Weight now and the change against the newest reading at least a week older. Newest first in. */
 export function weightSummary(
   samples: { kg: number; measuredAt: string }[],
 ): { kg: number; deltaKg: number | null } | null {
@@ -191,12 +176,10 @@ export function weightSummary(
   };
 }
 
-/** "80.1 kg", one decimal. */
 export function formatKg(kg: number) {
   return `${(Math.round(kg * 10) / 10).toFixed(1)} kg`;
 }
 
-/** "−0.4 kg", "+1.2 kg" or "No change". Uses a real minus sign. */
 export function formatDelta(deltaKg: number) {
   if (deltaKg === 0) {
     return 'No change';
@@ -204,7 +187,6 @@ export function formatDelta(deltaKg: number) {
   return `${deltaKg > 0 ? '+' : '−'}${Math.abs(deltaKg).toFixed(1)} kg`;
 }
 
-/** SVG polyline points for a sparkline. Values oldest first; flat data sits mid-height. */
 export function sparklinePoints(values: number[], width: number, height: number, pad = 3) {
   if (values.length < 2) {
     return '';
@@ -222,7 +204,6 @@ export function sparklinePoints(values: number[], width: number, height: number,
     .join(' ');
 }
 
-/** "32 min", "1 h 05 min", "45 s". */
 export function formatDuration(seconds: number) {
   const total = Math.max(0, Math.round(seconds));
   if (total < 60) {
@@ -236,12 +217,10 @@ export function formatDuration(seconds: number) {
   return `${hours} h ${String(minutes % 60).padStart(2, '0')} min`;
 }
 
-/** "5.2 km" above a kilometre, "800 m" below. */
 export function formatDistance(meters: number) {
   return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
 }
 
-/** "running" -> "Running"; "hiit" -> "HIIT". */
 export function workoutTitle(activityType: string) {
   if (activityType === 'hiit') {
     return 'HIIT';

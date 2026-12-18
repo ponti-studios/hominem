@@ -1,16 +1,8 @@
-import { Button } from '@ponti-studios/ui/primitives';
-import { AlertCircle, CheckCircle, Copy, Download, FileText, Sparkles } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { useState } from 'react';
 import { useFetcher } from 'react-router';
 
-import {
-  Chip,
-  DetailSection,
-  FormGrid,
-  PanelState,
-  SelectField,
-  TextInput,
-} from '~/components/design';
+import { PanelState } from '~/components/design';
 import type {
   CustomizeResumeApiRequest,
   CustomizeResumeApiResponse,
@@ -20,19 +12,18 @@ import { careerApiUrl } from '~/modules/career/lib/api-url';
 import type { CareerApplicationRecord } from '~/modules/career/lib/types/records';
 import { getCompanyName } from '~/modules/career/lib/utils/applicationUtils';
 
-const RESUME_FORMATS = ['professional', 'modern', 'technical', 'executive'] as const;
-const TARGET_LENGTHS = ['concise', 'standard', 'detailed'] as const;
-type ResumeFormat = (typeof RESUME_FORMATS)[number];
-type TargetLength = (typeof TARGET_LENGTHS)[number];
-
-// Select hands back a plain string; keep the current choice if it is ever not one we offer.
-function parseResumeFormat(value: string | null): ResumeFormat {
-  return RESUME_FORMATS.find((format) => format === value) ?? 'professional';
-}
-
-function parseTargetLength(value: string | null): TargetLength {
-  return TARGET_LENGTHS.find((length) => length === value) ?? 'standard';
-}
+import {
+  isResumeSaved,
+  parseResumeFormat,
+  parseTargetLength,
+  type ResumeFormat,
+  type TargetLength,
+} from './application-resume-options';
+import {
+  GeneratedResumeSection,
+  ResumeGenerateForm,
+  SavedResumeSection,
+} from './ApplicationResumeSections';
 
 interface ApplicationResumeTabProps {
   application: CareerApplicationRecord;
@@ -85,11 +76,7 @@ export function ApplicationResumeTab({
   )}-resume.md`;
 
   const isSaving = fetcher.state !== 'idle';
-  const saveSuccess =
-    typeof fetcher.data === 'object' &&
-    fetcher.data !== null &&
-    'message' in fetcher.data &&
-    fetcher.data.message === 'Resume saved successfully';
+  const saveSuccess = isResumeSaved(fetcher.data);
 
   async function handleGenerate() {
     if (!hasAnyPosting) {
@@ -164,159 +151,43 @@ export function ApplicationResumeTab({
   return (
     <div className="flex flex-col gap-4">
       {application.resumeUrl && !showRegenerate && !generatedResume && (
-        <DetailSection title="Saved Resume">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex gap-2">
-              <Button variant="ghost" size="sm" onClick={() => handleCopy(application.resumeUrl!)}>
-                <Copy className="size-4 mr-1" />
-                Copy
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => handleDownload(application.resumeUrl!)}
-              >
-                <Download className="size-4 mr-1" />
-                Download
-              </Button>
-              {hasAnyPosting && (
-                <Button variant="outline" size="sm" onClick={() => setShowRegenerate(true)}>
-                  <Sparkles className="size-4 mr-1" />
-                  Regenerate
-                </Button>
-              )}
-            </div>
-          </div>
-          <pre className="max-h-64 overflow-y-auto font-mono text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
-            {application.resumeUrl.slice(0, 800)}
-            {application.resumeUrl.length > 800 ? '\n\n…' : ''}
-          </pre>
-        </DetailSection>
+        <SavedResumeSection
+          resumeUrl={application.resumeUrl}
+          hasAnyPosting={hasAnyPosting}
+          onCopy={handleCopy}
+          onDownload={handleDownload}
+          onRegenerate={() => setShowRegenerate(true)}
+        />
       )}
 
       {showGenerateForm && (
-        <DetailSection
+        <ResumeGenerateForm
           title={application.resumeUrl ? 'Regenerate Resume' : 'Generate Tailored Resume'}
-        >
-          <div className="flex flex-col gap-4">
-            <FormGrid>
-              <SelectField
-                label="Format"
-                name="resumeFormat"
-                value={resumeFormat}
-                onChange={(v) => setResumeFormat(parseResumeFormat(v))}
-                options={RESUME_FORMATS.map((format) => ({
-                  value: format,
-                  label: format[0]!.toUpperCase() + format.slice(1),
-                }))}
-              />
-              <SelectField
-                label="Length"
-                name="targetLength"
-                value={targetLength}
-                onChange={(v) => setTargetLength(parseTargetLength(v))}
-                options={TARGET_LENGTHS.map((length) => ({
-                  value: length,
-                  label: length[0]!.toUpperCase() + length.slice(1),
-                }))}
-              />
-            </FormGrid>
-
-            <TextInput
-              label="Focus Areas"
-              hint="Optional, comma-separated"
-              name="focusAreas"
-              placeholder="e.g. leadership, TypeScript, distributed systems"
-              value={focusAreas}
-              onChange={(e) => setFocusAreas(e.target.value)}
-            />
-
-            {error && (
-              <p role="alert" className="flex items-start gap-2 text-sm text-destructive-text">
-                <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                <span>{error}</span>
-              </p>
-            )}
-
-            <div className="flex gap-2">
-              <Button
-                onClick={handleGenerate}
-                disabled={isGenerating}
-                isLoading={isGenerating}
-                loadingLabel="Generating..."
-                className="flex-1"
-              >
-                <Sparkles className="size-4 mr-2" />
-                Generate Resume
-              </Button>
-              {showRegenerate && (
-                <Button variant="outline" onClick={() => setShowRegenerate(false)}>
-                  Cancel
-                </Button>
-              )}
-            </div>
-          </div>
-        </DetailSection>
+          resumeFormat={resumeFormat}
+          targetLength={targetLength}
+          focusAreas={focusAreas}
+          error={error}
+          isGenerating={isGenerating}
+          showRegenerate={showRegenerate}
+          onFormatChange={(value) => setResumeFormat(parseResumeFormat(value))}
+          onLengthChange={(value) => setTargetLength(parseTargetLength(value))}
+          onFocusAreasChange={setFocusAreas}
+          onGenerate={handleGenerate}
+          onCancel={() => setShowRegenerate(false)}
+        />
       )}
 
       {generatedResume && (
-        <DetailSection title="Generated Resume">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex gap-2">
-              <Button variant="ghost" size="sm" onClick={() => handleCopy(generatedResume)}>
-                <Copy className="size-4 mr-1" />
-                {copySuccess ? 'Copied!' : 'Copy'}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => handleDownload(generatedResume)}>
-                <Download className="size-4 mr-1" />
-                Download
-              </Button>
-              <Button
-                size="sm"
-                onClick={handleSave}
-                disabled={isSaving}
-                isLoading={isSaving}
-                loadingLabel="Saving..."
-              >
-                {saveSuccess ? (
-                  <>
-                    <CheckCircle className="size-4 mr-1" />
-                    Saved
-                  </>
-                ) : (
-                  'Save to Application'
-                )}
-              </Button>
-            </div>
-          </div>
-          {jobAnalysis && (
-            <div className="mb-4 grid grid-cols-1 gap-4 rounded-xl bg-muted p-3 sm:grid-cols-2">
-              {jobAnalysis.requiredSkills.length > 0 && (
-                <div>
-                  <p className="mb-1 text-[13px] font-medium text-foreground">Matched Skills</p>
-                  <div className="flex flex-wrap gap-1">
-                    {jobAnalysis.requiredSkills.map((skill) => (
-                      <Chip key={skill}>{skill}</Chip>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {jobAnalysis.recommendedKeywords.length > 0 && (
-                <div>
-                  <p className="mb-1 text-[13px] font-medium text-foreground">ATS Keywords</p>
-                  <div className="flex flex-wrap gap-1">
-                    {jobAnalysis.recommendedKeywords.slice(0, 6).map((kw) => (
-                      <Chip key={kw}>{kw}</Chip>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-          <pre className="max-h-[32rem] overflow-y-auto rounded-xl border border-border p-4 font-mono text-sm leading-relaxed whitespace-pre-wrap text-foreground">
-            {generatedResume}
-          </pre>
-        </DetailSection>
+        <GeneratedResumeSection
+          generatedResume={generatedResume}
+          copySuccess={copySuccess}
+          isSaving={isSaving}
+          saveSuccess={saveSuccess}
+          jobAnalysis={jobAnalysis}
+          onCopy={handleCopy}
+          onDownload={handleDownload}
+          onSave={handleSave}
+        />
       )}
     </div>
   );

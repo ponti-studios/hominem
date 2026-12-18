@@ -40,7 +40,6 @@ export function getCachedMessageIds(queryClient: QueryClient, chatId: string) {
   );
 }
 
-// Adds or replaces a message by id, leaving the rest of the list untouched.
 function upsertMessage(
   queryClient: QueryClient,
   chatId: string,
@@ -53,8 +52,6 @@ function upsertMessage(
   });
 }
 
-// Words go straight to the streaming text store, which only the bubble's own
-// text reads; the query cache is never touched while a reply arrives.
 function appendStreamingText({
   queryClient,
   chatId,
@@ -66,8 +63,6 @@ function appendStreamingText({
   generationId: string;
   text: string;
 }) {
-  // A reply that already committed (the new-chat handoff can commit before the
-  // paced reveal catches up) must not grow a second streaming bubble.
   if (committedGenerations.has(generationId)) {
     return;
   }
@@ -75,12 +70,6 @@ function appendStreamingText({
   startLiveReply(chatId, generationId, () => getCachedMessageIds(queryClient, chatId));
 }
 
-// Text arrives from the network in bursts (a fast model can send a whole reply
-// in ~30ms). Reveal complete words, grouping a larger backlog into short
-// phrases so fast generations catch up without turning into a character
-// typewriter. Small cadence variation keeps the rhythm from feeling mechanical.
-// Master speed knob: multiplies every delay between reveals. 1 = the original quick cadence,
-// 2 = about half the speed, 3 = slow and deliberate. Tweak this one to feel the timing.
 export const PACE_DELAY_SCALE = 3;
 const PACE_FIRST_TICK_MS = 42;
 const PACE_MEDIUM_BACKLOG_CHARS = 48;
@@ -90,8 +79,6 @@ const PACE_VARIATION_MS = [0, 9, 17, 5, 13] as const;
 type PacedText = {
   queue: string;
   frame: number | null;
-  // When the next chunk is due. Chunks go out on frame boundaries, so a busy
-  // JS thread delays one frame instead of shifting the whole rhythm.
   dueAt: number;
   onDrain: (() => void)[];
   finalized: boolean;
@@ -115,8 +102,6 @@ function isPunctuationBoundary(word: string) {
   return /[.!?,;:。！？，；：、]$/.test(word);
 }
 
-// CJK text has no spaces, so each character counts as its own word. Otherwise a whole
-// reply would sit in the queue until it commits.
 const CJK_CHAR = /[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/;
 
 function takeWordChunk(queue: string, maxWords: number, finalized: boolean): string | null {
@@ -219,8 +204,6 @@ function paceStreamingText({
 
         if (created.queue) {
           created.tick += 1;
-          // Keep the cadence drift-free, but never owe more than the one chunk
-          // a frame can show after a stall.
           created.dueAt = Math.max(created.dueAt + nextPaceDelay(chunk ?? '', created.tick), now);
           created.frame = requestAnimationFrame(created.flush);
           return;
@@ -239,8 +222,6 @@ function paceStreamingText({
   paced.queue += text;
 }
 
-// Runs `then` once everything queued for this generation has been shown.
-// Returns false when nothing is pending, so the caller can run it right away.
 function afterPacedDrain(generationId: string, then: () => void) {
   const paced = pacedByGeneration.get(generationId);
   if (!paced) {
@@ -268,25 +249,13 @@ function triggerAssistantCompletionHaptic() {
   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
 }
 
-// The single place that knows what happens when a generation commits --
-// shared by useSendMessage (every reply after the first) and useStartChat
-// (the very first reply in a brand-new chat, whose own subscription has to
-// stay registered where it already is; see use-start-chat.ts for why it
-// can't just wait for the destination screen to adopt the handoff and
-// drive this from there).
-// A generation can be observed by two subscriptions while a new chat hands its
-// stream to the chat screen; the commit must only land once.
 const committedGenerations = new Set<string>();
 
-// Test seam: generation ids are random in the app, but fixtures reuse them.
 export function resetChatCacheState() {
   committedGenerations.clear();
   pacedByGeneration.clear();
 }
 
-// Starts a spoken reply the moment its audio is known, without waiting for the text to
-// finish revealing. Safe to call again for the same reply. A reply that was already spoken
-// live, clip by clip while it streamed, is not played again from its stored file.
 export function playCommittedReplyAudio(
   message: Parameters<typeof toMessageOutput>[0],
   generationId: string,
@@ -364,8 +333,6 @@ export function handleChatGenerationEvent({
   if (event.type === 'generation.committed') {
     markVoiceTiming('reply-committed');
     playCommittedReplyAudio(event.payload.message, event.generationId);
-    // A fast model hands over the whole reply in one burst; let the paced
-    // reveal catch up before the committed message replaces it.
     const { generationId } = event;
     const apply = () =>
       applyGenerationCommitted({
@@ -397,15 +364,11 @@ export function handleChatGenerationEvent({
     }
   }
   if (event.type === 'confirmation.required') {
-    // The stream pauses here and the assistant message is now persisted: hand
-    // the streaming bubble over to it once the refetch has it, never before.
     const { generationId } = event;
     const handOver = () => {
       void invalidateChatQueries(queryClient, chatId).then(() => {
         const knownIds = getLiveChat(chatId).turn?.knownIds;
         const items = queryClient.getQueryData<ChatMessageItem[]>(chatKeys.messages(chatId)) ?? [];
-        // A cold adopt has no baseline id set, so every assistant message looks
-        // unknown. The reply that just paused is the newest persisted one.
         const candidates = items.filter(
           (item) => item.role === 'assistant' && !knownIds?.has(item.id),
         );

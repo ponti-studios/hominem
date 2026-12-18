@@ -210,10 +210,6 @@ function toJsonColumnValue(value: readonly unknown[] | null | undefined): string
   return value ? JSON.stringify(value) : null;
 }
 
-// Deletes the given messages (and their generation runs), returning the ids
-// deleted plus any audio file ids that need queue-based cleanup. Shared by
-// message delete (deletes the target + following) and message edit (deletes
-// only the following messages, keeping the edited target).
 async function deleteMessages(
   handle: DbHandle,
   chatId: string,
@@ -264,9 +260,6 @@ export const ChatRepository = {
     return row ? toChatGenerationRunRecord(row) : null;
   },
 
-  // Looks up by id alone since it's globally unique — needed by
-  // /start-stream, which doesn't have a chatId yet when it checks for a
-  // retried generationId.
   async getGenerationRunById(
     handle: DbHandle,
     generationId: string,
@@ -300,8 +293,6 @@ export const ChatRepository = {
     return row ? toChatGenerationRunRecord(row) : null;
   },
 
-  // Used by regenerate to find the run that produced the message being
-  // redone, so its event history can be deleted once the new one commits.
   async getGenerationRunByAssistantMessageId(
     handle: DbHandle,
     chatId: string,
@@ -450,9 +441,6 @@ export const ChatRepository = {
     return toChatRecord(chat);
   },
 
-  // Ownership-scoped mutation — see packages/db/AGENTS.md's
-  // "Ownership-scoped mutations" rule. Callers should not call
-  // getOwnedOrThrow first.
   async updateTitle(
     handle: DbHandle,
     chatId: string,
@@ -490,11 +478,6 @@ export const ChatRepository = {
     return toChatRecord(archived);
   },
 
-  // Only the author can edit their own message, and only user messages are editable.
-  // Editing truncates the conversation: everything after the edited message is
-  // deleted, since it was generated in response to the now-stale content.
-  // Runs its own transaction so the content update and the truncation of the
-  // following messages commit or roll back together.
   async updateMessage(
     chatId: string,
     messageId: string,
@@ -591,10 +574,6 @@ export const ChatRepository = {
     return toChatMessageRecord(row);
   },
 
-  // Used by regenerate's user-message target: it must have nothing after it
-  // (its edit already deleted any stale reply) — otherwise regenerating
-  // would branch off a new assistant reply instead of superseding the
-  // existing one.
   async hasMessagesAfter(handle: DbHandle, chatId: string, messageId: string): Promise<boolean> {
     const target = await handle
       .selectFrom('app.chatMessages')
@@ -619,8 +598,6 @@ export const ChatRepository = {
     return next !== undefined;
   },
 
-  // Updates lifecycle fields for one entry inside a message's toolCalls array.
-  // Throws if the message or tool call can't be found.
   async updateToolCallLifecycle(
     handle: DbHandle,
     chatId: string,
@@ -661,8 +638,6 @@ export const ChatRepository = {
     return toChatMessageRecord(updated);
   },
 
-  // Used to delete a superseded assistant reply once its regenerated
-  // replacement has committed.
   async deleteAssistantMessage(handle: DbHandle, chatId: string, messageId: string): Promise<void> {
     await handle
       .deleteFrom('app.chatMessages')
@@ -672,9 +647,6 @@ export const ChatRepository = {
       .execute();
   },
 
-  // Used to resume a checkpointed generation after tool-call confirmation —
-  // it must overwrite its own placeholder message rather than insert a new
-  // one. Clears any attached audio file since it won't match the new text.
   async replaceAssistantMessageContent(
     handle: DbHandle,
     chatId: string,
@@ -708,9 +680,6 @@ export const ChatRepository = {
     return toChatMessageRecord(updated);
   },
 
-  // Adds a file (the audio of a spoken reply, once it is known to have been heard) to a message
-  // that already exists. A message gets at most one audio file, so a repeat does nothing.
-  // Returns false when the message is not there.
   async attachAudioFile(
     handle: DbHandle,
     input: { chatId: string; messageId: string; file: ChatMessageFileRecord },
@@ -742,9 +711,6 @@ export const ChatRepository = {
       .execute();
   },
 
-  // Paginates backward from the newest message: offset=0 gets the latest
-  // `limit` messages, offset=limit gets the `limit` before those, and so on.
-  // To load older history, just bump offset up.
   async getMessages(
     handle: DbHandle,
     chatId: string,
@@ -764,12 +730,6 @@ export const ChatRepository = {
     return messages.map(toChatMessageRecord);
   },
 
-  // Same pagination as getMessages, but combines the ownership check and the
-  // fetch into one query (a correlated JSON-aggregated subquery) instead of
-  // a separate getOwnedOrThrow round trip. Returns null when the chat
-  // doesn't exist or isn't owned by ownerUserId — callers throw
-  // NotFoundError themselves — so "not found" stays distinguishable from
-  // "found but empty" (both a bare WHERE chatId = ? would conflate as []).
   async getMessagesForOwner(
     handle: DbHandle,
     chatId: string,
@@ -799,9 +759,6 @@ export const ChatRepository = {
     return row.messages.reverse().map(toChatMessageRecord);
   },
 
-  // Same as getMessagesForOwner, but also returns the chat itself — for the
-  // chat-detail route, which needs both instead of just the ownership
-  // check. One query instead of getOwnedOrThrow + getMessages in parallel.
   async getOwnedWithMessages(
     handle: DbHandle,
     chatId: string,
@@ -857,8 +814,6 @@ export const ChatRepository = {
     return messages.map(toChatMessageRecord);
   },
 
-  // See getMessagesForOwner's note on combining the ownership check with
-  // the fetch in one query.
   async searchMessagesForOwner(
     handle: DbHandle,
     chatId: string,
@@ -890,9 +845,6 @@ export const ChatRepository = {
     return row.messages.map(toChatMessageRecord);
   },
 
-  // `.returningAll()` already gives every column toChatMessageRecord needs,
-  // so this maps in-process instead of making the caller re-SELECT the row
-  // it just inserted to get a properly-typed record.
   async insertMessage(
     handle: DbHandle,
     input: InsertChatMessageInput,
@@ -914,7 +866,6 @@ export const ChatRepository = {
     return toChatMessageRecord(inserted);
   },
 
-  // Idempotent — attaching a note that's already attached is a no-op, not an error
   async addChatSource(
     handle: DbHandle,
     chatId: string,
@@ -981,8 +932,6 @@ export const ChatRepository = {
     return rows.map((row) => toChatSourceRecord(row, row.title));
   },
 
-  // See getMessagesForOwner's note on combining the ownership check with
-  // the fetch in one query.
   async listChatSourcesForOwner(
     handle: DbHandle,
     chatId: string,
@@ -1016,7 +965,6 @@ export const ChatRepository = {
     return row.sources.map((source) => toChatSourceRecord(source, source.title));
   },
 
-  // Pulls full note content + attached files for every note on this chat — read once per generation turn
   async getChatSourceContext(handle: DbHandle, chatId: string): Promise<NoteContext[]> {
     const notes = await handle
       .selectFrom('app.chatSources as source')

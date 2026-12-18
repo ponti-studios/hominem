@@ -64,9 +64,6 @@ ALTER TABLE app.travel_transport
   ADD COLUMN origin_airport_id uuid REFERENCES app.airport_catalogue(id) ON DELETE RESTRICT,
   ADD COLUMN destination_airport_id uuid REFERENCES app.airport_catalogue(id) ON DELETE RESTRICT;
 
--- Legacy owner-scoped airports remain as a reconciliation/source-of-history table.
--- Codes are still used by rail and historical exports; new catalogue selections use
--- the stable shared IDs above.
 
 -- +goose Down
 ALTER TABLE app.travel_transport DROP COLUMN destination_airport_id, DROP COLUMN origin_airport_id;

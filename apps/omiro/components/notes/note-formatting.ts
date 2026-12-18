@@ -32,18 +32,12 @@ function lineStart(text: string, pos: number): number {
   return idx === -1 ? 0 : idx + 1;
 }
 
-/**
- * Applies `change` to every line the selection touches. `change` returns the new line; the
- * selection start moves by the first line's change (never before that line) and the end by the
- * total change.
- */
 function mapSelectedLines(
   text: string,
   sel: TextSelection,
   change: (line: string) => string,
 ): FormatCommandResult {
   const start = lineStart(text, sel.start);
-  // A selection that ends just after a newline does not include the next line.
   const lastChar = sel.end > sel.start && text[sel.end - 1] === '\n' ? sel.end - 1 : sel.end;
   const nextBreak = text.indexOf('\n', lastChar);
   const end = nextBreak === -1 ? text.length : nextBreak;
@@ -96,7 +90,6 @@ function toggleLinePrefix(text: string, sel: TextSelection, prefix: string): For
   const nextBreak = text.indexOf('\n', sel.end > sel.start ? sel.end - 1 : sel.end);
   const block = text.slice(start, nextBreak === -1 ? text.length : nextBreak);
   const blockLines = block.split('\n');
-  // Blank lines are left alone in a multi-line selection, but a single blank line gets the prefix.
   const skipBlank = blockLines.length > 1;
   const filled = blockLines.filter((line) => line.length > 0);
   const allHave = filled.length > 0 && filled.every((line) => line.startsWith(prefix));

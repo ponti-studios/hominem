@@ -33,7 +33,6 @@ import WealthSync from './wealth/sync.js';
 import Workflow from './workflow.js';
 import Ytm from './ytm.js';
 
-// A compiled binary can't scan this folder, so every command gets listed here.
 export const COMMANDS = {
   'agent:install': AgentInstall,
   'agent:uninstall': AgentUninstall,

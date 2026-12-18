@@ -1,11 +1,12 @@
 import type { GenerationClientInputEvent } from '@hominem/chat/client';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { useAuth } from '~/services/auth/auth-provider';
 
 import { handleChatGenerationEvent, invalidateChatQueries } from './chat-cache';
 import type { ChatGenerationState } from './chat-generation';
+import { clearPhoneGeneration, setPhoneGeneration } from './phone-generation-store';
 import { useChatGeneration } from './use-chat-generation';
 import { useRegenerateMessage } from './use-regenerate-message';
 import { useSendMessage } from './use-send-message';
@@ -41,6 +42,23 @@ export function useChatScreenGeneration(chatId: string) {
   const sending = useSendMessage({ chatId, generation: generationRuntime });
   const toolCall = useToolCallRespond({ chatId, generation: generationRuntime });
   const regeneration = useRegenerateMessage(chatId, generationRuntime);
+
+  useEffect(() => {
+    setPhoneGeneration({
+      chatId,
+      generationId: sending.generation?.id ?? null,
+      stage: sending.generation?.stage ?? null,
+      error: sending.generation?.error ?? null,
+      cancel: sending.cancelGeneration,
+    });
+    return () => clearPhoneGeneration(chatId);
+  }, [
+    chatId,
+    sending.cancelGeneration,
+    sending.generation?.error,
+    sending.generation?.id,
+    sending.generation?.stage,
+  ]);
 
   return {
     cancelGeneration: sending.cancelGeneration,

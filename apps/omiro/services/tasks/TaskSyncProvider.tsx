@@ -8,9 +8,6 @@ import { taskKeys } from './query-keys';
 import { createRpcTaskSyncApi } from './sync/rpc-task-sync-api';
 import { getTaskService, setTaskSyncApi } from './task-service-instance';
 
-// Keeps the local task database and the server in step while signed in: sync
-// at start, whenever the app returns to the foreground or the network comes
-// back, and refresh the Tasks query whenever the local data changes.
 export function TaskSyncProvider({ children }: { children: ReactNode }) {
   const client = useApiClient();
   const queryClient = useQueryClient();
@@ -22,7 +19,6 @@ export function TaskSyncProvider({ children }: { children: ReactNode }) {
 
     const importer = getRemindersImporter();
     const stopChanges = service.subscribe(() => {
-      // Imported reminders leave Reminders once the server has their tasks.
       void importer.settle().catch(() => undefined);
       void queryClient.invalidateQueries({ queryKey: taskKeys.all });
     });

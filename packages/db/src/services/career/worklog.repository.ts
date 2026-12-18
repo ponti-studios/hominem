@@ -8,25 +8,6 @@ import type {
   Json,
 } from '../../types/database';
 
-/**
- * Career worklog entries (app.career_worklog_entries) record work as it happens: what was broken,
- * what was done, what it changed.
- * - An entry belongs to one engagement (required) and may reference a project (optional). The
- *   engagement is pinned to the owner by a composite foreign key on (owner_userid, engagement_id).
- *   Deleting a project only drops the link, never the record of the work.
- * - `raw_note` is the user's words, captured once at create and immutable. `logged_at`, `id` and
- *   `updated_at` are server-owned. Every other field is amendable; amend an entry, never fork it.
- *   Creating one needs only the engagement and the raw note.
- * - `impact_status` (open/closed) is advisory and either direction is a legal update; `open` is the
- *   follow-up queue. `sensitivity` (public_safe/internal/mixed) is guidance for downstream
- *   consumers, not access control: a public surface may expose only public_bullet, area, tags and
- *   dates, and nothing at all for an `internal` entry.
- * - List filters `occurredAfter`/`occurredBefore` are inclusive bounds on occurred_start, not
- *   window overlap.
- * - Skills point at proving entries through career_skills.worklog_entry_ids (a jsonb array). Every
- *   id must be the owner's own entry, and deleting an entry scrubs its id from every skill in the
- *   same transaction. Reverse lookup: the entries listed for a skill. Forward: `linkedSkillIds`.
- */
 export type CareerWorklogEvidenceKind = 'ticket' | 'pr' | 'doc' | 'link' | 'other';
 
 export type CareerWorklogEvidence = {
@@ -35,7 +16,6 @@ export type CareerWorklogEvidence = {
   url: string | null;
 };
 
-/** The worklog entry as the API exposes it: flat, JSON-serializable, no row types. */
 export type CareerWorklogEntry = {
   id: string;
   engagementId: string;
@@ -75,10 +55,6 @@ export type CareerWorklogCreateInput = {
   evidence?: CareerWorklogEvidence[];
 };
 
-/**
- * Every mutable field. `rawNote` is absent on purpose: it is the user's words,
- * captured once and never rewritten.
- */
 export type CareerWorklogUpdateInput = Partial<Omit<CareerWorklogCreateInput, 'rawNote'>>;
 
 export type CareerWorklogListFilters = {
@@ -168,8 +144,6 @@ export const WorklogRepository = {
       query = query.where('projectId', '=', filters.projectId);
     }
     if (filters.skillId) {
-      // The link lives on the skill: an entry matches when the caller's skill
-      // lists its id.
       query = query.where(sql<boolean>`EXISTS (
         SELECT 1
         FROM app.career_skills AS skill
@@ -182,7 +156,6 @@ export const WorklogRepository = {
       query = query.where('impactStatus', '=', filters.impactStatus);
     }
     if (filters.tag) {
-      // `tags` is a jsonb array of strings; containment is the "has this tag" test.
       query = query.where(sql<boolean>`"tags" @> ${JSON.stringify([filters.tag])}::jsonb`);
     }
     if (filters.occurredAfter) {
@@ -222,8 +195,6 @@ export const WorklogRepository = {
       .values({
         ...rest,
         ownerUserid: ownerUserId,
-        // pg serializes a bare JS array as a Postgres array literal, not JSON, so a
-        // jsonb column needs the value passed as a JSON string with an explicit cast.
         tags: sql`${JSON.stringify(tags ?? [])}::jsonb`,
         evidence: sql`${JSON.stringify(evidence ?? [])}::jsonb`,
       })
@@ -277,12 +248,6 @@ export const WorklogRepository = {
     return row !== undefined;
   },
 
-  /**
-   * Every id must exist on the owner's own entries; a duplicate id is still one entry.
-   * The rows are share-locked until the caller's transaction ends, so a concurrent
-   * worklog delete either waits for the skill write (and then scrubs the new link)
-   * or wins first (and validation then fails) — it can never leave a dangling id.
-   */
   async entriesBelongToOwner(
     handle: DbHandle,
     ownerUserId: string,
@@ -315,10 +280,6 @@ export const WorklogRepository = {
     return row !== undefined;
   },
 
-  /**
-   * Drops a deleted entry's id from every skill that points at it, in the same
-   * transaction as the delete so a failure rolls both back.
-   */
   async scrubSkillLinks(
     handle: DbHandle,
     ownerUserId: string,

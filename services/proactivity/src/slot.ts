@@ -3,6 +3,12 @@ import { z } from 'zod';
 import { proactivityDecisionSchema, type GoalContext, type ProactivityDecision } from './types.js';
 
 const PROACTIVITY_SCHEMA_NAME = 'proactivity_decision';
+const DATE_LABEL_FORMAT = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
 const PROACTIVITY_SCHEMA_DESCRIPTION =
   'One goal evaluation decision, grounded only in the supplied goal and state evidence.';
 
@@ -338,12 +344,7 @@ function sanitizeProse(
     out = out.replace(ISO_DATE, (match, year, month, day, hour, minute) => {
       const date = new Date(`${year}-${month}-${day}T${hour ?? '00'}:${minute ?? '00'}:00.000Z`);
       if (Number.isNaN(date.getTime())) return match;
-      const label = new Intl.DateTimeFormat('en-GB', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-        timeZone: 'UTC',
-      }).format(date);
+      const label = DATE_LABEL_FORMAT.format(date);
       return hour ? `${label} at ${hour}:${minute}` : label;
     });
     return out.replace(/\s+/g, ' ').trim();
@@ -369,6 +370,10 @@ function humanizeField(key: string): string {
 
 const ISO_DATE = /\b(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2})?)?\b/g;
 
+function containsText(haystack: string, needle: string): boolean {
+  return haystack.indexOf(needle) !== -1;
+}
+
 function collectLeakedTerms(
   decision: ProactivityDecision,
   context: GoalContext,
@@ -378,7 +383,7 @@ function collectLeakedTerms(
     decision.kind === 'propose'
       ? `${decision.summary} ${decision.reason} ${decision.nextStep}`
       : decision.reason;
-  const evidenceIds = [...available].filter((id) => prose.includes(id));
+  const evidenceIds = [...available].filter((id) => containsText(prose, id));
   const isoDate = /\b\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?\b/.exec(prose)?.[0];
   const factKeys = new Set<string>();
   for (const item of [...context.current.evidence, ...(context.previous?.evidence ?? [])]) {
@@ -386,8 +391,8 @@ function collectLeakedTerms(
       if (/[A-Z_]/.test(key)) factKeys.add(key);
     }
   }
-  const keys = [...factKeys].filter((key) => prose.includes(key));
-  const sources = sourceLabels(context).filter((source) => prose.includes(source));
+  const keys = [...factKeys].filter((key) => containsText(prose, key));
+  const sources = sourceLabels(context).filter((source) => containsText(prose, source));
   const genericSource = /\b(database|sql)\b/i.test(prose) ? 'database' : null;
   return [
     ...new Set([

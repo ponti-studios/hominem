@@ -1,57 +1,10 @@
 #!/usr/bin/env node
-/**
- * memory-reflect — the conversation-end memory routine (plans item 3,
- * ROADMAP P4). It replaces the memory-mirror's sync with the seme-native
- * path: no manifest, no Drive round-trip — seme itself is the state anchor
- * (recall plus the recent window).
- *
- * Input: JSONL on stdin, one durable fact per line:
- *   {"content": "...", "kind": "fact", "session_id": "optional"}
- *
- * For each fact, through the seme MCP server (SEME_MCP_CMD from env — the
- * same server her brain uses, so a fact saved here reads back from any of
- * her sessions). The dedup gate has TWO anchors, because one proved too
- * narrow live (the 2026-11-22 re-run proof): a fact the model reworded on
- * a second pass scored dice 0.714 against its stored copy, but
- * seme_recall's top-N never returned that copy, so a duplicate was saved.
- * Every fact is compared against:
- *   1. semantic neighbors — seme_recall queried with the fact text; and
- *   2. the recent window — one seme_list_memories call per run (the
- *      newest RECENT_WINDOW active memories, where conversation-end dupes
- *      live) plus everything saved earlier in this same run.
- * exact match  -> already stored; nothing written (idempotent, law 3).
- * close variant -> CONFLICT: seme's copy is kept and the conflict
- *                 reported. Never silently overwritten.
- * no match     -> seme_save with the content verbatim (law 2: Charles's
- *                 words are never paraphrased), then a read-back recall
- *                 proves it retrievable.
- *
- * Doctrine, carried over from the memory-mirror (README-SYNC.md, archived
- * 2026-11-21) and restated for seme:
- *   - Charlie's edits are authoritative corrections. What seme already
- *     holds is never corrected or forgotten by this routine — seme_correct
- *     and seme_forget are named, confirmed operations and have no path
- *     here.
- *   - Conflicts are flagged, never silently overwritten. A close variant
- *     of a stored memory is reported with both wordings and left for
- *     Charles to resolve.
- *   - Never delete on disappearance: nothing is forgotten, ever, here.
- *
- * Audit (law 1): one `events` row per MCP call (connector "seme", service
- * "mcp" — same convention as brain/audit_stream.ts), one `runs` row for
- * the routine (source "memory-reflect").
- *
- * Exit codes: 0 clean; 1 any conflict, failed or unverified fact (the
- * mirror's semantics: findings need eyes); 2 usage/config error, before
- * any row is written.
- */
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createInterface } from 'node:readline';
 
 import { asRecord, errorText, optionalString, records } from '../../guards.ts';
 import { finishRun, logEvent, logRun } from '../../log/agent_log.ts';
 
-/** seme's own memory kinds (from the seme MCP tool schema — never guessed). */
 const KINDS = new Set([
   'fact',
   'preference',
@@ -64,20 +17,7 @@ const KINDS = new Set([
   'observation',
 ]);
 
-/**
- * Dice coefficient at or above this counts as a close variant -> conflict.
- * The proof's paraphrase pair ("Hominem is my name; I am Charles's personal
- * engine replacing Meta Muse" vs "Hominem is the name of Charles's personal
- * engine; Hominem replaces Meta Muse...") scores 0.56; unrelated facts score
- * near 0. When in doubt, flag — never write over the doubt.
- */
 const NEAR_DICE = 0.5;
-/**
- * The recent window: newest-first active memories pulled once per run via
- * seme_list_memories (the server orders by recorded_at DESC). Conversation-
- * end duplicates are recent by definition — this is the state anchor that
- * bounds the gate when recall's ranking misses them.
- */
 const RECENT_WINDOW = 200;
 const CALL_TIMEOUT_MS = 30_000;
 
@@ -87,7 +27,6 @@ interface Fact {
   sessionId: string | undefined;
 }
 
-/** What seme_recall returns per memory (retrieval.ts field set). */
 interface SemeMemory {
   id: string;
   kind: string;
@@ -98,7 +37,6 @@ interface SemeMemory {
 
 interface McpCallResult {
   ok: boolean;
-  /** Parsed tool result when ok; raw text otherwise. */
   result: unknown;
   error: { error: unknown; message: string } | null;
 }
@@ -110,9 +48,6 @@ type Outcome =
   | { status: 'conflict'; kept: SemeMemory }
   | { status: 'failed'; message: string };
 
-// ------------------------------------------------------------- comparison
-
-/** Lowercase, punctuation stripped, whitespace collapsed. */
 function normalizeText(s: string): string {
   return s
     .toLowerCase()
@@ -125,7 +60,6 @@ function tokenSet(s: string): Set<string> {
   return new Set(normalizeText(s).split(' ').filter(Boolean));
 }
 
-/** Dice coefficient over token sets: 2|A∩B| / (|A|+|B|). */
 function dice(a: Set<string>, b: Set<string>): number {
   if (a.size === 0 || b.size === 0) return 0;
   let inter = 0;
@@ -133,10 +67,6 @@ function dice(a: Set<string>, b: Set<string>): number {
   return (2 * inter) / (a.size + b.size);
 }
 
-/**
- * Strip FTS5 operators from the recall query (seme doctrine). Only the
- * search string is touched — what gets saved stays verbatim.
- */
 function sanitizeQuery(s: string): string {
   return s
     .replace(/[?*"()]/g, ' ')
@@ -148,9 +78,6 @@ function slice(s: string, n = 60): string {
   return s.length > n ? `${s.slice(0, n)}…` : s;
 }
 
-// ------------------------------------------------------------- MCP client
-
-/** A parsed JSON-RPC reply; fields are checked where they're read. */
 type JsonRpcResponse = Record<string, unknown>;
 
 interface PendingCall {
@@ -159,7 +86,6 @@ interface PendingCall {
   timer: ReturnType<typeof setTimeout>;
 }
 
-/** Newline-delimited JSON-RPC client over the seme MCP server's stdio. */
 class SemeMcp {
   private proc: ChildProcessWithoutNullStreams;
   private nextId = 1;
@@ -174,8 +100,8 @@ class SemeMcp {
       );
     }
     this.proc = spawn(parts[0]!, parts.slice(1), { stdio: ['pipe', 'pipe', 'pipe'] });
-    this.proc.stderr.on('data', (d) => process.stderr.write(d)); // faithful passthrough
-    this.proc.stdin.on('error', () => {}); // EPIPE after death is surfaced via exit/error, not a crash
+    this.proc.stderr.on('data', (d) => process.stderr.write(d));
+    this.proc.stdin.on('error', () => {});
     this.proc.on('error', (e) => {
       this.dead = `seme MCP server failed to start: ${e.message}`;
       for (const [, p] of this.pending) {
@@ -215,7 +141,6 @@ class SemeMcp {
     });
   }
 
-  /** MCP handshake: initialize + initialized notification. */
   async initialize(): Promise<void> {
     await this.request('initialize', {
       protocolVersion: '2024-11-05',
@@ -240,7 +165,6 @@ class SemeMcp {
     });
   }
 
-  /** One MCP tool call, resolved to the seme-shaped result or a named error. */
   async call(tool: string, args: Record<string, unknown>): Promise<McpCallResult> {
     let msg: JsonRpcResponse;
     try {
@@ -284,9 +208,6 @@ class SemeMcp {
   }
 }
 
-// ---------------------------------------------------------------- auditing
-
-/** One MCP call -> one events row, matching brain/audit_stream.ts's shape. */
 async function auditedCall(
   mcp: SemeMcp,
   tool: string,
@@ -336,9 +257,6 @@ function parseMemories(call: McpCallResult): SemeMemory[] {
   });
 }
 
-// ------------------------------------------------------------ fact routine
-
-/** A saved-this-run fact as a dedup candidate (the turn id stands in for the memory id). */
 function thisRun(fact: Fact, tag: string): SemeMemory {
   return {
     id: `this-run:${tag}`,
@@ -349,11 +267,6 @@ function thisRun(fact: Fact, tag: string): SemeMemory {
   };
 }
 
-/**
- * Recall-first upsert for one fact. Doctrine lives in the branch names.
- * `prior` is the running dedup window — the recent list plus everything
- * saved earlier this run; the routine pushes into it as it goes.
- */
 async function processFact(
   mcp: SemeMcp,
   fact: Fact,
@@ -375,19 +288,12 @@ async function processFact(
     };
   }
   const memories = parseMemories(recall.call);
-  // Two anchors: recall's semantic neighbors AND the recent window. The
-  // 2026-11-22 re-run proof showed recall alone can miss a stored near-dup
-  // (dice 0.714, never returned) — the window is what bounds the gate.
   const candidates = [...memories, ...prior];
 
-  // Exact match: idempotent — the fact is already hers.
   const normalized = normalizeText(fact.content);
   const exact = candidates.find((m) => normalizeText(m.value_text) === normalized);
   if (exact) return { outcome: { status: 'already', memory: exact }, eventIds };
 
-  // Close variant: seme already holds a related memory in different words.
-  // Charlie's stored copy is the authoritative edit — keep it, flag this,
-  // never write over the doubt.
   const factTokens = tokenSet(fact.content);
   const near = candidates
     .map((m) => ({ m, d: dice(factTokens, tokenSet(m.value_text)) }))
@@ -396,13 +302,10 @@ async function processFact(
   if (near) return { outcome: { status: 'conflict', kept: near.m }, eventIds };
 
   if (dryRun) {
-    // Seed the window anyway: a later fact rewording this one conflicts in
-    // the real run, and the dry run must predict that.
     prior.push(thisRun(fact, '(dry)'));
     return { outcome: { status: 'would-save' }, eventIds };
   }
 
-  // New fact: save verbatim, then prove it retrievable (the read-back).
   const save = await auditedCall(mcp, 'seme_save', {
     content: fact.content,
     kind: fact.kind,
@@ -416,7 +319,6 @@ async function processFact(
     };
   }
   const turn = optionalString(asRecord(save.call.result)?.['turn_id']) ?? '';
-  // What this run saves becomes a candidate for the facts after it.
   prior.push(thisRun(fact, turn));
 
   const verify = await auditedCall(mcp, 'seme_recall', recallArgs);
@@ -447,8 +349,6 @@ async function processFact(
     eventIds,
   };
 }
-
-// ------------------------------------------------------------------- I/O
 
 function readStdin(): Promise<string> {
   return new Promise((resolve) => {
@@ -507,7 +407,6 @@ here.
 
 Exit: 0 clean; 1 conflict/failed/unverified facts; 2 usage/config error.`;
 
-/** Parse and validate the fact lines. Named errors, line by line. */
 function parseFacts(raw: string): { facts: Fact[]; error: string | null } {
   const facts: Fact[] = [];
   const lines = raw.split('\n');
@@ -556,7 +455,6 @@ export async function runReflect(raw: string, argv: string[] = []): Promise<numb
     return 0;
   }
 
-  // Usage errors exit before any row is written (nothing external happened).
   const { facts, error: factError } = parseFacts(raw);
   if (factError) {
     process.stderr.write(`reflect: ${factError}\n`);
@@ -594,15 +492,9 @@ export async function runReflect(raw: string, argv: string[] = []): Promise<numb
     return 1;
   }
 
-  // Anchor 2 — the recent window. One seme_list_memories call per run:
-  // the newest RECENT_WINDOW active memories, where conversation-end dupes
-  // live. Recall alone proved too narrow live (2026-11-22 re-run proof): a
-  // reworded fact scored dice 0.714 against its stored copy but never
-  // appeared in recall's top-N, and a duplicate was saved. A list failure
-  // only narrows the gate back to recall — named on stderr, never fatal.
   const eventIds: number[] = [];
   const prior: SemeMemory[] = [];
-  let windowCount = 0; // the fetched window — prior grows with this-run saves, this doesn't
+  let windowCount = 0;
   const list = await auditedCall(mcp, 'seme_list_memories', {
     status: 'active',
     limit: RECENT_WINDOW,
@@ -690,7 +582,7 @@ export async function runReflect(raw: string, argv: string[] = []): Promise<numb
   return exit;
 }
 
-/** Loaded by path from tests/agent/run_module.ts, which knip can't see. @public */
+/** @public */
 export async function main(): Promise<number> {
   return runReflect(await readStdin(), process.argv.slice(2));
 }

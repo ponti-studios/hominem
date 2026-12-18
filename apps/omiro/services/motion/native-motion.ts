@@ -52,11 +52,6 @@ export const nativeMotionContracts = {
   reducedMotion: portableMotion.reducedMotion.policy,
 } as const;
 
-// Shared entering/exiting/layout builders for the chat + composer surface --
-// one instance per shape, reused everywhere instead of every component
-// constructing its own `.duration(nativeMotionContracts.duration.quick)`
-// call. See chat-message.tsx, chat-message-actions.tsx, ComposerAttachmentRow.tsx,
-// Composer.tsx for the split-node pattern these are used with.
 export const nativeMotionAnimations = {
   fadeInQuick: FadeIn.duration(nativeMotionContracts.duration.quick),
   fadeOutQuick: FadeOut.duration(nativeMotionContracts.duration.quick),
@@ -80,16 +75,10 @@ export const nativeMotionTiming = {
   } satisfies WithTimingConfig,
 };
 
-// Spring presets, named after the SwiftUI animations they match. Duration-based
-// so they read the same as `.snappy` / `.smooth` / `.bouncy` on the native side.
 export const nativeMotionSprings = {
-  // Answers a touch: presses, toggles, chips.
   snappy: { duration: 350, dampingRatio: 0.85 },
-  // Sheets, docks and bars changing size or place.
   smooth: { duration: 500, dampingRatio: 1 },
-  // Arrivals worth noticing: a new row, a toast, a completion.
   bouncy: { duration: 500, dampingRatio: 0.7 },
 } as const satisfies Record<string, WithSpringConfig>;
 
-// How far a control sinks under a finger.
 export const PRESS_SCALE = 0.96;

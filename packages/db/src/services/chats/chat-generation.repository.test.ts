@@ -227,7 +227,6 @@ describe('ChatGenerationRepository', () => {
       .select('id')
       .where('chatId', '=', chatId)
       .execute();
-    // The fixture's own generation (from createGeneration) plus the unrelated run survive.
     expect(remaining.map((run) => run.id).sort()).toEqual([generationId, unrelatedRunId].sort());
   });
 
@@ -271,8 +270,6 @@ describe('ChatGenerationRepository', () => {
       ),
     );
 
-    // `sequence` is now a DB identity column shared across all generations
-    // (not app-computed per generation), so only its shape is asserted here.
     expect(Number.isSafeInteger(first.sequence)).toBe(true);
     expect(replay.id).toBe(first.id);
     expect(await ChatGenerationRepository.listEvents(db, generationId, userId)).toHaveLength(1);
@@ -456,8 +453,6 @@ describe('ChatGenerationRepository', () => {
       }),
     );
 
-    // `sequence` is a DB identity column shared across all generations, so
-    // only monotonicity (not literal values) is asserted here.
     expect(second.sequence).toBeGreaterThan(first.sequence);
     await expect(
       ChatGenerationRepository.appendEvent(db, {
@@ -654,10 +649,6 @@ describe('ChatGenerationRepository', () => {
     );
 
     const events = await ChatGenerationRepository.listEvents(db, generationId, userId);
-    // `sequence` is a DB identity column shared across all generations, so
-    // only length and strictly-ascending order (not literal values) are
-    // asserted here — this still proves the FOR UPDATE lock serialized the
-    // two concurrent phase_changed appends instead of racing.
     expect(events).toHaveLength(3);
     expect(events.map((event) => event.sequence)).toEqual(
       [...events].map((event) => event.sequence).sort((a, b) => a - b),
@@ -752,12 +743,6 @@ describe('ChatGenerationRepository', () => {
     ).resolves.toEqual({ status: 'running', assistantMessageId: null, errorMessage: null });
   });
 
-  // `sequence` is now a DB identity column (see the 20260903030000
-  // migration) instead of an app-computed max+1, so appendEvent no longer
-  // reads or reasons about prior stored sequence values at all — a
-  // corrupted/out-of-range row on some *other* event can no longer block a
-  // *new* append the way it used to. What's still real: toEventRecord's
-  // read-time guard, which every read path (listEvents, etc.) still runs.
   it('rejects reading back an event with an out-of-range stored sequence', async () => {
     const { userId, chatId, generationId } = await createGeneration();
     await db
@@ -778,9 +763,6 @@ describe('ChatGenerationRepository', () => {
         },
       })
       .execute();
-    // The raw insert above bypassed appendEvent, so the run row's own state
-    // (the new source of truth for the projection) needs to reflect that
-    // generation.started already happened, same as appendEvent would leave it.
     await db
       .updateTable('app.chatGenerationRuns')
       .set({ status: 'running' })
@@ -797,8 +779,6 @@ describe('ChatGenerationRepository', () => {
       ChatGenerationRepository.listEvents(db, generationId, userId, Number.MAX_SAFE_INTEGER + 1),
     ).rejects.toThrow('safe integer range');
 
-    // A genuinely new append is unaffected by the other row's corrupted
-    // sequence — it gets its own, valid, DB-assigned sequence.
     const appended = await runInTransaction((trx) =>
       ChatGenerationRepository.appendEvent(trx, {
         generationId,

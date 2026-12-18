@@ -1,10 +1,4 @@
 -- +goose Up
--- The 2026-07-28 cleanup migration (20260728200105_cleanup_unused_tables.sql)
--- dropped app.career_events and app.job_application_status_history as
--- "tables with no code consumer" -- that was wrong, both are still queried
--- directly in packages/db/src/services/career/portfolio.repository.ts.
--- Recreating them here with their original schema, indexes, constraints,
--- trigger, and (for career_events) RLS policy.
 
 -- +goose StatementBegin
 
@@ -50,7 +44,6 @@ CREATE TABLE app.job_application_status_history (
   createdAt timestamptz NOT NULL DEFAULT now()
 );
 
--- career_events constraints
 
 ALTER TABLE app.career_events
   ADD CONSTRAINT app_career_events_date_not_future_check CHECK (event_date IS NOT NULL),
@@ -136,7 +129,6 @@ CREATE POLICY app_career_events_owner_policy ON app.career_events
     )
   );
 
--- job_application_status_history constraints, indexes, trigger
 
 ALTER TABLE app.job_application_status_history
   ADD CONSTRAINT app_job_application_status_history_new_status_check CHECK (

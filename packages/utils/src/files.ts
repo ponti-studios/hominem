@@ -92,7 +92,6 @@ export function classifyFileByMimeType(mimetype: string): FileType {
 
 export function getmimeTypeFromExtension(extension: string): string {
   const mimeMap: Record<string, string> = {
-    // Images
     jpg: 'image/jpeg',
     jpeg: 'image/jpeg',
     heic: 'image/heic',
@@ -102,20 +101,17 @@ export function getmimeTypeFromExtension(extension: string): string {
     webp: 'image/webp',
     svg: 'image/svg+xml',
 
-    // Audio
     mp3: 'audio/mpeg',
     wav: 'audio/wav',
     ogg: 'audio/ogg',
     flac: 'audio/flac',
     m4a: 'audio/mp4',
 
-    // Video
     mp4: 'video/mp4',
     webm: 'video/webm',
     mov: 'video/quicktime',
     avi: 'video/x-msvideo',
 
-    // Documents
     pdf: 'application/pdf',
     txt: 'text/plain',
     doc: 'application/msword',

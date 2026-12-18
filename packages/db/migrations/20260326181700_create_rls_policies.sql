@@ -85,8 +85,6 @@ AS $$
 $$;
 -- +goose StatementEnd
 
--- Better Auth tables (user, session, account, verification, passkey, jwks, deviceCode)
--- are owned by Better Auth and not managed by our RLS policies.
 
 -- +goose StatementBegin
 ALTER TABLE app.notes ENABLE ROW LEVEL SECURITY;

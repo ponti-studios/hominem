@@ -58,10 +58,6 @@ function toActionRecord(row: ActionRow): ProactivityActionRecord {
   };
 }
 
-/**
- * Actions the person approved. Insertion is idempotent per open finding and
- * kind, so a repeat tap returns the action that is already applied.
- */
 export const ProactivityActionsRepository = {
   async findApplied(
     handle: DbHandle,

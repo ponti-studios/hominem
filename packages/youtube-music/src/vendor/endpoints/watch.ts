@@ -1,5 +1,4 @@
 import type { CallOptions, ClientContext } from '../context.ts';
-/** Port of ytmusicapi/mixins/watch.py. */
 import { getContinuations } from '../continuations.ts';
 import { YTMusicServerError, YTMusicUserError } from '../errors.ts';
 import { NAVIGATION_PLAYLIST_ID, TAB_CONTENT, nav } from '../nav.ts';
@@ -9,25 +8,15 @@ import { getTabBrowseIds, parseWatchPlaylist } from '../parsers/watch.ts';
 import type { JsonObject } from '../types/json.ts';
 import type { WatchPlaylist, WatchTrack } from '../types/results.ts';
 
-/** Options of {@link YTMusic.getWatchPlaylist}. Pass `videoId`, `playlistId` or both. */
 export interface WatchPlaylistOptions extends CallOptions {
-  /** Video to start with. */
   videoId?: string;
-  /** Playlist to play, e.g. an album's `audioPlaylistId` or a radio id (`RDAMVM…`). */
   playlistId?: string;
-  /** Minimum number of tracks to return. Default: 25. */
   limit?: number;
-  /** Get a radio playlist (changes each time). */
   radio?: boolean;
-  /** Shuffle the playlist (requires `playlistId`). */
   shuffle?: boolean;
 }
 
 export const watchMethods = {
-  /**
-   * The "up next" queue for a video, playlist or both, plus the browseIds for the song's lyrics
-   * and related content.
-   */
   async getWatchPlaylist(
     this: ClientContext,
     options: WatchPlaylistOptions,
@@ -116,5 +105,4 @@ export const watchMethods = {
   },
 };
 
-/** Watch playlist methods of {@link YTMusic}. */
 export type WatchMethods = typeof watchMethods;

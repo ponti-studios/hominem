@@ -1,8 +1,3 @@
--- Reintroduce app.goals for the proactivity engine. Goals are platform-owned
--- state the engine reads through a goal loader; the table was dropped as
--- unused in 20260728200105 and this shape adds the engine contract
--- (domains, a status check) on top of the pre-cleanup design. key_results
--- stays out until something consumes it.
 
 -- +goose Up
 -- +goose StatementBegin

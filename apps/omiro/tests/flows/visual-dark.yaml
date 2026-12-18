@@ -1,0 +1,44 @@
+appId: com.pontistudios.hakumi.dev
+---
+# Visual sweep under dark appearance: drawer plus the listening orb.
+- runFlow: ../subflows/reset-to-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'inbox-item-chat'
+    timeout: 20000
+- tapOn:
+    id: 'inbox-item-chat'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: 'chat-composer-input'
+    timeout: 15000
+- tapOn:
+    id: 'chat-menu-button'
+- extendedWaitUntil:
+    visible:
+      id: 'side-drawer-list'
+    timeout: 5000
+- takeScreenshot: omiro-visual-12-dark-drawer
+- swipe:
+    start: 85%, 50%
+    end: 10%, 50%
+    duration: 300
+- waitForAnimationToEnd:
+    timeout: 1500
+- tapOn:
+    id: 'composer-mic-button'
+- extendedWaitUntil:
+    visible:
+      id: 'voice-dock'
+    timeout: 15000
+- assertVisible: 'Listening…'
+- waitForAnimationToEnd:
+    timeout: 1200
+- takeScreenshot: omiro-visual-13-dark-listening-orb
+- tapOn:
+    id: 'voice-dock-cancel'
+- extendedWaitUntil:
+    visible:
+      id: 'chat-composer-input'
+    timeout: 10000

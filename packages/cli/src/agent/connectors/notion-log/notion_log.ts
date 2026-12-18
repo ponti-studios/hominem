@@ -1,18 +1,4 @@
 #!/usr/bin/env node
-/**
- * Logged wrapper for the Notion CLI.
- *
- * Hominem TypeScript port of the tested Python port (original rule:
- * Charlie, 1 Nov 2026). Every Notion call goes through this wrapper; one
- * audit row per call in ~/.hominem/agent.db (events, connector "notion") —
- * rows, not log files. The row carries the original JSONL field set:
- * request (tool name + parsed arguments), full parsed envelope, http_status
- * (from Notion APIResponseError payloads, 200 on clean success, else null),
- * ok/is_error/error details/exit code/stderr.
- *
- * Transparent passthrough. The real CLI resolves from NOTION_CLI (law 4);
- * a missing variable is a named error, not a guess.
- */
 import { spawnSync } from 'node:child_process';
 
 import { asRecord } from '../../guards.ts';
@@ -33,18 +19,10 @@ function parseJson(raw: string): unknown {
   }
 }
 
-/**
- * Return [httpStatus, error] if a parsed content payload is an error, else
- * [null, null]. Handles both Linear-style {error, message, status,
- * requestId} and Notion-style APIResponseError {name, code, status,
- * message, request_id, body}. Success payloads must never match: a bare
- * "status" field alone (e.g. an issue's workflow state) is not an error.
- */
 function extractError(inner: unknown): [number | null, unknown] {
   const rec = asRecord(inner);
   if (!rec) return [null, null];
   if ('error' in rec) {
-    // Linear-style
     return [
       typeof rec['status'] === 'number' ? rec['status'] : null,
       { error: rec['error'], message: rec['message'], requestId: rec['requestId'] },
@@ -105,8 +83,6 @@ export function main(argv = process.argv.slice(2)): number {
 
   let error: unknown = null;
   let httpStatus: number | null = null;
-  // Notion's envelope also repeats content at top level; scan result first,
-  // then the top-level mirror, until an error payload is found.
   const containers: Record<string, unknown>[] = [];
   if (result) containers.push(result);
   if (bodyRecord) containers.push(bodyRecord);

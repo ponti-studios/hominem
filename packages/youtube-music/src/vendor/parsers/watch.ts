@@ -1,4 +1,3 @@
-/** Port of ytmusicapi/parsers/watch.py. */
 import {
   MENU_ITEMS,
   NAVIGATION_VIDEO_TYPE,
@@ -61,7 +60,6 @@ export function parseWatchTrack(data: any): Record<string, any> {
   return track;
 }
 
-/** Maps page type → browseId for the lyrics / related tabs of the watch page. */
 export function getTabBrowseIds(watchNextRenderer: any): Record<string, string> {
   const browseIds: Record<string, string> = {};
   for (const tab of nav(watchNextRenderer, ['tabs']) as any[]) {

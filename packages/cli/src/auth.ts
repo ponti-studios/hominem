@@ -15,8 +15,6 @@ import { notify, openUrl, syncRclone } from './system.js';
 
 const CALLBACK_TIMEOUT_MS = 10 * 60 * 1000;
 
-// Resolves with the auth code the provider redirects back with. The server only moves bytes: what each
-// request means is decided by handleCallback.
 export function waitForCode(
   server: Server,
   state: string,
@@ -60,7 +58,6 @@ export async function googleAuth(): Promise<void> {
   const redirectUri = `http://127.0.0.1:${address.port}/callback`;
 
   try {
-    // Attach the listener before the browser can redirect back to it.
     const codePromise = waitForCode(server, state);
     const authUrl = buildAuthUrl({ client, redirectUri, state, challenge });
     console.log('Opening Google sign-in. If it does not open, visit:');
@@ -76,8 +73,6 @@ export async function googleAuth(): Promise<void> {
   }
 }
 
-// Exit 0 healthy, 1 dead, 2 couldn't check. --notify posts a macOS notification only when the
-// token is dead, so being offline at 9am doesn't look like an expired login.
 export async function checkAuth(options: { notify: boolean }): Promise<number> {
   const health: Health = await checkLive().then(
     () => ({ status: 'healthy' }) as const,

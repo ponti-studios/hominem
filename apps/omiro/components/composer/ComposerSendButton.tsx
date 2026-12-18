@@ -1,24 +1,18 @@
-import type { SFSymbol } from 'expo-symbols';
 import { ActivityIndicator, Pressable } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
-import AppIcon from '~/components/ui/icon';
+import AppIcon, { type IconName } from '~/components/ui/icon';
 
 interface ComposerSendButtonProps {
   accessibilityLabel: string;
   disabled?: boolean;
-  icon: SFSymbol;
+  icon: IconName;
   isLoading?: boolean;
   onPress: () => void;
-  /** Button diameter in points; icon scales with it. Defaults to 32. */
   size?: number;
   testID?: string;
 }
 
-// Filled primary action -- distinct from the plain/bordered
-// IconButton so it reads as *the* primary action (send, or the enhance
-// sheet's accept checkmark), not just another control among equals. Icon is
-// a prop so it's reusable anywhere that needs this shape.
 export function ComposerSendButton({
   accessibilityLabel,
   disabled = false,

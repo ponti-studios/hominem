@@ -81,9 +81,9 @@ describe('buildResumeImportDiff', () => {
   it('emits a scalar change only for fields that actually differ', () => {
     const parsed = makeParsed();
     const currentProfile = makeProfile({
-      headline: 'Staff Engineer', // unchanged
-      summary: 'Old bio.', // changed
-      tagline: 'Ship it', // unchanged
+      headline: 'Staff Engineer',
+      summary: 'Old bio.',
+      tagline: 'Ship it',
       location: 'Remote',
       email: 'jane@example.com',
       phone: null,
@@ -92,7 +92,7 @@ describe('buildResumeImportDiff', () => {
       openToRemote: true,
     });
     const currentSocial = makeSocial({
-      github: 'janedoe', // unchanged
+      github: 'janedoe',
       linkedin: null,
       twitter: null,
       website: null,
@@ -150,8 +150,8 @@ describe('buildResumeImportDiff', () => {
       social_links: { github: 'janedoe', linkedin: 'jane-doe', twitter: null, website: null },
     });
     const currentSocial = makeSocial({
-      github: 'janedoe', // unchanged
-      linkedin: null, // changed
+      github: 'janedoe',
+      linkedin: null,
       twitter: null,
       website: null,
     });

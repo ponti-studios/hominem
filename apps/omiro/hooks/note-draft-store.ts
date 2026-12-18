@@ -19,10 +19,6 @@ function summarize(content: string): NoteDraftSummary {
   return { length: content.length, readMinutes: Math.round(wordCount / 200), wordCount };
 }
 
-// The text being typed into the note. It lives here, not in React state: a keystroke only touches
-// this object, and the one thing on screen that follows the text (word count, read time, the
-// characters-left hint) reads a summary that is refreshed at most every 250 ms. That keeps a
-// keystroke from re-rendering the editor screen.
 export function createNoteDraftStore(initial: NoteDraft) {
   let draft = initial;
   let summary = summarize(initial.content);

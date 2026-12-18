@@ -13,8 +13,6 @@ export interface CalendarEventSummary {
   isEditable: boolean;
 }
 
-// Legacy-only view model retained while the unreachable custom event detail
-// screen is removed. `listCalendarEventSummaries` never returns these fields.
 export interface CalendarEvent extends CalendarEventSummary {
   notes?: string | null;
   participants?: string[];
@@ -59,15 +57,12 @@ type OnDeviceAIModuleType = {
   listCalendarEventSummaries(startDate: string, endDate: string): Promise<CalendarEventSummary[]>;
   presentCalendarEvent(id: string): Promise<CalendarEditorResult>;
   presentCalendarDraft(draft: CalendarDraft): Promise<CalendarEditorResult>;
-  // Free slots across EventKit events and the given task intervals, computed
-  // on-device so calendar data never leaves the phone.
   findCalendarOpenings(
     startDate: string,
     endDate: string,
     durationMinutes: number,
     taskBusyIntervals: TaskBusyInterval[],
   ): Promise<CalendarOpening[]>;
-  // Events in the range whose title matches the text, best match first.
   matchCalendarEvents(
     query: string,
     startDate: string,
@@ -87,8 +82,6 @@ type OnDeviceAIModuleType = {
     recurrenceScope: CalendarRecurrenceScope,
   ): Promise<CalendarEvent>;
   deleteCalendarEvent(id: string, recurrenceScope: CalendarRecurrenceScope): Promise<void>;
-  // Fires whenever EventKit's store changes, including once a
-  // background CalDAV/Exchange sync lands after our first read.
   addListener(eventName: 'onCalendarStoreChanged', listener: () => void): { remove: () => void };
 };
 

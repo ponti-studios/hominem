@@ -87,6 +87,5 @@ WHERE application.id = normalized.id;
 -- +goose Down
 -- +goose StatementBegin
 
--- Data backfill only. The original JSON blob is intentionally not reconstructed.
 
 -- +goose StatementEnd

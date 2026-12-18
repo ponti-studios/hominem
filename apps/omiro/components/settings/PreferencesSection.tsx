@@ -23,14 +23,11 @@ import t from '~/translations';
 
 const APPEARANCES: AppearancePreference[] = ['system', 'light', 'dark'];
 
-// Appearance (follow the system, or pin light or dark) and the morning brief:
-// one notification at 8:00 on days that have tasks.
 export function PreferencesSection() {
   const [appearance, setAppearanceState] = useState(getAppearance);
   const [morningBrief, setMorningBriefState] = useState(getMorningBriefEnabled);
 
   const onMorningBriefChange = async (value: boolean) => {
-    // Turning it on is the moment to ask for notifications; a "no" leaves it off.
     const allowed = !value || (await ensureNotificationPermission().catch(() => false));
     setMorningBriefState(value && allowed);
     setMorningBriefEnabled(value && allowed);

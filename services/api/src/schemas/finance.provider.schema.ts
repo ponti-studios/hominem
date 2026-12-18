@@ -13,12 +13,10 @@ const starlingAccountSchema = z.object({
   currency: financeAccountCreateInputSchema.shape.currencyCode,
 });
 
-export const financeSeedInputSchema = z
-  .object({
-    accounts: z.array(starlingAccountSchema).min(1).max(500),
-    doctrine: syncDoctrineSchema.optional(),
-  })
-  .strict();
+export const financeSeedInputSchema = z.strictObject({
+  accounts: z.array(starlingAccountSchema).min(1).max(500),
+  doctrine: syncDoctrineSchema.optional(),
+});
 
 export const financeSeedOutputSchema = z.object({
   ok: z.boolean(),
@@ -43,38 +41,36 @@ const starlingMoneySchema = z
   .nullable()
   .optional();
 
-export const financeBalancesInputSchema = z
-  .object({
-    at: z.iso.datetime(),
-    accounts: z
-      .array(
-        z.object({
-          account: starlingAccountSchema,
-          balance: z.object({
-            currency: financeAccountCreateInputSchema.shape.currencyCode.optional(),
-            clearedBalance: starlingMoneySchema,
-            effectiveBalance: starlingMoneySchema,
-            pendingTransactions: starlingMoneySchema,
-            acceptedOverdraft: starlingMoneySchema,
-          }),
-          savingsGoalList: z
-            .array(
-              z.object({
-                savingsGoalUid: z.string().optional(),
-                name: z.string().nullable().optional(),
-                totalSaved: starlingMoneySchema,
-                target: starlingMoneySchema,
-              }),
-            )
-            .max(1000),
-          // False when the spaces couldn't be read, so there's nothing fair to compare the ledger to.
-          spacesRead: z.boolean().default(true),
+export const financeBalancesInputSchema = z.strictObject({
+  at: z.iso.datetime(),
+  accounts: z
+    .array(
+      z.object({
+        account: starlingAccountSchema,
+        balance: z.object({
+          currency: financeAccountCreateInputSchema.shape.currencyCode.optional(),
+          clearedBalance: starlingMoneySchema,
+          effectiveBalance: starlingMoneySchema,
+          pendingTransactions: starlingMoneySchema,
+          acceptedOverdraft: starlingMoneySchema,
         }),
-      )
-      .max(500),
-    notes: z.array(z.string().max(500)).max(500),
-  })
-  .strict();
+        savingsGoalList: z
+          .array(
+            z.object({
+              savingsGoalUid: z.string().optional(),
+              name: z.string().nullable().optional(),
+              totalSaved: starlingMoneySchema,
+              target: starlingMoneySchema,
+            }),
+          )
+          .max(1000),
+        // False when the spaces couldn't be read, so there's nothing fair to compare the ledger to.
+        spacesRead: z.boolean().default(true),
+      }),
+    )
+    .max(500),
+  notes: z.array(z.string().max(500)).max(500),
+});
 
 export const financeBalancesOutputSchema = z.object({
   accounts: z.array(

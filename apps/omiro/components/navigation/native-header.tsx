@@ -6,11 +6,6 @@ import { fontFamilies, useAppTheme } from '~/components/theme';
 
 type StackScreenOptions = NonNullable<ComponentProps<typeof Stack.Screen>['options']>;
 
-// The one place native headers are themed, so every stack (tabs and pushed
-// detail screens) reads from the design tokens. The bar itself is the
-// system's: transparent, with content scrolling under it and the system's
-// soft scroll edge keeping the title legible. We only choose colors and type,
-// and never paint a background behind it.
 export function useNativeHeaderOptions(): StackScreenOptions {
   const { background, foreground } = useAppTheme().colors;
   return useMemo(
@@ -33,5 +28,4 @@ export function useNativeHeaderOptions(): StackScreenOptions {
   );
 }
 
-// Tab roots draw web's page header themselves, so the native bar stays off.
 export const rootScreenOptions = { headerShown: false } satisfies StackScreenOptions;

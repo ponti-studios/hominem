@@ -67,7 +67,6 @@ async function findOrCreateTag(
 
 export interface ApplyImportBatchInput {
   userId: string;
-  /** The currency of every row in the file. Copilot's export doesn't say, so the caller must. */
   currencyCode: string;
   plan: ImportPlan;
   transactions: PlannedTransaction[];
@@ -171,7 +170,6 @@ export async function applyCopilotImportBatch(
       if (!accountId) throw new Error(`No account resolved for row ${transaction.rowId}`);
       return { transaction, accountId };
     });
-    // Covers explicit ids and accounts matched by import key, which may predate this file.
     await assertWritableAccounts(trx, input.userId, input.currencyCode, [
       ...explicitAccountIds,
       ...resolved.map((row) => row.accountId),
@@ -181,9 +179,6 @@ export async function applyCopilotImportBatch(
       return { created: 0, skipped: 0, accountIds };
     }
 
-    // A row flagged as a ledger duplicate is refused only if the ledger holds
-    // its composite key from outside this import; a cleared flag (explicit
-    // user override, or updatePlanSelection on confirm) always proceeds.
     const batchAccountIds = [...new Set(resolved.map((row) => row.accountId))];
     const planExternalIds = new Set(
       input.plan.transactions.filter((row) => row.selected).map((row) => row.externalId),

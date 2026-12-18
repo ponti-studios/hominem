@@ -3,8 +3,6 @@
 ALTER TABLE app.finance_accounts
   ADD COLUMN IF NOT EXISTS allowed_currencies text[] NOT NULL DEFAULT '{}';
 
--- Retain the exact pre-migration values so Down only reverses corrections this
--- migration actually made, and does not overwrite a pre-existing correction.
 CREATE TABLE IF NOT EXISTS app.finance_account_allowed_currencies_migration_state (
   account_id uuid PRIMARY KEY,
   original_currency_code text NOT NULL,
@@ -53,16 +51,12 @@ WHERE id = 'f1000003-0000-4000-8000-000000000003'
   AND currency_code = 'USD'
 ON CONFLICT (account_id) DO NOTHING;
 
--- Starling is a GBP account. This repairs the seed-era account metadata only;
--- existing transaction rows and amounts are intentionally untouched.
 UPDATE app.finance_accounts
 SET currency_code = 'GBP', updated_at = now()
 WHERE id = 'f1000003-0000-4000-8000-000000000031'
   AND name = 'Starling Bank'
   AND currency_code = 'USD';
 
--- The account's primary currency remains USD; GBP is an explicitly permitted
--- additional currency for its existing side-bucket transactions.
 UPDATE app.finance_accounts
 SET allowed_currencies = ARRAY(
   SELECT currency

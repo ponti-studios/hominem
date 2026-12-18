@@ -4,7 +4,6 @@ import { AppState } from 'react-native';
 
 import { mobileQueryDefaultOptions } from './query-client-config';
 
-// React Native has no browser window focus events -- bridge AppState instead.
 focusManager.setEventListener((handleFocus) => {
   const subscription = AppState.addEventListener('change', (state) => {
     handleFocus(state === 'active');

@@ -1,8 +1,5 @@
 -- +goose Up
 
--- app.career_applications is a warehouse/import boundary, so status is stored
--- as text. Normalize legacy source values before the application code treats
--- the column as JobApplicationStatus. NULL remains a valid "no status" value.
 UPDATE app.career_applications
 SET status = CASE upper(btrim(status))
   WHEN 'ACTIVE' THEN 'APPLIED'
@@ -48,6 +45,4 @@ $migration$;
 
 -- +goose Down
 
--- The normalization is intentionally not reversed: several legacy values map
--- to one canonical value, so a lossless rollback is not possible.
 SELECT 1;

@@ -7,7 +7,6 @@ import { useAppTheme, useStyles } from '~/components/theme';
 import { Button } from '~/components/ui/button';
 import t from '~/translations';
 
-// Mounted only while open, so a long chat doesn't carry a sheet per message.
 export function ChatReasoningSheet({
   reasoning,
   onClose,

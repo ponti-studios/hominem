@@ -1,34 +1,4 @@
 #!/usr/bin/env node
-/**
- * YouTube Music connector — the whole surface, in-process.
- *
- * Calls the vendored yt-music-node client directly: no subprocess, no
- * Python, no $YTM_CLI. Auth is a headers file at
- * ~/.hominem/youtube-music-auth.json (chmod 600), harvested from this Mac's
- * Chrome profile by harvest.ts and re-harvested automatically when the
- * session ages out (see getClient/callWithRetry).
- *
- * Every dispatched invocation records ONE audit row in ~/.hominem/agent.db
- * (events, connector "youtube-music"). The one policy this module owns:
- * `delete` refuses without an explicit --yes (exit 3, named, no external
- * call, no audit row because nothing happened).
- *
- * Exit codes: 0 ok, 1 usage, 2 missing-auth/tool error, 3 delete-without---yes.
- *
- * Usage (through the launcher):
- *   hominem ytm status                      # library playlists summary
- *   hominem ytm playlists                   # list library playlists
- *   hominem ytm playlist <playlistId>       # a playlist's tracks
- *   hominem ytm search <query...>           # song search (top 10)
- *   hominem ytm create <title> [privacy]     # PRIVATE|PUBLIC|UNLISTED
- *   hominem ytm add <playlistId> <videoId...>
- *   hominem ytm add-playlist <pid> <sourcePid>
- *   hominem ytm remove <playlistId> <videoId...>
- *   hominem ytm edit <pid> [--title T] [--description D] [--privacy P]
- *   hominem ytm delete <playlistId> --yes   # irreversible; --yes required
- *   hominem ytm reauth                      # force the cookie re-harvest
- *   hominem ytm port <spotifyPlaylistId>    # dry-run report; --write to materialize
- */
 import { existsSync } from 'node:fs';
 
 import { YTMusic } from './facade.ts';
@@ -49,7 +19,6 @@ export const USAGE = `Usage:
   ytm port <spotifyPlaylistId> [--write]   # dry run unless --write
 `;
 
-/** One audit row. Mirrors the CLI's logEvent options without importing the CLI. */
 export interface AuditEvent {
   tsRequest: string;
   tsRequestMs: number;
@@ -82,7 +51,6 @@ export interface YtmDeps {
   now: () => number;
 }
 
-/** What the host must provide; everything else has defaults inside the package. */
 export type YtmHost = Pick<YtmDeps, 'log' | 'fetchSpotifyPlaylist'>;
 
 type YtmOverrides = Partial<Omit<YtmDeps, 'log' | 'fetchSpotifyPlaylist'>>;
@@ -99,7 +67,6 @@ const defaultDeps = (): Omit<YtmDeps, 'log' | 'fetchSpotifyPlaylist'> => ({
 let cached: YTMusic | null = null;
 let builtAtMs = 0;
 
-/** Python get_client(): 1800s TTL; harvest only when forced, unbuilt, or auth file missing. */
 export const getClient = async (force: boolean, deps: YtmDeps): Promise<YTMusic> => {
   const stale = deps.now() - builtAtMs > CLIENT_TTL_S * 1000;
   if (force || cached === null || stale || !existsSync(deps.authPath)) {
@@ -238,8 +205,6 @@ async function dispatch(argv: string[], deps: YtmDeps): Promise<unknown> {
         tracks,
       };
       if (!write) return summary;
-      // No retry wrapper here: retrying a half-finished materialize could create a
-      // second playlist. A failed write is left for inspection and is safe to rerun.
       const created = await materializePlaylist(
         await getClient(false, deps),
         report,

@@ -11,13 +11,13 @@ export function StreamEmptyState({ kind }: { kind: InboxTabKind }) {
       {kind === 'note' ? (
         <EmptyState
           description={t.stream.emptyState.notes.description}
-          sfSymbol="note.text"
+          icon="note.text"
           title={t.stream.emptyState.notes.title}
         />
       ) : (
         <EmptyState
           description={t.stream.emptyState.chats.description}
-          sfSymbol="bubble.left"
+          icon="bubble.left"
           title={t.stream.emptyState.chats.title}
         />
       )}

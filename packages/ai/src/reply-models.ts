@@ -1,8 +1,3 @@
-/**
- * The models offered for writing replies, shared by the API (which only accepts these) and every
- * app that lets a person pick one. The first is the default.
- */
-
 export type ReplyModel = { id: string; name: string; note: string };
 
 export const REPLY_MODELS: readonly ReplyModel[] = [
@@ -31,7 +26,6 @@ export const replyModelName = (id: string): string =>
 
 export type ReplyModelPrice = { inputPerMillion: number; outputPerMillion: number };
 
-/** A USD-per-million price as the people reading it expect: "$0.42", "$3", "$12.50". */
 export function formatPrice(usdPerMillion: number): string {
   if (usdPerMillion < 1) return `$${usdPerMillion.toFixed(2)}`;
   return `$${usdPerMillion.toFixed(usdPerMillion % 1 === 0 ? 0 : 2)}`;

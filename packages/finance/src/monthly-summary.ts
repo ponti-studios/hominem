@@ -12,7 +12,6 @@ export interface FinanceMonthlySummary {
   month: string;
   startsOn: string;
   endsBefore: string;
-  /** Null when the month has no transactions. */
   currencyCode: string | null;
   totalSpent: number;
   totalIncome: number;

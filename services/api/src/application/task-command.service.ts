@@ -102,7 +102,10 @@ async function applyPlan(userId: string, plan: TaskPlan): Promise<TaskChange[]> 
   if (plan.writes.length === 0) return [];
   return runInTransaction(async (trx) => {
     const changes: TaskChange[] = [];
-    for (const write of plan.writes) {
+    let writeIndex = 0;
+    while (writeIndex < plan.writes.length) {
+      const write = plan.writes[writeIndex]!;
+      writeIndex += 1;
       if (write.type === 'create') {
         const task = await TaskRepository.create(trx, { ...write.input, userId });
         changes.push({
@@ -182,7 +185,10 @@ export async function runTaskCommand(
 export async function applyTaskSteps(userId: string, steps: TaskStep[]): Promise<TaskStep[]> {
   return runInTransaction(async (trx) => {
     const reverse: TaskStep[] = [];
-    for (const step of steps) {
+    let stepIndex = 0;
+    while (stepIndex < steps.length) {
+      const step = steps[stepIndex]!;
+      stepIndex += 1;
       if (step.type === 'delete') {
         await TaskRepository.remove(trx, step.id, userId);
         reverse.push({ type: 'restore', id: step.id });

@@ -5,8 +5,6 @@ import os.log
 
 let onDeviceAILog = OSLog(subsystem: "com.hominem.omiro", category: "OnDeviceAI")
 
-// Mirrors the VoiceTranscriberException pattern: a stable `code` string the
-// JS side can branch on instead of parsing free-text error messages.
 final class OnDeviceAIException: Exception, @unchecked Sendable {
   private let messageText: String
   private let codeText: String
@@ -27,10 +25,6 @@ final class OnDeviceAIException: Exception, @unchecked Sendable {
     )
   }
 
-  // Wraps a raw EventKit save/remove failure (iCloud account signed out
-  // mid-edit, a CalDAV write the server rejected, a permission race) in a
-  // stable code the JS side can branch on, instead of letting an
-  // unrecognized error shape cross the bridge.
   static func writeFailed(_ underlying: Error) -> OnDeviceAIException {
     OnDeviceAIException(
       code: "CALENDAR_WRITE_FAILED",
@@ -39,8 +33,6 @@ final class OnDeviceAIException: Exception, @unchecked Sendable {
   }
 }
 
-// Shared "yyyy-MM-dd" formatter for date-range arguments. Fixed POSIX locale
-// and device time zone so parsing never depends on the user's region settings.
 func dayFormatter() -> DateFormatter {
   let formatter = DateFormatter()
   formatter.dateFormat = "yyyy-MM-dd"
@@ -88,10 +80,6 @@ func calendarRange(startDate: String, endDate: String) throws -> (start: Date, e
   return (start, end)
 }
 
-// eventIdentifier is nil only for an unsaved event; calendarItemIdentifier is
-// always present and stable for anything actually persisted in the store, so
-// prefer it over a random UUID (which would defeat id-based de-dup on every
-// refetch) or an empty string (which would collide across every such event).
 func stableEventId(_ event: EKEvent) -> String {
   event.eventIdentifier ?? event.calendarItemIdentifier
 }
@@ -132,8 +120,6 @@ func recurrenceRule(_ value: String?) throws -> EKRecurrenceRule? {
     }
     fields[parts[0]] = parts[1]
   }
-  // Clauses EventKit would otherwise drop silently ("until December" becoming
-  // an endless event) are rejected instead of half-applied.
   let supportedFields: Set<String> = ["FREQ", "INTERVAL", "BYDAY", "COUNT"]
   guard fields.keys.allSatisfy(supportedFields.contains) else {
     throw OnDeviceAIException(
@@ -154,8 +140,6 @@ func recurrenceRule(_ value: String?) throws -> EKRecurrenceRule? {
     )
   }
   let interval = max(Int(fields["INTERVAL"] ?? "1") ?? 1, 1)
-  // Plain weekday codes only: an ordinal such as "1MO" (first Monday) would
-  // otherwise collapse to every Monday.
   var weekdays: [EKRecurrenceDayOfWeek] = []
   for day in fields["BYDAY"]?.split(separator: ",") ?? [] {
     switch day {

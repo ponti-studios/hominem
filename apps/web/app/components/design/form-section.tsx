@@ -191,7 +191,8 @@ function FormSectionMultiPicker({
   placeholder?: string;
   onChange: (values: string[]) => void;
 }) {
-  const picked = options.filter((option) => values.includes(option.value));
+  const valueSet = new Set(values);
+  const picked = options.filter((option) => valueSet.has(option.value));
   const summary =
     picked.length > 1 ? `${picked.length} selected` : (picked[0]?.label ?? placeholder);
 
@@ -204,7 +205,7 @@ function FormSectionMultiPicker({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className={menuClass} onKeyDown={keepEscape}>
         {options.map((option) => {
-          const checked = values.includes(option.value);
+          const checked = valueSet.has(option.value);
           return (
             <DropdownMenuItem
               aria-checked={checked}

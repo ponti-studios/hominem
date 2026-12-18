@@ -1,36 +1,4 @@
-/**
- * R2 storage for files and images. The bucket is private. Uploads go straight from the client with
- * a presigned PUT and every read is a short-lived signed GET. The API never trusts what the client
- * says a file is, and keys are server-chosen UUIDs: user-supplied names never reach a key.
- *
- * Upload. POST /api/files/uploads checks the type allowlist and the 10 MB cap, inserts a `pending`
- * row in app.files and returns a presigned PUT into quarantine/users/{uid}/{uuid} (5 minutes, signs
- * content-type and content-length, so the client must send exactly what it declared; 60 per hour
- * per user). The client PUTs with no auth header. POST /api/files/uploads/:id/complete HEADs the
- * object (the real size must match), reads the first 4100 bytes and sniffs the magic number against
- * the declared type (text types must have none and be valid UTF-8). On success it copies to
- * users/{uid}/{category}/{uuid} with locked headers, deletes the quarantine copy, marks the row
- * `ready` and queues processing. On failure it deletes the object and the pending row. Legacy
- * multipart POST /api/files runs the same checks for old mobile builds; drop it with them.
- *
- * Reads. Rows and chat messages keep the old permanent URL; signFileUrl and signStoredUrl turn it
- * back into a key and sign it for 5 minutes with `Cache-Control: private, no-store` and a pinned
- * content type. Content-Disposition is `inline` only for image, audio and video (never SVG),
- * `attachment` otherwise. URLs that are not ours pass through. GET /api/files/:id/url re-signs an
- * expired one. Every user-facing query filters status = 'ready'.
- *
- * Bucket setup (by hand, touches prod): no public domain or r2.dev; CORS for the app origins,
- * methods PUT and GET, headers Content-Type and Content-Length, no wildcard; lifecycle expiry of
- * quarantine/ after 1 day; an API token scoped to this bucket with Object
- * Read & Write only. The worker deletes pending rows older than a day
- * (workers/stale-upload-cleanup.ts in services/api).
- *
- * Possession photos use this same pipeline: upload, then POST /api/possessions/:id/images with a
- * ready image file id (attaching twice is a no-op, so a retrying outbox is safe). The link lives in
- * app.possession_images.file_id (cascade delete, partial unique index). Deleting a photo removes
- * the link, not the file. HEIC is not allowed, so clients convert to JPEG or PNG first. MCP has no
- * file or photo tools.
- */
+// Private bucket: presigned PUT, short-lived signed GET, server-chosen keys, sniffed types; inline only image/audio/video (never SVG).
 import {
   CopyObjectCommand,
   DeleteObjectCommand,
@@ -65,9 +33,6 @@ import { isSupportedUploadMimeType } from './upload-policy';
 
 export type StorageCategory = 'csvs' | 'chats' | 'places' | 'images' | 'documents' | 'imports';
 
-// Tests get an in-memory store by default so the suite needs no object storage. A test file that
-// exercises the real upload path (presigned PUT, verification, signed reads) sets
-// STORAGE_BACKEND=real before importing this package and talks to the local MinIO instead.
 const IS_TEST_MODE = process.env.NODE_ENV === 'test' && process.env.STORAGE_BACKEND !== 'real';
 
 function resolveFileExtension(filename: string, mimetype: string): string {
@@ -215,15 +180,12 @@ class InMemoryStorageBackend {
     return isSupportedUploadMimeType(mimetype);
   }
 
-  async ensureBucket(): Promise<void> {
-    // No-op for in-memory backend
-  }
+  async ensureBucket(): Promise<void> {}
 
   quarantineKeyFor(userId: string, id: string): string {
     return `quarantine/users/${userId}/${id}`;
   }
 
-  // Ownership is baked into the key, so a caller can only ever finalize or read their own prefix.
   isOwnedQuarantineKey(userId: string, key: string): boolean {
     return key.startsWith(`quarantine/users/${userId}/`);
   }
@@ -293,8 +255,6 @@ class InMemoryStorageBackend {
     return `https://storage.test/${key}?ttl=${options.expiresIn ?? 300}&type=${encodeURIComponent(options.mimetype)}`;
   }
 
-  // Old rows and chat messages persist the permanent public URL. Reads turn that back into a key
-  // and sign it, so the stored value never has to change when the bucket goes private.
   keyFromStoredUrl(url: string): string | null {
     const prefix = '/files/';
     if (!url.startsWith(prefix)) return null;
@@ -526,8 +486,6 @@ export class R2StorageService {
           secretAccessKey: this.storageConfig.secretAccessKey,
         },
         forcePathStyle: this.storageConfig.forcePathStyle,
-        // Recent SDKs bake a CRC32 into presigned PUTs. It is computed over an empty body at
-        // signing time, so R2 rejects the real upload with a 400. Only checksum when required.
         requestChecksumCalculation: 'WHEN_REQUIRED',
         responseChecksumValidation: 'WHEN_REQUIRED',
       });
@@ -736,7 +694,6 @@ export class R2StorageService {
 
   async deleteFile(fileId: string, userId: string): Promise<boolean> {
     try {
-      // Narrowed to the id, because one listing page stops at 1000 keys.
       const files = await this.listUserFiles(userId, fileId);
       const file = files.find((f) => f.name.startsWith(fileId));
 
@@ -850,13 +807,10 @@ export class R2StorageService {
     return `quarantine/users/${userId}/${id}`;
   }
 
-  // Ownership is baked into the key, so a caller can only ever finalize or read their own prefix.
   isOwnedQuarantineKey(userId: string, key: string): boolean {
     return key.startsWith(`quarantine/users/${userId}/`);
   }
 
-  // Step 1 of a direct upload: hand the client a short-lived URL that can PUT exactly one object,
-  // of exactly this type and size, to a key we picked. No user-supplied name touches the key.
   async createUploadIntent(
     input: { mimetype: string; size: number },
     userId: string,
@@ -891,8 +845,6 @@ export class R2StorageService {
     };
   }
 
-  // Step 2: look at what actually landed. Checks the real size, sniffs the real bytes, and only
-  // then copies the object to its servable key with locked-down headers. Bad uploads are deleted.
   async finalizeUpload(input: {
     id: string;
     userId: string;
@@ -929,8 +881,6 @@ export class R2StorageService {
           Bucket: this.bucketName,
           Key: quarantineKey,
           Range: `bytes=0-${SNIFF_BYTES - 1}`,
-          // The presigned PUT stays valid for a few minutes, so the uploader could swap the bytes
-          // after the HEAD. Pin every read and the copy to the version we measured.
           ...(etag ? { IfMatch: etag } : {}),
         }),
       );
@@ -976,13 +926,9 @@ export class R2StorageService {
   async deleteByKey(key: string): Promise<void> {
     try {
       await this.client.send(new DeleteObjectCommand({ Bucket: this.bucketName, Key: key }));
-    } catch {
-      // Best effort: the bucket lifecycle rule sweeps leftovers in quarantine.
-    }
+    } catch {}
   }
 
-  // The only way a client ever reads an object: a few minutes of access, with the response type
-  // and disposition pinned by us rather than trusted from the object.
   async getSignedReadUrl(
     key: string,
     options: { mimetype: string; filename?: string; expiresIn?: number },
@@ -1002,8 +948,6 @@ export class R2StorageService {
     );
   }
 
-  // Inverse of getPublicUrl: the object key if this URL points at our bucket, otherwise null
-  // (external URLs, e.g. Google photos, are left alone).
   keyFromStoredUrl(url: string): string | null {
     const base = this.getPublicUrl('');
     if (!url.startsWith(base)) return null;
@@ -1056,8 +1000,6 @@ export class R2StorageService {
     return this.preparedUploadKeys.get(fileId);
   }
 
-  // content-addressed storage for import objects - importing the same bytes twice
-  // just returns the existing key instead of writing a duplicate
   async storeImmutableObject(userId: string, contentHash: string, buffer: Buffer): Promise<string> {
     if (!/^[a-f0-9]{64}$/i.test(contentHash)) {
       throw new Error('contentHash must be a SHA-256 hex digest');

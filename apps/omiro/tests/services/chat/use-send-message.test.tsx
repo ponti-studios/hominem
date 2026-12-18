@@ -130,7 +130,6 @@ type PendingStream = {
 
 let pending: PendingStream | null = null;
 
-// What the chat screen shows: the cache with the live turn laid over it.
 function rows(queryClient: { getQueryData: <T>(key: readonly unknown[]) => T | undefined }) {
   return deriveChatRows(
     queryClient.getQueryData<ChatMessageItem[]>(chatKeys.messages(CHAT_ID)) ?? [],
@@ -268,6 +267,78 @@ describe('useSendMessage', () => {
     });
   });
 
+  it('retries an ambiguous failed send under the same generation id so the server can replay it', async () => {
+    mockRandomUUID.mockReturnValue('uuid-1').mockReturnValueOnce('generation-a');
+    mockConsumeSseXhr.mockRejectedValue(new Error('network lost'));
+    const { result } = renderHookWithQueryClient(() => useSendMessageWithRuntime());
+
+    await act(async () => {
+      await result.current.sendChatMessage({ message: 'Maybe sent' }).catch(() => undefined);
+    });
+    expect(result.current.generation).toMatchObject({
+      id: 'generation-a',
+      stage: 'failed',
+      retryInput: { message: 'Maybe sent' },
+    });
+
+    mockConsumeSseXhr.mockImplementation(
+      ({ onEvent }: { onEvent: (event: GenerationEvent) => void }) =>
+        new Promise<void>((resolve, reject) => {
+          pending = { onEvent, resolve, reject };
+        }),
+    );
+    const callsAfterFailure = mockConsumeSseXhr.mock.calls.length;
+    act(() => result.current.retryLastGeneration());
+    await waitFor(() =>
+      expect(mockConsumeSseXhr.mock.calls.length).toBeGreaterThan(callsAfterFailure),
+    );
+
+    const retryCall = mockConsumeSseXhr.mock.calls.at(-1)?.[0];
+    expect(retryCall).toMatchObject({
+      url: `http://localhost:4040/api/chats/${CHAT_ID}/stream`,
+      init: { method: 'POST' },
+    });
+    expect(JSON.parse(String(retryCall?.init?.body))).toMatchObject({
+      generationId: 'generation-a',
+      message: 'Maybe sent',
+    });
+
+    await act(async () => {
+      pending?.onEvent({
+        version: 1,
+        generationId: 'generation-a',
+        sequence: 1,
+        type: 'generation.failed',
+        payload: { type: 'generation.failed', message: 'test cleanup' },
+      });
+      pending?.resolve();
+    });
+  });
+
+  it('uses a caller-provided generation id for a retryable Watch turn', async () => {
+    const { result } = renderHookWithQueryClient(() => useSendMessageWithRuntime());
+
+    act(() => {
+      void result.current
+        .sendChatMessage({
+          message: 'Hello from Watch',
+          generationId: '123e4567-e89b-12d3-a456-426614174000',
+        })
+        .catch(() => undefined);
+    });
+    await waitFor(() => expect(mockConsumeSseXhr).toHaveBeenCalledOnce());
+
+    const request = mockConsumeSseXhr.mock.calls[0]?.[0];
+    expect(JSON.parse(String(request?.init?.body))).toMatchObject({
+      generationId: '123e4567-e89b-12d3-a456-426614174000',
+      message: 'Hello from Watch',
+    });
+
+    await act(async () => {
+      pending?.reject(new Error('test cleanup'));
+    });
+  });
+
   it('adopts the persisted user message id on generation.accepted so retry and edit target it', async () => {
     const { result, queryClient } = renderHookWithQueryClient(() => useSendMessageWithRuntime());
 
@@ -330,8 +401,6 @@ describe('useSendMessage', () => {
     });
     await waitFor(() => expect(result.current.generation?.stage).toBe('failed'));
 
-    // The server persisted the message at accept, so Retry must regenerate in
-    // place (no retryInput) and Edit must still find the message by its id.
     expect(result.current.generation).toMatchObject({
       stage: 'failed',
       userMessageId: 'user-2',
@@ -404,10 +473,6 @@ describe('useSendMessage', () => {
       pending?.resolve();
     });
 
-    // A terminal phase (committed or cancelled) clears the generation
-    // rather than leaving a lingering cancelled-stage object — same as
-    // every other terminal-phase assertion in this file and in
-    // use-regenerate-message.test.tsx / use-chat-generation.test.tsx.
     await waitFor(() => expect(result.current.generation).toBeNull());
   });
 

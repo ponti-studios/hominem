@@ -10,8 +10,6 @@ interface ApiResponseLike {
   json: () => Promise<unknown>;
 }
 
-// Turns a non-2xx answer into a TaskSyncHttpError. A thrown fetch (no
-// answer at all) is left alone: the engine reads that as "offline".
 async function assertOk(response: ApiResponseLike) {
   if (response.ok) {
     return;

@@ -10,8 +10,6 @@ import type { CalendarEventGateway } from './calendar-event-gateway';
 
 type TimeFixtureScenario = 'authorized' | 'denied' | 'error' | 'loading' | 'notDetermined';
 
-// Relative to now so the fixture events stay upcoming: the Time stream hides
-// past events, and fixed dates would silently drop out of every e2e flow.
 function fixtureTime(daysFromNow: number, hourUtc: number) {
   const date = new Date();
   date.setUTCDate(date.getUTCDate() + daysFromNow);
