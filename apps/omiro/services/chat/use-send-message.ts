@@ -46,6 +46,8 @@ export interface SendInput {
   // Local previews of the photos in fileIds, only for the optimistic message.
   images?: ChatMessageItem['images'];
   responseModality?: 'text' | 'audio';
+  // A caller-owned id for a turn that may be retried after relaunch (for example a Watch clip).
+  generationId?: string;
 }
 
 type MutationInput = SendInput & { generationId: string };
@@ -161,7 +163,7 @@ export function useSendMessage({
   const sendChatMessage = useCallback(
     (input: SendInput) => {
       lastInputRef.current = input;
-      return mutateAsync({ ...input, generationId: randomUUID() });
+      return mutateAsync({ ...input, generationId: input.generationId ?? randomUUID() });
     },
     [mutateAsync],
   );

@@ -42,6 +42,7 @@ import {
 import { NEW_CHAT_ROUTE } from '~/services/navigation/routes';
 import { useStreamBenchTrigger } from '~/services/perf/use-stream-bench-trigger';
 import { useWatchTranscriptSender } from '~/services/watch/use-watch-transcript-sender';
+import { watchTurnGenerationId } from '~/services/watch/watch-activity';
 import type { PendingWatchTranscript } from '~/services/watch/watch-transcript-store';
 import t from '~/translations';
 
@@ -173,7 +174,12 @@ export function ChatScreen({ id }: { id: string }) {
   const autoUpdateChatTitle = useAutoUpdateChatTitle(chatId);
   const sendWatchTranscript = useCallback(
     async (entry: PendingWatchTranscript) => {
-      await sendChatMessage({ message: entry.transcript, responseModality: 'audio' });
+      const generationId = watchTurnGenerationId(entry.turnId);
+      await sendChatMessage({
+        message: entry.transcript,
+        responseModality: 'audio',
+        ...(generationId ? { generationId } : {}),
+      });
       void autoUpdateChatTitle(entry.transcript);
     },
     [autoUpdateChatTitle, sendChatMessage],

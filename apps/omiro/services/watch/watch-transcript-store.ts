@@ -37,13 +37,17 @@ export function enqueueWatchTranscript(
   target: string,
   transcript: Omit<PendingWatchTranscript, 'createdAt'> & { createdAt?: number },
 ) {
+  const queue = state[target] ?? [];
+  if (queue.some((entry) => entry.id === transcript.id)) {
+    return;
+  }
   const entry: PendingWatchTranscript = {
     ...transcript,
     createdAt: transcript.createdAt ?? Date.now(),
   };
   state = {
     ...state,
-    [target]: [...(state[target] ?? []), entry],
+    [target]: [...queue, entry],
   };
   emit();
 }

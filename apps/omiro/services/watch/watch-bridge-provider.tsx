@@ -287,9 +287,7 @@ export function WatchBridgeProvider() {
             error: error instanceof Error ? error.message : String(error),
           });
           setProcessingError('Omiro couldn’t transcribe that Watch recording.');
-          if (recordingEvent.turnId) {
-            OmiroWatchBridge.completeRecording(recordingEvent.turnId);
-          }
+          // Keep the durable clip: the next launch recovers it and tries transcribing again.
           if (recordingEvent.taskIdentifier) {
             OmiroWatchBridge.endProcessing(recordingEvent.taskIdentifier);
           }

@@ -37,6 +37,8 @@ type StartChatInput = {
   message: string;
   fileIds?: string[];
   responseModality?: 'text' | 'audio';
+  // A caller-owned id for a turn that may be retried after relaunch (for example a Watch clip).
+  generationId?: string;
 };
 
 export function useStartChat() {
@@ -67,7 +69,7 @@ export function useStartChat() {
     Error,
     StartChatInput & StartChatOptions
   >({
-    mutationFn: async ({ onAccepted, ...input }) => {
+    mutationFn: async ({ onAccepted, generationId: requestedGenerationId, ...input }) => {
       const net = await NetInfo.fetch();
       if (net.isConnected === false) {
         throw new Error(OFFLINE_UNAVAILABLE_ERROR);
@@ -85,9 +87,10 @@ export function useStartChat() {
       // instead of creating a second chat and charging twice. A terminal
       // server failure clears the attempt so the next tap is a fresh run.
       const generationId =
-        pendingAttemptRef.current?.fingerprint === fingerprint
+        requestedGenerationId ??
+        (pendingAttemptRef.current?.fingerprint === fingerprint
           ? pendingAttemptRef.current.generationId
-          : randomUUID();
+          : randomUUID());
       pendingAttemptRef.current = { generationId, fingerprint };
       let serverTerminal = false;
       const generation = chatClient.start({ ...requestBody, generationId });

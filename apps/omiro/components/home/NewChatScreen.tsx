@@ -15,6 +15,7 @@ import {
 } from '~/services/navigation/launch-state';
 import { getContentRoute } from '~/services/navigation/routes';
 import { useWatchTranscriptSender } from '~/services/watch/use-watch-transcript-sender';
+import { watchTurnGenerationId } from '~/services/watch/watch-activity';
 import {
   NEW_CHAT_TRANSCRIPT_TARGET,
   type PendingWatchTranscript,
@@ -25,26 +26,26 @@ function WatchNewChatTranscriptHandler() {
   const { startChat } = useStartChat();
   const send = useCallback(
     async (entry: PendingWatchTranscript) => {
-      try {
-        await startChat({
-          title: normalizeChatTitle(entry.transcript),
-          message: entry.transcript,
-          responseModality: 'audio',
-          onAccepted: (event) => {
-            router.replace(getContentRoute('chat', event.payload.chatId));
-          },
-        });
-      } catch (error) {
-        Alert.alert(
-          'Could not start chat',
-          error instanceof Error ? error.message : 'Please try again.',
-        );
-        throw error;
-      }
+      const generationId = watchTurnGenerationId(entry.turnId);
+      await startChat({
+        title: normalizeChatTitle(entry.transcript),
+        message: entry.transcript,
+        responseModality: 'audio',
+        ...(generationId ? { generationId } : {}),
+        onAccepted: (event) => {
+          router.replace(getContentRoute('chat', event.payload.chatId));
+        },
+      });
     },
     [router, startChat],
   );
-  useWatchTranscriptSender(NEW_CHAT_TRANSCRIPT_TARGET, send);
+  const handleSendFailure = useCallback((_entry: PendingWatchTranscript, error: unknown) => {
+    Alert.alert(
+      'Could not start chat',
+      error instanceof Error ? error.message : 'Please try again.',
+    );
+  }, []);
+  useWatchTranscriptSender(NEW_CHAT_TRANSCRIPT_TARGET, send, handleSendFailure);
   return null;
 }
 

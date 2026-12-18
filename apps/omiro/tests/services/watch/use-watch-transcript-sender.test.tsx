@@ -19,6 +19,13 @@ const { useWatchTranscriptSender } = await import('~/services/watch/use-watch-tr
 const { enqueueWatchTranscript, getWatchTranscriptState, resetWatchTranscriptsForTests } =
   await import('~/services/watch/watch-transcript-store');
 
+const flush = async () => {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+};
+
 describe('useWatchTranscriptSender', () => {
   beforeEach(() => {
     resetWatchTranscriptsForTests();
@@ -26,11 +33,18 @@ describe('useWatchTranscriptSender', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     resetWatchTranscriptsForTests();
   });
 
-  it('sends queued transcripts for its target exactly once and releases the Watch clip after settle', async () => {
-    const send = vi.fn(async () => undefined);
+  it('keeps the queue entry and Watch clip until the send succeeds', async () => {
+    let resolveSend: (() => void) | undefined;
+    const send = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveSend = resolve;
+        }),
+    );
     renderHook(() => useWatchTranscriptSender('chat-1', send));
 
     act(() => {
@@ -43,15 +57,15 @@ describe('useWatchTranscriptSender', () => {
     });
 
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
-    expect(send).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: 'entry-1',
-        turnId: 'turn-1',
-        transcript: 'hello',
-      }),
-    );
-    expect(getWatchTranscriptState()['chat-1']).toBeUndefined();
+    expect(getWatchTranscriptState()['chat-1']).toHaveLength(1);
+    expect(bridge.completeRecording).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveSend?.();
+    });
+
     await waitFor(() => expect(bridge.completeRecording).toHaveBeenCalledWith('turn-1'));
+    expect(getWatchTranscriptState()['chat-1']).toBeUndefined();
     expect(bridge.endProcessing).toHaveBeenCalledWith('task-1');
   });
 
@@ -71,22 +85,96 @@ describe('useWatchTranscriptSender', () => {
     expect(getWatchTranscriptState()['chat-2']).toHaveLength(1);
   });
 
-  it('releases the clip even when the send path fails', async () => {
-    const send = vi.fn(async () => {
-      throw new Error('offline');
-    });
-    renderHook(() => useWatchTranscriptSender('new', send));
+  it('retains the clip on failure, retries after backoff, and completes after success', async () => {
+    vi.useFakeTimers();
+    const send = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(undefined);
+    renderHook(() => useWatchTranscriptSender('chat-1', send));
 
     act(() => {
-      enqueueWatchTranscript('new', {
+      enqueueWatchTranscript('chat-1', {
         id: 'entry-3',
         turnId: 'turn-3',
-        transcript: 'failed send',
+        transcript: 'retry me',
         taskIdentifier: 'task-3',
       });
     });
+    await flush();
 
-    await waitFor(() => expect(bridge.completeRecording).toHaveBeenCalledWith('turn-3'));
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(bridge.completeRecording).not.toHaveBeenCalled();
+    expect(bridge.endProcessing).not.toHaveBeenCalled();
+    expect(getWatchTranscriptState()['chat-1']).toHaveLength(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    await flush();
+
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(getWatchTranscriptState()['chat-1']).toBeUndefined();
+    expect(bridge.completeRecording).toHaveBeenCalledWith('turn-3');
     expect(bridge.endProcessing).toHaveBeenCalledWith('task-3');
+  });
+
+  it('stops retrying after max attempts while keeping the clip and queue entry', async () => {
+    vi.useFakeTimers();
+    const send = vi.fn(async () => {
+      throw new Error('still offline');
+    });
+    const onFailure = vi.fn();
+    renderHook(() => useWatchTranscriptSender('new', send, onFailure));
+
+    act(() => {
+      enqueueWatchTranscript('new', {
+        id: 'entry-4',
+        turnId: 'turn-4',
+        transcript: 'failed send',
+        taskIdentifier: 'task-4',
+      });
+    });
+    await flush();
+
+    for (const delay of [1_000, 2_000, 4_000, 8_000]) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(delay);
+      });
+      await flush();
+    }
+
+    expect(send).toHaveBeenCalledTimes(5);
+    expect(onFailure).toHaveBeenCalledTimes(1);
+    expect(bridge.completeRecording).not.toHaveBeenCalled();
+    expect(bridge.endProcessing).toHaveBeenCalledWith('task-4');
+    expect(getWatchTranscriptState()['new']).toHaveLength(1);
+  });
+
+  it('does not schedule a retry after unmount and leaves the clip durable', async () => {
+    vi.useFakeTimers();
+    const send = vi.fn(async () => {
+      throw new Error('offline');
+    });
+    const { unmount } = renderHook(() => useWatchTranscriptSender('chat-1', send));
+
+    act(() => {
+      enqueueWatchTranscript('chat-1', {
+        id: 'entry-5',
+        turnId: 'turn-5',
+        transcript: 'left pending',
+      });
+    });
+    await flush();
+    expect(send).toHaveBeenCalledTimes(1);
+
+    unmount();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(bridge.completeRecording).not.toHaveBeenCalled();
+    expect(getWatchTranscriptState()['chat-1']).toHaveLength(1);
   });
 });

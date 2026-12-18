@@ -387,7 +387,7 @@ describe('WatchBridgeProvider', () => {
     });
   });
 
-  it('reports a transcription failure and releases the Watch clip', async () => {
+  it('reports a transcription failure but keeps the Watch clip for relaunch recovery', async () => {
     transcribeRecording.mockRejectedValueOnce(new Error('recognizer down'));
     renderHook(() => WatchBridgeProvider());
     emitRecording({
@@ -399,8 +399,8 @@ describe('WatchBridgeProvider', () => {
       taskIdentifier: 'task-3',
     });
 
-    await waitFor(() => expect(mocks.bridge.completeRecording).toHaveBeenCalledWith('turn-3'));
-    expect(mocks.bridge.endProcessing).toHaveBeenCalledWith('task-3');
+    await waitFor(() => expect(mocks.bridge.endProcessing).toHaveBeenCalledWith('task-3'));
+    expect(mocks.bridge.completeRecording).not.toHaveBeenCalled();
     expect(mocks.bridge.setStatus.mock.calls.at(-1)?.[0]).toMatchObject({
       conversationState: 'ERROR',
       errorKind: 'PROCESSING',

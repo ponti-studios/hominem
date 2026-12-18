@@ -4,6 +4,13 @@ import { NEW_CHAT_TRANSCRIPT_TARGET } from './watch-transcript-store';
 
 export const NEW_WATCH_CONVERSATION_ID = '__new__';
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A Watch turn id is a UUID, so it can double as the idempotent generation id for retries. */
+export function watchTurnGenerationId(turnId: string): string | undefined {
+  return UUID_PATTERN.test(turnId) ? turnId : undefined;
+}
+
 export function watchChatIdFromPath(pathname: string): string | null {
   const match = /^(?:\/\(protected\))?\/chats\/([^/]+)/.exec(pathname);
   const raw = match?.[1];

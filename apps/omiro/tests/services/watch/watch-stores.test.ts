@@ -125,4 +125,12 @@ describe('watch transcript store', () => {
     expect(seen.at(-1)).toBe('');
     unsubscribe();
   });
+
+  it('ignores a duplicate entry with the same id in the same queue', () => {
+    enqueueWatchTranscript('new', { id: 't1', turnId: 'turn-1', transcript: 'first' });
+    enqueueWatchTranscript('new', { id: 't1', turnId: 'turn-1', transcript: 'second' });
+
+    expect(getWatchTranscriptState()['new']).toHaveLength(1);
+    expect(getWatchTranscriptState()['new']?.[0]?.transcript).toBe('first');
+  });
 });

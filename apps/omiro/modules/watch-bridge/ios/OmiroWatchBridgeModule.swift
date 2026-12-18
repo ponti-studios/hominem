@@ -74,6 +74,8 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
   private var eventSink: ((String, [String: Any]) -> Void)?
   private var pendingCommands: [String] = []
   private var pendingRecordings: [[String: Any]] = []
+  private var dispatchedRecordingTurnIDs = Set<String>()
+  private var recoveredPendingRecordings = false
   private var latestStatus: [String: Any] = [
     "conversationState": "IDLE",
     "processingPhase": "idle",
@@ -106,6 +108,9 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
   }
 
   func setEventSink(_ sink: ((String, [String: Any]) -> Void)?) {
+    if sink != nil {
+      recoverPendingWatchRecordingsIfNeeded()
+    }
     lock.lock()
     eventSink = sink
     let commands = pendingCommands
@@ -415,15 +420,13 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
       if let turnID { recording["turnId"] = turnID }
       self.lock.lock()
       let sink = self.eventSink
-      let id = recording["turnId"] as? String
-      let duplicate = id.map { existing in
-        self.pendingRecordings.contains { ($0["turnId"] as? String) == existing }
-      } ?? false
-      if sink == nil && !duplicate {
+      let reserved = Self.reserveRecordingForDispatch(
+        recording["turnId"] as? String, in: &self.dispatchedRecordingTurnIDs)
+      if sink == nil && reserved {
         self.pendingRecordings.append(recording)
       }
       self.lock.unlock()
-      if let sink, !duplicate {
+      if let sink, reserved {
         sink(recordingEvent, recording)
       }
     }
@@ -432,6 +435,69 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
   private func pendingWatchRecordingDirectory() -> URL {
     let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     return base.appendingPathComponent(pendingDirectoryName, isDirectory: true)
+  }
+
+  /// Re-emits durable clips left by a previous process so an interrupted transcription or send
+  /// can be picked up again when JS reattaches. Runs once per process on first event sink.
+  private func recoverPendingWatchRecordingsIfNeeded() {
+    lock.lock()
+    guard !recoveredPendingRecordings else {
+      lock.unlock()
+      return
+    }
+    recoveredPendingRecordings = true
+    lock.unlock()
+
+    let directory = pendingWatchRecordingDirectory()
+    guard
+      let files = try? FileManager.default.contentsOfDirectory(
+        at: directory, includingPropertiesForKeys: nil)
+    else { return }
+
+    var recovered: [[String: Any]] = []
+    for metadataURL in files.sorted(by: { $0.path < $1.path }) where metadataURL.pathExtension == "json" {
+      guard
+        let data = try? Data(contentsOf: metadataURL),
+        var metadata = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+        let path = metadata["path"] as? String,
+        FileManager.default.fileExists(atPath: path)
+      else { continue }
+      let fallbackID = metadataURL.deletingPathExtension().lastPathComponent
+      let turnID = metadata["turnId"] as? String ?? fallbackID
+      if isCompletedTurn(turnID) {
+        try? FileManager.default.removeItem(atPath: path)
+        try? FileManager.default.removeItem(at: metadataURL)
+        continue
+      }
+      metadata["turnId"] = turnID
+      metadata["path"] = path
+      metadata["uri"] = metadata["uri"] as? String ?? URL(fileURLWithPath: path).absoluteString
+      metadata["input"] = metadata["input"] as? String ?? "Apple Watch microphone"
+      metadata["durationMs"] = metadata["durationMs"] ?? 0
+      recovered.append(metadata)
+    }
+
+    lock.lock()
+    for recording in recovered {
+      guard
+        Self.reserveRecordingForDispatch(
+          recording["turnId"] as? String, in: &self.dispatchedRecordingTurnIDs)
+      else { continue }
+      self.pendingRecordings.append(recording)
+    }
+    lock.unlock()
+  }
+
+  private static func reserveRecordingForDispatch(
+    _ turnID: String?, in dispatched: inout Set<String>
+  ) -> Bool {
+    guard let turnID else { return true }
+    if dispatched.contains(turnID) { return false }
+    dispatched.insert(turnID)
+    if dispatched.count > 128, let oldest = dispatched.first {
+      dispatched.remove(oldest)
+    }
+    return true
   }
 
   private func hasDurableWatchRecording(turnID: String) -> Bool {

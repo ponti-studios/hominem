@@ -6,8 +6,13 @@ vi.mock('~/services/navigation/launch-state', () => ({
   readLastThread: (...args: unknown[]) => readLastThread(...args),
 }));
 
-const { NEW_WATCH_CONVERSATION_ID, isNewChatPath, watchChatIdFromPath, watchTranscriptTarget } =
-  await import('~/services/watch/watch-activity');
+const {
+  NEW_WATCH_CONVERSATION_ID,
+  isNewChatPath,
+  watchChatIdFromPath,
+  watchTranscriptTarget,
+  watchTurnGenerationId,
+} = await import('~/services/watch/watch-activity');
 
 describe('watch activity routes', () => {
   beforeEach(() => {
@@ -40,5 +45,13 @@ describe('watch activity routes', () => {
 
     readLastThread.mockReturnValue({ kind: 'note', id: 'note-1' });
     expect(watchTranscriptTarget('/settings')).toBe('new');
+  });
+
+  it('uses a UUID Watch turn id as the idempotent generation id', () => {
+    const id = '123e4567-e89b-12d3-a456-426614174000';
+    expect(watchTurnGenerationId(id)).toBe(id);
+    expect(watchTurnGenerationId(id.toUpperCase())).toBe(id.toUpperCase());
+    expect(watchTurnGenerationId('turn-1')).toBeUndefined();
+    expect(watchTurnGenerationId('')).toBeUndefined();
   });
 });

@@ -316,6 +316,30 @@ describe('useSendMessage', () => {
     });
   });
 
+  it('uses a caller-provided generation id for a retryable Watch turn', async () => {
+    const { result } = renderHookWithQueryClient(() => useSendMessageWithRuntime());
+
+    act(() => {
+      void result.current
+        .sendChatMessage({
+          message: 'Hello from Watch',
+          generationId: '123e4567-e89b-12d3-a456-426614174000',
+        })
+        .catch(() => undefined);
+    });
+    await waitFor(() => expect(mockConsumeSseXhr).toHaveBeenCalledOnce());
+
+    const request = mockConsumeSseXhr.mock.calls[0]?.[0];
+    expect(JSON.parse(String(request?.init?.body))).toMatchObject({
+      generationId: '123e4567-e89b-12d3-a456-426614174000',
+      message: 'Hello from Watch',
+    });
+
+    await act(async () => {
+      pending?.reject(new Error('test cleanup'));
+    });
+  });
+
   it('adopts the persisted user message id on generation.accepted so retry and edit target it', async () => {
     const { result, queryClient } = renderHookWithQueryClient(() => useSendMessageWithRuntime());
 

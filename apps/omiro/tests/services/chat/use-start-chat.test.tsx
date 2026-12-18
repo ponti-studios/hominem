@@ -397,6 +397,39 @@ describe('useStartChat', () => {
     expect(requestedIds).toEqual(['generation-a', 'generation-b']);
   });
 
+  it('uses a caller-provided generation id for a retryable Watch turn', async () => {
+    const requestedIds: string[] = [];
+    mockTransportRequest.mockImplementation(async ({ init }: { init: RequestInit }) => {
+      const { generationId } = JSON.parse(String(init.body));
+      requestedIds.push(generationId);
+      const accepted: GenerationEvent = {
+        version: 1,
+        type: 'generation.accepted',
+        generationId,
+        sequence: 1,
+        payload: {
+          type: 'generation.accepted',
+          chatId: 'chat-1',
+          chat,
+          userMessage,
+        },
+      };
+      return new Response(`data: ${JSON.stringify(accepted)}\n\n`);
+    });
+    const { result } = renderHookWithQueryClient(() => useStartChat());
+
+    await act(async () => {
+      await result.current.startChat({
+        title: 'Test',
+        message: 'Hello',
+        generationId: '123e4567-e89b-12d3-a456-426614174000',
+      });
+    });
+
+    expect(requestedIds).toEqual(['123e4567-e89b-12d3-a456-426614174000']);
+    expect(mockRandomUUID).not.toHaveBeenCalled();
+  });
+
   it('surfaces a durable generation failure from the stream', async () => {
     mockTransportRequest.mockImplementationOnce(async () => {
       const event: GenerationEvent = {
