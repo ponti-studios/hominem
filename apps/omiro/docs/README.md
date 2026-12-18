@@ -23,6 +23,7 @@ Omiro is the Apple-only interface to Hominem: an Expo/React Native iOS app that 
 | [Features](./features.md)       | Complete current feature set by surface: auth, inbox, chat, voice, notes, tasks, time, health, settings, native integrations, Watch |
 | [Architecture](./architecture.md) | How the app is put together: routes, providers, data boundaries, local storage, native modules, build, release, checks |
 | [Migration](./migration.md)     | Current Thames-to-Omiro migration state: decisions, moved/retired pieces, parity, verification, remaining work, open decisions |
+| [Durable outbox](./durable-outbox.md) | Proposed isolated outbox container and plug-in design for durable phone-voice and Watch turns: boundaries, contracts, state machine, storage, recovery, UI projection |
 
 The detailed session handoff and evidence log remain at [`../../../docs/tasks/thames-omiro-migration.md`](../../../docs/tasks/thames-omiro-migration.md). Setup, simulator, device-build, and local release commands live in [`../README.md`](../README.md); the release runbook is the `omiro-release` skill.
 
