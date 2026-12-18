@@ -5,7 +5,7 @@ import { captureAuthAnalyticsEvent, captureAuthAnalyticsFailure } from '~/servic
 import { authClient } from '~/services/auth/auth-client';
 import { clearLocalSessionState } from '~/services/auth/clear-local-session-state';
 
-export function useSignOut(currentEmail: string | null | undefined) {
+export function useSignOut(currentEmail: string | null | undefined, accountId?: string) {
   const queryClient = useQueryClient();
   return useCallback(async () => {
     const startedAt = Date.now();
@@ -25,7 +25,7 @@ export function useSignOut(currentEmail: string | null | undefined) {
         error instanceof Error ? error : new Error('Failed to sign out. Please try again.');
     }
 
-    await clearLocalSessionState(queryClient);
+    await clearLocalSessionState(queryClient, accountId);
 
     if (signOutError) {
       captureAuthAnalyticsFailure('auth_sign_out_failed', {
@@ -44,5 +44,5 @@ export function useSignOut(currentEmail: string | null | undefined) {
       email: currentEmail ?? undefined,
       statusCode,
     });
-  }, [currentEmail, queryClient]);
+  }, [accountId, currentEmail, queryClient]);
 }

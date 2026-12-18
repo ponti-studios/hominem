@@ -1,4 +1,5 @@
 import { logger } from '@hominem/telemetry';
+import { randomUUID } from 'expo-crypto';
 import { usePathname, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
@@ -28,23 +29,19 @@ import {
 } from '~/services/chat/phone-generation-store';
 import { useSidebar } from '~/services/inbox/use-sidebar';
 import { NEW_CHAT_ROUTE, getContentRoute } from '~/services/navigation/routes';
+import { useOutbox, useOutboxOperations } from '~/services/outbox/expo/outbox-provider';
 import { requestPhoneRecordingStop } from '~/services/voice/recorder-command-store';
-import { transcribeRecording } from '~/services/voice/transcribe-recording';
 
 import {
+  NEW_CHAT_TRANSCRIPT_TARGET,
   NEW_WATCH_CONVERSATION_ID,
   isNewChatPath,
   watchChatIdFromPath,
   watchTranscriptTarget,
+  watchTurnGenerationId,
 } from './watch-activity';
 import { isBetweenTurns, isConversationCommand, parseWatchCommand } from './watch-commands';
 import { buildWatchStatus, type WatchConversationSummary } from './watch-status';
-import {
-  NEW_CHAT_TRANSCRIPT_TARGET,
-  enqueueWatchTranscript,
-  getWatchTranscriptState,
-  subscribeWatchTranscripts,
-} from './watch-transcript-store';
 
 function toTimestamp(value: string | null | undefined) {
   if (!value) {
@@ -54,11 +51,44 @@ function toTimestamp(value: string | null | undefined) {
   return Number.isNaN(parsed) ? undefined : parsed;
 }
 
+function hasTranscript(payload: unknown): boolean {
+  if (typeof payload !== 'object' || payload === null) {
+    return false;
+  }
+  const transcript = Reflect.get(payload, 'transcript');
+  return typeof transcript === 'string' && transcript.trim().length > 0;
+}
+
+function watchPhaseFor(
+  operations: ReturnType<typeof useOutboxOperations>['operations'],
+): 'transcribing' | 'thinking' | null {
+  const pending = operations.filter(
+    (operation) => operation.kind === 'watch-chat-turn' && operation.state !== 'delivered',
+  );
+  if (pending.length === 0) {
+    return null;
+  }
+  return pending.some((operation) => !hasTranscript(operation.payload))
+    ? 'transcribing'
+    : 'thinking';
+}
+
+function watchErrorFor(
+  operations: ReturnType<typeof useOutboxOperations>['operations'],
+): string | null {
+  const failed = operations.find(
+    (operation) => operation.kind === 'watch-chat-turn' && operation.state === 'needs_attention',
+  );
+  return failed?.lastError ?? null;
+}
+
 export function WatchBridgeProvider() {
   const router = useRouter();
   const pathname = usePathname();
   const sidebar = useSidebar({ enabled: true });
   const { isOnline } = useNetworkStatus();
+  const { accountId, container } = useOutbox();
+  const { operations } = useOutboxOperations();
   const activeChatId = useMemo(() => watchChatIdFromPath(pathname), [pathname]);
   const activeChatQuery = useActiveChat(activeChatId);
   const generation = useSyncExternalStore(
@@ -77,15 +107,8 @@ export function WatchBridgeProvider() {
     getRecordingCoreSnapshot,
   );
   const [processingError, setProcessingError] = useState<string | null>(null);
-  const [transcribingWatch, setTranscribingWatch] = useState(false);
-  const watchTranscripts = useSyncExternalStore(
-    subscribeWatchTranscripts,
-    getWatchTranscriptState,
-    getWatchTranscriptState,
-  );
   const pathnameRef = useRef(pathname);
   const routerRef = useRef(router);
-  const recordingQueueRef = useRef<Promise<void> | null>(null);
 
   useEffect(() => {
     pathnameRef.current = pathname;
@@ -126,10 +149,9 @@ export function WatchBridgeProvider() {
     return [...byId.values()].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
   }, [sidebar.chats, sidebar.pinned]);
 
-  const queuedWatchTranscripts = useMemo(
-    () => Object.values(watchTranscripts).some((queue) => queue.length > 0),
-    [watchTranscripts],
-  );
+  const watchPhase = watchPhaseFor(operations);
+  const watchError = watchErrorFor(operations);
+  const statusError = processingError ?? watchError;
 
   const status = useMemo(
     () =>
@@ -147,8 +169,8 @@ export function WatchBridgeProvider() {
         isPhoneRecording: isRecorderActive(recording.state),
         playback,
         isOnline,
-        processingError,
-        watchPhase: transcribingWatch ? 'transcribing' : queuedWatchTranscripts ? 'thinking' : null,
+        processingError: statusError,
+        watchPhase,
         now: 0,
       }),
     [
@@ -158,11 +180,10 @@ export function WatchBridgeProvider() {
       generation.stage,
       isOnline,
       playback,
-      processingError,
-      queuedWatchTranscripts,
       recentConversations,
       recording.state,
-      transcribingWatch,
+      statusError,
+      watchPhase,
     ],
   );
 
@@ -240,60 +261,57 @@ export function WatchBridgeProvider() {
     }
   }, []);
 
-  const handleRecording = useCallback((recordingEvent: WatchBridgeRecordingEvent) => {
-    recordingQueueRef.current = (recordingQueueRef.current ?? Promise.resolve())
-      .then(async () => {
-        setProcessingError(null);
-        setTranscribingWatch(true);
-        try {
-          const result = await transcribeRecording(recordingEvent.uri);
-          const transcript = result.rawText.trim();
-          if (!transcript) {
-            setProcessingError('Omiro didn’t catch any words in that recording.');
-            if (recordingEvent.turnId) {
-              OmiroWatchBridge.completeRecording(recordingEvent.turnId);
-            }
-            if (recordingEvent.taskIdentifier) {
-              OmiroWatchBridge.endProcessing(recordingEvent.taskIdentifier);
-            }
-            return;
-          }
-          const target = watchTranscriptTarget(pathnameRef.current);
-          const entryId = recordingEvent.turnId ?? `watch-${Date.now().toString(36)}`;
-          enqueueWatchTranscript(target, {
-            id: entryId,
-            turnId: recordingEvent.turnId ?? entryId,
-            transcript,
+  const handleRecording = useCallback(
+    (recordingEvent: WatchBridgeRecordingEvent) => {
+      setProcessingError(null);
+      const target = watchTranscriptTarget(pathnameRef.current);
+      const turnId = recordingEvent.turnId ?? randomUUID();
+      const generationId = watchTurnGenerationId(turnId) ?? randomUUID();
+      const chatTarget =
+        target === NEW_CHAT_TRANSCRIPT_TARGET
+          ? { kind: 'new-chat' as const }
+          : { kind: 'chat' as const, chatId: target };
+      const orderingKey = target === NEW_CHAT_TRANSCRIPT_TARGET ? 'new-chat' : `chat:${target}`;
+
+      void container
+        .enqueue({
+          accountId,
+          kind: 'watch-chat-turn',
+          idempotencyKey: `watch:${turnId}`,
+          orderingKey,
+          payload: {
+            turnId,
             ...(recordingEvent.taskIdentifier
               ? { taskIdentifier: recordingEvent.taskIdentifier }
               : {}),
-          });
-          if (target === NEW_CHAT_TRANSCRIPT_TARGET && !isNewChatPath(pathnameRef.current)) {
-            routerRef.current.replace(NEW_CHAT_ROUTE);
-          } else if (
-            target !== NEW_CHAT_TRANSCRIPT_TARGET &&
-            watchChatIdFromPath(pathnameRef.current) !== target
-          ) {
+            target: chatTarget,
+            generationId,
+          },
+          assets: [{ storage: 'external', ref: recordingEvent.uri, name: `watch-${turnId}.m4a` }],
+        })
+        .then(() => {
+          if (target === NEW_CHAT_TRANSCRIPT_TARGET) {
+            if (!isNewChatPath(pathnameRef.current)) {
+              routerRef.current.replace(NEW_CHAT_ROUTE);
+            }
+            return;
+          }
+          if (watchChatIdFromPath(pathnameRef.current) !== target) {
             routerRef.current.replace(getContentRoute('chat', target));
           }
-        } catch (error) {
-          logger.error('[watch-bridge] transcribing Watch recording failed', {
+        })
+        .catch((error: unknown) => {
+          logger.error('[watch-bridge] queuing Watch recording failed', {
             error: error instanceof Error ? error.message : String(error),
           });
-          setProcessingError('Omiro couldn’t transcribe that Watch recording.');
+          setProcessingError('Omiro couldn’t save that Watch recording.');
           if (recordingEvent.taskIdentifier) {
             OmiroWatchBridge.endProcessing(recordingEvent.taskIdentifier);
           }
-        } finally {
-          setTranscribingWatch(false);
-        }
-      })
-      .catch((error: unknown) => {
-        logger.error('[watch-bridge] Watch recording handler failed', {
-          error: error instanceof Error ? error.message : String(error),
         });
-      });
-  }, []);
+    },
+    [accountId, container],
+  );
 
   useEffect(() => {
     OmiroWatchBridge.activate();

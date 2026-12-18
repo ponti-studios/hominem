@@ -1,8 +1,8 @@
 ---
 title: Durable outbox
-summary: Design for an isolated, pluggable durable outbox that protects new voice and Watch turns through capture, delivery, recovery, retry, and discard.
+summary: Implemented isolated, pluggable durable outbox that protects new voice and Watch turns through capture, delivery, recovery, retry, and discard.
 type: architecture
-status: proposed
+status: active
 owner: charlesponti
 tags: [omiro, outbox, voice, watch, durability, design]
 related:
@@ -80,7 +80,7 @@ flowchart LR
 - **Plug-ins own:** payload schema/version, domain stages inside the payload, how to execute, how to reconcile an ambiguous result, and side effects after delivery or discard (for example, acknowledging a Watch clip).
 - **Adapters own:** platform APIs only. The core can run against in-memory adapters in tests and SQLite/file adapters on device.
 - **Features do not write outbox tables or the outbox asset directory directly.** They call the facade and observe snapshots. This keeps the container replaceable and keeps feature logic out of recovery code.
-- **One container database and one asset root** are owned by the outbox. It is separate from `omiro-tasks.db`, which has its own task-specific outbox.
+- **One container database and one asset root** are owned by the outbox (`omiro-outbox.db` and the app-owned `Omiro/Outbox` directory). It is separate from `omiro-tasks.db`, which has its own task-specific outbox.
 
 ## Core contracts
 
@@ -316,7 +316,7 @@ Rules for the chat plug-in:
 Target rules:
 
 - An operation’s target is captured when queued (`chat:<id>` or `new-chat`), not re-read from the current screen when the worker retries. A Watch turn received while viewing chat A still goes to chat A even if the person later opens chat B.
-- The `new-chat` lane is ordered. Once the first operation is accepted with a chat id, later queued operations in that lane bind to the same chat id instead of creating a second chat.
+- The `new-chat` lane is ordered so operations execute one at a time. Binding later queued turns in that lane to the first accepted chat id is a follow-up product decision; each operation currently keeps the target stored at capture time.
 - Discard is explicit and person-visible for `needs_attention`/`needs_reconcile`; it removes the managed audio, releases the native Watch clip, and never sends a chat turn.
 
 ## UI projection
@@ -348,3 +348,20 @@ apps/omiro/services/watch/outbox/
 ```
 
 The composition root registers the two plug-ins; the core knows only the `OutboxPlugin` port. Tests can use an in-memory store and fake chat/bridge adapters to cover restart, duplicate delivery, lease recovery, ambiguity, retry, discard, account switching, and asset cleanup before device testing.
+
+## Implementation status
+
+Implemented in `apps/omiro`:
+
+- Isolated container core: `services/outbox/core/` (`OutboxPlugin`, store/asset/logger ports, ordering lanes, leases, idempotent enqueue, checkpointing, backoff, recovery/reconcile, retry, discard, account cleanup, snapshots).
+- Expo adapters: `services/outbox/expo/` (`omiro-outbox.db` SQLite schema, `Omiro/Outbox` file staging, runtime composition root, provider/hooks, account clear handler).
+- Plug-ins: `services/chat/outbox/chat-turn-adapter.ts`, `services/voice/outbox/phone-voice-turn-plugin.ts`, `services/watch/outbox/watch-chat-turn-plugin.ts`.
+- Capture wiring: phone auto-send voice recordings stage into the outbox when recording stops; Watch recordings stage an external clip reference and resolved target instead of transcribing in memory.
+- UI projection: `components/outbox/PendingOutboxTurns.tsx` shows transcribing/sending/retrying/error state with Retry and Discard in chat and new-chat docks; Watch status derives thinking/error from outbox operations.
+- Cleanup: sign-out/session reset clears the account through `clearOutboxAccount`; Watch discard acknowledges with `discardRecording` and removes the durable clip.
+- Tests: container state machine/recovery/ordering, SQLite store round-trips, file asset staging/cleanup, plug-ins, chat adapter, Watch provider, and pending-turn UI.
+
+Still to verify or follow up:
+
+- Manual offline-to-online device journey proving one delivery and safe recording/clip removal, plus physical Watch round-trip.
+- Orphan-asset maintenance wiring and the `new-chat` lane chat-id binding decision noted above.

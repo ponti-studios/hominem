@@ -78,8 +78,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
     [updateProfileRequest],
   );
   const getAuthHeaders = useAuthHeaders();
-  const resetAuth = useResetAuthForE2E();
-  const runSignOut = useSignOut(currentUser?.email);
+  const resetAuth = useResetAuthForE2E(currentUser?.id);
+  const runSignOut = useSignOut(currentUser?.email, currentUser?.id);
 
   useEffect(() => {
     if (hasRunLegacyMigrationRef.current) {
@@ -128,9 +128,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
     await authClient
       .signOut()
       .catch((error) => logger.warn('[AuthProvider] Best-effort sign-out failed', { error }));
-    await clearLocalSessionState(queryClient);
+    await clearLocalSessionState(queryClient, currentUser?.id);
     setSessionUser(null);
-  }, []);
+  }, [currentUser?.id]);
 
   const value = useMemo<AuthContextType>(
     () => ({

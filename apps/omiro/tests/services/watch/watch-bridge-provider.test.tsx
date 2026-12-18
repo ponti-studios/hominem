@@ -2,6 +2,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { OutboxRecord } from '~/services/outbox/core/types';
+
 type BroadcastListener = (event: unknown) => void;
 
 interface RecordingEvent {
@@ -63,6 +65,7 @@ const mocks = vi.hoisted(() => {
   };
   const playback: PlaybackState = { activeMessageId: null, playing: false, auto: false };
   const recording: RecordingState = { ownerId: null, state: 'IDLE', startedAt: null };
+  const operations: OutboxRecord[] = [];
   return {
     listeners,
     replace,
@@ -73,6 +76,8 @@ const mocks = vi.hoisted(() => {
     activeChatTitle,
     isOnline: true,
     recorderOwnerActive: false,
+    operations,
+    enqueue: vi.fn(),
     bridge: {
       activate: vi.fn(),
       addListener: vi.fn((eventName: string, listener: BroadcastListener) => {
@@ -92,6 +97,7 @@ const mocks = vi.hoisted(() => {
         };
       }),
       completeRecording: vi.fn(),
+      discardRecording: vi.fn(),
       endProcessing: vi.fn(),
       getLinkState: vi.fn(() => linkState),
       sendCommandToWatch: vi.fn(),
@@ -135,6 +141,19 @@ vi.mock('~/modules/watch-bridge', () => ({
   default: mocks.bridge,
 }));
 
+vi.mock('~/services/outbox/expo/outbox-provider', () => ({
+  useOutbox: () => ({
+    accountId: 'account-1',
+    container: { enqueue: mocks.enqueue },
+  }),
+  useOutboxOperations: () => ({
+    accountId: 'account-1',
+    operations: mocks.operations,
+    retry: vi.fn(),
+    discard: vi.fn(),
+  }),
+}));
+
 const discardRecording = vi.hoisted(() => vi.fn(async () => ({ ok: true })));
 const stopAudioReply = vi.hoisted(() => vi.fn());
 const toggleAudioPause = vi.hoisted(() => vi.fn());
@@ -166,22 +185,37 @@ vi.mock('~/services/voice/recorder-command-store', () => ({
   requestPhoneRecordingStop,
 }));
 
-const transcribeRecording = vi.hoisted(() =>
-  vi.fn(async () => ({
-    rawText: 'hello from the watch',
-    locale: 'en-GB',
-    engine: 'speech-analyzer' as const,
-    isOnDevice: true as const,
-  })),
-);
-
-vi.mock('~/services/voice/transcribe-recording', () => ({
-  transcribeRecording,
-}));
-
 const { WatchBridgeProvider } = await import('~/services/watch/watch-bridge-provider');
-const { getWatchTranscriptState, resetWatchTranscriptsForTests, takeWatchTranscript } =
-  await import('~/services/watch/watch-transcript-store');
+
+const TURN_ID = '11111111-1111-4111-8111-111111111111';
+
+function operation(overrides: Partial<OutboxRecord> = {}): OutboxRecord {
+  return {
+    id: 'op-1',
+    accountId: 'account-1',
+    kind: 'watch-chat-turn',
+    idempotencyKey: `watch:${TURN_ID}`,
+    orderingKey: 'chat:chat-1',
+    payloadVersion: 1,
+    payload: {
+      turnId: TURN_ID,
+      target: { kind: 'chat', chatId: 'chat-1' },
+      generationId: TURN_ID,
+    },
+    state: 'queued',
+    attempts: 0,
+    nextAttemptAt: 0,
+    leaseOwner: null,
+    leaseExpiresAt: null,
+    lastError: null,
+    result: null,
+    createdAt: 0,
+    updatedAt: 0,
+    deliveredAt: null,
+    assets: [],
+    ...overrides,
+  };
+}
 
 function emitCommand(command: string) {
   act(() => {
@@ -197,7 +231,11 @@ function emitRecording(event: RecordingEvent) {
 
 describe('WatchBridgeProvider', () => {
   beforeEach(() => {
-    resetWatchTranscriptsForTests();
+    mocks.operations.length = 0;
+    mocks.enqueue.mockReset();
+    mocks.enqueue.mockResolvedValue({
+      id: `watch:${TURN_ID}`,
+    });
     vi.clearAllMocks();
     mocks.replace.mockReset();
     mocks.usePathname.mockReturnValue('/chats/chat-1');
@@ -227,13 +265,6 @@ describe('WatchBridgeProvider', () => {
     mocks.playback = { activeMessageId: null, playing: false, auto: false };
     mocks.recording = { ownerId: null, state: 'IDLE', startedAt: null };
     mocks.recorderOwnerActive = false;
-    transcribeRecording.mockReset();
-    transcribeRecording.mockResolvedValue({
-      rawText: 'hello from the watch',
-      locale: 'en-GB',
-      engine: 'speech-analyzer',
-      isOnDevice: true,
-    });
     discardRecording.mockReset();
   });
 
@@ -314,111 +345,124 @@ describe('WatchBridgeProvider', () => {
     expect(mocks.replace).toHaveBeenCalledWith('/(protected)/chats/chat-2');
   });
 
-  it('transcribes a Watch recording, queues the transcript for the open chat, and shows transcribing status', async () => {
-    type TranscriptionResult = Awaited<ReturnType<typeof transcribeRecording>>;
-    let resolveTranscription: ((value: TranscriptionResult) => void) | undefined;
-    transcribeRecording.mockImplementation(
-      () =>
-        new Promise<TranscriptionResult>((resolve) => {
-          resolveTranscription = resolve;
-        }),
-    );
-
+  it('enqueues a Watch recording for the open chat without transcribing in the provider', async () => {
     renderHook(() => WatchBridgeProvider());
     emitRecording({
-      path: '/pending/turn-1.m4a',
-      uri: 'file:///pending/turn-1.m4a',
+      path: `/pending/${TURN_ID}.m4a`,
+      uri: `file:///pending/${TURN_ID}.m4a`,
       input: 'Apple Watch microphone',
       durationMs: 1200,
-      turnId: 'turn-1',
+      turnId: TURN_ID,
       taskIdentifier: 'task-1',
     });
 
-    await waitFor(() =>
-      expect(transcribeRecording).toHaveBeenCalledWith('file:///pending/turn-1.m4a'),
-    );
-    expect(mocks.bridge.setStatus.mock.calls.at(-1)?.[0]).toMatchObject({
-      conversationState: 'THINKING',
-      processingPhase: 'transcribing',
+    await waitFor(() => expect(mocks.enqueue).toHaveBeenCalledTimes(1));
+    expect(mocks.enqueue).toHaveBeenCalledWith({
+      accountId: 'account-1',
+      kind: 'watch-chat-turn',
+      idempotencyKey: `watch:${TURN_ID}`,
+      orderingKey: 'chat:chat-1',
+      payload: {
+        turnId: TURN_ID,
+        taskIdentifier: 'task-1',
+        target: { kind: 'chat', chatId: 'chat-1' },
+        generationId: TURN_ID,
+      },
+      assets: [
+        {
+          storage: 'external',
+          ref: `file:///pending/${TURN_ID}.m4a`,
+          name: `watch-${TURN_ID}.m4a`,
+        },
+      ],
     });
-
-    await act(async () => {
-      resolveTranscription?.({
-        rawText: '  hello from the watch  ',
-        locale: 'en-GB',
-        engine: 'speech-analyzer',
-        isOnDevice: true,
-      });
-    });
-
-    await waitFor(() => expect(getWatchTranscriptState()['chat-1']).toHaveLength(1));
-    expect(takeWatchTranscript('chat-1')).toMatchObject({
-      turnId: 'turn-1',
-      transcript: 'hello from the watch',
-      taskIdentifier: 'task-1',
-    });
+    expect(mocks.replace).not.toHaveBeenCalled();
     expect(mocks.bridge.completeRecording).not.toHaveBeenCalled();
     expect(mocks.bridge.endProcessing).not.toHaveBeenCalled();
-  });
-
-  it('reports an empty transcription and releases the Watch clip', async () => {
-    transcribeRecording.mockResolvedValueOnce({
-      rawText: '   ',
-      locale: 'en-GB',
-      engine: 'speech-analyzer',
-      isOnDevice: true,
-    });
-    renderHook(() => WatchBridgeProvider());
-    emitRecording({
-      path: '/pending/turn-2.m4a',
-      uri: 'file:///pending/turn-2.m4a',
-      input: 'Apple Watch microphone',
-      durationMs: 800,
-      turnId: 'turn-2',
-      taskIdentifier: 'task-2',
-    });
-
-    await waitFor(() => expect(mocks.bridge.completeRecording).toHaveBeenCalledWith('turn-2'));
-    expect(mocks.bridge.endProcessing).toHaveBeenCalledWith('task-2');
-    expect(mocks.bridge.setStatus.mock.calls.at(-1)?.[0]).toMatchObject({
-      conversationState: 'ERROR',
-      errorKind: 'PROCESSING',
-      errorMessage: 'Omiro didn’t catch any words in that recording.',
-    });
-  });
-
-  it('reports a transcription failure but keeps the Watch clip for relaunch recovery', async () => {
-    transcribeRecording.mockRejectedValueOnce(new Error('recognizer down'));
-    renderHook(() => WatchBridgeProvider());
-    emitRecording({
-      path: '/pending/turn-3.m4a',
-      uri: 'file:///pending/turn-3.m4a',
-      input: 'Apple Watch microphone',
-      durationMs: 500,
-      turnId: 'turn-3',
-      taskIdentifier: 'task-3',
-    });
-
-    await waitFor(() => expect(mocks.bridge.endProcessing).toHaveBeenCalledWith('task-3'));
-    expect(mocks.bridge.completeRecording).not.toHaveBeenCalled();
-    expect(mocks.bridge.setStatus.mock.calls.at(-1)?.[0]).toMatchObject({
-      conversationState: 'ERROR',
-      errorKind: 'PROCESSING',
-    });
   });
 
   it('navigates to a new chat when a Watch clip arrives outside a chat', async () => {
     mocks.usePathname.mockReturnValue('/settings');
     renderHook(() => WatchBridgeProvider());
     emitRecording({
-      path: '/pending/turn-4.m4a',
-      uri: 'file:///pending/turn-4.m4a',
+      path: `/pending/${TURN_ID}.m4a`,
+      uri: `file:///pending/${TURN_ID}.m4a`,
       input: 'Apple Watch microphone',
       durationMs: 900,
-      turnId: 'turn-4',
+      turnId: TURN_ID,
     });
 
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith('/(protected)/new-chat'));
-    expect(getWatchTranscriptState()['new']).toHaveLength(1);
+    expect(mocks.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderingKey: 'new-chat',
+        payload: expect.objectContaining({ target: { kind: 'new-chat' } }),
+      }),
+    );
+  });
+
+  it('reports an enqueue failure, ends the background task, and keeps the clip recoverable', async () => {
+    mocks.enqueue.mockRejectedValueOnce(new Error('disk full'));
+    renderHook(() => WatchBridgeProvider());
+    emitRecording({
+      path: `/pending/${TURN_ID}.m4a`,
+      uri: `file:///pending/${TURN_ID}.m4a`,
+      input: 'Apple Watch microphone',
+      durationMs: 800,
+      turnId: TURN_ID,
+      taskIdentifier: 'task-2',
+    });
+
+    await waitFor(() => expect(mocks.bridge.endProcessing).toHaveBeenCalledWith('task-2'));
+    expect(mocks.bridge.completeRecording).not.toHaveBeenCalled();
+    expect(mocks.bridge.discardRecording).not.toHaveBeenCalled();
+    expect(mocks.bridge.setStatus.mock.calls.at(-1)?.[0]).toMatchObject({
+      conversationState: 'ERROR',
+      errorKind: 'PROCESSING',
+    });
+  });
+
+  it('shows a queued Watch operation as transcribing until its transcript checkpoint exists', () => {
+    mocks.operations.push(operation());
+    const { rerender } = renderHook(() => WatchBridgeProvider());
+    expect(mocks.bridge.setStatus.mock.calls.at(-1)?.[0]).toMatchObject({
+      conversationState: 'THINKING',
+      processingPhase: 'transcribing',
+    });
+
+    mocks.operations.splice(
+      0,
+      1,
+      operation({
+        payload: {
+          turnId: TURN_ID,
+          target: { kind: 'chat', chatId: 'chat-1' },
+          generationId: TURN_ID,
+          transcript: 'hello from the watch',
+        },
+      }),
+    );
+    rerender();
+    expect(mocks.bridge.setStatus.mock.calls.at(-1)?.[0]).toMatchObject({
+      conversationState: 'THINKING',
+      processingPhase: 'thinking',
+    });
+  });
+
+  it('surfaces a needs-attention Watch operation as a processing error', () => {
+    mocks.operations.push(
+      operation({
+        state: 'needs_attention',
+        lastError: 'Omiro didn’t catch any words in that recording.',
+      }),
+    );
+    renderHook(() => WatchBridgeProvider());
+
+    expect(mocks.bridge.setStatus.mock.calls.at(-1)?.[0]).toMatchObject({
+      conversationState: 'ERROR',
+      errorKind: 'PROCESSING',
+      errorMessage: 'Omiro didn’t catch any words in that recording.',
+    });
+    expect(mocks.bridge.completeRecording).not.toHaveBeenCalled();
   });
 });

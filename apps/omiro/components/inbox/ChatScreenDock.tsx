@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated';
 import { ChatSearchBar } from '~/components/chat';
 import { Composer } from '~/components/composer/Composer';
 import { ComposerDock } from '~/components/composer/ComposerDock';
+import { PendingOutboxTurns } from '~/components/outbox/PendingOutboxTurns';
 import type { useChatSearch } from '~/hooks/use-chat-search';
 import type { ChatGenerationState } from '~/services/chat/chat-generation';
 import type { useSendMessage } from '~/services/chat/use-send-message';
@@ -52,6 +53,7 @@ export function ChatScreenDock({
 
   return (
     <ComposerDock inFlow restingInset={restingInset} testID="chat-composer-dock">
+      <PendingOutboxTurns orderingKey={`chat:${chatId}`} />
       {search.showSearch ? (
         <DockSlot slot="search">
           <ChatSearchBar

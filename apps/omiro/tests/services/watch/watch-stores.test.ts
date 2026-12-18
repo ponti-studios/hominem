@@ -14,13 +14,6 @@ import {
   resetPhoneRecordingStopRequestsForTests,
   subscribePhoneRecordingStopRequests,
 } from '~/services/voice/recorder-command-store';
-import {
-  enqueueWatchTranscript,
-  getWatchTranscriptState,
-  resetWatchTranscriptsForTests,
-  subscribeWatchTranscripts,
-  takeWatchTranscript,
-} from '~/services/watch/watch-transcript-store';
 
 describe('phone generation store', () => {
   beforeEach(() => {
@@ -88,49 +81,5 @@ describe('phone recording stop requests', () => {
     expect(getPhoneRecordingStopRequest()).toBe(2);
     expect(seen).toEqual([0, 1, 2]);
     unsubscribe();
-  });
-});
-
-describe('watch transcript store', () => {
-  beforeEach(() => {
-    resetWatchTranscriptsForTests();
-  });
-
-  it('queues per target and takes entries in order or by id', () => {
-    const seen: (string | undefined)[] = [];
-    const unsubscribe = subscribeWatchTranscripts((state) =>
-      seen.push(Object.keys(state).join(',')),
-    );
-
-    enqueueWatchTranscript('new', { id: 't1', turnId: 'turn-1', transcript: 'first' });
-    enqueueWatchTranscript('chat-1', {
-      id: 't2',
-      turnId: 'turn-2',
-      transcript: 'second',
-      createdAt: 42,
-    });
-
-    expect(getWatchTranscriptState()['new']).toHaveLength(1);
-    expect(takeWatchTranscript('new', 'missing')).toBeUndefined();
-    expect(takeWatchTranscript('new')).toMatchObject({
-      id: 't1',
-      transcript: 'first',
-    });
-    expect(getWatchTranscriptState()['new']).toBeUndefined();
-    expect(takeWatchTranscript('chat-1', 't2')).toMatchObject({
-      id: 't2',
-      createdAt: 42,
-    });
-    expect(getWatchTranscriptState()['chat-1']).toBeUndefined();
-    expect(seen.at(-1)).toBe('');
-    unsubscribe();
-  });
-
-  it('ignores a duplicate entry with the same id in the same queue', () => {
-    enqueueWatchTranscript('new', { id: 't1', turnId: 'turn-1', transcript: 'first' });
-    enqueueWatchTranscript('new', { id: 't1', turnId: 'turn-1', transcript: 'second' });
-
-    expect(getWatchTranscriptState()['new']).toHaveLength(1);
-    expect(getWatchTranscriptState()['new']?.[0]?.transcript).toBe('first');
   });
 });

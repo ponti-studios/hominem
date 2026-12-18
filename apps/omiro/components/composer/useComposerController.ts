@@ -13,6 +13,7 @@ interface UseComposerControllerOptions {
   onDraftChange?: (message: string) => void;
   onClearDraft?: () => void;
   onVoiceTranscribed?: (message: string) => void;
+  captureVoiceRecording?: (fileUri: string) => Promise<void>;
 }
 
 export function useComposerController({
@@ -21,6 +22,7 @@ export function useComposerController({
   onDraftChange,
   onClearDraft,
   onVoiceTranscribed,
+  captureVoiceRecording,
 }: UseComposerControllerOptions) {
   const draft = useComposerDraft({ initialMessage, onDraftChange });
   const { attachments, errors, isUploading, clearAttachments, markAttachmentsSubmitted } =
@@ -45,6 +47,7 @@ export function useComposerController({
     getMessage: draft.getMessage,
     setMessage: draft.setMessage,
     onTranscribed: onVoiceTranscribed,
+    ...(captureVoiceRecording ? { captureRecording: captureVoiceRecording } : {}),
   });
 
   const showAttachments = attachments.length > 0 || errors.length > 0 || isUploading;

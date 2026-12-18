@@ -40,6 +40,7 @@ vi.mock('~/modules/watch-bridge', () => ({
     activate: () => undefined,
     addListener: () => ({ remove: () => undefined }),
     completeRecording: () => undefined,
+    discardRecording: () => undefined,
     endProcessing: () => undefined,
     getLinkState: () => 'CONNECTED',
     sendCommandToWatch: async () => undefined,

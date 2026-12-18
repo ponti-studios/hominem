@@ -1,8 +1,7 @@
 import { readLastThread } from '~/services/navigation/launch-state';
 
-import { NEW_CHAT_TRANSCRIPT_TARGET } from './watch-transcript-store';
-
 export const NEW_WATCH_CONVERSATION_ID = '__new__';
+export const NEW_CHAT_TRANSCRIPT_TARGET = 'new';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

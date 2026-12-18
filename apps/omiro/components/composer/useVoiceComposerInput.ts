@@ -22,6 +22,7 @@ interface UseVoiceComposerInputOptions {
   setMessage: (message: string) => void;
   onError?: (error: VoiceComposerError) => void;
   onTranscribed?: (message: string) => void;
+  captureRecording?: (fileUri: string) => Promise<void>;
 }
 
 export function useVoiceComposerInput({
@@ -29,6 +30,7 @@ export function useVoiceComposerInput({
   setMessage,
   onError,
   onTranscribed,
+  captureRecording,
 }: UseVoiceComposerInputOptions) {
   const { cleanup, isCleaningVoice } = useVoiceCleanup();
   const [isTranscribing, setIsTranscribing] = useState(false);
@@ -40,6 +42,23 @@ export function useVoiceComposerInput({
       markVoiceTiming('stop');
       setIsTranscribing(true);
       setTranscriptionError(null);
+
+      if (captureRecording) {
+        try {
+          await captureRecording(fileUri);
+        } catch (error) {
+          logger.error('[voice-transcriber] capture failed', toError(error));
+          try {
+            new File(fileUri).delete();
+          } catch {}
+          const nextError = createVoiceComposerError('recording-failed');
+          setTranscriptionError(nextError);
+          onError?.(nextError);
+        } finally {
+          setIsTranscribing(false);
+        }
+        return;
+      }
 
       try {
         try {
@@ -132,7 +151,7 @@ export function useVoiceComposerInput({
         logger.info('[voice-transcriber] processStoppedRecording: finished');
       }
     },
-    [cleanup, getMessage, setMessage, onError, onTranscribed],
+    [captureRecording, cleanup, getMessage, setMessage, onError, onTranscribed],
   );
 
   const {

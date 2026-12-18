@@ -87,8 +87,8 @@ No old Thames data migration is required. Omiro is the surviving app and only it
 
 ### 1. Durable recovery and outbox (next engineering gap)
 
-- Design is in [`./durable-outbox.md`](./durable-outbox.md): an isolated, pluggable outbox container with SQLite/file adapters and `phone-voice-turn`/`watch-chat-turn` plug-ins. Build this container before wiring the feature flows.
-- Persist pending Watch transcript state/target across process death and add a person-visible pending/failure/retry/discard state; keep the durable clip until confirmed delivery. Current clip recovery on relaunch and bounded idempotent retries cover the happy path, but the in-memory queue and manual controls are incomplete.
+- The isolated container + SQLite/file adapters + `phone-voice-turn`/`watch-chat-turn` plug-ins are implemented per [`./durable-outbox.md`](./durable-outbox.md). Phone auto-send recordings are staged before transcription; Watch clips store a durable external reference and target before transcription; pending/retry/discard rows show in chat/new-chat docks and Watch status reads outbox operations.
+- Still required: a manual offline-to-online device journey proving one delivery and safe recording/clip removal, orphan-asset maintenance wiring, and deciding whether queued turns in the `new-chat` lane should bind to the first accepted chat id.
 - Build the durable outbox for **new phone voice turns** (and decide whether note edits need durable pending state): stable account/conversation identity, stage tracking, cleanup on confirmed success, explicit discard, sign-out cleanup, offline/relaunch/reconnect/duplicate/race behavior.
 - Do not blindly resend after ambiguous server acceptance; reuse generation ids/server state to reconcile. Acceptance requires real local persistence tests plus a manual offline-to-online journey proving one delivery and safe removal.
 - Keep Watch/phone data scoped to the signed-in account and clear local task/Spotlight/query caches appropriately (already done for tasks/Spotlight/query cache; verify new outboxes follow).

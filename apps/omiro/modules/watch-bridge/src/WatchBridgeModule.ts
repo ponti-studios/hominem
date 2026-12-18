@@ -21,6 +21,7 @@ type OmiroWatchBridgeModuleType = {
   setStatus(status: Record<string, unknown>): void;
   sendCommandToWatch(command: string): Promise<void>;
   completeRecording(turnId: string): void;
+  discardRecording(turnId: string): void;
   endProcessing(taskIdentifier: string): void;
   addListener(
     eventName: 'onCommand',

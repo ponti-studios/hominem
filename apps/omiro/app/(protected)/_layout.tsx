@@ -14,6 +14,7 @@ import { useAppLock } from '~/hooks/use-app-lock';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { ApiProvider } from '~/services/api/api-provider';
 import { useAuth } from '~/services/auth/auth-provider';
+import { OutboxProvider } from '~/services/outbox/expo/outbox-provider';
 import queryClient from '~/services/query-client';
 import { useSystemLinks } from '~/services/system/system-links';
 import { TaskSyncProvider } from '~/services/tasks/TaskSyncProvider';
@@ -101,69 +102,71 @@ function ProtectedShell() {
 
   return (
     <FeatureErrorBoundary featureName="Protected">
-      <ApiProvider queryClient={queryClient}>
-        <TaskSyncProvider>
-          <SystemLinks />
-          <WatchBridgeProvider />
-          <View style={styles.container}>
-            <SideDrawer>
-              <View style={styles.stackContainer}>
-                <Stack
-                  screenOptions={{ ...screenOptions, ...headerOptions, headerLargeTitle: false }}
-                >
-                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                  <Stack.Screen name="index" options={{ headerShown: false }} />
-                  <Stack.Screen
-                    name="new-chat"
-                    options={{ headerShown: false, gestureEnabled: false }}
-                  />
-                  <Stack.Screen
-                    name="chats"
-                    options={{ headerShown: false, gestureEnabled: false }}
-                  />
-                  <Stack.Screen
-                    name="notes"
-                    options={{ headerShown: false, gestureEnabled: false }}
-                  />
-                  <Stack.Screen
-                    name="health"
-                    options={{ headerShown: false, gestureEnabled: false }}
-                  />
-                  <Stack.Screen
-                    name="time/[source]/[id]"
-                    options={{
-                      contentStyle: { backgroundColor: background },
-                      presentation: 'formSheet',
-                      sheetGrabberVisible: true,
-                      // Single full-height detent: multiple detents race react-native-screens'
-                      // ScrollView frame correction and can permanently blank the sheet.
-                      title: 'Time block',
-                    }}
-                  />
-                  <Stack.Screen
-                    name="settings/index"
-                    options={{
-                      presentation: 'formSheet',
-                      sheetGrabberVisible: true,
-                      title: 'Settings',
-                    }}
-                  />
-                  <Stack.Screen
-                    name="enhance-sheet"
-                    options={{
-                      contentStyle: clearSheetContent,
-                      headerShown: false,
-                      presentation: 'formSheet',
-                      sheetAllowedDetents: 'fitToContents',
-                      sheetGrabberVisible: true,
-                    }}
-                  />
-                </Stack>
-              </View>
-            </SideDrawer>
-          </View>
-        </TaskSyncProvider>
-      </ApiProvider>
+      <OutboxProvider>
+        <ApiProvider queryClient={queryClient}>
+          <TaskSyncProvider>
+            <SystemLinks />
+            <WatchBridgeProvider />
+            <View style={styles.container}>
+              <SideDrawer>
+                <View style={styles.stackContainer}>
+                  <Stack
+                    screenOptions={{ ...screenOptions, ...headerOptions, headerLargeTitle: false }}
+                  >
+                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                    <Stack.Screen name="index" options={{ headerShown: false }} />
+                    <Stack.Screen
+                      name="new-chat"
+                      options={{ headerShown: false, gestureEnabled: false }}
+                    />
+                    <Stack.Screen
+                      name="chats"
+                      options={{ headerShown: false, gestureEnabled: false }}
+                    />
+                    <Stack.Screen
+                      name="notes"
+                      options={{ headerShown: false, gestureEnabled: false }}
+                    />
+                    <Stack.Screen
+                      name="health"
+                      options={{ headerShown: false, gestureEnabled: false }}
+                    />
+                    <Stack.Screen
+                      name="time/[source]/[id]"
+                      options={{
+                        contentStyle: { backgroundColor: background },
+                        presentation: 'formSheet',
+                        sheetGrabberVisible: true,
+                        // Single full-height detent: multiple detents race react-native-screens'
+                        // ScrollView frame correction and can permanently blank the sheet.
+                        title: 'Time block',
+                      }}
+                    />
+                    <Stack.Screen
+                      name="settings/index"
+                      options={{
+                        presentation: 'formSheet',
+                        sheetGrabberVisible: true,
+                        title: 'Settings',
+                      }}
+                    />
+                    <Stack.Screen
+                      name="enhance-sheet"
+                      options={{
+                        contentStyle: clearSheetContent,
+                        headerShown: false,
+                        presentation: 'formSheet',
+                        sheetAllowedDetents: 'fitToContents',
+                        sheetGrabberVisible: true,
+                      }}
+                    />
+                  </Stack>
+                </View>
+              </SideDrawer>
+            </View>
+          </TaskSyncProvider>
+        </ApiProvider>
+      </OutboxProvider>
     </FeatureErrorBoundary>
   );
 }

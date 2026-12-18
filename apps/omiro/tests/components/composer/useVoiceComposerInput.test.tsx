@@ -74,14 +74,23 @@ vi.mock('expo-file-system', () => ({
 
 const { useVoiceComposerInput } = await import('~/components/composer/useVoiceComposerInput');
 
-function setup(onTranscribed?: (message: string) => void) {
+function setup(
+  onTranscribed?: (message: string) => void,
+  options: { captureRecording?: (fileUri: string) => Promise<void> } = {},
+) {
   let message = '';
   const getMessage = vi.fn(() => message);
   const setMessage = vi.fn((next: string) => {
     message = next;
   });
   const rendered = renderHookWithQueryClient(() =>
-    useVoiceComposerInput({ getMessage, setMessage, onError: mockOnError, onTranscribed }),
+    useVoiceComposerInput({
+      getMessage,
+      setMessage,
+      onError: mockOnError,
+      onTranscribed,
+      ...options,
+    }),
   );
   return { ...rendered, getMessage, setMessage };
 }
@@ -115,6 +124,38 @@ describe('useVoiceComposerInput', () => {
     expect(setMessage).toHaveBeenCalledWith('send these words');
     expect(onTranscribed).toHaveBeenCalledWith('send these words');
     expect(mockCleanup).not.toHaveBeenCalled();
+  });
+
+  it('hands the recording to the durable outbox instead of transcribing or deleting it', async () => {
+    const captureRecording = vi.fn(async () => undefined);
+    const onTranscribed = vi.fn();
+    const { result } = setup(onTranscribed, { captureRecording });
+
+    await act(async () => {
+      await fakeRecorder.lastOptions?.onRecordingStopped('file://recording.m4a');
+    });
+
+    expect(captureRecording).toHaveBeenCalledWith('file://recording.m4a');
+    expect(mockTranscribeFile).not.toHaveBeenCalled();
+    expect(onTranscribed).not.toHaveBeenCalled();
+    expect(mockCleanup).not.toHaveBeenCalled();
+    expect(mockFileDelete).not.toHaveBeenCalled();
+    expect(result.current.isBusy).toBe(false);
+  });
+
+  it('reports a capture failure and deletes the orphaned temp recording', async () => {
+    const captureRecording = vi.fn(async () => {
+      throw new Error('disk full');
+    });
+    const { result } = setup(undefined, { captureRecording });
+
+    await act(async () => {
+      await fakeRecorder.lastOptions?.onRecordingStopped('file://recording.m4a');
+    });
+
+    expect(mockOnError).toHaveBeenCalledWith(expect.objectContaining({ code: 'recording-failed' }));
+    expect(mockFileDelete).toHaveBeenCalledWith('file://recording.m4a');
+    expect(result.current.error).toEqual(expect.objectContaining({ code: 'recording-failed' }));
   });
 
   it('tells the person when the recording had no words in it, and sends nothing', async () => {

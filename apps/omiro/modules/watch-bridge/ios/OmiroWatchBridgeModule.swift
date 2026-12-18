@@ -61,6 +61,10 @@ public class OmiroWatchBridgeModule: Module {
       self.bridge.completeRecording(turnID: turnId)
     }
 
+    Function("discardRecording") { (turnId: String) in
+      self.bridge.discardRecording(turnID: turnId)
+    }
+
     Function("endProcessing") { (taskIdentifier: String) in
       self.bridge.endProcessingTask(taskIdentifier)
     }
@@ -159,6 +163,17 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
   }
 
   func completeRecording(turnID: String) {
+    markCompletedRecording(turnID: turnID)
+    removePendingRecordingFiles(turnID: turnID)
+  }
+
+  func discardRecording(turnID: String) {
+    markCompletedRecording(turnID: turnID)
+    removePendingRecordingFiles(turnID: turnID)
+    rejectWatchRecording(turnID: turnID, reason: "Discarded on the phone.")
+  }
+
+  private func markCompletedRecording(turnID: String) {
     lock.lock()
     completedTurnIDs.insert(turnID)
     if completedTurnIDs.count > 64, let oldest = completedTurnIDs.first {
@@ -167,7 +182,9 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
     UserDefaults.standard.set(
       Array(completedTurnIDs), forKey: completedTurnIDsKey)
     lock.unlock()
+  }
 
+  private func removePendingRecordingFiles(turnID: String) {
     let directory = pendingWatchRecordingDirectory()
     guard
       let files = try? FileManager.default.contentsOfDirectory(

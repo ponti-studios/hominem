@@ -1,3 +1,5 @@
+import { randomUUID } from 'expo-crypto';
+import { File } from 'expo-file-system';
 import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
@@ -17,6 +19,7 @@ import { VoiceDock } from '~/components/voice/VoiceDock';
 import { VoiceRecordingPanel } from '~/components/voice/VoiceRecordingPanel';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { nativeMotionAnimations } from '~/services/motion/native-motion';
+import { useOutbox } from '~/services/outbox/expo/outbox-provider';
 import { markVoiceTiming } from '~/services/voice-timing';
 
 import type { ComposerProps, ComposerSubmitKind } from './composer.types';
@@ -343,18 +346,59 @@ function ComposerFields({
 
 function ComposerContent(props: ComposerProps) {
   const submission = useComposerSubmission(props);
+  const { accountId, container } = useOutbox();
   const sendsVoice = props.mode === 'chat' || props.entryMode === 'chat';
+  const composerChatId = props.mode === 'chat' ? props.chatId : undefined;
+  const onSent = props.onSent;
   const sendVoiceRef = useRef<(message: string) => void>(undefined);
+  const controllerRef = useRef<ReturnType<typeof useComposerController> | null>(null);
   const handleVoiceTranscribed = useCallback((message: string) => {
     sendVoiceRef.current?.(message);
   }, []);
+  const captureVoiceRecording = useCallback(
+    async (fileUri: string) => {
+      const active = controllerRef.current;
+      if (!active) {
+        throw new Error('Composer is not ready for voice capture.');
+      }
+      const target = composerChatId
+        ? { kind: 'chat' as const, chatId: composerChatId }
+        : { kind: 'new-chat' as const };
+      const generationId = randomUUID();
+      const fileIds = active.uploadedAttachmentIds;
+      await container.enqueue({
+        accountId,
+        kind: 'phone-voice-turn',
+        idempotencyKey: generationId,
+        orderingKey: composerChatId ? `chat:${composerChatId}` : 'new-chat',
+        payload: {
+          target,
+          generationId,
+          endedAt: Date.now(),
+          ...(fileIds.length > 0 ? { fileIds } : {}),
+        },
+        assets: [{ storage: 'outbox', sourceUri: fileUri, name: 'voice-recording.m4a' }],
+      });
+      active.markAttachmentsSubmitted(fileIds);
+      try {
+        new File(fileUri).delete();
+      } catch {}
+      active.clearComposer();
+      onSent?.();
+    },
+    [accountId, composerChatId, container, onSent],
+  );
   const controller = useComposerController({
     initialMessage: submission.initialMessage,
     isSubmitting: submission.isSubmitting,
     onDraftChange: submission.onDraftChange,
     onClearDraft: submission.onClearDraft,
     onVoiceTranscribed: sendsVoice ? handleVoiceTranscribed : undefined,
+    ...(sendsVoice ? { captureVoiceRecording } : {}),
   });
+  useEffect(() => {
+    controllerRef.current = controller;
+  }, [controller]);
   const presentation = getComposerSubmissionConfig(props);
 
   const onPlan = props.mode === 'inbox' ? props.onPlan : undefined;
