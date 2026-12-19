@@ -90,6 +90,21 @@ describe('getAppEnvironment', () => {
   });
 });
 
+describe('release build targets', () => {
+  it('gives EAS the Watch target so it gets the same signing certificate as the app', () => {
+    process.env.APP_ENV = 'production';
+    const config = createConfig({ config: {} });
+
+    expect(config.extra.eas.build.experimental.ios.appExtensions).toEqual([
+      {
+        targetName: 'OmiroWatch',
+        bundleIdentifier: 'com.pontistudios.hakumi.watchkitapp',
+        parentBundleIdentifier: 'com.pontistudios.hakumi',
+      },
+    ]);
+  });
+});
+
 describe('launch splash', () => {
   it('draws the mascot at the width the launch overlay expects', async () => {
     const { LAUNCH_MASCOT_WIDTH } = await import('~/components/auth/brand-layout');
