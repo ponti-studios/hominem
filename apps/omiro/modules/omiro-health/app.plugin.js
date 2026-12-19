@@ -1,6 +1,6 @@
 const { defineModulePlugin } = require('../../plugins/defineModulePlugin');
 
-// Read-only body weight and workouts from Apple Health. Omiro never writes to Health.
+// Body weight and workouts from Apple Health. Reads by default; writes only what the user chooses to save.
 module.exports = defineModulePlugin({
   name: 'omiro-health',
   appIdCapabilities: ['HEALTHKIT'],
@@ -11,5 +11,7 @@ module.exports = defineModulePlugin({
   infoPlist: {
     NSHealthShareUsageDescription:
       'Allow Omiro to read your weight and workouts from Apple Health so they appear with your other health records. Omiro never writes to Health.',
+    NSHealthUpdateUsageDescription:
+      'Allow Omiro to save health data you explicitly choose to add, such as a weight entry or workout. Omiro only writes to Health when you choose to save it.',
   },
 });

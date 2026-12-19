@@ -8,8 +8,4 @@ module.exports = defineModulePlugin({
   entitlements: {
     'com.apple.security.application-groups': ['group.io.ponti.speech'],
   },
-  infoPlist: {
-    NSSpeechRecognitionUsageDescription:
-      'Allow Omiro to transcribe recorded voice notes into text on your device.',
-  },
 });
