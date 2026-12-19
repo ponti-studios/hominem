@@ -6,8 +6,8 @@
       "project": ["scripts/**/*.mjs"]
     },
     "apps/omiro": {
-      "entry": ["app/**/*.{ts,tsx}"],
-      "project": ["**/*.{ts,tsx}", "plugins/**/*.js"],
+      "entry": ["app/**/*.{ts,tsx}", "modules/*/app.plugin.js", "scripts/app-id-capabilities.js"],
+      "project": ["**/*.{ts,tsx}", "plugins/**/*.js", "modules/*/app.plugin.js", "scripts/*.js"],
       "expo": {
         "config": []
       }
