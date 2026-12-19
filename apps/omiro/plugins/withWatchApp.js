@@ -139,12 +139,16 @@ module.exports = function withWatchApp(config) {
       if (fileName.endsWith('.swift')) {
         const file = project.addSourceFile(relativePath, { target: watchTargetUuid }, mainGroup);
         if (!file) throw new Error(`Could not add ${relativePath} to the Watch target.`);
+      } else if (fileName.endsWith('.xcassets')) {
+        const file = project.addResourceFile(relativePath, { target: watchTargetUuid }, mainGroup);
+        if (!file) throw new Error(`Could not add ${relativePath} to the Watch target.`);
       } else if (fileName === 'Info.plist') {
         project.addFile(relativePath, mainGroup, { target: watchTargetUuid });
       }
     }
 
     const settings = {
+      ASSETCATALOG_COMPILER_APPICON_NAME: 'AppIcon',
       CODE_SIGN_STYLE: 'Automatic',
       CURRENT_PROJECT_VERSION: '1',
       DEVELOPMENT_TEAM: appleTeamId ?? '',

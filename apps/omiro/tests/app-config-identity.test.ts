@@ -103,6 +103,14 @@ describe('release build targets', () => {
       },
     ]);
   });
+
+  it('includes HealthKit purpose strings required by the App Store', () => {
+    process.env.APP_ENV = 'production';
+    const config = createConfig({ config: {} });
+
+    expect(config.ios.infoPlist.NSHealthShareUsageDescription).toEqual(expect.any(String));
+    expect(config.ios.infoPlist.NSHealthUpdateUsageDescription).toEqual(expect.any(String));
+  });
 });
 
 describe('launch splash', () => {
