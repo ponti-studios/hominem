@@ -39,6 +39,7 @@ function defineModulePlugin({ name, entitlements = {}, infoPlist = {}, appIdCapa
   };
   plugin.moduleName = name;
   plugin.appIdCapabilities = appIdCapabilities;
+  plugin.infoPlist = infoPlist;
   return plugin;
 }
 

@@ -104,12 +104,11 @@ describe('release build targets', () => {
     ]);
   });
 
-  it('includes HealthKit purpose strings required by the App Store', () => {
-    process.env.APP_ENV = 'production';
-    const config = createConfig({ config: {} });
+  it('includes HealthKit purpose strings required by the App Store', async () => {
+    const { default: health } = await import('~/modules/omiro-health/app.plugin.js');
 
-    expect(config.ios.infoPlist.NSHealthShareUsageDescription).toEqual(expect.any(String));
-    expect(config.ios.infoPlist.NSHealthUpdateUsageDescription).toEqual(expect.any(String));
+    expect(health.infoPlist.NSHealthShareUsageDescription).toEqual(expect.any(String));
+    expect(health.infoPlist.NSHealthUpdateUsageDescription).toEqual(expect.any(String));
   });
 });
 
