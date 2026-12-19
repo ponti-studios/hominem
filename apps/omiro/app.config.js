@@ -230,6 +230,19 @@ function createConfig({ config }) {
       newRelicIosAppValue,
       eas: {
         projectId: EXPO_PROJECT_ID,
+        build: {
+          experimental: {
+            ios: {
+              appExtensions: [
+                {
+                  targetName: 'OmiroWatch',
+                  bundleIdentifier: `${appEnvironmentConfig.bundleIdentifier}.watchkitapp`,
+                  parentBundleIdentifier: appEnvironmentConfig.bundleIdentifier,
+                },
+              ],
+            },
+          },
+        },
       },
     },
   };
