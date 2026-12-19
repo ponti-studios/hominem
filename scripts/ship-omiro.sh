@@ -24,7 +24,12 @@ SHIP_ROOT="$ROOT"
 APP_DIR="$ROOT/apps/omiro"
 IPA="$APP_DIR/build/prod-local.ipa"
 EXPECTED_BUNDLE_ID=com.pontistudios.hakumi
-ipa_plist_value() { unzip -p "$IPA" 'Payload/*.app/Info.plist' | plutil -extract "$1" raw -o - -; }
+ipa_plist_value() {
+  local entry
+  entry="$(unzip -Z1 "$IPA" | awk -F/ '$1 == "Payload" && $2 ~ /\.app$/ && NF == 3 && $3 == "Info.plist" { print; exit }')"
+  [[ -n "$entry" ]] || fail "No app Info.plist found in $IPA."
+  unzip -p "$IPA" "$entry" | plutil -extract "$1" raw -o - -
+}
 
 ship_check() {
   (cd "$ROOT" && just mobile check)
