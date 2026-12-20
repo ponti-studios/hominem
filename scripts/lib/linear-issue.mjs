@@ -3,7 +3,6 @@
 
 const MAX_WORDS = 150;
 const AGENT_NOTES = /^(\+\+\+|>>>) Agent notes[ \t]*$/m;
-const BULLET = /^\s*[-*] /;
 const CHECKBOX = /^\s*[-*] \[[ xX]\] /;
 // The template used to have a dated "Now" section. Issues written then still carry one; it's
 // ignored (not required, not counted, not checked) until they're cleaned up.
