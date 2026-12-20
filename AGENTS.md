@@ -209,10 +209,6 @@ follows this template, and it describes the present: rewrite it, never append.
 
 - [ ] Something you can observe or test
 
-## Now (YYYY-MM-DD)
-
-- Where it stands, what's next, what's blocking. Three bullets at most.
-
 ## Decisions
 
 - [ ] A question still to be decided.
@@ -238,19 +234,17 @@ Code pointers and technical detail.
 - If an issue's work ships in another issue's PR, move its contents (unfinished items included)
   into that issue and delete it, after confirming the list with the owner.
 
-| Moment                                       | Update                                                                                   |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Work starts                                  | Add "Now", dated today (UTC)                                                             |
-| The owner decides something                  | Add it to "Decisions" before writing code that relies on it, replacing what it overrides |
-| Something blocks the work                    | Say what in "Now"                                                                        |
-| A pull request is opened or gets new commits | Say what's left in "Now", re-date it, and tick proven "Done when" items                  |
-| The work is merged and finished              | Delete "Now"                                                                             |
+| Moment                                      | Update                                                                                   |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| The owner decides something                 | Add it to "Decisions" before writing code that relies on it, replacing what it overrides |
+| A pull request lands work                   | Tick the "Done when" items it proves                                                     |
+| Work is blocked or paused                   | Say why in a "Decisions" box, or in the PR description                                  |
 
-The `linear-issue` check fails a PR whose issue breaks the template or has a "Now" dated before its
-latest commit. After updating the issue, re-run it. The daily `linear-audit` workflow runs
-`node scripts/check-linear-issue.mjs --audit` over every open issue (template, stale "Now", groups
-out of step with sub-issues, dead links). Both need a read-only `LINEAR_API_KEY`, and neither can
-tell whether the text is true.
+The `linear-issue` check fails a PR whose issue breaks the template or is a group issue. After fixing
+the issue, re-run it (editing Linear doesn't trigger it). The daily `linear-audit` workflow runs
+`node scripts/check-linear-issue.mjs --audit` over every open issue (template, groups out of step with
+sub-issues, dead links). Both need a read-only `LINEAR_API_KEY`, and neither can tell whether the text
+is true. Older issues may still carry a dated "Now" section. The checks ignore it, and you can delete it.
 
 ## Documentation
 
