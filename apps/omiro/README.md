@@ -1,70 +1,136 @@
 # Omiro
 
-The mobile app is an Expo app that targets iOS only.
+The Apple-only interface to Hominem: an Expo / React Native iOS app with a thin watchOS companion.
+It talks to the shared Hominem API for identity, chats, notes, tasks, health and account usage.
+Agent rules for this tree are in [AGENTS.md](AGENTS.md), and the release runbook is the
+[`omiro-release` skill](../../.agents/skills/omiro-release/SKILL.md).
 
-The current feature map, architecture, and Thames migration state live in
-[`docs/README.md`](docs/README.md). Product and mobile behavior is also
-documented in code: see the header comments in `components/tasks/task-time.ts`,
-`components/time/use-planner.ts` and `components/composer/useComposerController.ts`.
-Release operations are in the [`omiro-release` skill](../../.agents/skills/omiro-release/SKILL.md).
-
-## Quick Start
+## Run it
 
 ```bash
 pnpm install
-just mobile rebuild
+just mobile rebuild     # generate the iOS project, build + install the dev client, launch
+just mobile run         # from then on: the normal JS/TS loop
 ```
 
-`rebuild` generates the iOS project, builds and installs the development
-client, and launches it. After that, the normal JavaScript/TypeScript loop is:
+Run `rebuild` again only after changing native dependencies, Expo config, config plugins,
+permissions, entitlements or local native modules. `apps/omiro/ios` is generated and gitignored, so
+it isn't a source tree. `just mobile doctor` checks your setup, and `just mobile setup` is the first
+thing to run in any new checkout or worktree.
 
-```bash
-just mobile run
+| Need | Run |
+| --- | --- |
+| First run, or a native/config change | `just mobile rebuild` |
+| Everyday JS/TS work | `just mobile run` |
+| CI-equivalent check (format, lint, API build, typecheck, test, export) | `just mobile check` |
+| Maestro evidence on the simulator | `just mobile maestro [flow-or-directory]` |
+| Install the current branch on a plugged-in iPhone (Release config, prod API) | `pnpm --filter @hominem/omiro build:install:device` |
+| JS-only OTA (costs EAS minutes, so check first) | `just mobile update "<message>"` |
+
+## How it's put together
+
+```text
+app/            Expo Router routes: (auth) OTP flow, (protected) shell, sheets
+components/     Screens and UI: chat, composer, notes, tasks, time, health, settings, voice
+hooks/          Screen, editor and recorder hooks
+services/       API access, chat, notes, tasks, health, storage, sync, watch, outbox, AI glue
+modules/        Local Expo native modules (Swift to JS), each with its own app.plugin.js
+plugins/        Config plugins used at prebuild
+watch/OmiroWatch/       watchOS SwiftUI app, bundled into the iOS target by prebuild
+watch/OmiroWatchCore/   Swift package behind it: state machine, link model, runtime, telemetry
+ios/            Generated Xcode project and Pods (gitignored)
 ```
 
-Use `rebuild` again only after changing native dependencies, Expo config,
-config plugins, permissions, entitlements, or local native modules. The
-generated `apps/omiro/ios` directory is not a source tree.
+Shared code comes from the monorepo: `@hominem/rpc` and `@hominem/chat` (API types and chat
+transport), `packages/hominem-auth` (Swift auth), `packages/waveform-react-native` (the voice orb)
+and `watch/OmiroWatchCore` (the Watch app's Swift logic). Omiro has no database dependency and reaches data only
+through RPC.
 
-## API configuration
+- **Navigation:** there's no tab bar. The side drawer switches between Chats, Notes and Tasks, and
+  `app/(protected)/index.tsx` resumes the last chat or note, or opens a new chat. Thread screens
+  replace rather than stack, so edge-pull opens the drawer. The information architecture is
+  user-owned (see AGENTS.md).
+- **Providers:** the root chain is in `app/_layout.tsx`, and the protected shell adds `ApiProvider`,
+  `TaskSyncProvider`, `SystemLinks`, `WatchBridgeProvider` and the drawer.
+- **Identity:** email OTP through a native module (`modules/hominem-auth-bridge`) over the Swift
+  `HominemAuth` package, which keeps the session in the Keychain. Sign-out clears the query cache,
+  persisted cache, local store, task database and Spotlight index even if the server call fails.
+- **Cache:** successful `inbox`, `notes`, `chats` and `tasks` queries persist in MMKV (7 days) for
+  an instant launch. Drafts, generation checkpoints and preferences live in MMKV/SecureStore.
+- **Chat:** `@hominem/chat/client` streams over XHR using AG-UI events. Live text sits in a
+  dedicated streaming store, not React Query. Retries reuse the generation id so an ambiguous
+  failure can't make a duplicate message or charge.
+- **Tasks:** local SQLite (`omiro-tasks.db`, WAL) with its own outbox and cursor-based RPC sync.
+  Reads and writes are local-first.
+- **Voice and Watch turns:** protected by a durable outbox. See
+  [services/outbox/README.md](services/outbox/README.md).
+- **Notes:** server-backed, with a debounced editor (600 ms) that flushes on blur, background and
+  unmount. Pending saves are in memory only, so they don't survive a relaunch.
+- **Health:** server-backed. Apple Health weight and workouts are read on-device (read-only) and
+  pushed in batches keyed by the HealthKit sample UUID.
+- **Time planning:** `POST /api/tasks/parse` sees only the text, time and zone. Calendar and
+  reminders reads and writes happen on-device through EventKit and are never mirrored to the server.
+- **Watch:** WatchConnectivity carries plain dictionaries between the Watch app and
+  `modules/watch-bridge`. The Watch's decisions live in `watch/OmiroWatchCore`. Recordings are
+  copied to `Omiro/PendingWatchRecordings` and kept until the chat send succeeds.
 
-`EXPO_PUBLIC_API_BASE_URL` is the sole API address used by the app. Set it in
-`.env.development.local`: use `http://localhost:4040` for the iOS Simulator,
-or a reachable LAN/tunnel URL for a physical device. Production builds receive
-the value from the EAS production environment.
+### Native modules
+
+Each module declares its own entitlements, Info.plist keys, Swift packages and App ID capabilities
+in its `app.plugin.js` (see `plugins/defineModulePlugin.js`), so adding one can't ship half-wired.
+`scripts/app-id-capabilities.js` prints what Apple's App ID needs for the current set.
+
+| Module | What it does |
+| --- | --- |
+| `hominem-auth-bridge` | Session cookies, email OTP, profile update and sign-out via `HominemAuth` |
+| `omiro-health` | HealthKit authorization (read-only) and paged weight/workout queries |
+| `omiro-system` | Quick actions, Spotlight indexing, on-device text recognition, HTML to PDF |
+| `omiro-intents` | App Intents and Shortcuts: Add Note, Start Chat, Ask Omiro, Add Task |
+| `on-device-ai` | EventKit calendar access, event summaries, drafts, availability |
+| `reminders` | EventKit Reminders sync |
+| `voice-transcriber` | Speech permission, on-device speech model, live and file transcription |
+| `watch-bridge` | Watch link state, status publishing, commands, durable clip recovery |
+
+### Build identity
+
+`app.config.js` picks the identity from `APP_ENV` (or `EAS_BUILD_PROFILE`). Development and E2E are
+`com.pontistudios.hakumi.dev` / Omiro Dev / `hakumi-dev` with OTA off. Production is
+`com.pontistudios.hakumi` / Omiro / `hakumi` with Expo Updates and the distribution-identity plugin.
+The app targets iOS 26.5 and the Watch app watchOS 10. `tests/scripts/native-hash.sh` fingerprints
+dependencies, config, modules, plugins, Watch sources and the Swift packages, so you can tell when a
+dev-client rebuild is needed. New Relic runs in production when an app token is set.
+
+## Point the app at an API
+
+`EXPO_PUBLIC_API_BASE_URL` is the only API address the app uses. Put it in
+`apps/omiro/.env.development.local` (it beats a variable set on the command line):
+`http://localhost:4040` for the simulator, or a LAN/tunnel URL for a physical phone. Production
+builds get it from the EAS production environment. Restart Metro with `--clear` after changing it.
 
 ### Develop on the simulator
 
-Do day-to-day work, including voice, on the iOS Simulator. It reaches everything on
-`localhost`, so none of the LAN problems below can happen. Use a physical iPhone only to
-check things the simulator can't do (real speech recognition, real mic and speaker
-hardware).
+Use the simulator for day-to-day work, voice included. It reaches everything on `localhost`, so
+the LAN problems below never happen. Use a physical iPhone only for what the simulator can't do
+(real speech recognition, real mic and speaker hardware).
 
-**Run one API at a time.** Two APIs on one machine (a scripted one for E2E and a real one
-for manual testing) mean two databases, two sets of sessions and two addresses to keep
-straight. Before starting one, stop the rest (`ps -ef | grep "tsx.*watch"`), and keep it
-on the default port 4040.
-
-Check which kind is running before you debug anything that depends on the AI:
+**Run one API at a time**, on port 4040. Two APIs on one machine means two databases, two sets of
+sessions and two addresses to keep straight. Check which kind is up before you debug anything that
+touches AI:
 
 ```bash
 curl -s http://localhost:4040/api/status   # providers.ai: scripted or openrouter
 ```
 
-- **`scripted`** (`ENV=scripted`, `USE_SCRIPTED_AI=true`, from `.env.scripted`) gives
-  canned replies and makes no real calls. Speech does not work in it: the text-to-speech
-  step calls OpenRouter with a fake key, fails, and the API quietly falls back to a
-  text-only reply. "Nothing is spoken" on a scripted API is expected, not a bug.
-- **`openrouter`** makes real calls (a few cents per turn) and needs the real
-  `OPENROUTER_API_KEY` from `services/api/.env`.
+- **`scripted`** (`ENV=scripted`, `USE_SCRIPTED_AI=true`, from `.env.scripted`) gives canned replies
+  and makes no real calls. Speech doesn't work in it: text-to-speech calls OpenRouter with a fake
+  key, fails, and the API quietly falls back to text-only. "Nothing is spoken" there is expected.
+- **`openrouter`** makes real calls (a few cents a turn) and needs `OPENROUTER_API_KEY` from
+  `services/api/.env`.
 
-For manual testing you want the scripted setup's infrastructure (its database
-`hominem_e2e`, its secrets, so your login and account carry over) with real AI on top.
-A migration you add must be applied to `hominem_e2e` too, or the API fails on the new columns
-(for example `column "external_id" ... does not exist`). Run `just db migrate` with
-`DATABASE_URL` pointing at it.
-
-This builds that environment from the repository root:
+For manual testing you want the scripted setup's infrastructure (its `hominem_e2e` database and
+secrets, so your login carries over) with real AI on top. A migration you add must be applied to
+`hominem_e2e` too (run `just db migrate` with `DATABASE_URL` pointing at it), or the API fails on
+the new columns. This builds that environment from the repo root:
 
 ```bash
 python3 - <<'PY'
@@ -88,92 +154,67 @@ os.execvpe('pnpm', ['pnpm', 'exec', 'tsx', 'watch', '--tsconfig', 'tsconfig.dev.
 PY
 ```
 
-The API runs under `tsx watch`, so it reloads on save. You can't tell from the running
-child process (its command line has no `watch`); look at its parent.
-
-Point the app at it. The app reads its address from `.env.development.local`, and **that
-file wins over a variable set on the command line**, so edit the file:
-
-```bash
-# apps/omiro/.env.development.local (gitignored)
-EXPO_PUBLIC_API_BASE_URL=http://localhost:4040
-EXPO_PUBLIC_DEV_VOICE_TRANSCRIPT="What is a good way to learn to play the guitar?"
-```
-
-Start Metro with `--clear` after changing the file (its transform cache can keep old
-values), and open the app from the simulator's dev launcher.
+It runs under `tsx watch`, so it reloads on save. You can't tell from the child's command line;
+look at its parent.
 
 ### Voice on the simulator
 
-The simulator has no speech recognizer, so a recording can never be transcribed on it
+The simulator has no speech recognizer, so a recording can't be transcribed on it
 (`RECOGNIZER_UNAVAILABLE`). In a development build only, setting
-`EXPO_PUBLIC_DEV_VOICE_TRANSCRIPT` makes that one failure return the set text, as if it had
-been heard. It never applies on a device, to any other failure, or outside development.
+`EXPO_PUBLIC_DEV_VOICE_TRANSCRIPT="some text"` in `.env.development.local` makes that one failure
+return that text as if it had been heard. It never applies on a device, to any other failure, or
+outside development. Everything else is real: recording, sending, the reply, speech, playback.
 
-Everything else is real: recording, sending, the AI reply, the speech, playback. To drive
-a spoken turn without a microphone, make a speech file and feed it to the simulator while
-it is listening (Argent's `audio-input` tool does this):
+To drive a spoken turn without a mic, make a speech file and play it into the simulator while it's
+listening (Argent's `audio-input` tool does this):
 
 ```bash
 say -o q.aiff "What is a good way to learn to play the guitar?"
 afconvert -f WAVE -d LEI16@16000 -c 1 q.aiff q.wav
 ```
 
-Tap the green button, play `q.wav` into the simulator, tap stop. The dock goes
-Listening, Thinking, then your message appears, the reply streams and is spoken
-("Speaking…"). The audio plays through your Mac's speakers.
+Tap the green button, play `q.wav`, tap stop. The dock goes Listening, Thinking, your message
+appears, the reply streams and is spoken. `[voice-timing] turn` in the Metro log breaks the turn
+into steps (transcribe, send, first words, reply ready, audio starts), which is where to look when
+it feels slow.
 
-`[voice-timing] turn` in the Metro log breaks one spoken turn into steps (transcribe, send,
-first words, reply ready, audio starts), which is where to look when it feels slow.
-
-### Measuring voice latency without the app
-
-Two scripts in `services/api` time a spoken reply with no app, simulator or phone. They spend
-real money (a few cents a run) and need `ffprobe`.
+To time a spoken reply with no app at all (spends real money, a few cents a run, needs `ffprobe`):
 
 ```bash
 cd services/api
-pnpm bench-voice        # the model and speech calls only, straight at OpenRouter with the key in .env
-eval "$(pnpm --silent e2e:setup 2>/dev/null | grep 'export ')"   # once, signs in the test account
+pnpm bench-voice        # model and speech calls straight at OpenRouter, with the key in .env
+eval "$(pnpm --silent e2e:setup 2>/dev/null | grep 'export ')"   # once: signs in the test account
 pnpm bench-voice-api    # the real chat API on :4040, the same request the phone sends
 ```
 
-Pick lengths and repeats with `BENCH_LENGTHS=brief,standard,deep BENCH_RUNS=3`, and the question
-with `BENCH_PROMPT`. `bench-voice-api` reports when the first words, the first clip and the last
-clip arrive, how much silence a listener would hear between clips, and how much speaking adds to
-a text-only turn. If those first words arrive in one burst at the end, something is holding the
-stream back (that is how the engine bug was found).
-
-A spoken reply is cut into sentences and each is turned into speech while the model is still
-writing, so the voice starts about a second and a half in whatever the reply length.
+Tune it with `BENCH_LENGTHS=brief,standard,deep`, `BENCH_RUNS=3` and `BENCH_PROMPT`.
+`bench-voice-api` reports when the first words, first clip and last clip arrive, the silence a
+listener hears between clips, and what speaking adds to a text-only turn. If the first words arrive
+in one burst at the end, something is holding the stream back.
 
 ### Debug build on a physical iPhone
 
-Only for what the simulator can't check. The phone needs Metro and the API on your Mac's
-LAN address, and that brings problems the simulator never has:
+Only for what the simulator can't check. The phone needs Metro and the API on your Mac's LAN
+address, which brings problems the simulator never has:
 
-- **Sign-in says `Invalid origin`.** Sign-in opens the API's hosted login page in a browser
-  sheet, so the browser sends the address it reached the API at (your LAN address) as the
-  request's origin, and Better Auth only trusts the configured URLs. Start the API with
+- **Sign-in says `Invalid origin`.** Sign-in opens the API's hosted login in a browser sheet, so
+  the origin is your LAN address, which Better Auth doesn't trust by default. Start the API with
   `ENV=scripted` and `MAESTRO_API_ORIGIN=http://<your-lan-ip>:4040`.
-- **Replies are never spoken.** The API stores audio in MinIO and signs every file URL it
-  returns using `R2_ENDPOINT`, which is `localhost` in the scripted env, and on the phone
-  `localhost` is the phone itself. Set `R2_ENDPOINT` (and `R2_PUBLIC_URL`) to
+- **Replies are never spoken.** The API signs file URLs with `R2_ENDPOINT`, which is `localhost` in
+  the scripted env, and on the phone that's the phone. Set `R2_ENDPOINT` and `R2_PUBLIC_URL` to
   `http://<your-lan-ip>:9000`.
-- **The mic records nothing** while the phone is attached to Device Hub or to Argent's
-  on-device test runner (`xcodebuild test-without-build`): a tiny recording and CoreAudio
-  error `2003334207`. Stop the runner and disconnect Device Hub.
+- **The mic records nothing** (a tiny file and CoreAudio error `2003334207`) while the phone is
+  attached to Device Hub or Argent's on-device runner (`xcodebuild test-without-build`). Stop the
+  runner and disconnect Device Hub.
+- **HealthKit is an entitlement,** so the provisioning profile must include it. Sign in to Xcode
+  with the team's Apple ID. If the build says the profile "doesn't include the HealthKit
+  capability", open `OmiroDev.xcworkspace`, select the phone and run once from Xcode so it
+  regenerates the profile (headless builds only refresh it with `-allowProvisioningUpdates`). The
+  capability also has to be enabled on the `com.pontistudios.hakumi.dev` App ID.
 
-Set `EXPO_PUBLIC_API_BASE_URL=http://<your-lan-ip>:4040` in `.env.development.local`. When
-`just mobile rebuild` or `expo run:ios --device` cannot build for the phone (for example
-Expo fails with "Device Hub or Simulator is installed but is identified as
+Set `EXPO_PUBLIC_API_BASE_URL=http://<your-lan-ip>:4040`. If `just mobile rebuild` can't build for
+the phone (for example Expo fails with "Device Hub or Simulator is installed but is identified as
 'com.apple.dt.Xcode'"), build and install by hand from `apps/omiro/ios`:
-
-HealthKit is an entitlement, so the provisioning profile must include it. Sign in to Xcode with
-the team's Apple ID first (Settings, Accounts). If the build fails with "Provisioning profile
-doesn't include the HealthKit capability", open `OmiroDev.xcworkspace`, select the phone, and run
-once from Xcode so it regenerates the profile; headless builds only refresh it with
-`-allowProvisioningUpdates`.
 
 ```bash
 xcodebuild -workspace OmiroDev.xcworkspace -scheme OmiroDev -configuration Debug \
@@ -183,8 +224,7 @@ xcrun devicectl device install app --device <phone-name> \
   build/device/Build/Products/Debug-iphoneos/OmiroDev.app
 ```
 
-Then open the app straight at Metro, since the dev client's own picker often finds no
-servers:
+Then open the app straight at Metro, since the dev client's picker often finds no servers:
 
 ```bash
 xcrun devicectl device process launch --device <phone-name> --terminate-existing \
@@ -192,126 +232,72 @@ xcrun devicectl device process launch --device <phone-name> --terminate-existing
   com.pontistudios.hakumi.dev
 ```
 
-If the build fails with "Build input files cannot be found" for a file under
-a local module (`modules/voice-transcriber`, `modules/omiro-health`, and so on), the Pods project is stale. Run `pod install` in
-`apps/omiro/ios` (with `LANG` and `LC_ALL` set to `en_US.UTF-8`) and build again.
+If the build fails with "Build input files cannot be found" for a file under a local module, the
+Pods project is stale. Run `pod install` in `apps/omiro/ios` (with `LANG` and `LC_ALL` set to
+`en_US.UTF-8`) and build again.
 
 ## Validate a change
-
-Run the focused CI-equivalent lane before pushing:
 
 ```bash
 just mobile check
 ```
 
-For a user-visible interaction, run its Maestro flow. This command reuses the
-installed development client but owns an isolated E2E Metro session so
-test-only behavior cannot be missing or stale:
+For a user-visible interaction also run its Maestro flow:
 
 ```bash
 just mobile maestro apps/omiro/tests/flows/<flow>.yaml
 ```
 
-The runner starts a scripted local API when needed and reuses one that is
-already running in scripted mode.
+That reuses the installed dev client with an isolated E2E Metro session, starts a scripted API
+when needed (or reuses one already in scripted mode), and needs Java 17 and a booted simulator.
+The evidence rules and the E2E login runbook are in [AGENTS.md](AGENTS.md).
 
-Maestro also requires Java 17 and a booted iOS Simulator. See [AGENTS.md](AGENTS.md)
-for the evidence harness details.
+Changed native code or config? Also run
+`APP_ENV=development pnpm exec expo prebuild --platform ios --no-install`, `pod install` in `ios/`,
+and a generic simulator `xcodebuild` of both the `OmiroWatch` and `OmiroDev` schemes.
 
 ## Release
 
-### Install the current branch on a physical iPhone
-
-To build the current checkout and install it directly on a connected iPhone,
-run this from the repository root or `apps/omiro`:
-
-```bash
-pnpm --filter @hominem/omiro build:install:device
-```
-
-The script discovers available physical iPhones automatically. If more than
-one is available, it asks which one to use. It builds the `OmiroDev` app in
-Release configuration, keeps the dev app identity separate from TestFlight,
-and bundles the production API endpoint from the gitignored
-`apps/omiro/.eas-prod.local`. It includes uncommitted changes from the current
-branch and does not submit anything to App Store Connect.
-
-Keep the phone unlocked while it runs. It needs Xcode, CocoaPods and pnpm on
-your `PATH`, and the phone must trust this Mac with Developer Mode on. The
-script forces a UTF-8 locale (CocoaPods crashes without one). If the install
-works but the app doesn't open, the phone was probably locked, so unlock it and
-open the app by hand.
-
-Omiro is built and shipped from the maintainer's machine, not through the paid
-EAS cloud workflow. The production binary goes out like this:
+Omiro is built and shipped from the maintainer's machine, not the paid EAS cloud workflow:
 
 ```text
 merge to main -> just mobile check -> build:prod:local -> submit:local -> TestFlight
 ```
 
-Run it from `apps/omiro` on an up-to-date `main` with a clean working tree (the build
-script refuses to run with uncommitted changes to tracked files, so the IPA always
-corresponds to a commit):
+From `apps/omiro`, on an up-to-date `main` with a clean tree (the build refuses to run with
+uncommitted changes to tracked files, so the IPA always matches a commit):
 
 ```bash
-pnpm eas:pull:prod      # refreshes the gitignored .eas-prod.local
-pnpm build:prod:local   # verifies the production identity, writes build/prod-local.ipa
-pnpm submit:local       # re-checks the identity, uploads that IPA to App Store Connect
+pnpm eas:pull:prod      # refresh the gitignored .eas-prod.local
+pnpm build:prod:local   # verify the production identity, write build/prod-local.ipa
+pnpm submit:local       # re-check the identity, upload the IPA to App Store Connect
 ```
 
 - The build needs Xcode, a signed-in `eas-cli`, and `.eas-prod.local` with
-  `EXPO_PUBLIC_NEWRELIC_IOS_APP_TOKEN` and `NEWRELIC_USER_API_KEY`. The first is the
-  New Relic iOS application token; the second is used only to upload source maps
-  and dSYMs. It runs `verify:release` first and stops unless the app resolves to `Omiro` with
-  `com.pontistudios.hakumi` in production.
-- `eas build --local` compiles the IPA on this machine. `eas submit --path`
-  uploads it to App Store Connect; EAS assigns the build number (`autoIncrement`).
-- Apple processes the upload for 5-10 minutes and emails when it is ready in
-  [TestFlight](https://appstoreconnect.apple.com/apps/6760221796/testflight/ios).
-  Install it and exercise a Time request on a real device before announcing it.
-- New Relic source maps and dSYMs must upload for a TestFlight candidate so
-  mobile error stacks are readable.
-- `expo doctor` runs during the build and may warn about patch-level package
-  mismatches. That does not stop the build.
-- `config/ios-signing.json` pins the fingerprint of the Expo-managed
-  distribution certificate for both the archive and IPA export. If that
-  certificate is rotated, update the fingerprint there to match the new
-  Expo credential. Fastlane discovers the current provisioning profile during
-  each build; its ID does not need to be pinned.
+  `EXPO_PUBLIC_NEWRELIC_IOS_APP_TOKEN` and `NEWRELIC_USER_API_KEY` (the second only uploads source
+  maps and dSYMs, which must upload for a TestFlight candidate so error stacks are readable).
+- It runs `verify:release` first and stops unless the app resolves to `Omiro` with
+  `com.pontistudios.hakumi` in production. EAS assigns the build number (`autoIncrement`).
+- Apple processes the upload for 5 to 10 minutes. Then install from
+  [TestFlight](https://appstoreconnect.apple.com/apps/6760221796/testflight/ios) and try a Time
+  request on a real device before you announce it.
+- `expo doctor` may warn about patch-level mismatches during the build. That doesn't stop it.
+- `config/ios-signing.json` pins the Expo-managed distribution certificate fingerprint for the
+  archive and IPA export. If the certificate rotates, update it there. Fastlane finds the current
+  provisioning profile each build, so that ID isn't pinned.
+- Don't use `.eas/workflows/production-release.yml` for a normal release (it builds on EAS). A
+  JS-only hotfix with no native changes can use `just mobile update`, which does go through an EAS
+  workflow.
 
-Do not use `.eas/workflows/production-release.yml` for a normal release; it
-runs the build on EAS. It remains available for a deliberate EAS dashboard
-run; the broken GitHub trigger was removed. A JavaScript-only hotfix that does
-not change native dependencies or config can use an OTA update, which does go
-through an EAS workflow, so check the cost first:
+The `omiro-release` skill has verification steps and recovery.
+
+## Storybook
+
+The native kit and the app's own screens render on the simulator at `hakumi-dev://storybook`. Start
+Metro with `just mobile run` (or `pnpm --filter=@hominem/omiro storybook`), then:
 
 ```bash
-just mobile update "<message>"
+xcrun simctl openurl booted "hakumi-dev://storybook"
 ```
 
-The `omiro-release` skill has the full operational runbook, including
-verification steps and recovery.
-
-## Useful commands
-
-| Need                                                       | Run                                       |
-| ---------------------------------------------------------- | ----------------------------------------- |
-| First run or native/config change                          | `just mobile rebuild`                     |
-| Everyday JS/TS development                                 | `just mobile run`                         |
-| Format, lint, build API types, typecheck, test, and export | `just mobile check`                       |
-| Run Maestro evidence                                       | `just mobile maestro [flow-or-directory]` |
-| Build the production IPA locally                           | `pnpm build:prod:local` (in `apps/omiro`) |
-| Upload that IPA to TestFlight                              | `pnpm submit:local` (in `apps/omiro`)     |
-| Publish an approved JS-only OTA (EAS workflow)             | `just mobile update "<message>"`          |
-
-## Testing
-
-Use the canonical `just mobile maestro` runner for iOS simulator evidence. It
-starts the installed development client in E2E mode, checks Java 17 and
-simulator prerequisites, authenticates the test app, and runs the requested
-flows. Individual flows assume that authenticated baseline.
-
-User-visible interaction changes require Maestro evidence and visual inspection
-of each changed acceptance state. Type checks and unit tests supplement, but do
-not replace, that evidence. See [AGENTS.md](AGENTS.md) for the simulator,
-Maestro, and E2E authentication runbook.
+The route is `app/storybook.tsx`. If the dev client shows its launcher, pick the local server first.

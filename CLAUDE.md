@@ -1,7 +1,17 @@
 # Claude instructions
 
-The root [AGENTS.md](AGENTS.md) is the sole agent instruction authority for this repository — including whether you may start local dev services yourself. It points to the `hominem-development` skill for the portless proxy, the worktree `.env` bootstrap steps a fresh worktree needs before `pnpm dev` will work, and how to run services.
+[AGENTS.md](AGENTS.md) is the one source of truth for working in this repo, Claude included. Read
+it first. This file only flags the few things that bite hardest.
 
-For how web authentication works — the hosted login, the shared session cookie, and how apps talk to the API — read the header of `services/api/src/auth/better-auth.ts`: browsers use the API hosted login and public API URL, while SSR session and data calls require the private (Fly `*.internal` in production) API URL.
-
-Before reporting any work complete, run the full test suite, typecheck, lint, and format for every affected package, and fix every failure you find, including ones your change did not cause. The exact rules are the "Full validation" and "Existing failures" entries in [AGENTS.md](AGENTS.md).
+- **Dev services:** you may start them yourself when you need to test something. The portless proxy,
+  the worktree `.env` bootstrap and how to run each service are in the `hominem-development` skill,
+  so read that before telling anyone a service "won't start" in a new worktree.
+- **Web auth:** it's all explained in the header of `services/api/src/auth/better-auth.ts`. Browsers
+  use the API's hosted login and the public API URL, and server-side session and data calls use the
+  private URL (Fly `*.internal` in production).
+- **Done means checked:** before you call anything finished, run the full gate (tests, typecheck,
+  lint, format) for every affected package and its dependents, and fix every failure you find,
+  even ones you didn't cause. The exact rules are "Validation" and "Existing failures" in
+  [AGENTS.md](AGENTS.md).
+- **You don't pick product behavior.** Navigation, information architecture and root destinations
+  are the user's call. See "Decision authority" in [AGENTS.md](AGENTS.md).

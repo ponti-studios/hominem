@@ -1,8 +1,8 @@
 const { z } = require('zod');
 const withPrivacyManifest = require('./plugins/withPrivacyManifest');
 const withDistributionIdentity = require('./plugins/withDistributionIdentity');
-const withSwiftPackages = require('./plugins/withSwiftPackages');
 const withLocalNotificationsOnly = require('./plugins/withLocalNotificationsOnly');
+const withLocalModules = require('./plugins/withLocalModules');
 const withWatchApp = require('./plugins/withWatchApp');
 const withWaveformOrb = require('@thecharlesponti/waveform-react-native/app.plugin');
 
@@ -98,7 +98,8 @@ function createConfig({ config }) {
     ],
     withPrivacyManifest,
     ...(isProduction ? [withDistributionIdentity] : []),
-    withSwiftPackages,
+    // Each module's entitlements, Info.plist keys and App ID capabilities: modules/*/app.plugin.js.
+    withLocalModules,
     withWatchApp,
     withWaveformOrb,
     [
@@ -183,46 +184,12 @@ function createConfig({ config }) {
       icon: appEnvironmentConfig.icon,
       bundleIdentifier: appEnvironmentConfig.bundleIdentifier,
       supportsTablet: true,
-      entitlements: {
-        'com.apple.developer.siri': true,
-        'com.apple.developer.healthkit': true,
-        'com.apple.developer.healthkit.access': [],
-        'com.apple.security.application-groups': ['group.io.ponti.speech'],
-      },
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         NSLocationWhenInUseUsageDescription:
           'Omiro may use your location only when you choose media that includes location details, so it can preserve context for your notes.',
         NSMicrophoneUsageDescription:
           'Allow Omiro to access your microphone to record voice notes on your device.',
-        NSSpeechRecognitionUsageDescription:
-          'Allow Omiro to transcribe recorded voice notes into text on your device.',
-        NSCalendarsFullAccessUsageDescription:
-          'Allow Omiro to read your calendar so on-device chat can answer questions about your schedule.',
-        NSHealthShareUsageDescription:
-          'Allow Omiro to read your weight and workouts from Apple Health so they appear with your other health records. Omiro never writes to Health.',
-        NSHealthUpdateUsageDescription:
-          'Allow Omiro to save health data you explicitly choose to add, such as a weight entry or workout. Omiro only writes to Health when you choose to save it.',
-        NSRemindersFullAccessUsageDescription:
-          'Allow Omiro to read and write your reminders so tasks stay in sync with Apple Reminders.',
-        LSApplicationQueriesSchemes: ['x-apple-reminderkit', 'x-apple-reminder'],
-        UIApplicationShortcutItems: [
-          {
-            UIApplicationShortcutItemType: 'omiro.new-chat',
-            UIApplicationShortcutItemTitle: 'New Chat',
-            UIApplicationShortcutItemIconSymbolName: 'bubble.left',
-          },
-          {
-            UIApplicationShortcutItemType: 'omiro.new-note',
-            UIApplicationShortcutItemTitle: 'New Note',
-            UIApplicationShortcutItemIconSymbolName: 'note.text',
-          },
-          {
-            UIApplicationShortcutItemType: 'omiro.new-task',
-            UIApplicationShortcutItemTitle: 'New Task',
-            UIApplicationShortcutItemIconSymbolName: 'checkmark.circle',
-          },
-        ],
       },
     },
     extra: {

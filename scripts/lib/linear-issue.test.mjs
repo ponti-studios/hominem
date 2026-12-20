@@ -10,34 +10,25 @@ const current = `${goal}
 
 - [ ] A second sync adds no rows.
 
-## Now (2026-11-30)
-
-* Waiting on a bank sign-in.
-
 +++ Agent notes
 
 ${'detail '.repeat(300)}
 
 +++`;
 const leaf = { isGroup: false };
-const check = (description, isGroup = false) =>
-  pullRequestProblems(
-    { description, isGroup },
-    { committedAt: '2026-11-30T10:00:00Z', today: '2026-11-30' },
-  );
+const check = (description, isGroup = false) => pullRequestProblems({ description, isGroup });
 
 test('a current issue passes, however long its agent notes are', () => {
   assert.deepEqual(check(current), []);
   assert.deepEqual(check(current.replaceAll('+++', '>>>')), []);
 });
 
-test('a "Now" older than the latest commit fails', () => {
-  assert.match(check(current.replace('2026-11-30', '2026-11-29'))[0], /before the latest commit/);
-});
-
-test('a future or missing "Now" fails', () => {
-  assert.match(check(current.replace('2026-11-30', '2026-12-30'))[0], /future/);
-  assert.match(check(`${goal}\n\n## Done when\n\n- [x] Shipped.`)[0], /Add "## Now/);
+test('a leftover dated "Now" section is ignored, however old', () => {
+  const legacy = current.replace(
+    '## Done when',
+    '## Now (2026-01-02)\n\n- a\n- b\n- c\n- d\n\n## Done when',
+  );
+  assert.deepEqual(check(legacy), []);
 });
 
 test('junk is named without quoting the description', () => {
@@ -55,12 +46,11 @@ test('text after the agent notes fails', () => {
   ]);
 });
 
-test('sections must have content, checkboxes and at most three "Now" bullets', () => {
-  const description = `${goal}\n\n## Done when\n\nIt works.\n\n## Decisions\n\n## Now (2026-11-30)\n\n- a\n- b\n- c\n- d`;
+test('sections must have content and checkboxes', () => {
+  const description = `${goal}\n\n## Done when\n\nIt works.\n\n## Decisions`;
   assert.deepEqual(templateProblems(description, leaf), [
     'Write "Done when" as checkboxes.',
     'Fill in "Decisions" or remove it.',
-    'Keep "Now" to 3 bullets.',
   ]);
 });
 
@@ -89,15 +79,18 @@ test('a sub-issue gets neither the goal heading nor requirements', () => {
   const headed = '## Goal\n\nBanks sync.\n\n## Done when\n\n- [ ] Synced.';
   assert.deepEqual(templateProblems(headed, leaf), [
     'Start with "**Goal:**".',
-    'Remove headings that are not in the template ("Now" needs a date).',
+    'Remove headings that are not in the template.',
   ]);
   assert.deepEqual(
-    templateProblems(`${current.replace('## Now', '## Requirements\n\n* One.\n\n## Now')}`, leaf),
+    templateProblems(
+      `${current.replace('## Done when', '## Requirements\n\n* One.\n\n## Done when')}`,
+      leaf,
+    ),
     ['Only a group issue has "Requirements".'],
   );
 });
 
-const audit = (issue, today = '2026-11-30') =>
+const audit = (issue) =>
   auditProblems(
     {
       description: current,
@@ -107,13 +100,12 @@ const audit = (issue, today = '2026-11-30') =>
       state: 'started',
       ...issue,
     },
-    { today, existing: new Set(['ABC-1']) },
+    { existing: new Set(['ABC-1']) },
   );
 
-test('the audit flags stale started issues and leftover "Now" on finished ones', () => {
+test('the audit passes a started issue and ignores a finished one', () => {
   assert.deepEqual(audit({}), []);
-  assert.deepEqual(audit({}, '2026-12-20'), ['"Now" is 20 days old.']);
-  assert.deepEqual(audit({ state: 'completed' }), ['Finished, so delete "Now".']);
+  assert.deepEqual(audit({ state: 'completed' }), []);
 });
 
 test('the audit flags groups whose state disagrees with their sub-issues', () => {

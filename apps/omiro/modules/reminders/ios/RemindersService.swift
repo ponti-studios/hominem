@@ -1,8 +1,6 @@
 import EventKit
 import Foundation
 
-private let sharedRemindersStore = EKEventStore()
-
 private func requireAuthorized() throws {
   guard EKEventStore.authorizationStatus(for: .reminder) == .fullAccess else {
     throw RemindersException.missingPermission
@@ -11,7 +9,7 @@ private func requireAuthorized() throws {
 
 func listReminders() async throws -> [[String: Any]] {
   try requireAuthorized()
-  let store = sharedRemindersStore
+  let store = remindersStore
   let calendars = store.calendars(for: .reminder)
   let predicate = store.predicateForReminders(in: calendars)
 
@@ -25,7 +23,7 @@ func listReminders() async throws -> [[String: Any]] {
 
 func getReminder(id: String) throws -> [String: Any]? {
   try requireAuthorized()
-  guard let reminder = sharedRemindersStore.calendarItem(withIdentifier: id) as? EKReminder else {
+  guard let reminder = remindersStore.calendarItem(withIdentifier: id) as? EKReminder else {
     return nil
   }
   return reminderRecord(reminder)
@@ -33,7 +31,7 @@ func getReminder(id: String) throws -> [String: Any]? {
 
 func createReminder(input: [String: Any]) throws -> [String: Any] {
   try requireAuthorized()
-  let store = sharedRemindersStore
+  let store = remindersStore
   guard let calendar = store.defaultCalendarForNewReminders() else {
     throw RemindersException(
       code: "REMINDERS_LIST_UNAVAILABLE",
@@ -66,7 +64,7 @@ func createReminder(input: [String: Any]) throws -> [String: Any] {
 
 func updateReminder(id: String, patch: [String: Any]) throws -> [String: Any] {
   try requireAuthorized()
-  guard let reminder = sharedRemindersStore.calendarItem(withIdentifier: id) as? EKReminder else {
+  guard let reminder = remindersStore.calendarItem(withIdentifier: id) as? EKReminder else {
     throw RemindersException.notFound
   }
 
@@ -90,7 +88,7 @@ func updateReminder(id: String, patch: [String: Any]) throws -> [String: Any] {
   }
 
   do {
-    try sharedRemindersStore.save(reminder, commit: true)
+    try remindersStore.save(reminder, commit: true)
   } catch {
     throw RemindersException.writeFailed(error)
   }
@@ -99,12 +97,12 @@ func updateReminder(id: String, patch: [String: Any]) throws -> [String: Any] {
 
 func completeReminder(id: String, completed: Bool) throws -> [String: Any] {
   try requireAuthorized()
-  guard let reminder = sharedRemindersStore.calendarItem(withIdentifier: id) as? EKReminder else {
+  guard let reminder = remindersStore.calendarItem(withIdentifier: id) as? EKReminder else {
     throw RemindersException.notFound
   }
   reminder.isCompleted = completed
   do {
-    try sharedRemindersStore.save(reminder, commit: true)
+    try remindersStore.save(reminder, commit: true)
   } catch {
     throw RemindersException.writeFailed(error)
   }
@@ -113,11 +111,11 @@ func completeReminder(id: String, completed: Bool) throws -> [String: Any] {
 
 func deleteReminder(id: String) throws {
   try requireAuthorized()
-  guard let reminder = sharedRemindersStore.calendarItem(withIdentifier: id) as? EKReminder else {
+  guard let reminder = remindersStore.calendarItem(withIdentifier: id) as? EKReminder else {
     throw RemindersException.notFound
   }
   do {
-    try sharedRemindersStore.remove(reminder, commit: true)
+    try remindersStore.remove(reminder, commit: true)
   } catch {
     throw RemindersException.writeFailed(error)
   }

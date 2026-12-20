@@ -5,6 +5,11 @@ import os.log
 private let sampleRate = 16_000
 private let minimumSamples = sampleRate
 private let pause = Duration.milliseconds(600)
+// Every pass re-transcribes the audio since the last checkpoint, so cost grows with the window.
+// Past this length the window is cut at its quietest moment and the text so far is kept as is.
+private let maxWindowSamples = sampleRate * 30
+private let splitSearchSamples = sampleRate * 2
+private let splitFrameSamples = sampleRate / 10
 
 actor LiveTranscription {
   static let shared = LiveTranscription()
@@ -42,20 +47,58 @@ actor LiveTranscription {
     try engine.start()
 
     loop = Task { [heard] in
+      var committed = ""
+      var windowStart = 0
       var readCount = 0
       while !Task.isCancelled {
         try? await Task.sleep(for: pause)
-        let samples = heard.all
-        guard !Task.isCancelled, samples.count >= minimumSamples, samples.count > readCount
+        let total = heard.count
+        guard !Task.isCancelled, total - windowStart >= minimumSamples, total > readCount
         else { continue }
-        readCount = samples.count
-        if let text = await SpeechModel.shared.transcribe(samples, locale: locale),
+        readCount = total
+        var window = heard.samples(from: windowStart)
+        if window.count > maxWindowSamples {
+          let split = Self.quietestSplit(in: window)
+          let head = Array(window[..<split])
+          if let text = await SpeechModel.shared.transcribe(head, locale: locale),
+            !Task.isCancelled
+          {
+            committed = Self.join(committed, text)
+          }
+          windowStart += split
+          window = Array(window[split...])
+          guard window.count >= minimumSamples else { continue }
+        }
+        if let text = await SpeechModel.shared.transcribe(window, locale: locale),
           !Task.isCancelled
         {
-          onText(text)
+          onText(Self.join(committed, text))
         }
       }
     }
+  }
+
+  private static func join(_ committed: String, _ text: String) -> String {
+    committed.isEmpty ? text : "\(committed) \(text)"
+  }
+
+  /// The quietest 100 ms frame in the last two seconds of the window, so the cut lands between words.
+  private static func quietestSplit(in samples: [Float]) -> Int {
+    let end = samples.count
+    let begin = max(minimumSamples, end - splitSearchSamples)
+    var best = end
+    var bestEnergy = Float.greatestFiniteMagnitude
+    var frame = begin
+    while frame + splitFrameSamples <= end {
+      var energy: Float = 0
+      for index in frame..<(frame + splitFrameSamples) { energy += samples[index] * samples[index] }
+      if energy < bestEnergy {
+        bestEnergy = energy
+        best = frame + splitFrameSamples / 2
+      }
+      frame += splitFrameSamples
+    }
+    return best
   }
 
   func stop() async {
@@ -77,7 +120,9 @@ private final class SampleStore: @unchecked Sendable {
   private let lock = NSLock()
   private var samples: [Float] = []
 
-  var all: [Float] { lock.withLock { samples } }
+  var count: Int { lock.withLock { samples.count } }
+
+  func samples(from start: Int) -> [Float] { lock.withLock { Array(samples[start...]) } }
 
   func append(_ new: UnsafeBufferPointer<Float>) {
     lock.withLock { samples.append(contentsOf: new) }

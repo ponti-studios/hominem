@@ -133,3 +133,30 @@ struct PencilGlyph: View {
     }
   }
 }
+
+struct CancelGlyph: View {
+  let done: Bool
+  let animated: Bool
+
+  var body: some View {
+    ZStack {
+      Path { p in
+        p.move(to: CGPoint(x: 3, y: 3))
+        p.addLine(to: CGPoint(x: 11, y: 11))
+        p.move(to: CGPoint(x: 11, y: 3))
+        p.addLine(to: CGPoint(x: 3, y: 11))
+      }
+      .stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+      .opacity(done ? 0 : 1)
+      Path { p in
+        p.move(to: CGPoint(x: 2.5, y: 7.5))
+        p.addLine(to: CGPoint(x: 5.8, y: 10.8))
+        p.addLine(to: CGPoint(x: 11.8, y: 3.4))
+      }
+      .trim(from: 0, to: done ? 1 : 0)
+      .stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+    }
+    .frame(width: 14, height: 14)
+    .animation(animated ? .easeOut(duration: 0.3) : nil, value: done)
+  }
+}

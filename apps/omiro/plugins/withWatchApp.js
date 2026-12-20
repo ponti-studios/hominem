@@ -5,7 +5,8 @@ const { withDangerousMod, withXcodeProject } = require('expo/config-plugins');
 
 const WATCH_TARGET = 'OmiroWatch';
 const WATCH_SOURCE_NAME = 'OmiroWatch';
-const THAMES_CORE_RELATIVE_PATH = '../../../packages/thames-core';
+// From the generated ios/ directory to the local Swift package next to the Watch app sources.
+const WATCH_CORE_RELATIVE_PATH = '../watch/OmiroWatchCore';
 const SWIFT_PRODUCTS = [
   'WatchLinkModel',
   'WatchDecision',
@@ -45,13 +46,13 @@ function addSwiftPackageProducts(project, objects, watchTarget) {
   const existingPackage = Object.keys(objects.XCLocalSwiftPackageReference).find(
     (key) =>
       !key.endsWith('_comment') &&
-      objects.XCLocalSwiftPackageReference[key].relativePath === THAMES_CORE_RELATIVE_PATH,
+      objects.XCLocalSwiftPackageReference[key].relativePath === WATCH_CORE_RELATIVE_PATH,
   );
   const packageUuid = existingPackage ?? project.generateUuid();
   if (!existingPackage) {
     objects.XCLocalSwiftPackageReference[packageUuid] = {
       isa: 'XCLocalSwiftPackageReference',
-      relativePath: THAMES_CORE_RELATIVE_PATH,
+      relativePath: WATCH_CORE_RELATIVE_PATH,
     };
     objects.XCLocalSwiftPackageReference[`${packageUuid}_comment`] =
       `XCLocalSwiftPackageReference "${WATCH_SOURCE_NAME}"`;

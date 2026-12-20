@@ -113,7 +113,7 @@ export type HealthDailySummaryOutput = z.output<typeof healthDailySummaryOutputS
 export type HealthRecentWorkoutsOutput = z.output<typeof healthRecentWorkoutsOutputSchema>;
 export type HealthSleepSummaryOutput = z.output<typeof healthSleepSummaryOutputSchema>;
 
-// ── Symptoms, visits, kitchen (docs/tasks/health-domain.md) ──────────
+// ── Symptoms, visits, kitchen (see the header of rpc/routes/health.ts) ──
 // The wearable-metrics schemas above are a separate concern (observations/
 // activities); these cover the personal record-keeping side.
 

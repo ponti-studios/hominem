@@ -1,8 +1,6 @@
 import EventKit
 import Foundation
 
-private let sharedCalendarStore = EKEventStore()
-
 func createCalendarEvent(
   title: String,
   startDate: String,
@@ -10,18 +8,13 @@ func createCalendarEvent(
   location: String?,
   recurrenceRuleValue: String?
 ) throws -> [String: Any] {
-  guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
-    throw OnDeviceAIException.missingPermission
-  }
+  try requireCalendarAccess()
 
   guard let start = iso8601Date(startDate), let end = iso8601Date(endDate), start < end else {
-    throw OnDeviceAIException(
-      code: "INVALID_DATE_RANGE",
-      message: "Calendar event dates must be ISO 8601 timestamps."
-    )
+    throw OnDeviceAIException.invalidDateRange
   }
 
-  let store = sharedCalendarStore
+  let store = calendarStore
   guard let calendar = store.defaultCalendarForNewEvents else {
     throw OnDeviceAIException(
       code: "CALENDAR_UNAVAILABLE",
@@ -42,23 +35,18 @@ func createCalendarEvent(
     throw OnDeviceAIException.writeFailed(error)
   }
 
-  return calendarEventRecord(event, formatter: ISO8601DateFormatter())
+  return calendarEventRecord(event)
 }
 
 func fetchCalendarEvent(id: String) throws -> [String: Any] {
-  guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
-    throw OnDeviceAIException.missingPermission
-  }
+  try requireCalendarAccess()
 
-  let store = sharedCalendarStore
+  let store = calendarStore
   guard let event = store.event(withIdentifier: id) else {
-    throw OnDeviceAIException(
-      code: "EVENT_NOT_FOUND",
-      message: "This calendar event is no longer available."
-    )
+    throw OnDeviceAIException.eventNotFound
   }
 
-  return calendarEventRecord(event, formatter: ISO8601DateFormatter())
+  return calendarEventRecord(event)
 }
 
 func updateCalendarEvent(
@@ -66,22 +54,14 @@ func updateCalendarEvent(
   patch: [String: Any],
   recurrenceScope: String
 ) throws -> [String: Any] {
-  guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
-    throw OnDeviceAIException.missingPermission
-  }
+  try requireCalendarAccess()
 
-  let store = sharedCalendarStore
+  let store = calendarStore
   guard let event = store.event(withIdentifier: id) else {
-    throw OnDeviceAIException(
-      code: "EVENT_NOT_FOUND",
-      message: "This calendar event is no longer available."
-    )
+    throw OnDeviceAIException.eventNotFound
   }
   guard event.calendar?.allowsContentModifications ?? false else {
-    throw OnDeviceAIException(
-      code: "EVENT_READ_ONLY",
-      message: "This calendar does not allow changes from Omiro."
-    )
+    throw OnDeviceAIException.eventReadOnly
   }
 
   if let title = patch["title"] as? String {
@@ -103,10 +83,7 @@ func updateCalendarEvent(
   let start = try patchDate(patch, key: "startDate") ?? existingStart
   let end = try patchDate(patch, key: "endDate") ?? existingEnd
   guard start < end else {
-    throw OnDeviceAIException(
-      code: "INVALID_DATE_RANGE",
-      message: "Calendar event dates must be ISO 8601 timestamps."
-    )
+    throw OnDeviceAIException.invalidDateRange
   }
   event.startDate = start
   event.endDate = end
@@ -116,26 +93,18 @@ func updateCalendarEvent(
   } catch {
     throw OnDeviceAIException.writeFailed(error)
   }
-  return calendarEventRecord(event, formatter: ISO8601DateFormatter())
+  return calendarEventRecord(event)
 }
 
 func deleteCalendarEvent(id: String, recurrenceScope: String) throws {
-  guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
-    throw OnDeviceAIException.missingPermission
-  }
+  try requireCalendarAccess()
 
-  let store = sharedCalendarStore
+  let store = calendarStore
   guard let event = store.event(withIdentifier: id) else {
-    throw OnDeviceAIException(
-      code: "EVENT_NOT_FOUND",
-      message: "This calendar event is no longer available."
-    )
+    throw OnDeviceAIException.eventNotFound
   }
   guard event.calendar?.allowsContentModifications ?? false else {
-    throw OnDeviceAIException(
-      code: "EVENT_READ_ONLY",
-      message: "This calendar does not allow changes from Omiro."
-    )
+    throw OnDeviceAIException.eventReadOnly
   }
 
   do {

@@ -2,11 +2,12 @@
 // description: the repository is public, so CI logs must not carry issue text.
 
 const MAX_WORDS = 150;
-const MAX_NOW_BULLETS = 3;
 const AGENT_NOTES = /^(\+\+\+|>>>) Agent notes[ \t]*$/m;
-const BULLET = /^\s*[-*] /;
 const CHECKBOX = /^\s*[-*] \[[ xX]\] /;
-const NOW_HEADING = /^Now \((\d{4}-\d{2}-\d{2})\)$/;
+// The template used to have a dated "Now" section. Issues written then still carry one; it's
+// ignored (not required, not counted, not checked) until they're cleaned up.
+const LEGACY_NOW_HEADING = /^Now \(\d{4}-\d{2}-\d{2}\)$/;
+const LEGACY_NOW_PART = /^## Now \(\d{4}-\d{2}-\d{2}\)\s*$/m;
 const GOAL_HEADING = /^(\*\*)?Goal(\*\*)?$/;
 const REQUIREMENTS = /^## Requirements[ \t]*$/m;
 const ISSUE_LINK = /linear\.app\/([\w-]+)\/issue\/([A-Z][A-Z0-9]*-\d+)/g;
@@ -33,7 +34,7 @@ function parse(body) {
 }
 
 function kindOf(heading) {
-  if (NOW_HEADING.test(heading)) return 'Now';
+  if (LEGACY_NOW_HEADING.test(heading)) return 'Now';
   return ['Done when', 'Decisions', 'Requirements', 'Steps to reproduce'].includes(heading)
     ? heading
     : null;
@@ -43,18 +44,14 @@ function kindOf(heading) {
 function countWords(body, isGroup) {
   return body
     .split(/^(?=## )/m)
-    .filter((part) => !(isGroup && REQUIREMENTS.test(part)))
+    .filter(
+      (part) => !(isGroup && REQUIREMENTS.test(part)) && !LEGACY_NOW_PART.test(part.split('\n')[0]),
+    )
     .join('')
     .replace(/\]\([^)]*\)/g, ']')
     .replace(/<[^>]*>/g, ' issue ')
     .split(/\s+/)
     .filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
-}
-
-/** The date on the "Now" heading, or null when there is none. */
-export function nowDate(description) {
-  const { sections } = parse(splitNotes(description ?? '').body);
-  return sections.map(({ heading }) => NOW_HEADING.exec(heading)?.[1]).find(Boolean) ?? null;
 }
 
 /** What breaks the template. A group is an issue with sub-issues. */
@@ -73,8 +70,9 @@ export function templateProblems(description, { isGroup }) {
   const seen = new Set();
   for (const { heading, lines } of goalHeading ? sections.slice(1) : sections) {
     const kind = kindOf(heading);
+    if (kind === 'Now') continue;
     if (!kind) {
-      problems.push('Remove headings that are not in the template ("Now" needs a date).');
+      problems.push('Remove headings that are not in the template.');
       continue;
     }
     if (seen.has(kind)) problems.push(`Keep one "${kind}" section.`);
@@ -85,9 +83,6 @@ export function templateProblems(description, { isGroup }) {
     }
     if (!isGroup && kind === 'Requirements') {
       problems.push('Only a group issue has "Requirements".');
-    }
-    if (kind === 'Now' && lines.filter((line) => BULLET.test(line)).length > MAX_NOW_BULLETS) {
-      problems.push(`Keep "Now" to ${MAX_NOW_BULLETS} bullets.`);
     }
     if (kind === 'Done when' && !lines.some((line) => CHECKBOX.test(line))) {
       problems.push('Write "Done when" as checkboxes.');
@@ -102,18 +97,10 @@ export function templateProblems(description, { isGroup }) {
   return [...new Set(problems)];
 }
 
-/** Whether a pull request's issue describes the work as of its latest commit. Dates are UTC. */
-export function pullRequestProblems(issue, { committedAt, today }) {
+/** Whether a pull request's issue follows the template. It must be a sub-issue, not a group. */
+export function pullRequestProblems(issue) {
   const problems = templateProblems(issue.description, issue);
-  if (issue.isGroup) return [...problems, 'Link a sub-issue, not a group issue.'];
-  const date = nowDate(issue.description);
-  const committed = new Date(committedAt).toISOString().slice(0, 10);
-  const tomorrow = new Date(Date.parse(today) + 86_400_000).toISOString().slice(0, 10);
-  if (!date) problems.push('Add "## Now (YYYY-MM-DD)" saying what is left.');
-  else if (date < committed) {
-    problems.push(`"Now" is dated ${date}, before the latest commit on ${committed}. Update it.`);
-  } else if (date > tomorrow) problems.push(`"Now" is dated ${date}, which is in the future.`);
-  return problems;
+  return issue.isGroup ? [...problems, 'Link a sub-issue, not a group issue.'] : problems;
 }
 
 /** The Linear issues a description links to, in any workspace. */
@@ -131,31 +118,19 @@ function linkProblems({ description, workspace }, existing) {
   });
 }
 
-function freshnessProblems({ description, state, isGroup }, today) {
-  if (state !== 'started' || isGroup) return [];
-  const date = nowDate(description);
-  if (!date) return ['Started, so add a dated "Now".'];
-  const age = Math.floor((Date.parse(today) - Date.parse(date)) / 86_400_000);
-  return age > 7 ? [`"Now" is ${age} days old.`] : [];
-}
-
 /**
- * Problems for an issue outside a pull request: format, group state, dead links and a "Now" that
- * fell behind. `existing` holds the linked issue IDs that still exist.
+ * Problems for an issue outside a pull request: format, group state and dead links. `existing`
+ * holds the linked issue IDs that still exist.
  */
-export function auditProblems(issue, { today, existing }) {
+export function auditProblems(issue, { existing }) {
   if (issue.state === 'completed') {
-    return [
-      ...(nowDate(issue.description) ? ['Finished, so delete "Now".'] : []),
-      ...(issue.hasOpenSubIssues ? ['Finished, but a sub-issue is still open.'] : []),
-    ];
+    return issue.hasOpenSubIssues ? ['Finished, but a sub-issue is still open.'] : [];
   }
   const emptied = issue.isGroup && !issue.hasOpenSubIssues;
   return [
     ...new Set([
       ...templateProblems(issue.description, issue),
       ...(emptied ? ['No sub-issue is open: close the group or add one.'] : []),
-      ...freshnessProblems(issue, today),
       ...linkProblems(issue, existing),
     ]),
   ];

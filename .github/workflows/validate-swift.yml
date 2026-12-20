@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths: &swift-paths
-      - 'packages/hominem-swift/**'
-      - 'packages/thames-core/**'
+      - 'packages/hominem-auth/**'
+      - 'apps/omiro/watch/OmiroWatchCore/**'
       - '.github/workflows/validate-swift.yml'
   pull_request:
     branches: [main, preview]
@@ -19,12 +19,12 @@ permissions:
   contents: read
 
 jobs:
-  validate-swift:
+  validate-hominem-auth:
     runs-on: macos-26
     timeout-minutes: 30
     defaults:
       run:
-        working-directory: packages/hominem-swift
+        working-directory: packages/hominem-auth
     steps:
       - name: checkout-repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -41,7 +41,7 @@ jobs:
           if ! command -v swift-format >/dev/null 2>&1; then
             brew install swift-format
           fi
-          swift-format lint --recursive Package.swift packages/*/Sources packages/*/Tests
+          swift-format lint --recursive Package.swift Sources Tests
 
       - name: watchos-hominem-auth-build
         run: |
@@ -58,12 +58,12 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -quiet build
 
-  validate-thames-core:
+  validate-omiro-watch-core:
     runs-on: macos-26
     timeout-minutes: 30
     defaults:
       run:
-        working-directory: packages/thames-core
+        working-directory: apps/omiro/watch/OmiroWatchCore
     steps:
       - name: checkout-repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

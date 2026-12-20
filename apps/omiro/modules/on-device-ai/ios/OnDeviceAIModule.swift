@@ -68,7 +68,6 @@ public class OnDeviceAIModule: Module {
       let events = try await MainActor.run {
         try OnDeviceAICalendarCoordinator.shared.events(from: start, to: end, limit: nil)
       }
-      let formatter = ISO8601DateFormatter()
       do {
         return try CalendarAvailability.openings(
           events: events,
@@ -78,8 +77,8 @@ public class OnDeviceAIModule: Module {
           durationMinutes: durationMinutes
         ).map { choice in
           var record = AvailabilityChoiceRecord()
-          record.startDate = formatter.string(from: choice.startDate)
-          record.endDate = formatter.string(from: choice.endDate)
+          record.startDate = iso8601String(choice.startDate)
+          record.endDate = iso8601String(choice.endDate)
           return record
         }
       } catch {
@@ -105,19 +104,8 @@ public class OnDeviceAIModule: Module {
       let events = try await MainActor.run {
         try OnDeviceAICalendarCoordinator.shared.events(from: start, to: end, limit: nil)
       }
-      let formatter = ISO8601DateFormatter()
-      return CalendarEventMatcher.matches(events: events, query: query).map { event in
-        var summary = CalendarEventSummaryRecord()
-        summary.id = event.id
-        summary.title = event.title
-        summary.startDate = formatter.string(from: event.startDate)
-        summary.endDate = formatter.string(from: event.endDate)
-        summary.isAllDay = event.isAllDay
-        summary.location = event.location
-        summary.calendarTitle = event.calendarTitle
-        summary.isEditable = event.isEditable
-        return summary
-      }
+      return CalendarEventMatcher.matches(events: events, query: query)
+        .map(CalendarEventSummaryRecord.init)
     }
 
     AsyncFunction("createCalendarEvent") { (

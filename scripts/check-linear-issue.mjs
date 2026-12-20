@@ -1,7 +1,7 @@
 // Checks Linear issue descriptions against the template in AGENTS.md. Needs LINEAR_API_KEY, which
 // only needs read access.
 //
-//   node scripts/check-linear-issue.mjs           the issue in PR_TITLE, as of PR_COMMITTED_AT
+//   node scripts/check-linear-issue.mjs           the issue in PR_TITLE
 //   node scripts/check-linear-issue.mjs --audit   every open or recently finished Hominem issue
 import { auditProblems, issueLinks, pullRequestProblems } from './lib/linear-issue.mjs';
 
@@ -88,7 +88,7 @@ async function existingIssues(ids) {
   return found;
 }
 
-async function audit(today) {
+async function audit() {
   const project = { name: { eq: 'Hominem' } };
   const issues = [
     ...(await list({
@@ -100,27 +100,25 @@ async function audit(today) {
   const links = issues.flatMap((issue) => issueLinks(issue.description));
   const existing = await existingIssues(links.map((link) => link.id));
   const stale = issues
-    .map((issue) => ({ id: issue.id, problems: auditProblems(issue, { today, existing }) }))
+    .map((issue) => ({ id: issue.id, problems: auditProblems(issue, { existing }) }))
     .filter(({ problems }) => problems.length > 0);
   for (const { id, problems } of stale) console.log(`${id}\n  ${problems.join('\n  ')}`);
   console.log(`${stale.length} of ${issues.length} issues need attention.`);
   process.exitCode = stale.length > 0 ? 1 : 0;
 }
 
-async function pullRequest(today) {
-  const { PR_TITLE: title, PR_COMMITTED_AT: committedAt } = process.env;
+async function pullRequest() {
+  const { PR_TITLE: title } = process.env;
   const id = /^\[([A-Z]+-\d+)\] /.exec(title ?? '')?.[1];
   if (!id) fail('Start the pull request title with the Linear issue, like "[PON-123] ".');
-  if (!committedAt) fail('Set PR_COMMITTED_AT to the latest commit date.');
   const { issue } = await linear(`query($id: String!) { issue(id: $id) { ${ISSUE_FIELDS} } }`, {
     id,
   });
-  const problems = pullRequestProblems(toIssue(issue), { committedAt, today });
+  const problems = pullRequestProblems(toIssue(issue));
   if (problems.length > 0) {
     fail(`${id} needs an update:\n  ${problems.join('\n  ')}\nThen re-run this check.`);
   }
   console.log(`${id} is current.`);
 }
 
-const today = new Date().toISOString().slice(0, 10);
-await (process.argv.includes('--audit') ? audit(today) : pullRequest(today));
+await (process.argv.includes('--audit') ? audit() : pullRequest());

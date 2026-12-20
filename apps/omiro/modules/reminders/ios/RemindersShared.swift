@@ -5,6 +5,22 @@ import os.log
 
 let remindersLog = OSLog(subsystem: "com.hominem.omiro", category: "Reminders")
 
+/// The one event store for this module. EventKit asks apps to keep a single long-lived store.
+let remindersStore = EKEventStore()
+
+// Formatters are expensive to build and safe to share for read-only parsing and printing.
+private let fractionalISOFormatter: ISO8601DateFormatter = {
+  let formatter = ISO8601DateFormatter()
+  formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+  return formatter
+}()
+
+private let plainISOFormatter: ISO8601DateFormatter = {
+  let formatter = ISO8601DateFormatter()
+  formatter.formatOptions = [.withInternetDateTime]
+  return formatter
+}()
+
 final class RemindersException: Exception, @unchecked Sendable {
   private let messageText: String
   private let codeText: String
@@ -54,9 +70,8 @@ func remindersPermissionStatusString(_ status: EKAuthorizationStatus) -> String 
 }
 
 func requestRemindersAuthorization() async -> EKAuthorizationStatus {
-  let store = EKEventStore()
   do {
-    _ = try await store.requestFullAccessToReminders()
+    _ = try await remindersStore.requestFullAccessToReminders()
   } catch {
     os_log(
       "requestRemindersAuthorization: request failed error=%{public}@",
@@ -100,8 +115,8 @@ func dateFromComponents(_ components: DateComponents?) -> Date? {
 }
 
 func iso8601String(_ date: Date?) -> String? {
-    guard let date else { return nil }
-  return ISO8601DateFormatter().string(from: date)
+  guard let date else { return nil }
+  return plainISOFormatter.string(from: date)
 }
 
 func reminderDateComponents(_ isoValue: String?) throws -> DateComponents? {
@@ -116,14 +131,7 @@ func reminderDateComponents(_ isoValue: String?) throws -> DateComponents? {
 }
 
 func iso8601Date(_ value: String) -> Date? {
-  let fractionalFormatter = ISO8601DateFormatter()
-  fractionalFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-  if let date = fractionalFormatter.date(from: value) {
-    return date
-  }
-  let formatter = ISO8601DateFormatter()
-  formatter.formatOptions = [.withInternetDateTime]
-  return formatter.date(from: value)
+  fractionalISOFormatter.date(from: value) ?? plainISOFormatter.date(from: value)
 }
 
 func locationTitle(_ reminder: EKReminder) -> String? {

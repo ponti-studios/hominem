@@ -5,6 +5,32 @@ import os.log
 
 let onDeviceAILog = OSLog(subsystem: "com.hominem.omiro", category: "OnDeviceAI")
 
+/// The one event store for this module. EventKit asks apps to keep a single long-lived store.
+let calendarStore = EKEventStore()
+
+func requireCalendarAccess() throws {
+  guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
+    throw OnDeviceAIException.missingPermission
+  }
+}
+
+// Formatters are expensive to build and safe to share for read-only parsing and printing.
+private let fractionalISOFormatter: ISO8601DateFormatter = {
+  let formatter = ISO8601DateFormatter()
+  formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+  return formatter
+}()
+
+private let plainISOFormatter: ISO8601DateFormatter = {
+  let formatter = ISO8601DateFormatter()
+  formatter.formatOptions = [.withInternetDateTime]
+  return formatter
+}()
+
+func iso8601String(_ date: Date) -> String {
+  plainISOFormatter.string(from: date)
+}
+
 final class OnDeviceAIException: Exception, @unchecked Sendable {
   private let messageText: String
   private let codeText: String
@@ -25,6 +51,34 @@ final class OnDeviceAIException: Exception, @unchecked Sendable {
     )
   }
 
+  static var invalidDateRange: OnDeviceAIException {
+    OnDeviceAIException(
+      code: "INVALID_DATE_RANGE",
+      message: "Calendar event dates must be ISO 8601 timestamps."
+    )
+  }
+
+  static var eventNotFound: OnDeviceAIException {
+    OnDeviceAIException(
+      code: "EVENT_NOT_FOUND",
+      message: "This calendar event is no longer available."
+    )
+  }
+
+  static var eventReadOnly: OnDeviceAIException {
+    OnDeviceAIException(
+      code: "EVENT_READ_ONLY",
+      message: "This calendar does not allow changes from Omiro."
+    )
+  }
+
+  static var invalidRecurrence: OnDeviceAIException {
+    OnDeviceAIException(
+      code: "INVALID_RECURRENCE_RULE",
+      message: "This recurrence pattern is not supported."
+    )
+  }
+
   static func writeFailed(_ underlying: Error) -> OnDeviceAIException {
     OnDeviceAIException(
       code: "CALENDAR_WRITE_FAILED",
@@ -42,34 +96,20 @@ func dayFormatter() -> DateFormatter {
 }
 
 func iso8601Date(_ value: String) -> Date? {
-  let fractionalFormatter = ISO8601DateFormatter()
-  fractionalFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-  if let date = fractionalFormatter.date(from: value) {
-    return date
-  }
-
-  let formatter = ISO8601DateFormatter()
-  formatter.formatOptions = [.withInternetDateTime]
-  return formatter.date(from: value)
+  fractionalISOFormatter.date(from: value) ?? plainISOFormatter.date(from: value)
 }
 
 func patchDate(_ patch: [String: Any], key: String) throws -> Date? {
   guard patch.keys.contains(key) else { return nil }
   guard let value = patch[key] as? String, let date = iso8601Date(value) else {
-    throw OnDeviceAIException(
-      code: "INVALID_DATE_RANGE",
-      message: "Calendar event dates must be ISO 8601 timestamps."
-    )
+    throw OnDeviceAIException.invalidDateRange
   }
   return date
 }
 
 func calendarRange(startDate: String, endDate: String) throws -> (start: Date, end: Date) {
   guard let start = iso8601Date(startDate), let end = iso8601Date(endDate), start < end else {
-    throw OnDeviceAIException(
-      code: "INVALID_DATE_RANGE",
-      message: "Calendar event dates must be ISO 8601 timestamps."
-    )
+    throw OnDeviceAIException.invalidDateRange
   }
   guard end.timeIntervalSince(start) <= 3650 * 24 * 60 * 60 else {
     throw OnDeviceAIException(
@@ -84,12 +124,12 @@ func stableEventId(_ event: EKEvent) -> String {
   event.eventIdentifier ?? event.calendarItemIdentifier
 }
 
-func calendarEventRecord(_ event: EKEvent, formatter: ISO8601DateFormatter) -> [String: Any] {
+func calendarEventRecord(_ event: EKEvent) -> [String: Any] {
   [
     "id": stableEventId(event),
     "title": event.title ?? "Untitled event",
-    "startDate": formatter.string(from: event.startDate),
-    "endDate": formatter.string(from: event.endDate),
+    "startDate": iso8601String(event.startDate),
+    "endDate": iso8601String(event.endDate),
     "isAllDay": event.isAllDay,
     "location": event.location as Any,
     "calendarTitle": event.calendar?.title as Any,
@@ -113,19 +153,13 @@ func recurrenceRule(_ value: String?) throws -> EKRecurrenceRule? {
   for field in value.uppercased().replacingOccurrences(of: "RRULE:", with: "").split(separator: ";") {
     let parts = field.split(separator: "=", maxSplits: 1).map(String.init)
     guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty, fields[parts[0]] == nil else {
-      throw OnDeviceAIException(
-        code: "INVALID_RECURRENCE_RULE",
-        message: "This recurrence pattern is not supported."
-      )
+      throw OnDeviceAIException.invalidRecurrence
     }
     fields[parts[0]] = parts[1]
   }
   let supportedFields: Set<String> = ["FREQ", "INTERVAL", "BYDAY", "COUNT"]
   guard fields.keys.allSatisfy(supportedFields.contains) else {
-    throw OnDeviceAIException(
-      code: "INVALID_RECURRENCE_RULE",
-      message: "This recurrence pattern is not supported."
-    )
+    throw OnDeviceAIException.invalidRecurrence
   }
   let frequency: EKRecurrenceFrequency
   switch fields["FREQ"] {
@@ -134,10 +168,7 @@ func recurrenceRule(_ value: String?) throws -> EKRecurrenceRule? {
   case "MONTHLY": frequency = .monthly
   case "YEARLY": frequency = .yearly
   default:
-    throw OnDeviceAIException(
-      code: "INVALID_RECURRENCE_RULE",
-      message: "This recurrence pattern is not supported."
-    )
+    throw OnDeviceAIException.invalidRecurrence
   }
   let interval = max(Int(fields["INTERVAL"] ?? "1") ?? 1, 1)
   var weekdays: [EKRecurrenceDayOfWeek] = []
@@ -151,19 +182,13 @@ func recurrenceRule(_ value: String?) throws -> EKRecurrenceRule? {
     case "SA": weekdays.append(EKRecurrenceDayOfWeek(.saturday))
     case "SU": weekdays.append(EKRecurrenceDayOfWeek(.sunday))
     default:
-      throw OnDeviceAIException(
-        code: "INVALID_RECURRENCE_RULE",
-        message: "This recurrence pattern is not supported."
-      )
+      throw OnDeviceAIException.invalidRecurrence
     }
   }
   var end: EKRecurrenceEnd?
   if let count = fields["COUNT"] {
     guard let occurrences = Int(count), occurrences > 0 else {
-      throw OnDeviceAIException(
-        code: "INVALID_RECURRENCE_RULE",
-        message: "This recurrence pattern is not supported."
-      )
+      throw OnDeviceAIException.invalidRecurrence
     }
     end = EKRecurrenceEnd(occurrenceCount: occurrences)
   }
@@ -189,6 +214,35 @@ struct CalendarEventSummaryRecord: Record {
   @Field var location: String?
   @Field var calendarTitle: String?
   @Field var isEditable: Bool = false
+}
+
+extension CalendarEventSummary {
+  init(_ event: EKEvent) {
+    self.init(
+      id: stableEventId(event),
+      title: event.title ?? "Untitled event",
+      startDate: event.startDate,
+      endDate: event.endDate,
+      isAllDay: event.isAllDay,
+      location: event.location,
+      calendarTitle: event.calendar?.title,
+      isEditable: event.calendar?.allowsContentModifications ?? false
+    )
+  }
+}
+
+extension CalendarEventSummaryRecord {
+  init(_ event: CalendarEventSummary) {
+    self.init()
+    id = event.id
+    title = event.title
+    startDate = iso8601String(event.startDate)
+    endDate = iso8601String(event.endDate)
+    isAllDay = event.isAllDay
+    location = event.location
+    calendarTitle = event.calendarTitle
+    isEditable = event.isEditable
+  }
 }
 
 struct CalendarDraftRecord: Record {
@@ -225,9 +279,8 @@ func permissionStatusString(_ status: EKAuthorizationStatus) -> String {
 }
 
 func requestCalendarAuthorization() async -> EKAuthorizationStatus {
-  let store = EKEventStore()
   do {
-    _ = try await store.requestFullAccessToEvents()
+    _ = try await calendarStore.requestFullAccessToEvents()
   } catch {
     os_log(
       "requestCalendarAuthorization: request failed error=%{public}@",

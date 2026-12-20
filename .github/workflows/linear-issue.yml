@@ -1,7 +1,7 @@
 name: linear-issue
 
-# Fails a pull request whose Linear issue doesn't describe the work as it stands. After updating the
-# issue, re-run the job: editing Linear doesn't trigger it.
+# Fails a pull request whose Linear issue breaks the template. After fixing the issue, re-run the
+# job: editing Linear doesn't trigger it.
 on:
   pull_request:
     branches: [main]
@@ -30,13 +30,8 @@ jobs:
 
       - name: check-issue
         env:
-          GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           # Passed through the environment because anyone can write a title.
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
-          set -euo pipefail
-          PR_COMMITTED_AT="$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA" --jq .commit.committer.date)"
-          export PR_COMMITTED_AT
           node scripts/check-linear-issue.mjs

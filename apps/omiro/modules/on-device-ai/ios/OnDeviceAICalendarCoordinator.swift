@@ -7,71 +7,41 @@ import UIKit
 final class OnDeviceAICalendarCoordinator: NSObject, @preconcurrency EKEventEditViewDelegate {
   static let shared = OnDeviceAICalendarCoordinator()
 
-  private let store = EKEventStore()
+  private let store = calendarStore
   private var editorContinuation: CheckedContinuation<String, Never>?
   private var presentationToken: UUID?
   private var presentedToken: UUID?
   private static let editorPresentationGraceNanoseconds: UInt64 = 5_000_000_000
 
   func summaries(startDate: String, endDate: String) throws -> [CalendarEventSummaryRecord] {
-    guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
-      throw OnDeviceAIException.missingPermission
-    }
+    try requireCalendarAccess()
     let range = try calendarRange(startDate: startDate, endDate: endDate)
     let predicate = store.predicateForEvents(withStart: range.start, end: range.end, calendars: nil)
-    let formatter = ISO8601DateFormatter()
     return store.events(matching: predicate)
       .sorted { $0.startDate < $1.startDate }
       .prefix(100)
-      .map { event in
-        var summary = CalendarEventSummaryRecord()
-        summary.id = stableEventId(event)
-        summary.title = event.title ?? "Untitled event"
-        summary.startDate = formatter.string(from: event.startDate)
-        summary.endDate = formatter.string(from: event.endDate)
-        summary.isAllDay = event.isAllDay
-        summary.location = event.location
-        summary.calendarTitle = event.calendar?.title
-        summary.isEditable = event.calendar?.allowsContentModifications ?? false
-        return summary
-      }
+      .map { CalendarEventSummaryRecord(CalendarEventSummary($0)) }
   }
 
   func events(from startDate: Date, to endDate: Date, limit: Int? = 20) throws -> [CalendarEventSummary] {
-    guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
-      throw OnDeviceAIException.missingPermission
-    }
+    try requireCalendarAccess()
     let predicate = store.predicateForEvents(withStart: startDate, end: endDate, calendars: nil)
     let events = store.events(matching: predicate).sorted { $0.startDate < $1.startDate }
     let boundedEvents = limit.map { Array(events.prefix($0)) } ?? events
-    return boundedEvents
-      .map { event in
-        CalendarEventSummary(
-          id: stableEventId(event),
-          title: event.title ?? "Untitled event",
-          startDate: event.startDate,
-          endDate: event.endDate,
-          isAllDay: event.isAllDay,
-          location: event.location,
-          calendarTitle: event.calendar?.title,
-          isEditable: event.calendar?.allowsContentModifications ?? false
-        )
-      }
+    return boundedEvents.map(CalendarEventSummary.init)
   }
 
   func presentEvent(id: String) async throws -> String {
-    guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
-      throw OnDeviceAIException.missingPermission
-    }
+    try requireCalendarAccess()
     guard let event = store.event(withIdentifier: id) else {
-      throw OnDeviceAIException(code: "EVENT_NOT_FOUND", message: "This calendar event is no longer available.")
+      throw OnDeviceAIException.eventNotFound
     }
     return await present(event: event)
   }
 
   func presentDraft(_ draft: CalendarDraftRecord) async throws -> String {
     guard let start = iso8601Date(draft.startDate), let end = iso8601Date(draft.endDate) else {
-      throw OnDeviceAIException(code: "INVALID_DATE_RANGE", message: "Calendar event dates must be ISO 8601 timestamps.")
+      throw OnDeviceAIException.invalidDateRange
     }
     return try await presentDraft(
       CalendarDraft(
@@ -87,11 +57,9 @@ final class OnDeviceAICalendarCoordinator: NSObject, @preconcurrency EKEventEdit
   }
 
   func presentDraft(_ draft: CalendarDraft) async throws -> String {
-    guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
-      throw OnDeviceAIException.missingPermission
-    }
+    try requireCalendarAccess()
     guard draft.startDate < draft.endDate else {
-      throw OnDeviceAIException(code: "INVALID_DATE_RANGE", message: "Calendar event dates must be ISO 8601 timestamps.")
+      throw OnDeviceAIException.invalidDateRange
     }
     let event = EKEvent(eventStore: store)
     event.title = draft.title
