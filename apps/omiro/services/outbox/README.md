@@ -1,17 +1,3 @@
----
-title: Durable outbox
-summary: Implemented isolated, pluggable durable outbox that protects new voice and Watch turns through capture, delivery, recovery, retry, and discard.
-type: architecture
-status: active
-owner: charlesponti
-tags: [omiro, outbox, voice, watch, durability, design]
-related:
-  - ./architecture.md
-  - ./migration.md
-  - ./features.md
-updated: 2026-12-18
----
-
 # Durable outbox
 
 The outbox is a **generic container**, not a chat or voice feature. It owns durable state, ordering, retries, recovery and asset cleanup. Features plug in handlers that know what an operation means. The container has no imports from chat, voice, Watch, React Native, or Expo UI code.
@@ -147,10 +133,7 @@ interface OutboxPlugin<TPayload = unknown> {
     ctx: OutboxAttemptContext<TPayload>,
     operation: OutboxRecord<TPayload>,
   ): Promise<OutboxOutcome>;
-  onDelivered?(
-    operation: OutboxRecord<TPayload>,
-    result: unknown,
-  ): Promise<void>;
+  onDelivered?(operation: OutboxRecord<TPayload>, result: unknown): Promise<void>;
   onDiscard?(operation: OutboxRecord<TPayload>): Promise<void>;
 }
 
@@ -308,10 +291,10 @@ Rules for the chat plug-in:
 
 ## How features plug in
 
-| Plug-in | Capture | Durable payload | Execute | Reconcile | Cleanup |
-| --- | --- | --- | --- | --- | --- |
-| `phone-voice-turn` | `useVoiceComposerInput` stops recording on the auto-send voice path; facade stages the file | `target`, `generationId`, `transcript?`, `endedAt` | Transcribe if `transcript` missing → checkpoint → submit chat turn | Same as chat adapter rules | Delete managed audio after delivery or discard; remove pending UI state |
-| `watch-chat-turn` | `WatchBridgeProvider` receives/recover a clip; facade records external clip ref + resolved target | `turnId`, `taskIdentifier?`, `target`, `generationId`, `transcript?` | Transcript checkpoint (if needed) → submit chat turn | Same as chat adapter rules | `completeRecording` + `endProcessing` after delivery; discard ack after discard |
+| Plug-in            | Capture                                                                                           | Durable payload                                                      | Execute                                                            | Reconcile                  | Cleanup                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------- | ------------------------------------------------------------------------------- |
+| `phone-voice-turn` | `useVoiceComposerInput` stops recording on the auto-send voice path; facade stages the file       | `target`, `generationId`, `transcript?`, `endedAt`                   | Transcribe if `transcript` missing → checkpoint → submit chat turn | Same as chat adapter rules | Delete managed audio after delivery or discard; remove pending UI state         |
+| `watch-chat-turn`  | `WatchBridgeProvider` receives/recover a clip; facade records external clip ref + resolved target | `turnId`, `taskIdentifier?`, `target`, `generationId`, `transcript?` | Transcript checkpoint (if needed) → submit chat turn               | Same as chat adapter rules | `completeRecording` + `endProcessing` after delivery; discard ack after discard |
 
 Target rules:
 
@@ -349,19 +332,15 @@ apps/omiro/services/watch/outbox/
 
 The composition root registers the two plug-ins; the core knows only the `OutboxPlugin` port. Tests can use an in-memory store and fake chat/bridge adapters to cover restart, duplicate delivery, lease recovery, ambiguity, retry, discard, account switching, and asset cleanup before device testing.
 
-## Implementation status
+## Where things are
 
-Implemented in `apps/omiro`:
-
-- Isolated container core: `services/outbox/core/` (`OutboxPlugin`, store/asset/logger ports, ordering lanes, leases, idempotent enqueue, checkpointing, backoff, recovery/reconcile, retry, discard, account cleanup, snapshots).
-- Expo adapters: `services/outbox/expo/` (`omiro-outbox.db` SQLite schema, `Omiro/Outbox` file staging, runtime composition root, provider/hooks, account clear handler).
+- Core: `core/` (container, ports, state machine). Expo adapters: `expo/` (`omiro-outbox.db`, `Omiro/Outbox` staging, provider and hooks).
 - Plug-ins: `services/chat/outbox/chat-turn-adapter.ts`, `services/voice/outbox/phone-voice-turn-plugin.ts`, `services/watch/outbox/watch-chat-turn-plugin.ts`.
-- Capture wiring: phone auto-send voice recordings stage into the outbox when recording stops; Watch recordings stage an external clip reference and resolved target instead of transcribing in memory.
-- UI projection: `components/outbox/PendingOutboxTurns.tsx` shows transcribing/sending/retrying/error state with Retry and Discard in chat and new-chat docks; Watch status derives thinking/error from outbox operations.
-- Cleanup: sign-out/session reset clears the account through `clearOutboxAccount`; Watch discard acknowledges with `discardRecording` and removes the durable clip.
-- Tests: container state machine/recovery/ordering, SQLite store round-trips, file asset staging/cleanup, plug-ins, chat adapter, Watch provider, and pending-turn UI.
+- UI: `components/outbox/PendingOutboxTurns.tsx` (transcribing, sending, retrying and error state, with Retry and Discard).
+- Sign-out and session reset clear the account through `clearOutboxAccount`.
 
-Still to verify or follow up:
+## Known gaps
 
-- Manual offline-to-online device journey proving one delivery and safe recording/clip removal, plus physical Watch round-trip.
-- Orphan-asset maintenance wiring and the `new-chat` lane chat-id binding decision noted above.
+- No device evidence yet for the offline-to-online journey (one delivery, then safe recording and clip removal) or a physical Watch round-trip.
+- Orphan-asset maintenance isn't wired up.
+- Binding later queued `new-chat` turns to the first accepted chat id is an open product decision. Each operation keeps the target stored at capture time.

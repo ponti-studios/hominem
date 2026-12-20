@@ -1,8 +1,8 @@
 # Omiro agent instructions
 
-Scoped to `apps/omiro`. The root [AGENTS.md](../../AGENTS.md) is the primary
-instruction authority; this file adds mobile-specific detail and must not
-duplicate or contradict it.
+Scoped to `apps/omiro`. The root [AGENTS.md](../../AGENTS.md) is the primary authority; this file adds
+mobile-specific detail and must not repeat or contradict it. Setup, architecture and release steps
+are in [README.md](README.md).
 
 ## Expo and EAS
 
@@ -28,6 +28,7 @@ just mobile rebuild              # first run or native/config change
 just mobile run                  # everyday JS/TS development
 just mobile check                # focused CI-equivalent lane
 just mobile maestro [flow]       # run isolated E2E Metro and collect device evidence
+just mobile doctor               # read-only environment checks, with a fix named for each problem
 ```
 
 ## Evidence
@@ -108,12 +109,6 @@ appId: com.pontistudios.hakumi.dev
 - takeScreenshot: /tmp/omiro_step
 ```
 
-Tap targets use the React Native `testID` prop. Key IDs already in the codebase:
-
-- `feed-composer` — the composer shell on the home screen
-- `feed-composer-input` — the text input inside the home composer
-- `chat-composer` / `chat-composer-input` — same for the chat detail screen
-- `health-open-body` — the Body row on the health dashboard
-- `health-body-screen` / `health-body-weight` / `health-body-connect` — the Body screen, its weight hero, and the Connect Apple Health button
+Tap targets use the React Native `testID` prop. Find the IDs in the source rather than guessing.
 
 **Known issue — always tap by `id`, not by fuzzy text:** iOS's accessibility tree merges all children of a screen (e.g. a bottom sheet) into a single node whenever no text field currently has focus. When that happens, `tapOn: text: '...'` (or the Maestro MCP `tap_on` tool's `text` param) resolves to the center point of that merged node's bounds — which is often the modal backdrop, not the element you meant — and silently dismisses the sheet instead of tapping the target. Tapping by `id` (i.e. the element's `testID`) works reliably regardless of focus state and does not suffer from this merging. Prefer `id` selectors over `text` selectors for anything inside a modal/sheet.

@@ -1,100 +1,47 @@
 # Hominem API
 
-A Hono API with shared authentication, data access, and worker integrations.
+The Hono HTTP server and BullMQ workers behind everything else: identity (Better Auth), data,
+chat generation, speech, MCP and background jobs. Entry points are `src/index.ts` (HTTP) and
+`src/worker.ts` (jobs). Implementation rules are in [AGENTS.md](AGENTS.md).
 
-## Quick Start
+## Run it
 
 ```bash
-just setup
-pnpm --filter @hominem/api dev
+pnpm --filter @hominem/api dev     # from the repo root
 ```
 
-## How To Think About The Commands
+It listens on `:4040` and shows up at `https://api.hominem.localhost` under the portless proxy.
+Env bootstrapping for a new worktree and proxy setup are in the
+[`hominem-development` skill](../../.agents/skills/hominem-development/SKILL.md).
 
-| Need                    | Run                                      | When to use it                          |
-| ----------------------- | ---------------------------------------- | --------------------------------------- |
-| Start local development | `pnpm --filter @hominem/api dev`         | Normal day-to-day API work              |
-| Check the API           | `pnpm lint --filter=@hominem/api...` etc | Before commits and PRs                  |
-| Run API tests           | `pnpm test --filter=@hominem/api...`     | Run the test profile and API test suite |
-| Format repo code        | `pnpm format`                            | Apply formatting                        |
-| Check formatting        | `pnpm format:check`                      | Validate formatting without edits       |
+| Need | Run |
+| --- | --- |
+| Standalone worker (local) | `pnpm --filter @hominem/api dev:worker` |
+| Full build (browser assets, server and worker bundles, declarations) | `pnpm --filter @hominem/api build` |
+| Tests, with the checked-in test DB and auth profile | `pnpm test --filter=@hominem/api...` |
+| Lint, typecheck, format check | `pnpm lint` / `pnpm typecheck` / `pnpm format:check` (with `--filter=@hominem/api...`) |
+| Sign in as a dev user | `just otp <email>` |
 
-## Daily Workflow
+Don't run the test script against an ambient `DATABASE_URL`. Use the filtered command above.
+After changing a route or schema, run the full build before touching `apps/web` or `packages/rpc`
+(clients read the emitted declarations).
 
-For most API changes, the loop is simple:
+## Scripted mode (no real email or AI)
 
-1. Start with `pnpm --filter @hominem/api dev`.
-2. Run `pnpm lint --filter=@hominem/api... && pnpm typecheck --filter=@hominem/api... && pnpm build --filter=@hominem/api... && pnpm test --filter=@hominem/api...` before you stop.
+Two switches, both need an API restart:
 
-## Workflow Guide
+- **Email:** `ENV=scripted` captures OTPs in the scripted mailbox. OTPs are never served over HTTP.
+- **AI:** `USE_SCRIPTED_AI=true` gives deterministic replies at the OpenRouter HTTP boundary
+  (default is `false`, real OpenRouter). `.env.scripted` turns it on for the scripted e2e API.
 
-### Local Development
-
-`pnpm --filter @hominem/api dev` starts the API in watch mode through Turbo.
-
-The API process listens on port `4040`; browser-facing development traffic uses
-the Portless URL `https://api.hominem.localhost`.
-
-For local Browser chat and auth verification, two switches control the mocks:
-
-- Email: set `ENV=scripted` in the API environment and restart the API.
-  Captured OTPs are written to the scripted mailbox.
-- AI: set `USE_SCRIPTED_AI=true` in the API environment and restart it
-  (default `false`, so you get real OpenRouter). `.env.scripted` sets it for
-  the scripted e2e API.
-
-Scripted AI uses deterministic local responses at
-the OpenRouter HTTP boundary, including collection tool calls and their
-post-approval completion. The following exact message markers expose the
-timing needed by the Browser playbook:
-
-- `__MAESTRO_SLOW_STREAM__` holds the reply for 9 seconds, long enough for a
-  simulator flow to reach the stop button and still under the 10 second provider
-  idle timeout.
-- `SCRIPT:CANCEL_BEFORE` delays provider response so cancellation can win before
-  execution.
-- `SCRIPT:STREAM`, `SCRIPT:DISCONNECT`, `SCRIPT:REPLAY`, and `SCRIPT:ACTIVE_RELOAD`
-  stream response frames with deterministic gaps for cancellation,
-  disconnect, and replay/reload handoff checks.
-
-These controls only exist in the local scripted provider; they do not alter
-production provider behavior. The scripted provider is rejected when
-`NODE_ENV=production`; leave `USE_SCRIPTED_AI` unset and omit `ENV=scripted`
-for normal provider traffic.
-
-### Testing
-
-`pnpm test --filter=@hominem/api...` supplies the checked-in test database and auth test
-profile. Do not run the API test script directly against an ambient `DATABASE_URL`.
-
-### Quality And Type Safety
-
-`pnpm format:check`, `pnpm lint`, `pnpm typecheck --filter=@hominem/api...`,
-`pnpm build --filter=@hominem/api...`, and `pnpm test --filter=@hominem/api...` together
-cover format checking, linting, typechecking, building, and tests.
-Use `pnpm lint:fix` or `pnpm format` for the two source-modifying operations.
-
-## Configuration Model
-
-The important API files are:
-
-- [package.json](package.json) for scripts.
-- [src/index.ts](src/index.ts) for server startup.
-- [test/](test) for test setup and helpers.
-- [vitest.config.mts](vitest.config.mts) for unit tests.
+Scripted AI recognizes a few message markers so flows can hit specific timings:
+`__MAESTRO_SLOW_STREAM__` holds the reply for 9 seconds (long enough to reach the stop button,
+under the 10 second provider idle timeout), `SCRIPT:CANCEL_BEFORE` delays the provider so a cancel
+wins, and `SCRIPT:STREAM`, `SCRIPT:DISCONNECT`, `SCRIPT:REPLAY` and `SCRIPT:ACTIVE_RELOAD` stream
+frames with fixed gaps for cancel, disconnect and replay checks. All of this is local-only. The
+scripted provider is rejected when `NODE_ENV=production`.
 
 ## Troubleshooting
 
-### Port 4040 Is Busy
-
-`pnpm dev` already clears the port before starting, but you can check for a stuck process if the server still fails to start.
-
-## File Layout
-
-The main API entry points are:
-
-- [src/](src) for the server and routes.
-- [test/](test) for test setup and support files.
-- [Dockerfile](Dockerfile) for container builds.
-
-If you are unsure where to start, use `pnpm --filter @hominem/api dev` and then follow the command table above.
+`pnpm dev` clears port 4040 before it starts. If the server still won't come up, look for a stuck
+process on that port.

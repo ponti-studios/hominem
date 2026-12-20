@@ -18,10 +18,6 @@ cd "$APP_DIR"
       -not -name '.DS_Store' | sort | xargs cat
   fi
   if [[ -d watch ]]; then
-    find watch -type f -not -name '.DS_Store' | sort | xargs cat
-  fi
-  if [[ -d ../../packages/thames-core ]]; then
-    find ../../packages/thames-core -type f \
-      -not -path '*/.build/*' -not -path '*/.swiftpm/*' -not -name '.DS_Store' | sort | xargs cat
+    find watch -type f -not -path '*/.build/*' -not -path '*/.swiftpm/*' -not -name '.DS_Store' | sort | xargs cat
   fi
 } | shasum -a 256 | cut -d' ' -f1

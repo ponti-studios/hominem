@@ -21,8 +21,27 @@ import {
 import { authMiddleware, type AppContext } from '../middleware/auth';
 import { zValidator } from '../validator';
 
-// Health domain routes (docs/tasks/health-domain.md). Repository DTOs are
-// returned directly; the repository enforces owner scoping on every mutation.
+// Health domain routes. Repository DTOs are returned directly; the repository enforces owner
+// scoping on every mutation.
+//
+// Health is a first-class Hominem domain (the standalone Health app was folded in). Symptoms,
+// visits and kitchen stock/meals live in Postgres, owned per user; Omiro has the screens and web
+// will follow the Finance/Career registry pattern in apps/web/app/domains.tsx.
+// - Kitchen is single-owner (`owner_userId` scopes every query). Household sharing is undecided.
+//   Kitchen apply is idempotent by client UUID, takes an advisory lock, supports meal deduct/undo,
+//   and validates whole units unless packs.
+// - Symptoms/visits/kitchen are personal record-keeping, separate from the wearable tables
+//   (`app.health_observations`, `health_activities`, `health_profiles`, `health_supplements`) that
+//   back the MCP health summaries. Whether symptoms become observations is an open question.
+// - Apple Health sync (weight, workouts) is where the two meet. Weight is a `health_observations`
+//   row (kg) and a workout a `health_activities` row (`duration_s`, `calories`, `distance_m`), both
+//   with `source = 'apple_health'`. The HealthKit sample UUID is stored as `external_id` under a
+//   unique partial index on (owner, source, external_id), so re-syncing updates instead of
+//   duplicating. A sync request carries at most 500 weights and 500 workouts. HealthKit is
+//   read-only (Omiro never writes to Health), samples deleted in Health stay on the server, and
+//   there's no background delivery: it syncs when Health or Body opens.
+// - MCP: the `health:read` scope exists (src/scopes.ts); there are no MCP tools for symptoms,
+//   visits or kitchen.
 export const healthRoutes = new Hono<AppContext>()
   .use('*', authMiddleware)
   .get('/symptoms', async (c) => {

@@ -19,6 +19,10 @@ HominemAuthUI adds SwiftUI controls for sign-in (`SignInView`) and status
 display (`AuthStatusControl`). UI types use `@Observable` and are gated at
 iOS 17 / macOS 14.
 
+Omiro reaches this package through the Expo module `apps/omiro/modules/hominem-auth-bridge`, which
+only maps six calls onto it and attaches the package at prebuild. Native apps can depend on it
+directly.
+
 The consuming app owns its entitlements and Keychain group. The package does
 not embed app-specific entitlements or environment assumptions.
 

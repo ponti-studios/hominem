@@ -1,95 +1,47 @@
 # Hominem Web
 
-A React Router web app with pnpm-based commands for local development and maintenance.
+The React Router web app. Finance and Career live inside it as sub-apps (`app/modules/<domain>`),
+and `app/domains.tsx` holds the contract for how a domain plugs in.
 
-## Quick Start
+## Run it
 
 ```bash
 pnpm install
-pnpm dev
+pnpm dev        # from the repo root, or in this folder
 ```
 
-## How To Think About The Commands
+Under `pnpm dev` the app runs behind the portless proxy at `https://web.hominem.localhost` and
+talks to the API at `https://api.hominem.localhost`. Proxy setup and new-worktree `.env`
+bootstrapping are in the [`hominem-development` skill](../../.agents/skills/hominem-development/SKILL.md).
+If pages come up with no data, the API probably isn't running (`pnpm --filter @hominem/api dev`).
 
-| Need                      | Run              | When to use it                                    |
-| ------------------------- | ---------------- | ------------------------------------------------- |
-| Start local development   | `pnpm dev`       | Normal day-to-day work                            |
-| Build the app             | `pnpm build`     | Before deployment or to verify production output  |
-| Run the app after a build | `pnpm start`     | Smoke test the built server locally               |
-| Check code style          | `pnpm lint`      | Before commits and PRs                            |
-| Format code               | `pnpm format`    | Fix formatting issues quickly                     |
-| Check TypeScript          | `pnpm typecheck` | Before commits and PRs                            |
-| Run tests                 | `pnpm test`      | Placeholder until the non-Storybook suite returns |
+| Need | Run |
+| --- | --- |
+| Dev server | `pnpm dev` |
+| Production build / serve it | `pnpm build` / `pnpm start` |
+| Typecheck (runs `react-router typegen` first, so route types are fresh) | `pnpm typecheck` |
+| Lint / format | `pnpm lint` / `pnpm format` |
+| Unit and component tests | `pnpm test` |
 
-## Daily Workflow
+The full gate before you push is `pnpm run check` from the repo root.
 
-For most web changes, the loop is simple:
+## Browser E2E
 
-1. Start with `pnpm dev`.
-2. Run `pnpm lint` and `pnpm typecheck` before you stop.
+With the API running in scripted mode and the web app up, create the disposable signed-in sessions
+and run Playwright:
 
-## Workflow Guide
-
-### Local Development
-
-`pnpm dev` starts the React Router development server.
-
-Under `pnpm dev`, the web app runs through the portless proxy at
-`https://web.hominem.localhost` and talks to the API at
-`https://api.hominem.localhost` (see the `hominem-development` skill). The API
-process itself still binds plain `http://localhost:4040` underneath.
-
-### Browser E2E
-
-With the API running in scripted mode and the Web app running, prepare the
-disposable authenticated sessions and run the Playwright suite:
-
-```sh
+```bash
 eval "$(pnpm --filter @hominem/api --silent e2e:setup 2>/dev/null | grep 'export ')"
 pnpm --filter @hominem/web test:e2e
 ```
 
-The suite uses the running services; it does not start or stop them. Set
-`WEB_URL` to target another local Web URL.
+The suite uses the services that are already running and doesn't start or stop them. Set `WEB_URL`
+to aim it at a different local web URL.
 
-### Builds
+## Where things are
 
-`pnpm build` produces the server and client build output.
-
-`pnpm start` serves the built app from `build/server/index.js`.
-
-### Testing
-
-`pnpm test` is a placeholder until the non-Storybook suite is rewritten.
-
-### Quality And Type Safety
-
-`pnpm lint`, `pnpm format`, and `pnpm typecheck` cover the common pre-PR checks.
-
-## Configuration Model
-
-The important web files are:
-
-- [package.json](package.json) for scripts.
-- [react-router.config.ts](react-router.config.ts) for React Router wiring.
-- [vite.config.ts](vite.config.ts) for build and test config.
-
-## Troubleshooting
-
-### Dev Server Does Not Load Data
-
-Make sure the API is running (`pnpm --filter @hominem/api dev`, reachable at `https://api.hominem.localhost` under portless), or let the Playwright config start it for E2E runs.
-
-### Typegen Looks Stale
-
-Run `pnpm typegen` after changing routes or route exports.
-
-## File Layout
-
-The main web entry points are:
-
-- [app/](app) for route modules and UI.
-- [public/](public) for static assets.
-- [build/](build) for generated output.
-
-If you are unsure where to start, use `pnpm dev` and then follow the command table above.
+- `app/` has the route modules and UI, `public/` static assets, and `build/` generated output.
+- [`react-router.config.ts`](react-router.config.ts) and [`vite.config.ts`](vite.config.ts) are the
+  framework and build wiring.
+- Auth works through the API's hosted login. See the header of
+  `services/api/src/auth/better-auth.ts`.

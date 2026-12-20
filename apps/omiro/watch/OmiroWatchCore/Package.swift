@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-  name: "ThamesCore",
+  name: "OmiroWatchCore",
   platforms: [.iOS(.v18), .macOS(.v15), .watchOS(.v10)],
   products: [
     .library(name: "VoiceTelemetry", targets: ["VoiceTelemetry"]),

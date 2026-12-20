@@ -1,92 +1,206 @@
-## Rules
+# Agent rules
 
-- Follow YAGNI (You Aren't Gonna Need It) principle and one-liner solutions whenever possible.
-- `Git` commits must follow the Conventional Commits standard (see Git conventions below).
-- `apps/omiro` should only support Apple devices. Do not add fallbacks for other platforms such as Android.
-- Agents may start local dev services (Expo/Metro, `pnpm dev`, the API, workers, databases, Docker containers, etc.) when needed to test or verify a change. `api`/`web`/`career`/`finance` run through the [portless](https://github.com/vercel-labs/portless) proxy under `pnpm dev` (stable `https://<name>.hominem.localhost` URLs instead of fixed ports, which lets the same app run from multiple worktrees at once without a port collision — the extra `hominem` label is there because browsers drop a cookie set for bare `Domain=localhost`), and a fresh worktree needs its git-ignored `.env` files bootstrapped first. The proxy itself needs a root-owned launchd service installed once (starts at boot, restarts itself) via `sudo pnpm exec portless service install` — confirm with the user before asking them to run anything with `sudo`. See the `hominem-development` skill for that setup and how to run services — read it before telling the user a service "won't start" in a new worktree.
-- **`packages/db` work (schema/migration changes, repository methods, or direct database access) loads the `hominem-database` skill first (its Connections section covers ports and the read-only prod proxy).** The skill covers migration/codegen mechanics, the repository/DTO boundary, and ownership-scoped mutations. After any schema/migration change, run `just db migrate` (and `just db migrate test` if a test DB is running) then `just db codegen` against the already-running local dev/test databases.
-- **Full validation, every time, no exceptions**: before reporting any change complete (code, config, tests, or docs that affect them), run the full gate for every affected package and its dependents, not just the files you touched: the full test suite, typecheck, lint, and format (`pnpm run check`, plus `pnpm format` / `pnpm format:check`; scope with `--filter=@hominem/<package>...` only to include dependents, never to skip checks). Do not wait to be asked, and do not substitute a focused test run. If a check cannot run (missing build, service, or env), fix the cause — build the package, start the service per the `hominem-development` skill — and run it. Only if it truly cannot be made to run, say exactly which check was skipped and why; never describe work as done or verified otherwise.
-- **Every change gets formatting, lint, and tests**: for every code or configuration change, format the changed files before considering the edit finished, run lint and the relevant test suite for every affected package and its dependents, and do not defer these checks until a commit or PR. Documentation-only changes still get their applicable formatting and link/read-through checks. The full validation rule above remains required before reporting completion.
-- **Existing failures are your problem**: failing tests, type errors, lint warnings, formatting drift, and unloadable suites are yours to fix whether or not your change caused them. Do not dismiss them as "pre-existing", "unrelated", or "out of scope", and do not assume that without checking. Fix them in the same change (as a separate conventional commit if it keeps the diff reviewable). Stop and ask the user only when a fix requires a decision reserved to them under Decision authority, or a destructive/outward-facing action; then report the failure and why you stopped.
-- **Evidence**: A change is not complete until it meets the `hominem-evidence` skill's standard. Run that skill's checklist before reporting a change complete.
-- **Web auth**: The active Web surface redirects unauthenticated browsers to the hosted API login. Browser traffic uses the public API, while server auth/data calls require a private API URL in production. Check the private Notion operations reference for production app and route inventory. Development and production use the same cookie mechanism with different env values. The rules are in the header of `services/api/src/auth/better-auth.ts`. After changing auth config or the active Web/API deployment topology, run the `hominem-auth-production-verify` skill.
-- **Runbook skills**: `.agents/skills/` holds operational runbooks alongside app skills. A runbook skill that has a companion decision doc names that doc inside its own `SKILL.md` — the doc holds the "why", the skill holds the "how". Look there rather than expecting a list of pairings here; a list like that only goes stale. Each skill in `.agents/skills/` is symlinked into `.claude/skills/` so Claude Code can load it by name; add the symlink (`ln -s ../../.agents/skills/<name> .claude/skills/<name>`) when you add a skill.
-- `pnpm check` syncs dependencies first (`precheck` runs `pnpm install --frozen-lockfile`), so a lockfile or catalog change can't leave checks running against stale `node_modules`. Ad-hoc dev and browser verification still need a manual install plus an SSR restart. A stale running process can load mismatched React versions and fail during SSR even when the installed workspace is correct.
-- For local smoke checks, distinguish fixed-port services (`http://localhost:4040` / `:4445`) from Portless services (`https://api.hominem.localhost` / `https://web.hominem.localhost`). Do not treat an unauthenticated Web `302` to hosted login as a service failure.
+This file is the authority for working in this repo. Nested `AGENTS.md` files
+([apps/omiro](apps/omiro/AGENTS.md), [services/api](services/api/AGENTS.md)) add detail for their
+own trees and must not repeat or contradict this one.
 
 ## Decision authority
 
-- The user is the product manager and software architect. Do not invent, infer, or silently select product behavior, information architecture, navigation hierarchy, route ownership, or platform architecture.
-- Do not introduce, remove, or relocate root destinations; alter information architecture; or reinterpret a design reference without explicit user approval.
-- Treat the documentation as authoritative. If the user wishes to do something that will go against the documentation, ask them for explicit approval. If they confirm, update the relevant documentation before proceeding with the implementation.
-- Never rewrite documentation to justify your own implementation choices that the user did not approve. Mark unresolved decisions as `OPEN — USER DECISION REQUIRED`.
-- If implementation work reveals that the approved architecture cannot be expressed with the chosen library, report the constraint and alternatives without selecting one.
+The user is the product manager and software architect.
 
-## Repo structure
+- Don't invent, infer or quietly pick product behavior, information architecture, navigation
+  hierarchy, route ownership or platform architecture.
+- Don't add, remove or move root destinations, change information architecture, or reinterpret a
+  design reference without explicit approval.
+- Treat the docs and code comments as authoritative. If the user wants something that goes against
+  them, get explicit approval first, then update the docs before you implement.
+- Never rewrite a doc to justify a choice the user didn't approve. Mark unresolved decisions
+  `OPEN — USER DECISION REQUIRED`.
+- If the approved architecture can't be expressed with the chosen library, report the constraint
+  and the alternatives. Don't pick one.
 
-pnpm monorepo orchestrated with Turbo. Key directories:
+## Working rules
 
-- `apps/omiro` — Expo/React Native iOS app (Apple-only; no Android fallbacks). See [apps/omiro/AGENTS.md](apps/omiro/AGENTS.md).
-- `apps/web` — the platform React Router web app. Finance and Career are sub-apps here (`app/modules/<domain>` + `/finance/*`, `/career/*`); the contract is in the header of `apps/web/app/domains.tsx`.
-- `services/api` — Hono HTTP + BullMQ worker. See [services/api/AGENTS.md](services/api/AGENTS.md).
-- `packages/db` — PostgreSQL + Kysely + Goose migrations. See the `hominem-database` skill.
-- `packages/auth` — Better-auth (passkeys + OTP)
-- `packages/ai` — OpenRouter integration
-- `justfile` and `just/*.just` — the repository command interface and its domain modules
+- YAGNI. Prefer the one-liner.
+- `apps/omiro` is Apple-only. No Android or web fallbacks.
+- You may start local dev services (Expo/Metro, `pnpm dev`, the API, workers, databases, Docker) to
+  test or verify a change. `api` and `web` run behind the [portless](https://github.com/vercel-labs/portless)
+  proxy under `pnpm dev`, so each worktree gets stable `https://<name>.hominem.localhost` URLs and
+  they never fight over ports. A fresh worktree needs its git-ignored `.env` files bootstrapped
+  first, and the proxy needs a root-owned launchd service installed once (`sudo pnpm exec portless
+  service install`). Ask the user before asking them to run anything with `sudo`. The
+  `hominem-development` skill covers all of it; read it before saying a service "won't start" in a
+  new worktree.
+- For smoke checks, remember there are two kinds of local URL: fixed ports (`http://localhost:4040`
+  for the API, `:4445`) and portless (`https://api.hominem.localhost`, `https://web.hominem.localhost`).
+  An unauthenticated web `302` to the hosted login is normal, not a failure.
+- **Database work** (`packages/db` schema, migrations, repository methods, direct DB access): load
+  the `hominem-database` skill first. After any schema or migration change, run `just db migrate`
+  (and `just db migrate test` if a test DB is up), then `just db codegen`, against the databases
+  that are already running.
+- **Web auth:** the web app redirects unauthenticated browsers to the API's hosted login. Browsers
+  use the public API URL, server-side auth and data calls use the private one in production. The
+  rules live in the header of `services/api/src/auth/better-auth.ts`. After changing auth config or
+  the web/API deployment topology, run the `hominem-auth-production-verify` skill. Production app
+  and route inventory is in the private Notion operations reference.
+- **Evidence:** a change isn't complete until it meets the `hominem-evidence` skill's standard. Run
+  that checklist before you say it's done.
+- `pnpm run check` runs `pnpm install --frozen-lockfile` first, so a lockfile or catalog change
+  can't leave checks running on stale `node_modules`. Ad-hoc dev and browser verification still
+  need a manual install and an SSR restart, because a stale process can load mismatched React
+  versions and fail during SSR even when the install is correct.
+
+## Validation
+
+- **Full gate, every time.** Before reporting any change complete (code, config, tests, or docs
+  that affect them), run the whole gate for every affected package and its dependents: tests,
+  typecheck, lint and format (`pnpm run check`, plus `pnpm format` and `pnpm format:check`). Scope
+  with `--filter=@hominem/<package>...` only to include dependents, never to skip checks. Don't wait
+  to be asked and don't swap in a focused test run.
+- Format every changed file before an edit counts as finished, and run lint and tests as you go
+  instead of saving them for the commit. Docs-only changes still get their formatting and a
+  link/read-through check.
+- If a check can't run (missing build, service or env), fix the cause (build the package, start
+  the service per the `hominem-development` skill) and run it. Only if it truly can't be made to
+  run, say exactly which check you skipped and why. Never call work done or verified otherwise.
+- **Existing failures are yours.** Failing tests, type errors, lint warnings, formatting drift and
+  unloadable suites get fixed whether or not you caused them. Don't call them "pre-existing" or
+  "out of scope" without checking. Fix them in the same change (a separate conventional commit if
+  that keeps the diff reviewable). Stop and ask only when the fix needs a decision reserved to the
+  user, or a destructive or outward-facing action, and then report the failure and why you stopped.
+- A passing test proves behavior only at its own boundary. Record evidence honestly.
+
+## Repo map
+
+pnpm monorepo, orchestrated by Turbo.
+
+- `apps/omiro`: Expo iOS app and Watch companion. See [apps/omiro/AGENTS.md](apps/omiro/AGENTS.md).
+- `apps/web`: React Router web app. Finance and Career are sub-apps (`app/modules/<domain>`,
+  `/finance/*`, `/career/*`). The contract is in the header of `apps/web/app/domains.tsx`.
+- `services/api`: Hono HTTP server and BullMQ workers. See [services/api/AGENTS.md](services/api/AGENTS.md).
+- `services/evals`, `services/proactivity`: promptfoo evals, and the proactive evaluation engine.
+- `packages/db`: Postgres, Kysely, Goose migrations (`hominem-database` skill).
+- `packages/auth` (`@ponti-studios/auth`): server-side session verification and identity types for
+  apps outside this workspace that trust Hominem's Better Auth deployment.
+- `packages/rpc`, `chat`, `env`, `ai`, `storage`, `queues`, `telemetry`, `utils`, `cli` and the
+  rest are shared libraries. `packages/hominem-auth` and `waveform-react-native` are Swift/native packages Omiro uses. The
+  Watch app's logic is a local Swift package in `apps/omiro/watch/OmiroWatchCore`.
+- `justfile` and `just/*.just`: the public command interface. Run `just --list` for the modules.
+- `.agents/skills`: runbooks. Each one is symlinked into `.claude/skills`, so when you add a skill
+  also run `ln -s ../../.agents/skills/<name> .claude/skills/<name>`. A runbook with a companion
+  decision doc names it inside its own `SKILL.md`.
+
+`@ponti-studios/ui` is the published Ponti Studios UI package (GitHub Packages, scope mapped in the
+committed `.npmrc`, token in your user `~/.npmrc`). Don't copy its source into this repo. To move a
+component into it, follow `.agents/skills/hominem-development/references/component-extraction.md`.
 
 ## Commands
 
-Use `just` for its domain modules (`otp`, `db`, `deploy`, `diagnostics`, `evals`, `mcp`, `mobile`, `ui` — run `just --list` for the current set); use `pnpm` for dev/lint/format/typecheck/build/test and the full pre-push gate. Scope any pnpm task with `--filter=@hominem/<package>...`. Package scripts are internal Turbo primitives. Use the `justfile` recipes as the public command interface.
-
-- `pnpm run check`: Runs full pre-push validation (check:dts → lint → build → typecheck → test via turbo, with `DATABASE_URL` set)
-
-## Authenticated Testing
-
-- Use `test@hominem.localhost` as the stable identity for local browser, manual, and end-to-end tests that need an authenticated user. The `hominem-auth-e2e` skill provides the supported auth helpers.
-- Never use a personal account for testing or send this test identity or its OTP to production.
-- Multi-user tests may create additional synthetic test accounts when distinct identities are required; keep the stable test account as the primary actor where possible.
-- Unit tests with mocked auth can use isolated fixture identities.
+Use `just` for its domain modules (`analysis`, `billing`, `db`, `deploy`, `diagnostics`, `evals`,
+`mcp`, `mobile`, `ui`, plus `just otp <email>` for a manual dev login). Use `pnpm` for dev, lint,
+format, typecheck, build, test and the pre-push gate. Package scripts are internal Turbo
+primitives, so prefer the `justfile` recipes as the public interface.
 
 ```bash
+pnpm run check                      # check:dts, lint, build, typecheck, test (turbo, with DATABASE_URL set)
+pnpm format && pnpm format:check
+pnpm test --filter=@hominem/api...  # the trailing ... includes dependents
 pnpm --filter @hominem/api dev
-pnpm test --filter=@hominem/api...
-pnpm test --filter=@hominem/omiro...
-pnpm format
-pnpm run check
+just db migrate && just db codegen
 just db backup
-just db migrate
 ```
+
+Omiro verbs: `just mobile setup | doctor | sim | run | rebuild | check | e2e | maestro`. The shared
+studio conventions are in the `studio-dev` skill; refresh installed skills with `just studio-update`.
 
 ## Code style
 
-- Linter: **oxlint**, run with `--deny-warnings` in every package, so a warning fails `lint` exactly like an error — fix it, never suppress it or leave it. `typescript/no-explicit-any` is an **error**, not a warning
-- Formatter: **oxfmt** — single quotes, imports sorted ascending case-insensitively
-- Run `pnpm format` to apply formatting before any edit is considered done
-- If a function only calls a function use `() => <function name>(<args>)` style instead of unnecessary curly braces
-- **Never hand-write a `packages/rpc/src/types/*.ts` output type and then cast a hook's `response.json()` to it with `as Promise<X>`.** Derive the type from the live route instead, with `InferResponseType`/`InferRequestType` from `hono/client` against `HonoClient` (`packages/rpc/src/core/api-client.ts`), e.g. `type _FooEndpoint = HonoClient['api']['foo']['$get']; export type FooOutput = InferResponseType<_FooEndpoint, 200>;` — see `packages/rpc/src/types/chat.types.ts` or `tasks.types.ts` for the pattern. This keeps the type wired to the actual route (renames/shape changes fail typecheck instead of silently drifting) and needs no cast at the call site, since `response.json()` is already correctly typed. A hand-written duplicate type is always the wrong fix here, no matter how closely it mirrors the zod schema.
-- **After adding or changing a `services/api` route or schema, run `pnpm --filter @hominem/api build` — not just `typecheck` — before touching `apps/web`/`packages/rpc`.** `packages/rpc`'s `HonoClient`/`AppType` resolve against the committed `services/api/build/rpc/app.d.ts`, not live source, so `services/api` typechecking clean tells you nothing about whether the frontend can see your new route yet. Skipping this step surfaces as a confusing "property doesn't exist on client" error in the frontend that has nothing to do with the frontend code.
+- **oxlint** with `--deny-warnings` in every package: a warning fails `lint` like an error. Fix it,
+  never suppress it. `typescript/no-explicit-any` is an error.
+- **oxfmt**: single quotes, imports sorted ascending and case-insensitively. Run `pnpm format`
+  before an edit is done.
+- If a function only calls another function, write `() => name(args)` and skip the braces.
+- **Never hand-write an RPC output type and cast `response.json()` to it.** Derive it from the live
+  route with `InferResponseType` / `InferRequestType` from `hono/client` against `HonoClient`
+  (`packages/rpc/src/core/api-client.ts`), like `packages/rpc/src/types/chat.types.ts` and
+  `tasks.types.ts`. That ties the type to the route so a rename fails typecheck instead of
+  drifting, and `response.json()` is already typed so no cast is needed.
+- **After adding or changing a `services/api` route or schema, run `pnpm --filter @hominem/api
+  build`, not just `typecheck`,** before touching `apps/web` or `packages/rpc`. `HonoClient` and
+  `AppType` resolve against the committed `services/api/build/rpc/app.d.ts`, not live source, so a
+  clean API typecheck tells you nothing about whether the frontend can see your new route.
 
-## Git conventions
+## Architecture rules
 
-- Branch naming: `feature/<name>`
-- PR merge: squash commit
-- Every commit must follow the Conventional Commits standard. Load the globally installed `engineering-workflows/references/kernel-git-commit/WORKFLOW.md` guidance before staging, committing, or pushing, and follow its workflow exactly.
-- One Linear issue per branch off `main`, and one pull request per issue.
-- Pull request titles are `[PON-123] <title>`: the Linear issue ID, then a plain sentence of at most 5 words. No Conventional Commits prefix such as `fix(finance):` in the title.
-- Pull request descriptions start with a Markdown link to the Linear issue, `[PON-123](https://linear.app/ponti-studios/issue/PON-123/<slug>)`. Use [.github/pull_request_template.md](.github/pull_request_template.md).
-- Because titles carry no prefix, give the squash commit its own Conventional Commits subject when merging: `gh pr merge <number> --squash --subject "fix(finance): <summary> (#<number>)"`.
+- Web is the platform surface. Tasks, Collections, Finance and Career are sub-apps inside
+  `apps/web`, not separate deployments. A sub-app renders and calls the API. It never imports
+  `@hominem/db`, `@hominem/queues`, `@hominem/storage` or a `*-services` package. Omiro reaches
+  data only through `@hominem/rpc`.
+- The API owns identity. Global auth middleware resolves it before routing, and protected routes
+  reject requests without it. `/api/auth` routes are the exception: they call Better Auth directly.
+- The API exports `@hominem/api/types`, `@hominem/api/career` and `@hominem/api/finance` as type
+  contracts. Clients consume them with no runtime dependency on the API.
+- Only server-owned code imports `@hominem/db`. Generate types with `just db codegen`, never by
+  hand. Validate all external input at runtime, and parse API responses before changing client state.
+- Collections are neutral containers for any supported entity type, with no domain-specific kind.
+  Tasks and their scheduling intent live in Omiro's database. Calendar events are device-only
+  EventKit data and are never mirrored to the server.
+- Career: engagements are work history (employment, contract, freelance, volunteer, other).
+  Portfolio projects are separate records linked through `career_project_engagements`. A company the
+  user wants to work for is an application with status `WISHLIST`, not an engagement.
 
-## Documentation
+## Testing
 
-- Documentation lives with the code: TSDoc, header comments on the owning file, MCP tool descriptions, and tests. Do not add a `docs/` directory, and do not add area READMEs beyond setup.
-- Moving a component into `@ponti-studios/ui`: follow `.agents/skills/hominem-development/references/component-extraction.md`.
-- Write current rules and invariants, not incident narratives or temporary task lists. Git history preserves history.
-- **Work tracking lives in Linear.** Tasks, plans, status and step-by-step notes go in Linear (team `ponti studios`, project matching the area; child issues for steps). So do decisions about things not built yet: outline them in the issue that owns the work, so engineers know what to build. Once it ships, the durable design goes into code comments on the owning file. Do not keep a local copy of a Linear issue.
-- Update the comment or test that states a rule in the same change when that rule changes.
+- Use the lowest test level that can observe the behavior and control its dependency. Don't reach
+  for end-to-end just because the result shows up in a client.
+- Mock at the nearest boundary that controls the behavior. A client test that needs a status,
+  delay, malformed payload or recovery response uses MSW in the client test. Never add `TEST_MODE`
+  branches, fake server modes or API-only mock handlers to make a client E2E test possible.
+- A real E2E test uses the real wired system: real Postgres, Redis and workers, and real client,
+  API and transport processes. Only costly, side-effecting or nondeterministic vendors (LLM,
+  payments, maps) may be mocked, at their outbound network boundary, never with test branches in
+  app code.
+- Clients must be testable alone. A React or Expo screen supports full interaction tests with no
+  Hono API, database or worker, using MSW (browser or jsdom for components, Node `setupServer` for
+  SSR loaders).
+- Levels: unit for pure logic, reducers and parsers. Component or hook tests with MSW for loading,
+  latency, empty data, errors and retries. API integration for routes, services, persistence,
+  authorization and provider adapters. Playwright or Maestro for navigation, auth wiring,
+  hydration, device APIs, layout, accessibility, real streaming and a few critical journeys.
+- Before approving an E2E test, ask whether it really needs forced errors, delays, malformed
+  payloads or races (use MSW or an API integration test) or mock flags inside the API (move the
+  mock to the client boundary). Keep true E2E tests few.
+- All tests use the test database. Automated tests never call live third-party production
+  endpoints. Vendor contract checks run separately, on a schedule or on demand, against staging.
+- **Authenticated tests** use `test@hominem.localhost`. The `hominem-auth-e2e` skill has the helpers.
+  Never use a personal account, and never send this identity or its OTP to production. Multi-user
+  tests may create extra synthetic accounts, with the stable one as the main actor. Unit tests with
+  mocked auth can use isolated fixture identities.
 
-## Linear issues
+## Git, PRs and Linear
 
-Every description follows this template. It shows the present: rewrite it, never append.
+- Branches: `feature/<name>`. One Linear issue per
+  branch off `main`, one pull request per issue. PRs are squash-merged.
+- Every commit follows Conventional Commits. Load the globally installed
+  `engineering-workflows/references/kernel-git-commit/WORKFLOW.md` guidance before staging,
+  committing or pushing, and follow it exactly.
+- PR titles are `[PON-123] <title>`: the issue ID, then a plain sentence of five words or fewer.
+  No `fix(scope):` prefix.
+- PR descriptions start with a Markdown link to the issue,
+  `[PON-123](https://linear.app/ponti-studios/issue/PON-123/<slug>)`. Use
+  [.github/pull_request_template.md](.github/pull_request_template.md).
+- Since titles have no prefix, give the squash commit its own subject when merging:
+  `gh pr merge <number> --squash --subject "fix(finance): <summary> (#<number>)"`.
+- CI: `main` requires `linear-issue` and `required-checks`. `required-checks` always runs, waits
+  for every other workflow the push started (the path-filtered `validate-*` ones), and fails if any
+  failed. After re-running a failed workflow, re-run `required-checks` too.
+
+### Linear issue format
+
+Work tracking lives in Linear (team `ponti studios`, project matching the area, child issues for
+steps), including decisions about things not built yet. Once something ships, the lasting design
+goes into code comments on the owning file. Don't keep a local copy of an issue. Every description
+follows this template, and it describes the present: rewrite it, never append.
 
 ```markdown
 **Goal:** What someone can do once this is finished. One or two sentences.
@@ -111,15 +225,18 @@ Code pointers and technical detail.
 +++
 ```
 
-- Never open an issue just to make a decision. Add it as an unticked box under "Decisions" in the issue it affects, then tick it and write the answer.
-- Never use Linear comments. Everything that would go in one goes in the description's Agent notes, and nothing is posted as a comment. That covers test results, progress logs, findings, and the old text of anything you remove from the description. Fold any comment you find into the Agent notes and delete it.
-- Drop any section with nothing in it. Stay under 150 words above the agent notes. A bug adds "Steps to reproduce" under the goal.
-- A group issue (one with sub-issues) keeps only the goal, requirements and decisions. It may give the goal its own "Goal" heading. "Requirements" lists what the finished result must do, and doesn't count toward the word limit. Sub-issues have no "Requirements".
-- Test results and progress logs go in the Agent notes, not in comments. Don't list sub-issues or pull requests: Linear shows them.
-- Each decision lives once, on the lowest issue that covers the work it limits.
-- If an issue's work ships in another issue's pull request, move its contents into that issue, unfinished items included, and delete it. Confirm the list with the owner before deleting.
-
-Update the issue at these moments:
+- Never open an issue just to make a decision. Add it as an unticked box under "Decisions" in the
+  issue it affects, then tick it and write the answer. Each decision lives once, on the lowest
+  issue that covers the work it limits.
+- Never use Linear comments. Everything that would go in one (test results, progress logs,
+  findings, the old text of anything you remove) goes in the description's Agent notes. Fold any
+  comment you find into the Agent notes and delete it.
+- Drop any empty section. Stay under 150 words above the agent notes. A bug adds "Steps to
+  reproduce" under the goal.
+- A group issue (one with sub-issues) keeps only the goal, requirements and decisions. Sub-issues
+  have no "Requirements". Don't list sub-issues or PRs, since Linear shows them.
+- If an issue's work ships in another issue's PR, move its contents (unfinished items included)
+  into that issue and delete it, after confirming the list with the owner.
 
 | Moment                                       | Update                                                                                   |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -129,84 +246,88 @@ Update the issue at these moments:
 | A pull request is opened or gets new commits | Say what's left in "Now", re-date it, and tick proven "Done when" items                  |
 | The work is merged and finished              | Delete "Now"                                                                             |
 
-The `linear-issue` check fails a pull request whose issue breaks the template or has a "Now" dated before its latest commit. After updating the issue, re-run the check. The daily `linear-audit` workflow runs `node scripts/check-linear-issue.mjs --audit` over every open Hominem issue: template, stale "Now", groups out of step with their sub-issues, and dead or outside-workspace links. Fix what it names. Both need a read-only `LINEAR_API_KEY`. Neither can tell whether the text is true.
+The `linear-issue` check fails a PR whose issue breaks the template or has a "Now" dated before its
+latest commit. After updating the issue, re-run it. The daily `linear-audit` workflow runs
+`node scripts/check-linear-issue.mjs --audit` over every open issue (template, stale "Now", groups
+out of step with sub-issues, dead links). Both need a read-only `LINEAR_API_KEY`, and neither can
+tell whether the text is true.
 
-## Adding a new package, app, or service
+## Documentation
 
-**Never add a `workspace:*` dependency for a type-only import.** If you only `import type { X } from '@hominem/y'`, do not list `@hominem/y` in `package.json`. pnpm/turbo build their task graph from `package.json` edges with no idea an import is type-only — a single `import type` turned into a real dependency once dragged another package's entire build/test/lint/typecheck into every consumer's CI scope. Instead, add a `paths` alias directly in your own `tsconfig.json` pointing at the emitted declaration, never at source (see the top comment in `tsconfig.base.json` — resolving another package's source instead of its `.d.ts` is exactly the failure class that document exists to eliminate):
+- Docs live with the code: TSDoc, header comments on the owning file, MCP tool descriptions and
+  tests. Don't add a top-level `docs/` directory, and don't add READMEs beyond setup.
+- Write current rules and invariants, not incident stories or task lists. Git keeps the history.
+- When a rule changes, update the comment or test that states it in the same change.
+
+## Adding a package, app or service
+
+**Type-only imports don't get a `workspace:*` dependency.** If you only
+`import type { X } from '@hominem/y'`, leave `@hominem/y` out of `package.json`. Turbo builds its
+task graph from `package.json` edges and can't tell an import is type-only, so one `import type`
+once dragged another package's whole build, test, lint and typecheck into every consumer's CI
+scope. Add a `paths` alias in your own `tsconfig.json` pointing at the emitted declaration, never
+at source:
 
 ```json
 "paths": {
-    "@hominem/api/types": [
-        "../../services/api/build/rpc/app.d.ts"
-    ]
+  "@hominem/api/types": ["../../services/api/build/rpc/app.d.ts"]
 }
 ```
 
-Keep it in sync with whatever `services/api/package.json`'s `exports` map says that subpath resolves to. `packages/rpc`, `apps/omiro`, and `apps/web` all do this for `@hominem/api` — copy the pattern.
+Keep it in step with the `exports` map in `services/api/package.json`. `packages/rpc`, `apps/omiro`
+and `apps/web` all do this. The reasoning (declarations, never source) is in the header of
+`tsconfig.base.json`.
 
-**New package used by other packages at runtime:**
+**A new package used at runtime by other packages:**
 
-1. `tsconfig.json`: `rootDir: "src"`, `outDir: "./build"`, `tsBuildInfoFile: "./.cache/tsconfig.tsbuildinfo"` — always package-local, never a shared cross-package `.cache/` path. Turbo can't safely cache outputs that escape a package's own directory.
-2. Add a `"references"` array mirroring your real `package.json` dependencies exactly (only other composite library packages — see below).
-3. Add a `"build": "tsc -p tsconfig.json"` script if you don't have one — required for your `references` (and anything referencing _you_) to resolve real declaration output instead of erroring with "Output file has not been built from source file" during `tsc --noEmit`.
-4. Register yourself in the root `tsconfig.json`'s `references` array — but only if `outDir` is actually set. A referenced project with no `outDir` and `tsc -b` run from root will ignore `noEmit` and write generated `.js`/`.d.ts` straight into your `src/` tree (this happened while wiring this up — `packages/rpc` and `services/api` are deliberately excluded from the root graph for exactly this reason, since they're type-inference boundary packages, see below).
+1. `tsconfig.json`: `rootDir: "src"`, `outDir: "./build"`, `tsBuildInfoFile:
+   "./.cache/tsconfig.tsbuildinfo"`. Always package-local, never a shared cross-package `.cache/`,
+   because Turbo can't safely cache outputs outside a package's own directory.
+2. Add a `references` array that mirrors your real `package.json` dependencies exactly (only other
+   composite library packages).
+3. Add `"build": "tsc -p tsconfig.json"` if it's missing. Your `references`, and anything
+   referencing you, need real declaration output or `tsc --noEmit` fails with "Output file has not
+   been built from source file".
+4. Register yourself in the root `tsconfig.json` `references`, but only if `outDir` is set. A
+   referenced project with no `outDir` makes `tsc -b` ignore `noEmit` and write `.js` and `.d.ts`
+   straight into `src/`.
 
-**Package that infers types across other packages (Hono `typeof app` RPC pattern, like `services/api`):**
+**A package that infers types across other packages** (the Hono `typeof app` RPC pattern, like
+`services/api` and `packages/rpc`): don't put it in the composite `references` graph, and give it no
+`references` entries at all, even to an otherwise safe package. TypeScript's portable-type check
+(`TS2883`) refuses to infer an exported type like `AppType` across a real composite boundary
+without an explicit annotation, which breaks Hono's inference. A bare reference doesn't trigger it
+today, but the zero-references rule is there to hold as the `AppType` contract evolves. Resolve
+every dependency through plain source or `paths` (`composite: false`). `services/api` and
+`packages/rpc` both use a `paths` override straight to `packages/chat/build/*.d.ts`.
 
-- DO NOT wire it into the composite `references` graph even if its dependencies are composite
-- DO NOT add a `references` entry to the package at all — not even a single one to an otherwise-safe package. TS's "portable type" check (`TS2883`) refuses to infer an exported type like `AppType` across a real composite project boundary without an explicit annotation, which defeats Hono's RPC type-inference pattern. A bare `references` entry (package itself still `composite: false`) does _not_ trigger TS2883 today — verified empirically for `services/api` → `packages/chat` (full `tsc --noEmit` clean) — but the zero-references rule exists to hold as the `AppType` contract evolves, not just for today's shape, so keep resolving every dependency via plain source/paths (`composite: false`, no `references`) regardless. `services/api/tsconfig.json` follows this, and so does `packages/rpc/tsconfig.json` — it carried a `references: [{ path: "../chat" }]` entry from 2026-08-25 until this was reconciled: dropped in favor of a `paths` override straight to `packages/chat/build/*.d.ts`, the same pattern `services/api` uses. See the top comment in `tsconfig.base.json` for the investigation and why declaration-contract resolution exists at all.
+**A new deployable app or service:**
 
-**New deployable app or service:**
+1. `Dockerfile` (if it deploys via Fly or Docker): follow `services/api/Dockerfile` and
+   `apps/web/Dockerfile`. `COPY` only `packages`, `services/api` (if you need its types), other
+   workspace packages you import (for example `services/proactivity`) and your own directory,
+   never `COPY . .`. Then `pnpm install --frozen-lockfile --filter @hominem/<name>...`. The
+   workspace scan fails with `ENOENT ... scandir` if a workspace directory is missing, and the
+   bundle resolves workspace imports through their `exports` `default` condition, which must stay
+   on `src/` or the image has nothing to bundle.
+2. `.github/workflows/validate-<name>.yml`, modeled on `validate-web.yml`. Set every env var your
+   code and its transitive `@hominem/*` dependencies need in the job's `env:` block with fake test
+   values (for example `DATABASE_URL` if you depend on `@hominem/db`, `BETTER_AUTH_SECRET` if
+   anything in the chain really imports `services/api`). A missing one breaks CI with an
+   `EnvValidationError` that doesn't look related. Set up with
+   `./.github/actions/setup-pnpm-workspace`, which caches the pnpm store and `.turbo/cache`, shared
+   by every `validate-*` workflow on a branch so core packages aren't rebuilt per workflow.
+3. `deploy-<name>.yml` (if it deploys): trigger on `workflow_run: { workflows: [validate-<name>] }`.
+   The workflow's `name:` field, not the filename, must match exactly. Renaming a `validate-*`
+   workflow silently breaks the deploy trigger.
 
-1. `Dockerfile`, if it deploys via Fly/Docker: follow `services/api/Dockerfile` / `apps/web/Dockerfile` — `COPY` only `packages`, `services/api` (if you need its types), any other workspace package the app imports (for example `services/proactivity`), and your own app directory, never `COPY . .`, then `pnpm install --frozen-lockfile --filter @hominem/<name>...` (scoped install) before building. The workspace scan in that install fails with `ENOENT ... scandir` if a workspace directory is missing, and the bundle resolves workspace imports through their `exports` `default` condition, so that must stay on `src/` (see [docs/type-system.md](docs/type-system.md)) or the image has nothing to bundle. This keeps build time and context size flat as unrelated apps get added to the monorepo.
-2. `.github/workflows/validate-<name>.yml`: model it on `validate-web.yml`. Set every env var your app _and its transitive dependencies_ actually require in the job's `env:` block with fake test values — including ones you don't obviously need yourself (e.g. `DATABASE_URL` if you depend on `@hominem/db`, `BETTER_AUTH_SECRET` if anything in your dependency chain imports `services/api` for real). Use `./.github/actions/setup-pnpm-workspace` for setup — it caches both the pnpm store and turbo's local cache directory (`.turbo/cache`), shared across all `validate-*.yml` workflows, so your new workflow reuses whatever core packages an earlier workflow already built/tested on this branch instead of rebuilding them from scratch. This is the main lever keeping CI time from growing linearly with app count — see "Build / CI" below.
-3. `deploy-<name>.yml`, if it deploys: trigger on `workflow_run: { workflows: [validate-<name>] }`. The workflow **name** (the `name:` field, not the filename) must match exactly — renaming a `validate-*.yml` workflow silently breaks its deploy trigger with no error.
-4. A new deployable app's CI workflow must set every env var required by its own code _and_ its transitive `@hominem/*` dependencies — missing one silently breaks CI with an `EnvValidationError`, not an obviously-related error message.
+## Build and type-checking notes
 
-## Performance
-
-### Build / CI
-
-- The `.github/actions/setup-pnpm-workspace/action.yml` caches turbo's local `.turbo/cache` directory via `actions/cache`, shared across all validate workflows on a branch — this is what stops every workflow from redundantly rebuilding the same core packages.
-- `assumeChangesOnlyAffectDirectDependencies` is set in `tsconfig.base.json` for tsserver editor responsiveness in this project-reference graph (ignored by `tsc`/CI, editor-only). Anything that doesn't go through the shared `tsconfig.profiles/*` chain — like `apps/omiro`, which extends `expo/tsconfig.base` directly — needs the same flag set explicitly in its own `tsconfig.json`. A targeted incremental-recheck benchmark did not reproduce a measurable benefit from this flag (see `tsconfig.base.json`); kept anyway since there's no evidence either way to justify reversing a documented, deliberate tradeoff.
-- `turbo.json`'s `typecheck` task `dependsOn: ["^build"]` — a package's composite dependencies get built (and turbo-cached) before it typechecks, so referenced projects have real declaration output to resolve against.
-
-### TypeScript type-checking
-
-The type-resolution rules (declarations, never source; zero `references` on inference-boundary packages; what not to retry) are at the top of `tsconfig.base.json`.
-
-## Architecture rules
-
-- Web is the platform surface. Tasks, Collections, Finance and Career are sub-apps inside `apps/web`, not separate deployments. A sub-app renders and calls the API; it never imports `@hominem/db`, `@hominem/queues`, `@hominem/storage` or a `*-services` package. Omiro reaches data only through `@hominem/rpc`.
-- The API owns identity. Global auth middleware resolves it before route handling and protected routes reject requests without it. `/api/auth` routes are the exception: they call Better Auth directly.
-- The API exports `@hominem/api/types`, `@hominem/api/career` and `@hominem/api/finance` as type contracts. Clients consume them with no runtime dependency on the API. A type-only import creates no workspace dependency edge: use a local `paths` alias.
-- Only server-owned code imports `@hominem/db`. Generate types with `just db codegen`, never hand-edit them. Validate all external input at runtime, and parse API responses before changing client state.
-- Collections are neutral containers for any supported entity type, with no domain-specific kind. Tasks and their scheduling intent live in Omiro's database. Calendar events are device-only EventKit data and are never mirrored to the server.
-- Career: engagements are work history (employment, contract, freelance, volunteer, other). Portfolio projects are separate records linked through `career_project_engagements`. A company the user wants to work for is an application with status `WISHLIST`, not an engagement.
-
-## Testing rules
-
-- Use the lowest test level that can observe the behaviour and control its dependency. Do not reach for an end-to-end test just because the result shows up in a client.
-- Mock at the nearest boundary that controls the behaviour. A client test that needs a status, delay, malformed payload or recovery response uses MSW in the client test. Never add `TEST_MODE` branches, fake server modes or API-only mock handlers to make a client E2E test possible.
-- A real E2E test uses the real wired system: real Postgres, real Redis and workers, real client, API and transport processes. Only costly, side-effecting or nondeterministic vendors (LLM, payments, maps) may be mocked, at their outbound network boundary, never with test branches in application code.
-- Clients must be testable alone: a React or Expo screen supports full interaction tests with no Hono API, database or worker, using MSW (browser or jsdom for components, Node `setupServer` for SSR loaders).
-- Levels: unit for pure logic, reducers and parsers; component or hook with MSW for loading, latency, empty data, errors and retries; API integration for routes, services, persistence, authorization and provider adapters; Playwright or Maestro for navigation, auth wiring, hydration, device APIs, layout, accessibility, real streaming and a few critical journeys.
-- Before approving an E2E test, ask whether it needs forced errors, delays, malformed payloads or races (use MSW or an API integration test) or mock flags inside the API (move the mock to the client boundary). Keep true E2E tests few.
-- All tests use the test database. Automated tests never call live third-party production endpoints. Vendor contract checks run separately, on a schedule or on demand, against staging.
-- A passing test proves behaviour only at its own boundary. Record evidence honestly; completion and artifact rules are in the `hominem-evidence` skill.
-
-## Monorepo
-
-- The root `AGENTS.md` file is the primary authority for the repository. Nested `AGENTS.md` files add directory-scoped detail for agents working in those trees. These nested files must not duplicate or contradict these root rules.
-- To work with the hominem database use the `.agents/skills/hominem-database` skill instead, since that skill is already the required entry point for any schema/migration/repository work there (see the `packages/db` rule above).
-
-## Directory-scoped agent instructions
-
-- [apps/omiro/AGENTS.md](apps/omiro/AGENTS.md) — Expo/EAS, navigation, mobile commands, Maestro/simulator evidence.
-- [services/api/AGENTS.md](services/api/AGENTS.md) — Hono/BullMQ implementation rules, production authentication.
-- `packages/db` — migrations, generated types, repository boundary. Covered by the `hominem-database` skill, not a nested `AGENTS.md`.
-
-## Studio verbs
-
-Studio repos share a convention (`.studio/STUDIO.md`, copied from the `studio-dev` repo; do not edit it here, run `just studio-update`). For Omiro the verbs are `just mobile setup | doctor | sim | run | check | e2e`.
+- `turbo.json`'s `typecheck` task depends on `^build`, so a package's composite dependencies are
+  built (and cached) before it typechecks.
+- `assumeChangesOnlyAffectDirectDependencies` in `tsconfig.base.json` is editor-only (tsserver). A
+  benchmark didn't show a measurable benefit, and it stays as a deliberate documented tradeoff.
+  Anything that doesn't extend the shared `tsconfig.profiles/*` chain, like `apps/omiro` (which
+  extends `expo/tsconfig.base`), has to set the flag itself.
+- The type-resolution rules (declarations never source, zero `references` on inference-boundary
+  packages, what not to retry) are at the top of `tsconfig.base.json`.
