@@ -280,7 +280,7 @@ struct WatchModelTests {
     #expect(rig.clips.saved == nil)
   }
 
-  @Test func theThamesPhoneAskingForAResendSendsTheSavedClipAgain() async {
+  @Test func thePhoneAskingForAResendSendsTheSavedClipAgain() async {
     let rig = WatchRig()
     rig.clips.seed(
       PendingWatchTurn(id: "OLD", path: "/durable/OLD.m4a", input: "mic", durationMs: 900))

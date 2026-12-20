@@ -33,7 +33,7 @@ public final class WatchModel: ObservableObject {
     clips: WatchClips,
     haptics: WatchHaptics,
     timing: WatchTiming = WatchTiming(),
-    log: @escaping @Sendable (String) -> Void = { NSLog("Thames Watch %@", $0) },
+    log: @escaping @Sendable (String) -> Void = { NSLog("Omiro Watch %@", $0) },
     telemetry: Telemetry = NoTelemetry()
   ) {
     self.link = link
@@ -125,7 +125,7 @@ public final class WatchModel: ObservableObject {
       } else {
         haptics.play(.stop)
         core.updateLocal(state: .thinking, phase: .stopping, error: nil)
-        sendPhoneCommand("stop-phone-recording")
+        sendPhoneCommand(.stopPhoneRecording)
       }
     case .thinking, .speaking:
       beginRecording(interrupting: true)
@@ -141,7 +141,7 @@ public final class WatchModel: ObservableObject {
         shouldRetryPhoneStopCommand = false
         haptics.play(.click)
         core.updateLocal(state: .thinking, phase: .stopping, error: nil)
-        sendPhoneCommand("stop-phone-recording")
+        sendPhoneCommand(.stopPhoneRecording)
       } else {
         beginRecording(interrupting: false)
       }
@@ -153,7 +153,7 @@ public final class WatchModel: ObservableObject {
     recording = nil
     haptics.play(.click)
     core.updateLocal(state: .idle, phase: .idle, error: nil)
-    sendPhoneCommand("watch-recording-cancelled")
+    sendPhoneCommand(.watchRecordingCancelled)
     Task { [recorder] in await recorder.discard(current) }
     log("cancelled the recording")
   }
@@ -162,7 +162,7 @@ public final class WatchModel: ObservableObject {
     guard state == .speaking else { return }
     haptics.play(.click)
     core.status.playbackPaused.toggle()
-    sendPhoneCommand("toggle-pause")
+    sendPhoneCommand(.togglePause)
   }
 
   public func refreshFromPhone() {
@@ -202,18 +202,18 @@ public final class WatchModel: ObservableObject {
     if interrupting {
       var metadata: [String: Any] = [:]
       if let id = core.pendingTurnID {
-        metadata["cancelTurnId"] = id
+        metadata[WatchWire.Key.cancelTurnId] = id
         core.pendingTurnID = nil
       }
       cancelPendingTransfer()
-      sendPhoneCommand("interrupt-and-record", metadata: metadata)
+      sendPhoneCommand(.interruptAndRecord, metadata: metadata)
     }
     Task { [weak self] in
       guard let self else { return }
       guard await self.recorder.requestPermission() else {
         self.core.isPreparingToListen = false
         self.fail(
-          "Microphone access is off. Enable it for Thames in Watch Settings, then try again.")
+          "Microphone access is off. Enable it for Omiro in Watch Settings, then try again.")
         return
       }
       do {
@@ -224,7 +224,7 @@ public final class WatchModel: ObservableObject {
         self.core.localErrorMessage = nil
         self.core.updateLocal(state: .listening, phase: .idle, error: nil)
         self.haptics.play(.start)
-        self.sendPhoneCommand("watch-recording-started")
+        self.sendPhoneCommand(.watchRecordingStarted)
       } catch {
         self.core.isPreparingToListen = false
         self.fail("Could not start the Watch microphone: \(error.localizedDescription)")
@@ -239,7 +239,7 @@ public final class WatchModel: ObservableObject {
     core.updateLocal(state: .thinking, phase: .stopping, error: nil)
     core.hasPendingTransfer = true
     haptics.play(.stop)
-    sendPhoneCommand("recording-submitted", metadata: ["turnId": current.identifier])
+    sendPhoneCommand(.recordingSubmitted, metadata: [WatchWire.Key.turnId: current.identifier])
     Task { [weak self] in
       guard let self else { return }
       do {
@@ -281,7 +281,7 @@ public final class WatchModel: ObservableObject {
     core.localErrorMessage = nil
     core.hasPendingTransfer = true
     core.updateLocal(state: .thinking, phase: .stopping, error: nil)
-    sendPhoneCommand("watch-delivery-queued")
+    sendPhoneCommand(.watchDeliveryQueued)
     let url = URL(fileURLWithPath: pending.path)
     if pendingTurn?.sentAt == nil {
       pendingTurn?.sentAt = timing.now()
@@ -291,15 +291,15 @@ public final class WatchModel: ObservableObject {
     link.transfer(
       url,
       metadata: [
-        "kind": "voice-turn",
-        "turnId": pending.id,
-        "input": pending.input,
-        "durationMs": pending.durationMs,
-        "filename": url.lastPathComponent,
+        WatchWire.Key.kind: WatchWire.voiceTurnKind,
+        WatchWire.Key.turnId: pending.id,
+        WatchWire.Key.input: pending.input,
+        WatchWire.Key.durationMs: pending.durationMs,
+        WatchWire.Key.filename: url.lastPathComponent,
       ])
     let active = link.hasOutstandingTransfer(turnId: pending.id)
     core.status.deliveryState = active ? .transferring : .queued
-    sendPhoneCommand(active ? "watch-delivery-transferring" : "watch-delivery-queued")
+    sendPhoneCommand(active ? .watchDeliveryTransferring : .watchDeliveryQueued)
     log("queued voice turn \(url.lastPathComponent)")
   }
 
@@ -309,7 +309,7 @@ public final class WatchModel: ObservableObject {
       return
     }
     haptics.play(.click)
-    sendPhoneCommand("watch-delivery-retry")
+    sendPhoneCommand(.watchDeliveryRetry)
     queuePendingTurn()
   }
 
@@ -330,7 +330,7 @@ public final class WatchModel: ObservableObject {
     core.hasPendingTransfer = true
     core.updateLocal(state: .error, phase: .idle, error: message)
     haptics.play(.failure)
-    sendPhoneCommand("watch-delivery-failed")
+    sendPhoneCommand(.watchDeliveryFailed)
     log("delivery error: \(message)")
   }
 
@@ -348,44 +348,40 @@ public final class WatchModel: ObservableObject {
       .clipDelivered(ms: timing.now() - sentAt, reachableAtSend: sent.reachableAtSend ?? false))
   }
 
-  private func isConversationCommand(_ command: String) -> Bool {
-    command == "new-conversation" || command == "switch-conversation"
-  }
-
-  private func sendPhoneCommand(_ command: String, metadata: [String: Any] = [:]) {
+  private func sendPhoneCommand(_ command: WatchWire.Command, metadata: [String: Any] = [:]) {
     guard link.info.isActivated else {
       core.status.phoneLinkState = .connecting
-      if command == "stop-phone-recording" {
+      if command == .stopPhoneRecording {
         showPhoneCommandFailure("iPhone isn’t connected")
-      } else if isConversationCommand(command) {
+      } else if command.isConversationChange {
         failConversationChange("Couldn’t reach iPhone")
       }
       return
     }
     var message = metadata
-    if message["turnId"] == nil, let pendingTurn { message["turnId"] = pendingTurn.id }
-    message["command"] = command
+    if message[WatchWire.Key.turnId] == nil, let pendingTurn { message[WatchWire.Key.turnId] = pendingTurn.id }
+    message[WatchWire.Key.command] = command.rawValue
     Task { [weak self] in
       guard let self else { return }
       let result = await self.link.send(message)
-      self.log("command \(command): \(result)")
+      self.log("command \(command.rawValue): \(result)")
       switch result {
       case .accepted:
         self.refreshLinkState()
       case .rejected:
-        if self.isConversationCommand(command) {
+        if command.isConversationChange {
           self.failConversationChange("iPhone didn’t accept that")
-        } else if command == "stop-phone-recording" {
+        } else if command == .stopPhoneRecording {
           self.core.status.phoneLinkState = .failed
           self.showPhoneCommandFailure("Stop didn’t send · tap to retry")
         } else {
           self.refreshLinkState()
         }
       case .failed:
-        if command == "stop-phone-recording" {
+        if command == .stopPhoneRecording {
           self.core.status.phoneLinkState = .failed
           self.showPhoneCommandFailure("Stop didn’t send · tap to retry")
-        } else if self.isConversationCommand(command) {
+        } else if command.isConversationChange {
           self.failConversationChange("Couldn’t reach iPhone")
         } else {
           self.refreshLinkState()
@@ -395,16 +391,16 @@ public final class WatchModel: ObservableObject {
   }
 
   public func startNewConversation() {
-    requestConversationChange(isNew: true, command: "new-conversation", metadata: [:])
+    requestConversationChange(isNew: true, command: .newConversation, metadata: [:])
   }
 
   public func switchConversation(to id: String) {
     guard id != status.activeConversation?.id else { return }
     requestConversationChange(
-      isNew: false, command: "switch-conversation", metadata: ["conversationId": id])
+      isNew: false, command: .switchConversation, metadata: [WatchWire.Key.conversationId: id])
   }
 
-  private func requestConversationChange(isNew: Bool, command: String, metadata: [String: Any]) {
+  private func requestConversationChange(isNew: Bool, command: WatchWire.Command, metadata: [String: Any]) {
     guard core.canSwitchConversation else { return }
     haptics.play(.click)
     let request = PendingConversationChange(previousID: status.activeConversation?.id, isNew: isNew)
@@ -453,7 +449,7 @@ public final class WatchModel: ObservableObject {
     core.status.errorKind = .microphone
     core.updateLocal(state: .error, phase: .idle, error: message)
     haptics.play(.failure)
-    sendPhoneCommand("watch-recording-failed")
+    sendPhoneCommand(.watchRecordingFailed)
     log("error: \(message)")
   }
 
@@ -529,14 +525,14 @@ public final class WatchModel: ObservableObject {
     case .retryDelivery:
       retryPendingTurn()
     case .clipNote(let command, let turnId):
-      if command == "watch-recording-received" {
+      if command == WatchWire.Command.watchRecordingReceived.rawValue {
         let sent = pendingTurn
         let matched = acceptDelivery(turnId)
         if matched, let sent { recordDelivery(of: sent) }
         perform(
           core.clipDelivered(
             ofPendingClip: matched, dismissedErrorRevision: clips.dismissedErrorRevision))
-      } else if command == "watch-recording-rejected" {
+      } else if command == WatchWire.Command.watchRecordingRejected.rawValue {
         markDeliveryFailed("iPhone couldn’t save it · tap to retry")
       }
     case .transferFinished(let turnId, let failed):

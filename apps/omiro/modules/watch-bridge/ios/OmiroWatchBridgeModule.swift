@@ -194,7 +194,7 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
       guard
         let data = try? Data(contentsOf: metadataURL),
         let metadata = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-        metadata["turnId"] as? String == turnID
+        metadata[WatchBridgeWire.Key.turnId] as? String == turnID
       else { continue }
       if let path = metadata["path"] as? String {
         try? FileManager.default.removeItem(atPath: path)
@@ -277,12 +277,12 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
   }
 
   private func handle(message: [String: Any]) -> Bool {
-    if message["command"] as? String == "request-status" {
+    if message[WatchBridgeWire.Key.command] as? String == WatchBridgeWire.Command.requestStatus.rawValue {
       return true
     }
-    guard let command = message["command"] as? String else { return false }
+    guard let command = message[WatchBridgeWire.Key.command] as? String else { return false }
     let cancelTurnID = message["cancelTurnId"] as? String
-    let turnID = message["turnId"] as? String
+    let turnID = message[WatchBridgeWire.Key.turnId] as? String
     let conversationID = message["conversationId"] as? String
     if let cancelTurnID { rememberCancelledTurn(cancelTurnID) }
     let forwarded =
@@ -300,7 +300,7 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
     _ session: WCSession, didReceiveMessage message: [String: Any],
     replyHandler: @escaping ([String: Any]) -> Void
   ) {
-    if message["command"] as? String == "request-status" {
+    if message[WatchBridgeWire.Key.command] as? String == WatchBridgeWire.Command.requestStatus.rawValue {
       let status = statusWithCurrentLink(session)
       replyHandler(["accepted": true, "status": status])
       return
@@ -344,11 +344,11 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
 
 
   func session(_ session: WCSession, didReceive file: WCSessionFile) {
-    guard file.metadata?["kind"] as? String == "voice-turn" else {
+    guard file.metadata?[WatchBridgeWire.Key.kind] as? String == WatchBridgeWire.voiceTurnKind else {
       NSLog("Ignoring Watch file without a voice-turn kind.")
       return
     }
-    let turnID = file.metadata?["turnId"] as? String
+    let turnID = file.metadata?[WatchBridgeWire.Key.turnId] as? String
     if let turnID, isCompletedTurn(turnID) {
       acknowledgeWatchRecording(turnID: turnID)
       try? FileManager.default.removeItem(at: file.fileURL)
@@ -518,7 +518,7 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
       guard metadataURL.pathExtension == "json",
         let data = try? Data(contentsOf: metadataURL),
         let metadata = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-        metadata["turnId"] as? String == turnID,
+        metadata[WatchBridgeWire.Key.turnId] as? String == turnID,
         let path = metadata["path"] as? String
       else { return false }
       return FileManager.default.fileExists(atPath: path)
@@ -566,12 +566,16 @@ private final class WatchBridgeSession: NSObject, WCSessionDelegate, @unchecked 
   }
 
   private func acknowledgeWatchRecording(turnID: String) {
-    WCSession.default.transferUserInfo(["command": "watch-recording-received", "turnId": turnID])
+    WCSession.default.transferUserInfo([
+      WatchBridgeWire.Key.command: WatchBridgeWire.Command.watchRecordingReceived.rawValue,
+      WatchBridgeWire.Key.turnId: turnID,
+    ])
   }
 
   private func rejectWatchRecording(turnID: String, reason: String) {
     WCSession.default.transferUserInfo([
-      "command": "watch-recording-rejected", "turnId": turnID, "reason": reason,
+      WatchBridgeWire.Key.command: WatchBridgeWire.Command.watchRecordingRejected.rawValue,
+      WatchBridgeWire.Key.turnId: turnID, WatchBridgeWire.Key.reason: reason,
     ])
   }
 
