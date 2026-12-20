@@ -1,21 +1,5 @@
 const { withPodfile } = require('expo/config-plugins');
 
-const HOMINEM_SWIFT_PATH = '../../../../packages/hominem-swift';
-const PACKAGES = [
-  {
-    pod: 'HominemAuthBridge',
-    product: 'HominemAuth',
-    localPath: HOMINEM_SWIFT_PATH,
-  },
-  {
-    pod: 'VoiceTranscriber',
-    product: 'Transcribe',
-    url: 'https://github.com/ponti-studios/transcribe.git',
-    revision: '429edeccdfb578ed81d52d585182f4fe405fcd5b',
-    localPath: process.env.TRANSCRIBE_PACKAGE_PATH,
-  },
-];
-
 const INSTALLER = `
 def add_swift_package(installer, pod:, product:, url: nil, version: nil, revision: nil, local_path: nil)
   project = installer.pods_project
@@ -64,23 +48,26 @@ function installCall({ pod, product, url, version, revision, localPath }) {
   return `    add_swift_package(installer, pod: ${quote(pod)}, product: ${quote(product)}, ${source})`;
 }
 
-function withSwiftPackages(config) {
+// Attaches one Swift package product to a CocoaPods target during prebuild. Each module declares
+// the package it needs (see defineModulePlugin), so the Podfile only carries what the app's modules ask for.
+// The helper itself is added once; each package adds its own call, and re-running prebuild changes nothing.
+function withSwiftPackage(config, pkg) {
   return withPodfile(config, (config) => {
     let { contents } = config.modResults;
-    if (contents.includes('def add_swift_package(')) {
-      return config;
-    }
     const postInstallCall = `    react_native_post_install(\n      installer,\n      config[:reactNativePath],\n      :mac_catalyst_enabled => false,\n      :ccache_enabled => ccache_enabled?(podfile_properties),\n    )`;
-    if (!contents.includes(postInstallCall)) {
+    if (!contents.includes(postInstallCall) && !contents.includes('def add_swift_package(')) {
       throw new Error('Could not locate the Omiro Podfile post_install hook.');
     }
-    contents = contents.replace(
-      postInstallCall,
-      `${postInstallCall}\n${PACKAGES.map(installCall).join('\n')}`,
-    );
-    config.modResults.contents = `${contents}\n${INSTALLER}`;
+    const call = installCall(pkg);
+    if (!contents.includes(call)) {
+      contents = contents.replace(postInstallCall, `${postInstallCall}\n${call}`);
+    }
+    if (!contents.includes('def add_swift_package(')) {
+      contents = `${contents}\n${INSTALLER}`;
+    }
+    config.modResults.contents = contents;
     return config;
   });
 }
 
-module.exports = withSwiftPackages;
+module.exports = { withSwiftPackage };

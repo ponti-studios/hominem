@@ -1,7 +1,6 @@
 const { z } = require('zod');
 const withPrivacyManifest = require('./plugins/withPrivacyManifest');
 const withDistributionIdentity = require('./plugins/withDistributionIdentity');
-const withSwiftPackages = require('./plugins/withSwiftPackages');
 const withLocalNotificationsOnly = require('./plugins/withLocalNotificationsOnly');
 const withLocalModules = require('./plugins/withLocalModules');
 const withWatchApp = require('./plugins/withWatchApp');
@@ -99,7 +98,6 @@ function createConfig({ config }) {
     ],
     withPrivacyManifest,
     ...(isProduction ? [withDistributionIdentity] : []),
-    withSwiftPackages,
     // Each module's entitlements, Info.plist keys and App ID capabilities: modules/*/app.plugin.js.
     withLocalModules,
     withWatchApp,
@@ -186,37 +184,12 @@ function createConfig({ config }) {
       icon: appEnvironmentConfig.icon,
       bundleIdentifier: appEnvironmentConfig.bundleIdentifier,
       supportsTablet: true,
-      entitlements: {
-        'com.apple.developer.siri': true,
-      },
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         NSLocationWhenInUseUsageDescription:
           'Omiro may use your location only when you choose media that includes location details, so it can preserve context for your notes.',
         NSMicrophoneUsageDescription:
           'Allow Omiro to access your microphone to record voice notes on your device.',
-        NSCalendarsFullAccessUsageDescription:
-          'Allow Omiro to read your calendar so on-device chat can answer questions about your schedule.',
-        NSRemindersFullAccessUsageDescription:
-          'Allow Omiro to read and write your reminders so tasks stay in sync with Apple Reminders.',
-        LSApplicationQueriesSchemes: ['x-apple-reminderkit', 'x-apple-reminder'],
-        UIApplicationShortcutItems: [
-          {
-            UIApplicationShortcutItemType: 'omiro.new-chat',
-            UIApplicationShortcutItemTitle: 'New Chat',
-            UIApplicationShortcutItemIconSymbolName: 'bubble.left',
-          },
-          {
-            UIApplicationShortcutItemType: 'omiro.new-note',
-            UIApplicationShortcutItemTitle: 'New Note',
-            UIApplicationShortcutItemIconSymbolName: 'note.text',
-          },
-          {
-            UIApplicationShortcutItemType: 'omiro.new-task',
-            UIApplicationShortcutItemTitle: 'New Task',
-            UIApplicationShortcutItemIconSymbolName: 'checkmark.circle',
-          },
-        ],
       },
     },
     extra: {

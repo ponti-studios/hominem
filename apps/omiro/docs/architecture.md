@@ -31,7 +31,7 @@ apps/omiro/ios/                 Generated, gitignored Xcode project and Pods
 packages/rpc, packages/chat,    Shared API types, chat client, voice events, UI helpers
 packages/storage, packages/ai,
 packages/utils, packages/telemetry
-packages/hominem-swift          Local Swift package for auth/geo bridge
+packages/hominem-auth           Standalone Swift auth package (email OTP, session store, SwiftUI sign-in); Omiro reaches it through modules/hominem-auth-bridge
 packages/waveform-react-native  Expo binding over WaveformCore/WaveformUI (VoiceOrb)
 packages/thames-core            Dependency-free Watch runtime/link/decision/presentation/telemetry Swift products
 
@@ -77,7 +77,7 @@ services/api/                   Hono API, auth authority, Postgres data, generat
 ## Build, config, and release
 
 - `app.config.js` selects identity from `APP_ENV` (or `EAS_BUILD_PROFILE` when present): development/E2E use `com.pontistudios.hakumi.dev` / `Omiro Dev` / `hakumi-dev`; production uses `com.pontistudios.hakumi` / `Omiro` / `hakumi`. Production enables Expo Updates/fingerprint and the distribution-identity plugin; development and E2E disable OTA updates.
-- Prebuild plugins build the native project: `withSwiftPackages` attaches `Transcribe` and local `packages/hominem-swift`; `withWaveformOrb` attaches the local waveform package; `withWatchApp` copies Watch sources, creates the `OmiroWatch` watchOS target, links the five `packages/thames-core` products, adds the app target dependency, and embeds `OmiroWatch.app`; privacy/local-notifications/distribution plugins handle manifests and entitlements.
+- Prebuild plugins build the native project: each module's `app.plugin.js` declares its own native config, including the Swift packages it needs (`voice-transcriber` attaches `Transcribe`, `hominem-auth-bridge` attaches local `packages/hominem-auth`); `withWaveformOrb` attaches the local waveform package; `withWatchApp` copies Watch sources, creates the `OmiroWatch` watchOS target, links the five `packages/thames-core` products, adds the app target dependency, and embeds `OmiroWatch.app`; privacy/local-notifications/distribution plugins handle manifests and entitlements.
 - Entitlements/permissions in `app.config.js`: Siri, HealthKit (read-only), shared speech-model App Group, microphone/speech recognition, full calendar access, Reminders, location when choosing media, camera/photo library, Face ID, and local notifications. `ios/` is generated; `tests/scripts/native-hash.sh` fingerprints dependencies, config, modules, plugins, Watch sources, and `packages/thames-core` so dev-client rebuilds are detectable.
 - Deployment targets: app iOS 26.5 via `expo-build-properties`; `OmiroWatch` watchOS 10.0 in `plugins/withWatchApp.js`. The Watch bundle id is `<ios.bundleIdentifier>.watchkitapp` with companion `WKCompanionAppBundleIdentifier` set to the app id.
 - Release runs locally from the maintainer's machine: `just mobile check` → `pnpm build:prod:local` → `pnpm submit:local` → TestFlight. The `omiro-release` skill has the full runbook and identity checks. `apps/omiro/README.md` covers dev-client rebuilds, simulator/device setup, LAN API configuration, and speech-model sharing with Thames.

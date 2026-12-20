@@ -35,5 +35,6 @@ let user = try await client.getSession()
 
 ## Platform floors
 
-- Core (`HominemAuth`): iOS 15, macOS 12
-- UI (`HominemAuthUI`): iOS 17, macOS 14 (uses `@Observable`)
+SwiftPM applies one floor to every product in a package: iOS 18, macOS 15, watchOS 10. The watchOS
+floor keeps `HominemAuth` consumable by Thames's watchOS 10 target. Consumers that need the older
+iOS 15 / macOS 12 floor should keep using `v0.2.0`.

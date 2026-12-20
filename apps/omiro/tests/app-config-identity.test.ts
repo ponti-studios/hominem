@@ -112,6 +112,40 @@ describe('release build targets', () => {
   });
 });
 
+describe('module-owned native config', () => {
+  it('keeps each module’s keys out of app.config.js and still ships them', async () => {
+    process.env.APP_ENV = 'production';
+    const config = createConfig({ config: {} });
+    const appConfigKeys = Object.keys(config.ios.infoPlist);
+    const withLocalModules = await import('~/plugins/withLocalModules.js');
+    const plugins: {
+      moduleName: string;
+      appIdCapabilities: string[];
+      infoPlist: Record<string, string>;
+    }[] = Reflect.get(withLocalModules.default, 'localModulePlugins')();
+
+    for (const plugin of plugins) {
+      for (const key of Object.keys(plugin.infoPlist)) {
+        expect(
+          appConfigKeys,
+          `${plugin.moduleName} also declares ${key} in app.config.js`,
+        ).not.toContain(key);
+      }
+    }
+    expect(config.ios.entitlements?.['com.apple.developer.siri']).toBeUndefined();
+
+    const byModule = Object.fromEntries(plugins.map((plugin) => [plugin.moduleName, plugin]));
+    expect(byModule['omiro-intents'].appIdCapabilities).toEqual(['SIRI']);
+    expect(byModule['reminders'].infoPlist.NSRemindersFullAccessUsageDescription).toEqual(
+      expect.any(String),
+    );
+    expect(byModule['on-device-ai'].infoPlist.NSCalendarsFullAccessUsageDescription).toEqual(
+      expect.any(String),
+    );
+    expect(byModule['omiro-system'].infoPlist.UIApplicationShortcutItems).toHaveLength(3);
+  });
+});
+
 describe('launch splash', () => {
   it('draws the mascot at the width the launch overlay expects', async () => {
     const { LAUNCH_MASCOT_WIDTH } = await import('~/components/auth/brand-layout');

@@ -47,5 +47,5 @@ The detailed session handoff and evidence log remain at [`../../../docs/tasks/th
 - Omiro targets Apple devices only. Do not add Android or web product fallbacks.
 - Navigation and information architecture are user-owned; do not add root destinations or move Tasks/Chats/Notes without explicit approval.
 - The API owns identity, persistence, generation, and speech accounting. Omiro reads and writes through `@hominem/rpc` and the shared chat client; it never imports database or server internals.
-- Shared Swift code lives in this monorepo under `packages/hominem-swift`, `packages/waveform-react-native`, and `packages/thames-core`; generated `ios/` is not a source tree.
+- Shared Swift code lives in this monorepo under `packages/hominem-auth`, `packages/waveform-react-native`, and `packages/thames-core`; generated `ios/` is not a source tree.
 - `apps/omiro/AGENTS.md` has the mobile build, Maestro, and evidence rules. This document set is the product and migration map, not a replacement for code comments that own specific rules.

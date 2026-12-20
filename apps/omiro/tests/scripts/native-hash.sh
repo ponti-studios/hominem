@@ -9,9 +9,8 @@ cd "$APP_DIR"
     [[ -d "$dir" ]] || continue
     find "$dir" -type f \( -name '*.swift' -o -name '*.m' -o -name '*.h' -o -name '*.podspec' -o -name '*.json' -o -name '*.ts' -o -name '*.js' -o -name '*.png' -o -name '*.jpg' -o -name '*.ttf' -o -name '*.otf' \) -not -path '*/node_modules/*' | sort | xargs cat
   done
-  if [[ -d ../../packages/hominem-swift ]]; then
-    cat ../../packages/hominem-swift/Package.swift
-    find ../../packages/hominem-swift/packages -type f \
+  if [[ -d ../../packages/hominem-auth ]]; then
+    find ../../packages/hominem-auth -type f \
       -not -path '*/.build/*' -not -path '*/.swiftpm/*' -not -name '.DS_Store' | sort | xargs cat
   fi
   if [[ -d ../../packages/waveform-react-native ]]; then
