@@ -397,6 +397,37 @@ export const ChatGenerationRepository = {
     return rows.map(toEventRecord);
   },
 
+  /** The tool activity behind each of these assistant messages, oldest first. */
+  async listToolEventsByAssistantMessage(
+    handle: DbHandle,
+    input: { chatId: string; ownerUserId: string; assistantMessageIds: readonly string[] },
+  ): Promise<Map<string, GenerationHistoryEventPayload[]>> {
+    const eventsByMessage = new Map<string, GenerationHistoryEventPayload[]>();
+    if (input.assistantMessageIds.length === 0) return eventsByMessage;
+    const rows = await handle
+      .selectFrom('app.chatGenerationEvents as event')
+      .innerJoin('app.chatGenerationRuns as run', 'run.id', 'event.generationId')
+      .select(['run.assistantMessageId', 'event.payload'])
+      .where('run.chatId', '=', input.chatId)
+      .where('run.ownerUserId', '=', input.ownerUserId)
+      .where('run.assistantMessageId', 'in', input.assistantMessageIds)
+      .where('event.type', 'in', [
+        'tool.requested',
+        'tool.completed',
+        'tool.failed',
+        'confirmation.required',
+      ])
+      .orderBy('event.sequence', 'asc')
+      .execute();
+    for (const row of rows) {
+      if (!row.assistantMessageId) continue;
+      const events = eventsByMessage.get(row.assistantMessageId) ?? [];
+      events.push(parseGenerationEventPayload(row.payload));
+      eventsByMessage.set(row.assistantMessageId, events);
+    }
+    return eventsByMessage;
+  },
+
   async getEventBySequence(
     handle: DbHandle,
     generationId: string,
