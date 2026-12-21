@@ -548,7 +548,7 @@ describe('generation machine', () => {
     expect(step.commands).toContainEqual({
       type: 'persist',
       event: { type: 'generation.retry_scheduled', attempt: 1, maxAttempts: 2 },
-      idempotencyKey: 'generation-1:generation.retry_scheduled:1',
+      idempotencyKey: 'generation-1:generation.retry_scheduled:0:1',
     });
   });
 

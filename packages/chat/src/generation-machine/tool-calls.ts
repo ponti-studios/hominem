@@ -28,7 +28,29 @@ function toolCallLimitReached(state: GenerationState): GenerationStep {
   };
 }
 
+// The only way a call starts running, so a call that needs approval cannot reach execute-tool
+// from anywhere in a batch without passing the check here.
 function runNextToolCall(state: GenerationState, call: GenerationToolCall): GenerationStep {
+  if (state.confirmationCallIds.includes(call.id)) {
+    return {
+      state: {
+        ...state,
+        phase: 'awaiting_confirmation',
+        activeToolCall: null,
+        pendingToolCalls: state.pendingToolCalls.slice(1),
+        pendingConfirmation: call,
+      },
+      commands: [
+        persistCommand(state.generationId, { type: 'confirmation.required', call }),
+        ...phaseCommands(state.generationId, 'awaiting_confirmation'),
+        {
+          type: 'preview-tool',
+          call,
+          idempotencyKey: toolCallIdempotencyKey(state.generationId, call),
+        },
+      ],
+    };
+  }
   if (state.toolCallCount >= MAX_TOOL_CALLS_PER_GENERATION) {
     return toolCallLimitReached(state);
   }
@@ -66,34 +88,13 @@ export function reduceProviderTurnCompleted(
   }
 
   const first = calls[0]!;
-  const remaining = calls.slice(1);
-  if (input.confirmationCallIds.includes(first.id)) {
-    return {
-      state: {
-        ...state,
-        phase: 'awaiting_confirmation',
-        requestedToolCalls: calls,
-        toolCalls: [...state.toolCalls, ...calls],
-        pendingToolCalls: remaining,
-        pendingConfirmation: first,
-      },
-      commands: [
-        persistCommand(state.generationId, { type: 'confirmation.required', call: first }),
-        ...phaseCommands(state.generationId, 'awaiting_confirmation'),
-        {
-          type: 'preview-tool',
-          call: first,
-          idempotencyKey: toolCallIdempotencyKey(state.generationId, first),
-        },
-      ],
-    };
-  }
   return runNextToolCall(
     {
       ...state,
       requestedToolCalls: calls,
       toolCalls: [...state.toolCalls, ...calls],
       pendingToolCalls: calls,
+      confirmationCallIds: input.confirmationCallIds,
     },
     first,
   );
@@ -146,6 +147,7 @@ export function reduceConfirmationApproved(
       ...state,
       phase: 'running',
       pendingConfirmation: null,
+      confirmationCallIds: state.confirmationCallIds.filter((id) => id !== input.callId),
       pendingToolCalls: [state.pendingConfirmation, ...state.pendingToolCalls],
     },
     state.pendingConfirmation,

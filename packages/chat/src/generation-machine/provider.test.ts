@@ -19,6 +19,7 @@ function baseState(overrides: Partial<GenerationState> = {}): GenerationState {
     toolCalls: [],
     pendingToolCalls: [],
     completedToolResults: [],
+    confirmationCallIds: [],
     activeToolCall: null,
     toolCallCount: 0,
     pendingConfirmation: null,
@@ -131,10 +132,26 @@ describe('reduceProviderTurnFailed', () => {
       {
         type: 'persist',
         event: { type: 'generation.retry_scheduled', attempt: 1, maxAttempts: 2 },
-        idempotencyKey: 'generation-1:generation.retry_scheduled:1',
+        idempotencyKey: 'generation-1:generation.retry_scheduled:0:1',
       },
       { type: 'retry-provider', attempt: 1 },
     ]);
+  });
+
+  it('gives each step its own retry record, so a later retry is not taken for an earlier one', () => {
+    const failure = {
+      type: 'provider-turn-failed',
+      message: 'rate limited',
+      transient: true,
+      attempt: 0,
+      maxAttempts: 2,
+    } as const;
+    const keyAt = (iteration: number) => {
+      const [command] = reduceProviderTurnFailed(baseState({ iteration }), failure).commands;
+      return command?.type === 'persist' ? command.idempotencyKey : null;
+    };
+
+    expect(keyAt(1)).not.toBe(keyAt(0));
   });
 
   it('fails terminally once attempts are exhausted', () => {

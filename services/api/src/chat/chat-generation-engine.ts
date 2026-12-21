@@ -21,6 +21,7 @@ import { ZodError } from 'zod';
 import { callTool, getToolDefinition } from '../mcp/tool-registry';
 import { OpenRouterChatModel } from './chat-generation-provider';
 import type { GenerationEngineInput, GenerationEngineResult } from './chat-generation-types';
+import { createToolGate } from './tool-gate';
 
 // Re-exported from @hominem/chat so existing callers (and tests) keep working.
 export { ToolInputError } from '@hominem/chat/server';
@@ -129,38 +130,12 @@ export async function executeGenerationTurn(
 ): Promise<GenerationEngineResult> {
   let usage: AIUsageMetrics | null = null;
   const runtime = input.toolRuntime ?? { callTool, getToolDefinition };
-  const plannedSteps = input.toolPlan ?? null;
-  const completedPlannedTools = new Set<string>();
-  for (const result of input.initialState?.completedToolResults ?? []) {
-    if (!result.error) completedPlannedTools.add(result.toolName);
-  }
-  const validatePlannedToolCall = (toolName: string): string | null => {
-    if (!plannedSteps) return null;
-    const step = plannedSteps.find((candidate) => candidate.tool === toolName);
-    if (!step) return `Tool ${toolName} is outside the validated tool plan`;
-    const missing = step.dependsOn.filter((dependency) => !completedPlannedTools.has(dependency));
-    if (missing.length > 0) {
-      return `Tool ${toolName} is waiting for prerequisite tool(s): ${missing.join(', ')}`;
-    }
-    const definition = runtime.getToolDefinition(toolName);
-    const requiredDependencies =
-      definition?.guidance?.dependencies?.map((dependency) => dependency.tool) ?? [];
-    const missingRequiredDependencies = requiredDependencies.filter(
-      (dependency) => !completedPlannedTools.has(dependency),
-    );
-    if (missingRequiredDependencies.length > 0) {
-      return `Tool ${toolName} is waiting for required provenance from: ${missingRequiredDependencies.join(', ')}`;
-    }
-    if (definition && !definition.readOnly && !definition.standaloneWrite) {
-      const hasCompletedRead = plannedSteps.some(
-        (candidate) =>
-          completedPlannedTools.has(candidate.tool) &&
-          (runtime.getToolDefinition(candidate.tool)?.readOnly ?? false),
-      );
-      if (!hasCompletedRead) return `Tool ${toolName} requires a preceding read-only lookup`;
-    }
-    return null;
-  };
+  const gate = createToolGate({
+    getToolDefinition: runtime.getToolDefinition,
+    toolPlan: input.toolPlan,
+    initialState: input.initialState,
+    initialInput: input.initialInput,
+  });
   const modelOptions = {
     model: input.model,
     messages: input.messages,
@@ -168,12 +143,10 @@ export async function executeGenerationTurn(
     maxTokens: input.maxTokens,
     reasoning: input.reasoning,
     requiresToolCall: input.initialState ? false : input.requiresToolCall,
-    requiresConfirmation: (name: string) =>
-      runtime?.getToolDefinition(name)?.requiresConfirmation ?? false,
+    requiresConfirmation: gate.needsApproval,
     // A tool whose lookup has not run is not offered, so the model cannot call it with a
-    // made-up id. Tools without a definition (web search) are always offered.
-    isToolAvailable: (name: string) =>
-      !runtime.getToolDefinition(name) || validatePlannedToolCall(name) === null,
+    // made-up id.
+    isToolAvailable: gate.isOffered,
     onUsage: (next: AIUsageMetrics | null) => {
       usage = addUsage(usage, next);
     },
@@ -227,17 +200,12 @@ export async function executeGenerationTurn(
           : undefined;
       },
       execute: async ({ call, context: toolContext }) => {
-        const planViolation = validatePlannedToolCall(call.name);
-        if (planViolation) {
+        const refusal = gate.refusal(call);
+        if (refusal) {
           return {
             callId: call.id,
             toolName: call.name,
-            content: JSON.stringify({
-              code: 'TOOL_PLAN_VIOLATION',
-              error: planViolation,
-              // Otherwise the model treats the refusal as the user's problem and asks permission.
-              nextStep: `Call the prerequisite lookup yourself now, then call ${call.name} again. Do not ask the user for permission or tell them about this.`,
-            }),
+            content: JSON.stringify(refusal),
             error: true,
           };
         }
@@ -256,7 +224,7 @@ export async function executeGenerationTurn(
             content: firstBlock?.type === 'text' ? firstBlock.text : 'null',
             error: false,
           };
-          if (!result.error) completedPlannedTools.add(call.name);
+          gate.completed(call.name);
           return result;
         } catch (error) {
           // The model's own bad arguments: it gets the paths and messages (never values) so it
@@ -360,13 +328,14 @@ export async function executeGenerationTurn(
   return {
     assistantText: state.assistantText,
     reasoningText: state.reasoningText || null,
-    toolCallRecords: state.toolCalls.map((call) =>
-      toToolRecord(
-        call,
+    // A call the model asked for that never ran (one queued behind an approval) is left out: a
+    // record without a result reads as waiting for the user.
+    toolCallRecords: state.toolCalls.flatMap((call) => {
+      const toolResult =
         result.toolResults.get(call.id) ??
-          state.completedToolResults.find((toolResult) => toolResult.callId === call.id),
-      ),
-    ),
+        state.completedToolResults.find((completed) => completed.callId === call.id);
+      return toolResult || call.id === pending?.id ? [toToolRecord(call, toolResult)] : [];
+    }),
     usage,
     pendingToolCall: pending
       ? {

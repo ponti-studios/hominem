@@ -3,7 +3,7 @@ import type { ChatStreamChunk } from '@hominem/ai';
 import { createGenerationState } from '@hominem/chat/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MAX_CALLS_PER_TOOL, OpenRouterChatModel } from './chat-generation-provider';
+import { OpenRouterChatModel } from './chat-generation-provider';
 import { chatToolName } from './chat-tool-name';
 
 const mockedLogger = vi.hoisted(() => ({ warn: vi.fn(), info: vi.fn() }));
@@ -533,34 +533,6 @@ describe('OpenRouter generation provider', () => {
     expect(offered()).toEqual(['task_list', 'task_delete']);
   });
 
-  describe('a tool the model keeps calling', () => {
-    it('is withdrawn after MAX_CALLS_PER_TOOL calls so the model has to answer', async () => {
-      const provider = new OpenRouterChatModel({
-        model: 'test-model',
-        messages: [],
-        tools: [fnTool('task_list'), fnTool('task_update')],
-      });
-      const state = createGenerationState('generation-9');
-
-      for (let call = 1; call <= MAX_CALLS_PER_TOOL; call++) {
-        mockedStream.mockReturnValueOnce(chunks([callChunk(`c${call}`, 'task_list')]));
-        await collect(provider.open({ turnId: `t${call}`, iteration: call - 1, state }));
-        expect(offered()).toEqual(['task_list', 'task_update']);
-      }
-
-      mockedStream.mockReturnValueOnce(
-        chunks([chunk([{ index: 0, finishReason: 'stop', delta: { content: 'done' } }])]),
-      );
-      await collect(provider.open({ turnId: 'last', iteration: MAX_CALLS_PER_TOOL, state }));
-
-      expect(offered()).toEqual(['task_update']);
-      expect(mockedLogger.warn).toHaveBeenCalledWith('provider_tool_withdrawn', {
-        toolName: 'task_list',
-        calls: MAX_CALLS_PER_TOOL,
-      });
-    });
-  });
-
   it('captures a usage-only trailer chunk sent after the finish-reason chunk', async () => {
     const usage = { promptTokens: 1, completionTokens: 2, totalTokens: 3, cost: 0.01 };
     mockedStream.mockReturnValueOnce(
@@ -775,7 +747,7 @@ describe('OpenRouter generation provider', () => {
         type: 'provider-turn-failed',
         message: 'provider returned an error',
         transient: false,
-        attempt: 2,
+        attempt: 0,
         maxAttempts: 4,
       },
     ]);

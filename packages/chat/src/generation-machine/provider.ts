@@ -74,11 +74,17 @@ export function reduceProviderTurnFailed(
     return {
       state: { ...state, assistantText: '', reasoningText: '', requestedToolCalls: [] },
       commands: [
-        persistCommand(state.generationId, {
-          type: 'generation.retry_scheduled',
-          attempt: input.attempt + 1,
-          maxAttempts: input.maxAttempts,
-        }),
+        persistCommand(
+          state.generationId,
+          {
+            type: 'generation.retry_scheduled',
+            attempt: input.attempt + 1,
+            maxAttempts: input.maxAttempts,
+          },
+          // Attempts start over at each step, so the step is part of the key: without it a second
+          // step's retry would be taken for the first one's and never reach the client.
+          `${state.generationId}:generation.retry_scheduled:${state.iteration}:${input.attempt + 1}`,
+        ),
         { type: 'retry-provider', attempt: input.attempt + 1 },
       ],
     };

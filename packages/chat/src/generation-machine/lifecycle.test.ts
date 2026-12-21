@@ -23,6 +23,7 @@ function baseState(overrides: Partial<GenerationState> = {}): GenerationState {
     toolCalls: [],
     pendingToolCalls: [],
     completedToolResults: [],
+    confirmationCallIds: [],
     activeToolCall: null,
     toolCallCount: 0,
     pendingConfirmation: null,
