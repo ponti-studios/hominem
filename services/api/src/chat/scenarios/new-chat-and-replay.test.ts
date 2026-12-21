@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { recordAIUsageEvent } from '@hominem/ai';
 import type { GenerationEvent } from '@hominem/chat';
 import { ChatRepository } from '@hominem/db/chats';
 import { db } from '@hominem/db/core';
@@ -47,6 +48,44 @@ describe('starting a chat and replaying it', () => {
     expect(
       chats.items.filter((chat: { title: string }) => chat.title === 'Once only'),
     ).toHaveLength(1);
+  });
+
+  it('refuses a new chat once the monthly limit is reached, but still replays a finished one', async () => {
+    const spender = await ChatApp.create();
+    const generationId = randomUUID();
+    const body = { generationId, title: 'Before the limit', message: 'Hello SCRIPT:SAY=Sure.' };
+    await spender.stream('/start-stream', body);
+    await recordAIUsageEvent({
+      eventId: randomUUID(),
+      userId: spender.userId,
+      feature: 'chat_stream',
+      operation: 'chat_completion',
+      usage: {
+        provider: 'openrouter',
+        model: 'test-model',
+        promptTokens: 1_000_000_000,
+        outputTokens: 0,
+        totalTokens: 1_000_000_000,
+        costUsd: 1_000,
+        reportedTotalTokens: null,
+        cachedPromptTokens: null,
+        reasoningTokens: null,
+      },
+      durationMs: 1,
+    });
+
+    const refused = await spender.send('POST', '/start-stream', {
+      generationId: randomUUID(),
+      title: 'Over the limit',
+      message: 'Hello again',
+    });
+    const retried = await spender.stream('/start-stream', body);
+
+    expect(refused.status).toBe(403);
+    expect(retried.state.phase).toBe('committed');
+    const chats = await (await spender.get('')).json();
+    expect(chats.items.map((chat: { title: string }) => chat.title)).toEqual(['Before the limit']);
+    await spender.close();
   });
 
   it('streams a duplicate of an active send to its end without creating a second message', async () => {

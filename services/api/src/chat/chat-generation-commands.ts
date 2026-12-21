@@ -241,6 +241,8 @@ export async function startMessage(
       status: existingRun.status,
     });
   }
+  // After the replay check, so a retried request still gets the reply it already paid for.
+  await assertChatAllowed(input.userId);
   const files = await awaitDocumentAnalysis(
     await ChatRepository.resolveChatFiles(db, input.userId, input.fileIds),
     input.userId,
