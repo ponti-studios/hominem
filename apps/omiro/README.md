@@ -78,7 +78,11 @@ through RPC.
 
 Each module declares its own entitlements, Info.plist keys, Swift packages and App ID capabilities
 in its `app.plugin.js` (see `plugins/defineModulePlugin.js`), so adding one can't ship half-wired.
-`scripts/app-id-capabilities.js` prints what Apple's App ID needs for the current set.
+`scripts/app-id-capabilities.js` prints what Apple's App ID needs for the current set. With
+`--check` it compares that with the live App ID and exits 1 on a gap, and `--apply` enables what's
+missing (`--env development|production`, default development). Both read `ASC_KEY_ID`,
+`ASC_ISSUER_ID` and `ASC_KEY_PATH` from your shell. It never turns a capability off, and an app
+group still has to be assigned in the Apple developer portal.
 
 | Module | What it does |
 | --- | --- |
