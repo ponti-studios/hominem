@@ -99,6 +99,34 @@ function fallbackSteps(definitions: readonly CapabilityDefinition[]): ChatToolPl
   }));
 }
 
+// The engine's rule before any tool has run: one that needs an earlier result is not offered.
+function availableAtStart(definition: CapabilityDefinition): boolean {
+  if (definition.guidance?.dependencies?.length) return false;
+  return definition.readOnly || definition.standaloneWrite === true;
+}
+
+/**
+ * The tools a turn that needs only everyday capabilities starts with, for a reply begun before
+ * the router has answered.
+ */
+export async function everydayChatTools(): Promise<ChatFunctionTool[]> {
+  await ensureMcpToolsRegistered();
+  const definitions = listTools();
+  const projected = getChatToolProjection(definitions);
+  return selectCoreDefinitions(definitions)
+    .filter(availableAtStart)
+    .map((definition) => projected.get(definition.name)!);
+}
+
+/** A plan's tools as the first model turn will be offered them. */
+export function toolsAtStart(tools: ChatFunctionTool[]): ChatFunctionTool[] {
+  const definitions = new Map(listTools().map((definition) => [definition.name, definition]));
+  return tools.filter((tool) => {
+    const definition = definitions.get(chatToolName(tool));
+    return !definition || availableAtStart(definition);
+  });
+}
+
 export async function planChatTools(input: {
   model: string;
   messages: ChatMessages[];

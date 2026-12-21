@@ -25,7 +25,7 @@ export function createChatGenerationService(dependencies: ChatGenerationDependen
 
 export type ChatGenerationService = ReturnType<typeof createChatGenerationService>;
 
-export const chatGenerationService = createChatGenerationService();
+export const chatGenerationService = createChatGenerationService({ speculativeReply: true });
 
 export { ChatGenerationInputError } from './chat-generation-errors';
 export { AsyncEventQueue } from './async-event-queue';
