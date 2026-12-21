@@ -1,0 +1,287 @@
+[
+  {
+    "name": "add a task",
+    "category": "core",
+    "input": "Add a task to call the plumber",
+    "needs": ["task"],
+    "webSearch": false
+  },
+  {
+    "name": "remind me",
+    "category": "core",
+    "input": "Remind me to water the plants on Saturday",
+    "needs": ["task"],
+    "webSearch": false
+  },
+  {
+    "name": "note that",
+    "category": "core",
+    "input": "Note that the gate code changed",
+    "needs": ["notes"],
+    "webSearch": false,
+    "allow": ["memory"]
+  },
+  {
+    "name": "remember a fact",
+    "category": "core",
+    "input": "Remember that I am allergic to penicillin",
+    "needs": ["memory"],
+    "webSearch": false,
+    "allow": ["health"]
+  },
+  {
+    "name": "what is on my list",
+    "category": "core",
+    "input": "What is on my list?",
+    "needs": ["task"],
+    "webSearch": false
+  },
+  {
+    "name": "recall a preference",
+    "category": "core",
+    "input": "What's my usual coffee order?",
+    "needs": ["memory"],
+    "webSearch": false,
+    "allow": ["notes"]
+  },
+  {
+    "name": "spending",
+    "category": "direct",
+    "input": "How much did I spend on groceries last month?",
+    "needs": ["finance"],
+    "webSearch": false
+  },
+  {
+    "name": "trips",
+    "category": "direct",
+    "input": "When is my next trip?",
+    "needs": ["travel"],
+    "webSearch": false
+  },
+  {
+    "name": "job applications",
+    "category": "direct",
+    "input": "Show my open job applications",
+    "needs": ["career"],
+    "webSearch": false
+  },
+  {
+    "name": "workouts",
+    "category": "direct",
+    "input": "How many workouts did I log this week?",
+    "needs": ["health"],
+    "webSearch": false
+  },
+  {
+    "name": "contacts",
+    "category": "direct",
+    "input": "Find the contact for Dana",
+    "needs": ["people"],
+    "webSearch": false
+  },
+  {
+    "name": "inventory",
+    "category": "direct",
+    "input": "What gear is in my camping container?",
+    "needs": ["possessions"],
+    "webSearch": false
+  },
+  {
+    "name": "saved restaurants",
+    "category": "direct",
+    "input": "Which restaurants have I saved in Lisbon?",
+    "needs": ["places"],
+    "webSearch": false,
+    "allow": ["travel"]
+  },
+  {
+    "name": "tag a note",
+    "category": "direct",
+    "input": "Tag my note about taxes with \"2026\"",
+    "needs": ["tags", "notes"],
+    "webSearch": false
+  },
+  {
+    "name": "subscriptions",
+    "category": "paraphrase",
+    "input": "Am I still paying for Netflix?",
+    "needs": ["finance"],
+    "webSearch": false,
+    "allow": ["media"]
+  },
+  {
+    "name": "affordability",
+    "category": "paraphrase",
+    "input": "Can I afford a $900 bike right now?",
+    "needs": ["finance"],
+    "webSearch": false
+  },
+  {
+    "name": "who do I owe",
+    "category": "paraphrase",
+    "input": "Did my landlord get the rent from me?",
+    "needs": ["finance"],
+    "webSearch": false,
+    "allow": ["people"]
+  },
+  {
+    "name": "ran",
+    "category": "paraphrase",
+    "input": "How far did I run in November?",
+    "needs": ["health"],
+    "webSearch": false
+  },
+  {
+    "name": "flew",
+    "category": "paraphrase",
+    "input": "When did I last fly to Tokyo?",
+    "needs": ["travel"],
+    "webSearch": false,
+    "allow": ["places"]
+  },
+  {
+    "name": "where I worked",
+    "category": "paraphrase",
+    "input": "Where was I employed in 2019?",
+    "needs": ["career"],
+    "webSearch": false
+  },
+  {
+    "name": "own a drill",
+    "category": "paraphrase",
+    "input": "Do I own a drill?",
+    "needs": ["possessions"],
+    "webSearch": false
+  },
+  {
+    "name": "who is",
+    "category": "paraphrase",
+    "input": "Who is Priya's partner?",
+    "needs": ["people"],
+    "webSearch": false,
+    "allow": ["memory"]
+  },
+  {
+    "name": "films",
+    "category": "paraphrase",
+    "input": "What films did I finish this year?",
+    "needs": ["media"],
+    "webSearch": false
+  },
+  {
+    "name": "trip cost",
+    "category": "multi",
+    "input": "What did my Japan trip cost me?",
+    "needs": ["travel", "finance"],
+    "webSearch": false
+  },
+  {
+    "name": "task from booking",
+    "category": "multi",
+    "input": "Make a task to check in for my flight",
+    "needs": ["task", "travel"],
+    "webSearch": false
+  },
+  {
+    "name": "note about a person",
+    "category": "multi",
+    "input": "Save a note that Sam prefers morning meetings",
+    "needs": ["notes"],
+    "webSearch": false,
+    "allow": ["people", "memory"]
+  },
+  {
+    "name": "greeting",
+    "category": "general",
+    "input": "Hey, how are you?",
+    "needs": [],
+    "webSearch": false
+  },
+  {
+    "name": "definition",
+    "category": "general",
+    "input": "What does amortization mean?",
+    "needs": [],
+    "webSearch": false
+  },
+  {
+    "name": "writing help",
+    "category": "general",
+    "input": "Rewrite this to sound friendlier: \"Send me the file.\"",
+    "needs": [],
+    "webSearch": false
+  },
+  {
+    "name": "stable fact",
+    "category": "general",
+    "input": "How many bones are in the human hand?",
+    "needs": [],
+    "webSearch": false
+  },
+  {
+    "name": "generic advice",
+    "category": "general",
+    "input": "Give me some tips for sleeping better",
+    "needs": [],
+    "webSearch": false,
+    "allow": ["health"]
+  },
+  {
+    "name": "generic money",
+    "category": "general",
+    "input": "How does compound interest work?",
+    "needs": [],
+    "webSearch": false
+  },
+  {
+    "name": "my in passing",
+    "category": "general",
+    "input": "Help me write a toast for my speech",
+    "needs": [],
+    "webSearch": false
+  },
+  {
+    "name": "weather",
+    "category": "web",
+    "input": "What's the weather in Oakland tomorrow?",
+    "needs": [],
+    "webSearch": true
+  },
+  {
+    "name": "score",
+    "category": "web",
+    "input": "Did the Warriors win last night?",
+    "needs": [],
+    "webSearch": true
+  },
+  {
+    "name": "exchange rate",
+    "category": "web",
+    "input": "What is the dollar to euro rate right now?",
+    "needs": [],
+    "webSearch": true
+  },
+  {
+    "name": "release",
+    "category": "web",
+    "input": "When does the new season of The Bear come out?",
+    "needs": [],
+    "webSearch": true,
+    "allow": ["media"]
+  },
+  {
+    "name": "verify",
+    "category": "web",
+    "input": "Can you verify that the museum is open on Mondays?",
+    "needs": [],
+    "webSearch": true,
+    "allow": ["places"]
+  },
+  {
+    "name": "private and current",
+    "category": "web",
+    "input": "Is my flight to Denver on time today?",
+    "needs": ["travel"],
+    "webSearch": true
+  }
+]

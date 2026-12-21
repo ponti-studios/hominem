@@ -50,6 +50,25 @@ Exit codes: `0` ok, `1` gate failed (regression), `2` infrastructure errors.
 - **Tracked every run**: cost, tokens (target + judge), p50/p95 latency, dataset/prompt/grader hashes, models.
 - **Ledger**: `ledger.csv` (committed) has one row per suite run: git sha, pass rate, pass^k, cost, tokens, latency, models. It is rebuilt after every run; `just evals ledger` rebuilds it by hand and prints the recent runs.
 
+## Chat tool routing
+
+`chat/routing/` asks one question of each case: would this turn offer the reply model the tools it
+needs, without the ones it does not? Two suites share the cases, so their pass rate, p50/p95
+latency and cost compare directly:
+
+| suite | router |
+| --- | --- |
+| `chat-routing-model` | the production router call (`EVALS_TARGET_MODEL` swaps the model) |
+| `chat-routing-keywords` | the keyword fallback, no model call |
+
+```bash
+just evals run --suite chat-routing-model --suite chat-routing-keywords --trials 3
+```
+
+Both run the code in `services/api/src/mcp/chat-routing.ts`, so there is no prompt copy to drift.
+Each case is scored on `offered` (a needed capability was missing), `no-extra` (an unneeded one
+was offered) and `web-search`.
+
 ## Baselines and the gate
 
 `baselines/<suite>.json` holds the last accepted run. A run is only compared when dataset hash,
