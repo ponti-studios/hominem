@@ -10,9 +10,8 @@ import {
 } from '../application/capability';
 
 // `Capability`/`CAPABILITIES` in `application/capability.ts` are the single source of
-// truth for capability domains; re-exported here under their long-standing chat-facing
-// names so existing consumers (chat-tool-adapter, tests) don't need to change imports.
-export const CHAT_CAPABILITIES = CAPABILITIES;
+// truth for capability domains; the type is re-exported here under its long-standing
+// chat-facing name.
 export type ChatCapability = Capability;
 
 export function getToolCapabilities(definition: CapabilityDefinition): ChatCapability[] {
