@@ -1,15 +1,19 @@
 /**
  * Benchmarks a chat turn up to its first useful output: the first text, or the first tool call
- * that does real work. Compares three ways of giving the reply model its tools:
+ * that does real work. Compares four ways of giving the reply model its tools:
  *
  * - `routed`: production today. The router picks capabilities and every tool in them is sent.
  * - `search`: no router. The everyday tools plus `search_tools`; found tools join the next round.
  * - `keyword`: `search`, but areas whose words appear in the message are sent from the start.
+ * - `parallel`: `routed`, but a reply with only the everyday tools starts alongside the router.
+ *   Its output is held until the router answers, then kept if nothing else was needed.
  *
  * Tools are never executed and nothing is read from the database.
  *
  *   pnpm --filter @hominem/api exec tsx --env-file=.env --tsconfig tsconfig.dev.json \
  *     scripts/bench-chat-turn.ts --trials 3 --out /tmp/chat-turn.json
+ *
+ * `--arms routed,parallel` runs only those setups.
  *
  * `--dry-run` uses the keyword router and a scripted model, so it needs no key.
  */
@@ -34,6 +38,7 @@ const { values: options } = parseArgs({
   options: {
     trials: { type: 'string', default: '1' },
     concurrency: { type: 'string', default: '4' },
+    arms: { type: 'string', default: 'routed,search,keyword,parallel' },
     out: { type: 'string' },
     'dry-run': { type: 'boolean', default: false },
   },
@@ -55,8 +60,8 @@ const { describeCapability } = await import('../src/mcp/tool-planner');
 const { getToolCapabilities, getToolDefinition, listTools } =
   await import('../src/mcp/tool-registry');
 
-const ARMS = ['routed', 'search', 'keyword'] as const;
-type Arm = (typeof ARMS)[number];
+const armSchema = z.enum(['routed', 'search', 'keyword', 'parallel']);
+type Arm = z.infer<typeof armSchema>;
 
 const caseSchema = z.object({
   name: z.string(),
@@ -68,6 +73,7 @@ const caseSchema = z.object({
 });
 type Case = z.infer<typeof caseSchema>;
 
+const ARMS = z.array(armSchema).parse(options.arms.split(','));
 const MAX_ROUNDS = 3;
 const ROUND_TIMEOUT_MS = 60_000;
 const model = ai.CHAT_MODEL;
@@ -233,10 +239,29 @@ async function runTurn(arm: Arm, entry: Case) {
   let cachedTokens = 0;
   let costUsd = 0;
   let routingMs = 0;
-  if (arm === 'routed') {
+  let speculation: 'kept' | 'discarded' | null = null;
+  let kept: Awaited<ReturnType<typeof runRound>> | null = null;
+  let unused: Promise<number> = Promise.resolve(0);
+  if (arm === 'routed' || arm === 'parallel') {
+    const early =
+      arm === 'parallel' ? runRound([...messages], coreTools, false).catch(() => null) : null;
     const plan = await planChatTools({ model: routerModel, messages });
     routingMs = performance.now() - startedAt;
     costUsd += plan.usage?.costUsd ?? 0;
+    if (early) {
+      const onlyEveryday =
+        !plan.requiresWebSearch &&
+        (!plan.requiresLookup ||
+          plan.capabilities.every((capability) => CORE_CAPABILITIES.includes(capability)));
+      if (onlyEveryday) {
+        const round = await early;
+        // The router expected a lookup, so a reply that made none is asked again, as today.
+        if (round && (!plan.requiresLookup || round.toolCalls.length > 0)) kept = round;
+      }
+      speculation = kept ? 'kept' : 'discarded';
+      // A thrown-away reply is still paid for.
+      if (!kept) unused = early.then((round) => round?.usage?.costUsd ?? 0);
+    }
     tools = plan.tools.filter(
       (tool) => tool.type !== 'function' || availableAtStart(chatToolName(tool)),
     );
@@ -252,6 +277,18 @@ async function runTurn(arm: Arm, entry: Case) {
   let firstTextMs: number | null = null;
   let actionMs: number | null = null;
   let rounds = 0;
+  if (kept) {
+    rounds = 1;
+    tools = coreTools;
+    toolsSent.push(tools.length);
+    inputTokens += kept.usage?.promptTokens ?? 0;
+    cachedTokens += kept.usage?.cachedPromptTokens ?? 0;
+    costUsd += kept.usage?.costUsd ?? 0;
+    // Held until the router answered.
+    if (kept.firstTextMs !== null) firstTextMs = Math.max(routingMs, kept.firstTextMs);
+    called = kept.toolCalls[0]?.function.name ?? null;
+    actionMs = firstTextMs ?? Math.max(routingMs, kept.ms);
+  }
   while (rounds < MAX_ROUNDS && actionMs === null) {
     rounds += 1;
     toolsSent.push(tools.length);
@@ -282,6 +319,8 @@ async function runTurn(arm: Arm, entry: Case) {
     actionMs = firstTextMs ?? performance.now() - startedAt;
   }
 
+  costUsd += await unused;
+
   const definition = called ? getToolDefinition(called) : null;
   const capabilities: string[] = definition ? getToolCapabilities(definition) : [];
   const acceptable = [...entry.needs, ...(entry.allow ?? [])];
@@ -299,6 +338,7 @@ async function runTurn(arm: Arm, entry: Case) {
     called,
     searches,
     rounds,
+    speculation,
     toolsSent,
     routingMs: Math.round(routingMs),
     firstTextMs: firstTextMs === null ? null : Math.round(firstTextMs),
@@ -362,6 +402,7 @@ const summary = ARMS.flatMap((arm) =>
       actionP50Ms: percentile(times, 0.5),
       actionP90Ms: percentile(times, 0.9),
       rounds: Number(mean(rows.map((row) => row.rounds)).toFixed(2)),
+      kept: rows.filter((row) => row.speculation === 'kept').length,
       inputTokens: Math.round(mean(rows.map((row) => row.inputTokens))),
       cachedTokens: Math.round(mean(rows.map((row) => row.cachedTokens))),
       usdPer1kTurns: Number((mean(rows.map((row) => row.costUsd)) * 1000).toFixed(4)),

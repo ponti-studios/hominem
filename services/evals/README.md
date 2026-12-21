@@ -70,8 +70,8 @@ Each case is scored on `offered` (a needed capability was missing), `no-extra` (
 was offered) and `web-search`.
 
 `services/api/scripts/bench-chat-turn.ts` takes the same cases through the reply model, up to the
-first text or working tool call, and compares the routed tool set with two `search_tools` setups
-on time, input tokens and cost. Its header says how to run it.
+first text or working tool call, and compares the routed tool set with alternatives to it on
+time, input tokens and cost. Its header says how to run it.
 
 ## Baselines and the gate
 
