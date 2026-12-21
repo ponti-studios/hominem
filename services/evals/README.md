@@ -69,6 +69,10 @@ Both run the code in `services/api/src/mcp/chat-routing.ts`, so there is no prom
 Each case is scored on `offered` (a needed capability was missing), `no-extra` (an unneeded one
 was offered) and `web-search`.
 
+`services/api/scripts/bench-chat-turn.ts` takes the same cases through the reply model, up to the
+first text or working tool call, and compares the routed tool set with a `search_tools` one on
+time, input tokens and cost. Its header says how to run it.
+
 ## Baselines and the gate
 
 `baselines/<suite>.json` holds the last accepted run. A run is only compared when dataset hash,
