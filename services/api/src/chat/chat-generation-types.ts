@@ -68,6 +68,8 @@ export type ChatGenerationDependencies = {
   streamChat?: typeof streamChatCompletion;
   toolRuntime?: ChatToolRuntime;
   planChatTools?: typeof planChatTools;
+  // Start the reply alongside tool planning; see speculative-reply.ts.
+  speculativeReply?: boolean;
   failureHooks?: ChatGenerationFailureHooks;
   embeddingQueue?: {
     add: (...args: Parameters<typeof embeddingQueue.add>) => Promise<unknown>;

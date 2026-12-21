@@ -272,11 +272,47 @@ describe('generation interpreter', () => {
     };
 
     await expect(
-      generate({ generationId: 'generation-1', adapters: ports, startContext }),
+      generate({ generationId: 'generation-1', adapters: ports, startContext, cancelPollMs: 0 }),
     ).resolves.toMatchObject({ phase: 'cancelled', assistantText: 'partial' });
     expect(ports.generation.stop).toHaveBeenCalledOnce();
     expect(ports.generation.save).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { msBetweenChunks: 0, expectedChecks: 1 },
+    { msBetweenChunks: 100, expectedChecks: 4 },
+  ])(
+    'reads cancellation on an interval, not per chunk ($msBetweenChunks ms apart)',
+    async ({ msBetweenChunks, expectedChecks }) => {
+      vi.useFakeTimers();
+      const isCancelled = vi.fn(() => false);
+      async function* completion(): AsyncGenerator<GenerationInput> {
+        for (let index = 0; index < 10; index += 1) {
+          yield { type: 'provider-chunk', chunk: { content: 'a' } };
+          vi.advanceTimersByTime(msBetweenChunks);
+        }
+      }
+      const interpreter = createAdaptersInterpreter({
+        control: { isCancelled },
+        provider: { open: () => completion(), retry: vi.fn() },
+        tools: { execute: vi.fn(), preview: vi.fn() },
+        events: { persist: vi.fn(), emit: vi.fn() },
+        generation: { save: vi.fn(), stop: vi.fn() },
+      });
+
+      const inputs = await interpreter.execute(
+        { type: 'open-provider-turn', turnId: 'turn-1', iteration: 0 },
+        createGenerationState('generation-1'),
+      );
+      if (!inputs || !(Symbol.asyncIterator in inputs)) throw new Error('Expected a stream');
+      let seen = 0;
+      for await (const input of inputs) seen += input.type === 'provider-chunk' ? 1 : 0;
+      expect(seen).toBe(10);
+
+      expect(isCancelled).toHaveBeenCalledTimes(expectedChecks);
+      vi.useRealTimers();
+    },
+  );
 
   it('waits through the injected retry port before reopening the provider', async () => {
     async function* failedCompletion(): AsyncGenerator<GenerationInput> {

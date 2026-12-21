@@ -276,3 +276,5 @@ runId,gitSha,promptHash,suite,tier,cases,trials,limited,passRate,passAllRate,err
 2026-12-06T02-10-34-579Z,232ffea3c,808491196a98,task-command,regression,31,3,false,0.957,0.871,0,0.008257,106317,25004,2968,9787,z-ai/glm-5.3-flash,openai/gpt-5-mini
 2026-12-06T02-18-25-488Z,232ffea3c,4316d2acb9b9,task-command,regression,31,3,false,0.8065,0.8065,0,0.010537,117231,12891,600,859,google/gemini-2.5-flash-lite,openai/gpt-5-mini
 2026-12-06T02-18-43-172Z,232ffea3c,4316d2acb9b9,task-command,regression,31,3,false,0.9785,0.9677,0,0.009287,106627,27071,2992,10918,z-ai/glm-5.3-flash,openai/gpt-5-mini
+2026-12-21T21-48-18-251Z,e17fbcc02,69a679312433,chat-routing-keywords,capability,39,3,false,0.5385,0.5385,0,0,0,0,1,2,keywords,openai/gpt-5-mini
+2026-12-21T21-48-18-251Z,e17fbcc02,69a679312433,chat-routing-model,capability,39,3,false,0.9744,0.9487,0,0.005125,34977,3254,810,1846,openai/gpt-6-luna,openai/gpt-5-mini

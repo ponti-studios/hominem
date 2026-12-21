@@ -8,7 +8,7 @@ import { runInTransaction } from '@hominem/db/transaction';
 import { logger } from '@hominem/telemetry';
 
 import { assertChatAllowed } from '../application/ai-usage.service';
-import { planChatTools } from '../mcp/chat-tool-adapter';
+import { everydayChatTools, planChatTools, toolsAtStart } from '../mcp/chat-tool-adapter';
 import {
   attachImagesToLastUserMessage,
   awaitDocumentAnalysis,
@@ -31,6 +31,7 @@ import type {
   StartMessageInput,
 } from './chat-generation-types';
 import { buildChatSystemPrompt } from './chat-prompts';
+import { startSpeculativeReply, type SpeculativeReply } from './speculative-reply';
 
 const TERMINAL_STATUSES = new Set(['committed', 'cancelled', 'failed']);
 
@@ -57,6 +58,57 @@ function planTools(
     () => undefined,
   );
   return plan;
+}
+
+// Plans a turn's tools and, when enabled, starts its reply at the same time. The returned
+// dependencies are the ones to generate with: they answer from the early reply if it still fits.
+async function planTurn(
+  dependencies: ChatGenerationDependencies,
+  input: {
+    textMessages: ChatMessages[];
+    files: Parameters<typeof attachImagesToLastUserMessage>[1];
+    userId: string;
+    model: string;
+  },
+) {
+  const planning = planTools(dependencies, input.textMessages);
+  const attaching = attachImagesToLastUserMessage(input.textMessages, input.files, input.userId);
+  const speculating: Promise<SpeculativeReply | null> = dependencies.speculativeReply
+    ? Promise.all([attaching, everydayChatTools()]).then(([messages, tools]) => {
+        const reasoning = getReasoningConfig(input.model);
+        return startSpeculativeReply(
+          {
+            model: input.model,
+            messages,
+            tools,
+            toolChoice: 'auto',
+            parallelToolCalls: false,
+            maxTokens: getMaxOutputTokens(input.model),
+            ...(reasoning ? { reasoning } : {}),
+          },
+          dependencies.streamChat,
+        );
+      })
+    : Promise.resolve(null);
+  try {
+    const [toolPlan, messages, reply] = await Promise.all([planning, attaching, speculating]);
+    reply?.settle({
+      tools: toolsAtStart(toolPlan.tools),
+      requiresWebSearch: toolPlan.requiresWebSearch,
+    });
+    return {
+      toolPlan,
+      messages,
+      dependencies: reply ? { ...dependencies, streamChat: reply.streamChat } : dependencies,
+    };
+  } catch (error) {
+    // Planning refused the turn: stop the reply as soon as there is one to stop.
+    void speculating.then(
+      (reply) => reply?.discard(),
+      () => undefined,
+    );
+    throw error;
+  }
 }
 
 // Redo the most recent attempt at a turn. `messageId` targeting an
@@ -189,6 +241,8 @@ export async function startMessage(
       status: existingRun.status,
     });
   }
+  // After the replay check, so a retried request still gets the reply it already paid for.
+  await assertChatAllowed(input.userId);
   const files = await awaitDocumentAnalysis(
     await ChatRepository.resolveChatFiles(db, input.userId, input.fileIds),
     input.userId,
@@ -202,10 +256,12 @@ export async function startMessage(
     input.responseLength,
   );
   // Tool planning reads text; only the model request carries the images.
-  const { toolPlan, messages, created } = await Promise.all([
-    planTools(dependencies, textMessages),
-    attachImagesToLastUserMessage(textMessages, files, input.userId),
-  ]).then(async ([toolPlan, messages]) => {
+  const { toolPlan, messages, created, turnDependencies } = await planTurn(dependencies, {
+    textMessages,
+    files,
+    userId: input.userId,
+    model: input.replyModel ?? CHAT_MODEL,
+  }).then(async ({ toolPlan, messages, dependencies: turnDependencies }) => {
     const created = await runInTransaction(async (trx) => {
       const chat = await ChatRepository.create(trx, { userId: input.userId, title: input.title });
       const userMessage = await ChatRepository.insertMessage(trx, {
@@ -225,9 +281,9 @@ export async function startMessage(
       });
       return { chat, userMessageId: userMessage.id };
     });
-    return { toolPlan, messages, created };
+    return { toolPlan, messages, created, turnDependencies };
   });
-  return start(dependencies, {
+  return start(turnDependencies, {
     chat: created.chat,
     userId: input.userId,
     isAdmin: input.isAdmin,
@@ -279,10 +335,12 @@ export async function sendMessage(
     buildChatSystemPrompt(input.responseLength, undefined, input.replyStyle),
     input.responseLength,
   );
-  const { toolPlan, messages, userMessageId } = await Promise.all([
-    planTools(dependencies, textMessages),
-    attachImagesToLastUserMessage(textMessages, files, input.userId),
-  ]).then(async ([toolPlan, messages]) => {
+  const { toolPlan, messages, userMessageId, turnDependencies } = await planTurn(dependencies, {
+    textMessages,
+    files,
+    userId: input.userId,
+    model: input.replyModel ?? CHAT_MODEL,
+  }).then(async ({ toolPlan, messages, dependencies: turnDependencies }) => {
     const userMessageId = await runInTransaction(async (trx): Promise<string> => {
       const userMessage = await ChatRepository.insertMessage(trx, {
         chatId: input.chatId,
@@ -301,9 +359,9 @@ export async function sendMessage(
       });
       return userMessage.id;
     });
-    return { toolPlan, messages, userMessageId };
+    return { toolPlan, messages, userMessageId, turnDependencies };
   });
-  return send(dependencies, {
+  return send(turnDependencies, {
     chat,
     userId: input.userId,
     isAdmin: input.isAdmin,
@@ -356,10 +414,16 @@ async function redoGeneration(
     buildChatSystemPrompt(input.responseLength, undefined, input.replyStyle),
     input.responseLength,
   );
-  const [toolPlan, messages] = await Promise.all([
-    planTools(dependencies, textMessages),
-    attachImagesToLastUserMessage(textMessages, userMessage.files ?? [], input.userId),
-  ]);
+  const {
+    toolPlan,
+    messages,
+    dependencies: turnDependencies,
+  } = await planTurn(dependencies, {
+    textMessages,
+    files: userMessage.files ?? [],
+    userId: input.userId,
+    model: input.replyModel ?? CHAT_MODEL,
+  });
   await ChatRepository.createGenerationRun(db, {
     id: input.generationId,
     chatId: input.chatId,
@@ -367,7 +431,7 @@ async function redoGeneration(
     kind: 'send',
     userMessageId: input.userMessageId,
   });
-  return send(dependencies, {
+  return send(turnDependencies, {
     chat: input.chat,
     userId: input.userId,
     isAdmin: input.isAdmin,

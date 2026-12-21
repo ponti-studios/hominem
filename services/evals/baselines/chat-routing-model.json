@@ -1,0 +1,1462 @@
+{
+  "suite": "chat-routing-model",
+  "tier": "capability",
+  "datasetHash": "e1c375df2808",
+  "promptHash": "69a679312433",
+  "graderHash": "15e39c9aa3b0",
+  "targetModel": "openai/gpt-6-luna",
+  "judgeModel": "openai/gpt-5-mini",
+  "trialsPerCase": 3,
+  "limited": false,
+  "summary": {
+    "cases": 39,
+    "trials": 117,
+    "passRate": 0.9744,
+    "passAllRate": 0.9487,
+    "errors": 0,
+    "meanScore": 0.9915,
+    "costUsd": 0.005125,
+    "promptTokens": 34977,
+    "completionTokens": 3254,
+    "latencyP50Ms": 810,
+    "latencyP95Ms": 1846,
+    "byCategory": {
+      "core": {
+        "cases": 6,
+        "passRate": 1
+      },
+      "direct": {
+        "cases": 8,
+        "passRate": 0.9167
+      },
+      "paraphrase": {
+        "cases": 9,
+        "passRate": 1
+      },
+      "multi": {
+        "cases": 3,
+        "passRate": 0.8889
+      },
+      "general": {
+        "cases": 7,
+        "passRate": 1
+      },
+      "web": {
+        "cases": 6,
+        "passRate": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "add a task",
+      "category": "core",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1850,
+          "costUsd": 0.0000438,
+          "promptTokens": 298,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1858,
+          "costUsd": 0.0000438,
+          "promptTokens": 298,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 2025,
+          "costUsd": 0.0000438,
+          "promptTokens": 298,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "remind me",
+      "category": "core",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1905,
+          "costUsd": 0.000044,
+          "promptTokens": 300,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 854,
+          "costUsd": 0.000044,
+          "promptTokens": 300,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 763,
+          "costUsd": 0.000044,
+          "promptTokens": 300,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "note that",
+      "category": "core",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 952,
+          "costUsd": 0.0000437,
+          "promptTokens": 297,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 802,
+          "costUsd": 0.0000437,
+          "promptTokens": 297,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 795,
+          "costUsd": 0.0000437,
+          "promptTokens": 297,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "remember a fact",
+      "category": "core",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 767,
+          "costUsd": 0.0000449,
+          "promptTokens": 299,
+          "completionTokens": 30
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 901,
+          "costUsd": 0.0000449,
+          "promptTokens": 299,
+          "completionTokens": 30
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 925,
+          "costUsd": 0.0000449,
+          "promptTokens": 299,
+          "completionTokens": 30
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "what is on my list",
+      "category": "core",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 789,
+          "costUsd": 0.0000437,
+          "promptTokens": 297,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 652,
+          "costUsd": 0.0000437,
+          "promptTokens": 297,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 913,
+          "costUsd": 0.0000437,
+          "promptTokens": 297,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "recall a preference",
+      "category": "core",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 833,
+          "costUsd": 0.0000437,
+          "promptTokens": 297,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 695,
+          "costUsd": 0.0000437,
+          "promptTokens": 297,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 743,
+          "costUsd": 0.0000437,
+          "promptTokens": 297,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "spending",
+      "category": "direct",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 783,
+          "costUsd": 0.0000441,
+          "promptTokens": 301,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 755,
+          "costUsd": 0.0000441,
+          "promptTokens": 301,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 703,
+          "costUsd": 0.0000441,
+          "promptTokens": 301,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "trips",
+      "category": "direct",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1204,
+          "costUsd": 0.0000437,
+          "promptTokens": 297,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 692,
+          "costUsd": 0.0000437,
+          "promptTokens": 297,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 757,
+          "costUsd": 0.0000437,
+          "promptTokens": 297,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "job applications",
+      "category": "direct",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 691,
+          "costUsd": 0.0000436,
+          "promptTokens": 296,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 842,
+          "costUsd": 0.0000436,
+          "promptTokens": 296,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 947,
+          "costUsd": 0.0000436,
+          "promptTokens": 296,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "workouts",
+      "category": "direct",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 792,
+          "costUsd": 0.000044,
+          "promptTokens": 300,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 881,
+          "costUsd": 0.000044,
+          "promptTokens": 300,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 745,
+          "costUsd": 0.000044,
+          "promptTokens": 300,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "contacts",
+      "category": "direct",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 801,
+          "costUsd": 0.0000436,
+          "promptTokens": 296,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 703,
+          "costUsd": 0.0000436,
+          "promptTokens": 296,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 845,
+          "costUsd": 0.0000436,
+          "promptTokens": 296,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "inventory",
+      "category": "direct",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 801,
+          "costUsd": 0.0000444,
+          "promptTokens": 299,
+          "completionTokens": 29
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 825,
+          "costUsd": 0.0000444,
+          "promptTokens": 299,
+          "completionTokens": 29
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 727,
+          "costUsd": 0.0000444,
+          "promptTokens": 299,
+          "completionTokens": 29
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "saved restaurants",
+      "category": "direct",
+      "trials": [
+        {
+          "pass": false,
+          "score": 0.6666666666666666,
+          "failedMetrics": [
+            "no-extra"
+          ],
+          "latencyMs": 812,
+          "costUsd": 0.0000449,
+          "promptTokens": 299,
+          "completionTokens": 30
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1905,
+          "costUsd": 0.0000439,
+          "promptTokens": 299,
+          "completionTokens": 28
+        },
+        {
+          "pass": false,
+          "score": 0.6666666666666666,
+          "failedMetrics": [
+            "no-extra"
+          ],
+          "latencyMs": 1846,
+          "costUsd": 0.0000449,
+          "promptTokens": 299,
+          "completionTokens": 30
+        }
+      ],
+      "passRate": 0.3333,
+      "passAll": false,
+      "errored": false
+    },
+    {
+      "id": "tag a note",
+      "category": "direct",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1213,
+          "costUsd": 0.0000451,
+          "promptTokens": 301,
+          "completionTokens": 30
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1050,
+          "costUsd": 0.0000451,
+          "promptTokens": 301,
+          "completionTokens": 30
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 709,
+          "costUsd": 0.0000451,
+          "promptTokens": 301,
+          "completionTokens": 30
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "subscriptions",
+      "category": "paraphrase",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1570,
+          "costUsd": 0.0000438,
+          "promptTokens": 298,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 864,
+          "costUsd": 0.0000438,
+          "promptTokens": 298,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 844,
+          "costUsd": 0.0000438,
+          "promptTokens": 298,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "affordability",
+      "category": "paraphrase",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 803,
+          "costUsd": 0.0000441,
+          "promptTokens": 301,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 724,
+          "costUsd": 0.0000441,
+          "promptTokens": 301,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 810,
+          "costUsd": 0.0000441,
+          "promptTokens": 301,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "who do I owe",
+      "category": "paraphrase",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 698,
+          "costUsd": 0.000044,
+          "promptTokens": 300,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1198,
+          "costUsd": 0.000044,
+          "promptTokens": 300,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 829,
+          "costUsd": 0.000044,
+          "promptTokens": 300,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "ran",
+      "category": "paraphrase",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 788,
+          "costUsd": 0.0000439,
+          "promptTokens": 299,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 932,
+          "costUsd": 0.0000439,
+          "promptTokens": 299,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 922,
+          "costUsd": 0.0000439,
+          "promptTokens": 299,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "flew",
+      "category": "paraphrase",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 760,
+          "costUsd": 0.0000439,
+          "promptTokens": 299,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 835,
+          "costUsd": 0.0000439,
+          "promptTokens": 299,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 894,
+          "costUsd": 0.0000439,
+          "promptTokens": 299,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "where I worked",
+      "category": "paraphrase",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 879,
+          "costUsd": 0.000044,
+          "promptTokens": 300,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 853,
+          "costUsd": 0.000044,
+          "promptTokens": 300,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 808,
+          "costUsd": 0.000044,
+          "promptTokens": 300,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "own a drill",
+      "category": "paraphrase",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 769,
+          "costUsd": 0.0000442,
+          "promptTokens": 297,
+          "completionTokens": 29
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 728,
+          "costUsd": 0.0000442,
+          "promptTokens": 297,
+          "completionTokens": 29
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 651,
+          "costUsd": 0.0000442,
+          "promptTokens": 297,
+          "completionTokens": 29
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "who is",
+      "category": "paraphrase",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 689,
+          "costUsd": 0.0000438,
+          "promptTokens": 298,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 688,
+          "costUsd": 0.0000438,
+          "promptTokens": 298,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 667,
+          "costUsd": 0.0000438,
+          "promptTokens": 298,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "films",
+      "category": "paraphrase",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 731,
+          "costUsd": 0.0000439,
+          "promptTokens": 299,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 744,
+          "costUsd": 0.0000439,
+          "promptTokens": 299,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 754,
+          "costUsd": 0.0000439,
+          "promptTokens": 299,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "trip cost",
+      "category": "multi",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 792,
+          "costUsd": 0.0000449,
+          "promptTokens": 299,
+          "completionTokens": 30
+        },
+        {
+          "pass": false,
+          "score": 0.6666666666666666,
+          "failedMetrics": [
+            "offered"
+          ],
+          "latencyMs": 836,
+          "costUsd": 0.0000439,
+          "promptTokens": 299,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 777,
+          "costUsd": 0.0000449,
+          "promptTokens": 299,
+          "completionTokens": 30
+        }
+      ],
+      "passRate": 0.6667,
+      "passAll": false,
+      "errored": false
+    },
+    {
+      "id": "task from booking",
+      "category": "multi",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 858,
+          "costUsd": 0.000045,
+          "promptTokens": 300,
+          "completionTokens": 30
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 791,
+          "costUsd": 0.000045,
+          "promptTokens": 300,
+          "completionTokens": 30
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 915,
+          "costUsd": 0.000045,
+          "promptTokens": 300,
+          "completionTokens": 30
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "note about a person",
+      "category": "multi",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 886,
+          "costUsd": 0.0000449,
+          "promptTokens": 299,
+          "completionTokens": 30
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 900,
+          "costUsd": 0.0000449,
+          "promptTokens": 299,
+          "completionTokens": 30
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 814,
+          "costUsd": 0.0000449,
+          "promptTokens": 299,
+          "completionTokens": 30
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "greeting",
+      "category": "general",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1153,
+          "costUsd": 0.0000427,
+          "promptTokens": 297,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 712,
+          "costUsd": 0.0000427,
+          "promptTokens": 297,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 662,
+          "costUsd": 0.0000427,
+          "promptTokens": 297,
+          "completionTokens": 26
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "definition",
+      "category": "general",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 885,
+          "costUsd": 0.0000427,
+          "promptTokens": 297,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1011,
+          "costUsd": 0.0000427,
+          "promptTokens": 297,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 868,
+          "costUsd": 0.0000427,
+          "promptTokens": 297,
+          "completionTokens": 26
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "writing help",
+      "category": "general",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 768,
+          "costUsd": 0.0000434,
+          "promptTokens": 304,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 991,
+          "costUsd": 0.0000434,
+          "promptTokens": 304,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 886,
+          "costUsd": 0.0000434,
+          "promptTokens": 304,
+          "completionTokens": 26
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "stable fact",
+      "category": "general",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1323,
+          "costUsd": 0.000043,
+          "promptTokens": 300,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 862,
+          "costUsd": 0.000043,
+          "promptTokens": 300,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1472,
+          "costUsd": 0.000043,
+          "promptTokens": 300,
+          "completionTokens": 26
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "generic advice",
+      "category": "general",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 797,
+          "costUsd": 0.0000438,
+          "promptTokens": 298,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 871,
+          "costUsd": 0.0000438,
+          "promptTokens": 298,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 713,
+          "costUsd": 0.0000438,
+          "promptTokens": 298,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "generic money",
+      "category": "general",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 726,
+          "costUsd": 0.0000427,
+          "promptTokens": 297,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1108,
+          "costUsd": 0.0000427,
+          "promptTokens": 297,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 710,
+          "costUsd": 0.0000427,
+          "promptTokens": 297,
+          "completionTokens": 26
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "my in passing",
+      "category": "general",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 673,
+          "costUsd": 0.0000429,
+          "promptTokens": 299,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 747,
+          "costUsd": 0.0000429,
+          "promptTokens": 299,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 742,
+          "costUsd": 0.0000429,
+          "promptTokens": 299,
+          "completionTokens": 26
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "weather",
+      "category": "web",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 731,
+          "costUsd": 0.0000428,
+          "promptTokens": 298,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 746,
+          "costUsd": 0.0000428,
+          "promptTokens": 298,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 715,
+          "costUsd": 0.0000428,
+          "promptTokens": 298,
+          "completionTokens": 26
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "score",
+      "category": "web",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 844,
+          "costUsd": 0.0000428,
+          "promptTokens": 298,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 759,
+          "costUsd": 0.0000428,
+          "promptTokens": 298,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 924,
+          "costUsd": 0.0000428,
+          "promptTokens": 298,
+          "completionTokens": 26
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "exchange rate",
+      "category": "web",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 920,
+          "costUsd": 0.0000431,
+          "promptTokens": 301,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 780,
+          "costUsd": 0.0000431,
+          "promptTokens": 301,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 893,
+          "costUsd": 0.0000431,
+          "promptTokens": 301,
+          "completionTokens": 26
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "release",
+      "category": "web",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1310,
+          "costUsd": 0.0000442,
+          "promptTokens": 302,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 939,
+          "costUsd": 0.0000442,
+          "promptTokens": 302,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 1446,
+          "costUsd": 0.0000442,
+          "promptTokens": 302,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "verify",
+      "category": "web",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 759,
+          "costUsd": 0.0000432,
+          "promptTokens": 302,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 751,
+          "costUsd": 0.0000432,
+          "promptTokens": 302,
+          "completionTokens": 26
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 751,
+          "costUsd": 0.0000432,
+          "promptTokens": 302,
+          "completionTokens": 26
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    },
+    {
+      "id": "private and current",
+      "category": "web",
+      "trials": [
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 812,
+          "costUsd": 0.000044,
+          "promptTokens": 300,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 835,
+          "costUsd": 0.000044,
+          "promptTokens": 300,
+          "completionTokens": 28
+        },
+        {
+          "pass": true,
+          "score": 1,
+          "failedMetrics": [],
+          "latencyMs": 809,
+          "costUsd": 0.000044,
+          "promptTokens": 300,
+          "completionTokens": 28
+        }
+      ],
+      "passRate": 1,
+      "passAll": true,
+      "errored": false
+    }
+  ]
+}

@@ -9,58 +9,28 @@ import {
 } from '@hominem/ai';
 import { ChatHttpClientError } from '@hominem/chat/server';
 import { logger } from '@hominem/telemetry';
-import { z } from 'zod';
 
 import type { CapabilityDefinition } from '../application/capability';
 import { chatToolName } from '../chat/chat-tool-name';
+import {
+  CORE_CAPABILITIES,
+  keywordRoute,
+  latestUserText,
+  ROUTING_PROMPT,
+  ROUTING_REQUEST,
+} from './chat-routing';
 import { ensureMcpToolsRegistered } from './register-tools';
-import {
-  buildToolCatalog,
-  chatToolPlanSchema,
-  describeCapability,
-  type ChatToolPlan as ValidatedChatToolPlan,
-  validateChatToolPlan,
-} from './tool-planner';
-import {
-  CHAT_CAPABILITIES,
-  type ChatCapability,
-  getToolCapabilities,
-  listTools,
-} from './tool-registry';
-
-const capabilityPlanSchema = z.object({
-  capabilities: z.array(z.enum(CHAT_CAPABILITIES)).max(CHAT_CAPABILITIES.length),
-  requiresLookup: z.boolean(),
-  requiresWebSearch: z.boolean().default(false),
-});
-
-// A plan the model produced that our own validation rejected; its message is locally
-// generated, unlike an error from the provider.
-class PlanRejectedError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'PlanRejectedError';
-  }
-}
+import { describeCapability, type ChatToolPlanStep } from './tool-planner';
+import { type ChatCapability, getToolCapabilities, listTools } from './tool-registry';
 
 export type ChatToolPlan = {
   capabilities: ChatCapability[];
   requiresLookup: boolean;
   tools: ChatFunctionTool[];
-  steps: ValidatedChatToolPlan['steps'];
+  steps: ChatToolPlanStep[];
   usage: AIUsageMetrics | null;
   requiresWebSearch?: boolean;
 };
-
-const ROUTING_PROMPT = `Classify the latest user request for tool routing.
-
-Use requiresLookup=true for any request that reads or changes the user's own saved Hominem data: looking something up, listing or searching it, or creating, updating, completing, or deleting a record. "Add a task", "remind me to", "note that", and "what is on my list" all qualify. Select every relevant private capability; when ambiguous, include each plausible capability.
-
-Use requiresWebSearch=true for current or time-sensitive public facts, live schedules and scores, recent events, prices, rates, weather, or requests to verify information. Such requests must use web search even if the wording is ambiguous.
-
-Use requiresLookup=false and requiresWebSearch=false for general knowledge, writing, conversation, and stable public facts. Never select a private capability merely because it could be useful.
-
-Capabilities: ${CHAT_CAPABILITIES.join(', ')}.`;
 
 type ChatFunctionToolDefinition = Extract<ChatFunctionTool, { function: unknown }>;
 const WEB_SEARCH_TOOL: ChatFunctionTool = {
@@ -72,16 +42,6 @@ const WEB_SEARCH_TOOL: ChatFunctionTool = {
   },
 };
 
-const CURRENT_PUBLIC_FACT_PATTERN =
-  /\b(current|today|tonight|tomorrow|next|latest|recent|schedule|score|scores|price|rate|weather|when do|what time|verify)\b/;
-
-// The router above only decides which *extra* capabilities a turn needs. It is a
-// classifier, so it will sometimes misjudge a request (e.g. "add a task" is a write,
-// not a lookup). If it were the only source of tools, a misjudgment would leave the
-// model with nothing to call and it would narrate an action it cannot take. These
-// everyday capabilities are therefore always exposed, with toolChoice left on 'auto'.
-const CORE_CAPABILITIES: readonly ChatCapability[] = ['task', 'notes', 'memory'];
-
 function selectCoreDefinitions(
   definitions: readonly CapabilityDefinition[],
 ): CapabilityDefinition[] {
@@ -92,9 +52,9 @@ function selectCoreDefinitions(
 
 // Appends steps for `extra` tools that the plan does not already schedule.
 function withSteps(
-  steps: ValidatedChatToolPlan['steps'],
+  steps: ChatToolPlanStep[],
   extra: readonly CapabilityDefinition[],
-): ValidatedChatToolPlan['steps'] {
+): ChatToolPlanStep[] {
   const scheduled = new Set(steps.map((step) => step.tool));
   return [
     ...steps,
@@ -131,24 +91,7 @@ function getChatToolProjection(
   return chatToolProjection.byName;
 }
 
-function addUsage(first: AIUsageMetrics | null, second: AIUsageMetrics | null) {
-  if (!first) return second;
-  if (!second) return first;
-  return {
-    ...second,
-    promptTokens: first.promptTokens + second.promptTokens,
-    outputTokens: first.outputTokens + second.outputTokens,
-    totalTokens: first.totalTokens + second.totalTokens,
-    costUsd:
-      first.costUsd !== null || second.costUsd !== null
-        ? (first.costUsd ?? 0) + (second.costUsd ?? 0)
-        : null,
-  };
-}
-
-function fallbackSteps(
-  definitions: readonly CapabilityDefinition[],
-): ValidatedChatToolPlan['steps'] {
+function fallbackSteps(definitions: readonly CapabilityDefinition[]): ChatToolPlanStep[] {
   return definitions.map((definition) => ({
     tool: definition.name,
     purpose: definition.guidance?.whenToUse ?? definition.description,
@@ -156,63 +99,32 @@ function fallbackSteps(
   }));
 }
 
-function inferMuseCapabilities(messages: ChatMessages[]): Set<ChatCapability> {
-  const latest = [...messages].reverse().find((message) => message.role === 'user');
-  const content = typeof latest?.content === 'string' ? latest.content.toLowerCase() : '';
-  if (!content) return new Set();
+// The engine's rule before any tool has run: one that needs an earlier result is not offered.
+function availableAtStart(definition: CapabilityDefinition): boolean {
+  if (definition.guidance?.dependencies?.length) return false;
+  return definition.readOnly || definition.standaloneWrite === true;
+}
 
-  const matches = new Set<ChatCapability>();
-  const terms: Array<[ChatCapability, string[]]> = [
-    ['memory', ['memory', 'remember', 'forgotten', 'preference']],
-    ['travel', ['travel', 'trip', 'flight', 'hotel', 'visit']],
-    ['career', ['career', 'job', 'application', 'work experience', 'resume']],
-    ['collections', ['collection', 'invite']],
-    [
-      'finance',
-      [
-        'finance',
-        'transaction',
-        'spending',
-        'spend',
-        'expense',
-        'merchant',
-        'net worth',
-        'money',
-        'checking',
-        'savings',
-        'account',
-        'balance',
-        'bank',
-        'cash',
-        'income',
-        'salary',
-        'budget',
-        'runway',
-      ],
-    ],
-    ['health', ['health', 'workout', 'sleep']],
-    ['media', ['media', 'music', 'watch', 'listen']],
-    ['notes', ['note', 'journal', 'wrote down']],
-    ['people', ['person', 'people', 'contact']],
-    ['possessions', ['possession', 'belonging', 'inventory', 'container', 'gear', 'stuff']],
-    ['places', ['place', 'restaurant', 'venue', 'address']],
-    ['social', ['social', 'conversation']],
-    ['tags', ['tag', 'untag']],
-    ['task', ['task', 'to-do', 'todo', 'checklist', 'reminder']],
-  ];
-  for (const [capability, needles] of terms) {
-    if (needles.some((needle) => content.includes(needle))) matches.add(capability);
-  }
-  // Muse cannot reliably emit the structured router response. When phrasing
-  // is personal but does not match a domain term, expose the complete catalog
-  // so the generation model must ground its answer instead of guessing.
-  if (
-    matches.size === 0 &&
-    /\b(my|mine|i|me|do i|what do i|how much|where have i|have i)\b/.test(content)
-  ) {
-    for (const capability of CHAT_CAPABILITIES) matches.add(capability);
-  }
-  return matches;
+/**
+ * The tools a turn that needs only everyday capabilities starts with, for a reply begun before
+ * the router has answered.
+ */
+export async function everydayChatTools(): Promise<ChatFunctionTool[]> {
+  await ensureMcpToolsRegistered();
+  const definitions = listTools();
+  const projected = getChatToolProjection(definitions);
+  return selectCoreDefinitions(definitions)
+    .filter(availableAtStart)
+    .map((definition) => projected.get(definition.name)!);
+}
+
+/** A plan's tools as the first model turn will be offered them. */
+export function toolsAtStart(tools: ChatFunctionTool[]): ChatFunctionTool[] {
+  const definitions = new Map(listTools().map((definition) => [definition.name, definition]));
+  return tools.filter((tool) => {
+    const definition = definitions.get(chatToolName(tool));
+    return !definition || availableAtStart(definition);
+  });
 }
 
 export async function planChatTools(input: {
@@ -227,17 +139,15 @@ export async function planChatTools(input: {
   const toolsFor = (selected: readonly CapabilityDefinition[]) =>
     selected.map((definition) => projected.get(definition.name)!);
   if (!getModelCapabilityProfile(input.model).structuredPlanning) {
-    const latestContent = [...input.messages].reverse().find((message) => message.role === 'user');
-    const content =
-      typeof latestContent?.content === 'string' ? latestContent.content.toLowerCase() : '';
-    const capabilities = inferMuseCapabilities(input.messages);
+    const route = keywordRoute(latestUserText(input.messages));
+    const capabilities = new Set<ChatCapability>(route.capabilities);
     const selectedDefinitions = definitions.filter(
       (definition) =>
         coreDefinitionSet.has(definition) ||
         getToolCapabilities(definition).some((capability) => capabilities.has(capability)),
     );
     const tools: ChatFunctionTool[] = toolsFor(selectedDefinitions);
-    const requiresWebSearch = CURRENT_PUBLIC_FACT_PATTERN.test(content);
+    const { requiresWebSearch } = route;
     if (requiresWebSearch) tools.push(WEB_SEARCH_TOOL);
     logger.info('chat_tool_plan', {
       model: input.model,
@@ -261,15 +171,12 @@ export async function planChatTools(input: {
     .find((message) => message.role === 'user');
   const { output: capabilityOutput, usage: capabilityUsage } = await createStructuredChatCompletion(
     {
+      ...ROUTING_REQUEST,
       model: input.model,
       messages: [
         { role: 'system', content: ROUTING_PROMPT },
         ...(latestUserMessage ? [latestUserMessage] : []),
       ],
-      schema: capabilityPlanSchema,
-      schemaName: 'chat_capability_plan',
-      temperature: 0,
-      maxCompletionTokens: 120,
       reasoning: getReasoningConfig(input.model) ?? null,
     },
   );
@@ -311,54 +218,9 @@ export async function planChatTools(input: {
     };
   }
 
-  let exactPlan: ValidatedChatToolPlan;
-  let planUsage: AIUsageMetrics | null = null;
-  try {
-    const planned = await createStructuredChatCompletion({
-      model: input.model,
-      messages: [
-        {
-          role: 'system',
-          content: `Create the smallest valid ordered tool plan for the user's request. Only choose tools from the catalog. Schedule prerequisites before dependent tools. Never include a write unless the user requested the change.\n\nTool catalog:\n${buildToolCatalog(candidateDefinitions)}`,
-        },
-        ...(latestUserMessage ? [latestUserMessage] : []),
-      ],
-      schema: chatToolPlanSchema,
-      schemaName: 'chat_exact_tool_plan',
-      temperature: 0,
-      maxCompletionTokens: 400,
-      reasoning: getReasoningConfig(input.model) ?? null,
-    });
-    planUsage = planned.usage;
-    const validation = validateChatToolPlan(planned.output, candidateDefinitions);
-    if (!validation.ok) throw new PlanRejectedError(validation.errors.join('; '));
-    exactPlan = validation.plan;
-  } catch (error) {
-    logger.warn('chat_tool_plan_validation_failed', {
-      model: input.model,
-      operation: 'chat.tool_plan',
-      failureType: 'chat.tool_plan.validation_failed',
-      failureCategory: 'tool_planning',
-      fallbackUsed: true,
-      // Which of "the request failed", "the JSON was invalid" and "the plan broke a rule" it was;
-      // the fallback hides all three. Only our own validation text is logged: a provider error
-      // carries the provider's response body, so for those only the class and status go out
-      // (see packages/telemetry/src/node.ts).
-      reason:
-        error instanceof PlanRejectedError
-          ? error.message.slice(0, 300)
-          : error instanceof Error
-            ? error.name
-            : 'unknown',
-      status:
-        error instanceof Error && 'status' in error && typeof error.status === 'number'
-          ? error.status
-          : null,
-    });
-    exactPlan = { steps: fallbackSteps(candidateDefinitions) };
-  }
-
-  const plannedSteps = withSteps(exactPlan.steps, coreDefinitions);
+  // Ordering rules come from each tool's own definition, and the engine enforces them as the
+  // model calls tools, so no second model call is needed to plan them.
+  const plannedSteps = withSteps(fallbackSteps(candidateDefinitions), coreDefinitions);
   const selectedTools: ChatFunctionTool[] = plannedSteps.flatMap((step) => {
     const tool = projected.get(step.tool);
     return tool ? [tool] : [];
@@ -369,14 +231,14 @@ export async function planChatTools(input: {
     capabilities,
     requiresLookup: true,
     candidateTools: selectedTools.map(chatToolName),
-    stepCount: exactPlan.steps.length,
+    stepCount: plannedSteps.length,
   });
   return {
     capabilities,
     requiresLookup: true,
     tools: selectedTools,
     steps: plannedSteps,
-    usage: addUsage(capabilityUsage, planUsage),
+    usage: capabilityUsage,
     requiresWebSearch: capabilityOutput.requiresWebSearch,
   };
 }

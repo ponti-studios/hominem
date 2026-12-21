@@ -100,12 +100,19 @@ async function* monitorProviderInputs(
   inputs: GenerationInput | AsyncIterable<GenerationInput>,
   adapters: GenerationAdapters,
   state: GenerationState,
+  cancelPollMs: number,
 ): AsyncIterable<GenerationInput> {
   if (isAsyncIterable(inputs)) {
+    let checkedAt = -Infinity;
     for await (const input of inputs) {
-      if (await isCancelled(adapters, state)) {
-        yield { type: 'cancel-requested' };
-        return;
+      // Tool and save effects still check every time, so a stale answer here only lets a
+      // little more text stream; it cannot run a tool or save a reply.
+      if (Date.now() - checkedAt >= cancelPollMs) {
+        checkedAt = Date.now();
+        if (await isCancelled(adapters, state)) {
+          yield { type: 'cancel-requested' };
+          return;
+        }
       }
       yield input;
     }
@@ -125,8 +132,12 @@ function isAsyncIterable(value: object): value is AsyncIterable<GenerationInput>
 
 export function createGenerationInterpreter(
   adapters: GenerationAdapters,
-  options?: { effectTimeoutsMs?: Partial<Record<GenerationCommand['type'], number>> },
+  options?: {
+    effectTimeoutsMs?: Partial<Record<GenerationCommand['type'], number>>;
+    cancelPollMs?: number;
+  },
 ): GenerationEffectInterpreter {
+  const cancelPollMs = options?.cancelPollMs ?? GENERATION_TIMING.cancelPollMs;
   const timeouts = { ...DEFAULT_EFFECT_TIMEOUTS_MS, ...options?.effectTimeoutsMs };
   return {
     async execute(command, state) {
@@ -148,6 +159,7 @@ export function createGenerationInterpreter(
             }),
             adapters,
             state,
+            cancelPollMs,
           );
         case 'retry-provider':
           await adapters.control?.waitBeforeRetry?.({ attempt: command.attempt, state });
@@ -155,6 +167,7 @@ export function createGenerationInterpreter(
             await adapters.provider.retry({ attempt: command.attempt, state }),
             adapters,
             state,
+            cancelPollMs,
           );
         case 'execute-tool': {
           if (await isCancelled(adapters, state)) return { type: 'cancel-requested' };
@@ -198,6 +211,7 @@ export function generate(
   input: Omit<RunGenerationInput, 'effects'> & {
     adapters: GenerationAdapters;
     effectTimeoutsMs?: Partial<Record<GenerationCommand['type'], number>>;
+    cancelPollMs?: number;
   },
 ): Promise<GenerationState> {
   return runGeneration({
@@ -207,6 +221,7 @@ export function generate(
     initialState: input.initialState,
     effects: createGenerationInterpreter(input.adapters, {
       effectTimeoutsMs: input.effectTimeoutsMs,
+      cancelPollMs: input.cancelPollMs,
     }),
   });
 }

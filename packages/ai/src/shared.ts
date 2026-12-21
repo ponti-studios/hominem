@@ -3,7 +3,7 @@ import { HTTPClient, OpenRouter } from '@openrouter/sdk';
 import type { ChatUsage } from '@openrouter/sdk/models';
 
 import { env } from './env';
-import { getModelCapabilityProfile } from './model-capabilities';
+import { getModelCapabilityProfile, type ReasoningConfig } from './model-capabilities';
 
 export const DEFAULT_HTTP_REFERER = 'https://hominem.app';
 export const DEFAULT_APP_TITLE = 'Hominem';
@@ -17,7 +17,7 @@ export const TASK_EXTRACTION_MODEL = env.TASK_EXTRACTION_MODEL;
 export const TIME_BLOCK_EXTRACTION_MODEL = env.TIME_BLOCK_EXTRACTION_MODEL;
 export const VOICE_CLEANUP_MODEL = env.VOICE_CLEANUP_MODEL;
 
-export type ReasoningConfig = { effort: 'none' | 'minimal' | 'low' } | undefined;
+export type { ReasoningConfig };
 
 export function getReasoningConfig(model: string): ReasoningConfig {
   return getModelCapabilityProfile(model).reasoning;

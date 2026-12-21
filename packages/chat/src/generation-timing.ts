@@ -8,6 +8,8 @@ export const GENERATION_TIMING = {
     saveGeneration: 15_000,
   },
   heartbeatMs: 15_000,
+  // How often a streaming reply looks for a cancel. Reading it per chunk costs a query each time.
+  cancelPollMs: 250,
   get clientIdleMs() {
     return GENERATION_TIMING.heartbeatMs * 2 + 5_000;
   },

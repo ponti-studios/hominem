@@ -254,6 +254,34 @@ function planMatches(incoming: IncomingRow[], stored: StoredRow[]) {
   return { existing, adopt, insert };
 }
 
+const MAX_CLAIM_ATTEMPTS = 3;
+
+async function claimStoredRow(
+  userId: string,
+  { incoming, stored }: { incoming: IncomingRow; stored: StoredRow },
+): Promise<boolean> {
+  const result = await db.transaction().execute(async (trx) => {
+    const claimed = await trx
+      .updateTable('app.financeTransactions')
+      .set({
+        externalId: incoming.externalId,
+        source: normalizeSource(incoming.input.source),
+        ...(stored.pending ? bankValues(incoming) : {}),
+      })
+      .where('userId', '=', userId)
+      .where('id', '=', stored.id)
+      .where((expression) =>
+        stored.externalId === null
+          ? expression('externalId', 'is', null)
+          : expression('externalId', '=', stored.externalId),
+      )
+      .executeTakeFirst();
+    if (claimed.numUpdatedRows > 0n) await refreshTransactionMoney([stored.id], trx);
+    return claimed;
+  });
+  return result.numUpdatedRows > 0n;
+}
+
 export async function appendProviderTransactions(
   userId: string,
   options: { transactions: ProviderTransactionInput[]; dryRun?: boolean },
@@ -337,41 +365,31 @@ export async function appendProviderTransactions(
   }
 
   const inserts = [...plan.insert, ...anonymous];
-  for (const { incoming, stored } of plan.adopt) {
-    const posted = stored.pending && !incoming.input.pending;
-    if (dryRun) {
-      summary.updated += 1;
-      summary.upserted += 1;
-      if (posted) warnings.push(postedWarning(incoming, stored));
-      continue;
-    }
-    const result = await db.transaction().execute(async (trx) => {
-      const claimed = await trx
-        .updateTable('app.financeTransactions')
-        .set({
-          externalId: incoming.externalId,
-          source: normalizeSource(incoming.input.source),
-          ...(stored.pending ? bankValues(incoming) : {}),
-        })
-        .where('userId', '=', userId)
-        .where('id', '=', stored.id)
-        .where((expression) =>
-          stored.externalId === null
-            ? expression('externalId', 'is', null)
-            : expression('externalId', '=', stored.externalId),
-        )
-        .executeTakeFirst();
-      if (claimed.numUpdatedRows > 0n) await refreshTransactionMoney([stored.id], trx);
-      return claimed;
-    });
-    if (result.numUpdatedRows > 0n) {
-      summary.updated += 1;
-      summary.upserted += 1;
-      if (posted) warnings.push(postedWarning(incoming, stored));
-    } else {
-      inserts.push(incoming);
+  const recordClaim = ({ incoming, stored }: { incoming: IncomingRow; stored: StoredRow }) => {
+    summary.updated += 1;
+    summary.upserted += 1;
+    if (stored.pending && !incoming.input.pending) warnings.push(postedWarning(incoming, stored));
+  };
+  let lost: IncomingRow[] = [];
+  for (const adoption of plan.adopt) {
+    if (dryRun) recordClaim(adoption);
+    else if (await claimStoredRow(userId, adoption)) recordClaim(adoption);
+    else lost.push(adoption.incoming);
+  }
+
+  // Another sync can claim a row between our read and our update. Looking again picks the next
+  // look-alike row (or finds the bank ID already stored) instead of inserting a duplicate.
+  for (let attempt = 1; lost.length && attempt < MAX_CLAIM_ATTEMPTS; attempt++) {
+    const retry = planMatches(lost, await storedRows(userId, lost));
+    lost = [];
+    summary.upserted += retry.existing.length;
+    inserts.push(...retry.insert);
+    for (const adoption of retry.adopt) {
+      if (await claimStoredRow(userId, adoption)) recordClaim(adoption);
+      else lost.push(adoption.incoming);
     }
   }
+  inserts.push(...lost);
 
   const pending = dryRun ? anonymous : inserts;
   const appended = await importSheetTransactions(userId, {

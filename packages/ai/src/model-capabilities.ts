@@ -1,4 +1,4 @@
-import type { ReasoningConfig } from './shared';
+export type ReasoningConfig = { effort: 'none' | 'minimal' | 'low' } | undefined;
 
 export type ModelCapabilityProfile = {
   structuredPlanning: boolean;
