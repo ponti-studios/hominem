@@ -56,10 +56,10 @@ Exit codes: `0` ok, `1` gate failed (regression), `2` infrastructure errors.
 needs, without the ones it does not? Two suites share the cases, so their pass rate, p50/p95
 latency and cost compare directly:
 
-| suite | router |
-| --- | --- |
-| `chat-routing-model` | the production router call (`EVALS_TARGET_MODEL` swaps the model) |
-| `chat-routing-keywords` | the keyword fallback, no model call |
+| suite                   | router                                                            |
+| ----------------------- | ----------------------------------------------------------------- |
+| `chat-routing-model`    | the production router call (`EVALS_TARGET_MODEL` swaps the model) |
+| `chat-routing-keywords` | the keyword fallback, no model call                               |
 
 ```bash
 just evals run --suite chat-routing-model --suite chat-routing-keywords --trials 3
