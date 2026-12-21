@@ -1,9 +1,10 @@
 /**
  * Benchmarks a chat turn up to its first useful output: the first text, or the first tool call
- * that does real work. Compares two ways of giving the reply model its tools:
+ * that does real work. Compares three ways of giving the reply model its tools:
  *
  * - `routed`: production today. The router picks capabilities and every tool in them is sent.
  * - `search`: no router. The everyday tools plus `search_tools`; found tools join the next round.
+ * - `keyword`: `search`, but areas whose words appear in the message are sent from the start.
  *
  * Tools are never executed and nothing is read from the database.
  *
@@ -46,14 +47,16 @@ const { buildMessages } = await import('../src/chat/chat-generation-input');
 const { chatToolName } = await import('../src/chat/chat-tool-name');
 const { buildChatSystemPrompt } = await import('../src/chat/chat-prompts');
 const { planChatTools } = await import('../src/mcp/chat-tool-adapter');
-const { CORE_CAPABILITIES } = await import('../src/mcp/chat-routing');
+const { CORE_CAPABILITIES, keywordRoute } = await import('../src/mcp/chat-routing');
+const { CAPABILITIES } = await import('../src/application/capability-domains');
 const { searchTools, searchToolsInputSchema } = await import('../src/mcp/discovery');
 const { ensureMcpToolsRegistered } = await import('../src/mcp/register-tools');
 const { describeCapability } = await import('../src/mcp/tool-planner');
 const { getToolCapabilities, getToolDefinition, listTools } =
   await import('../src/mcp/tool-registry');
 
-type Arm = 'routed' | 'search';
+const ARMS = ['routed', 'search', 'keyword'] as const;
+type Arm = (typeof ARMS)[number];
 
 const caseSchema = z.object({
   name: z.string(),
@@ -117,6 +120,22 @@ const coreTools = definitions
   .map((definition) => definition.name)
   .filter(availableAtStart)
   .map(toChatTool);
+
+// Areas named by the message's own words. The keyword router answers a personal message that
+// names none with every area, which is the catalog this setup is meant to avoid sending.
+function keywordTools(input: string): ChatFunctionTool[] {
+  const { capabilities } = keywordRoute(input);
+  if (capabilities.length === CAPABILITIES.length) return [];
+  const offered = new Set(coreTools.map(chatToolName));
+  return definitions
+    .filter(
+      (definition) =>
+        !offered.has(definition.name) &&
+        availableAtStart(definition.name) &&
+        getToolCapabilities(definition).some((capability) => capabilities.includes(capability)),
+    )
+    .map((definition) => toChatTool(definition.name));
+}
 
 // Stands in for the model in a dry run: searches once if it can, then calls the first tool.
 async function* scriptedStream(tools: ChatFunctionTool[]): AsyncGenerator<ChatStreamChunk> {
@@ -224,6 +243,7 @@ async function runTurn(arm: Arm, entry: Case) {
     forceTool = plan.requiresLookup || plan.requiresWebSearch === true;
   } else {
     tools = [...coreTools, SEARCH_TOOL, WEB_SEARCH_TOOL];
+    if (arm === 'keyword') tools.push(...keywordTools(entry.input));
   }
 
   const toolsSent: number[] = [];
@@ -296,12 +316,11 @@ const cases = z
   .parse(JSON.parse(readFileSync(casesUrl, 'utf8')))
   .filter((entry) => !entry.webSearch);
 
-// Both arms of a case run next to each other, so provider conditions affect them alike.
+// Every arm of a case runs next to each other, so provider conditions affect them alike.
 const jobs = Array.from({ length: Number(options.trials) }, (_, trial) =>
   cases.flatMap((entry) =>
-    (trial % 2 === 0 ? (['routed', 'search'] as const) : (['search', 'routed'] as const)).map(
-      (arm) => ({ arm, entry }),
-    ),
+    // Rotated by trial, so no arm always goes first.
+    ARMS.map((_, index) => ({ arm: ARMS[(index + trial) % ARMS.length]!, entry })),
   ),
 ).flat();
 
@@ -331,7 +350,7 @@ function percentile(values: number[], p: number): number | null {
 const mean = (values: number[]) =>
   values.reduce((total, value) => total + value, 0) / Math.max(values.length, 1);
 
-const summary = (['routed', 'search'] as const).flatMap((arm) =>
+const summary = ARMS.flatMap((arm) =>
   [true, false].map((needsTool) => {
     const rows = results.filter((row) => row.arm === arm && row.needsTool === needsTool);
     const times = rows.flatMap((row) => (row.actionMs === null ? [] : [row.actionMs]));
