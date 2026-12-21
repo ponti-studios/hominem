@@ -14,13 +14,7 @@ import { z } from 'zod';
 import type { CapabilityDefinition } from '../application/capability';
 import { chatToolName } from '../chat/chat-tool-name';
 import { ensureMcpToolsRegistered } from './register-tools';
-import {
-  buildToolCatalog,
-  chatToolPlanSchema,
-  describeCapability,
-  type ChatToolPlan as ValidatedChatToolPlan,
-  validateChatToolPlan,
-} from './tool-planner';
+import { describeCapability, type ChatToolPlanStep } from './tool-planner';
 import {
   CHAT_CAPABILITIES,
   type ChatCapability,
@@ -34,20 +28,11 @@ const capabilityPlanSchema = z.object({
   requiresWebSearch: z.boolean().default(false),
 });
 
-// A plan the model produced that our own validation rejected; its message is locally
-// generated, unlike an error from the provider.
-class PlanRejectedError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'PlanRejectedError';
-  }
-}
-
 export type ChatToolPlan = {
   capabilities: ChatCapability[];
   requiresLookup: boolean;
   tools: ChatFunctionTool[];
-  steps: ValidatedChatToolPlan['steps'];
+  steps: ChatToolPlanStep[];
   usage: AIUsageMetrics | null;
   requiresWebSearch?: boolean;
 };
@@ -92,9 +77,9 @@ function selectCoreDefinitions(
 
 // Appends steps for `extra` tools that the plan does not already schedule.
 function withSteps(
-  steps: ValidatedChatToolPlan['steps'],
+  steps: ChatToolPlanStep[],
   extra: readonly CapabilityDefinition[],
-): ValidatedChatToolPlan['steps'] {
+): ChatToolPlanStep[] {
   const scheduled = new Set(steps.map((step) => step.tool));
   return [
     ...steps,
@@ -131,24 +116,7 @@ function getChatToolProjection(
   return chatToolProjection.byName;
 }
 
-function addUsage(first: AIUsageMetrics | null, second: AIUsageMetrics | null) {
-  if (!first) return second;
-  if (!second) return first;
-  return {
-    ...second,
-    promptTokens: first.promptTokens + second.promptTokens,
-    outputTokens: first.outputTokens + second.outputTokens,
-    totalTokens: first.totalTokens + second.totalTokens,
-    costUsd:
-      first.costUsd !== null || second.costUsd !== null
-        ? (first.costUsd ?? 0) + (second.costUsd ?? 0)
-        : null,
-  };
-}
-
-function fallbackSteps(
-  definitions: readonly CapabilityDefinition[],
-): ValidatedChatToolPlan['steps'] {
+function fallbackSteps(definitions: readonly CapabilityDefinition[]): ChatToolPlanStep[] {
   return definitions.map((definition) => ({
     tool: definition.name,
     purpose: definition.guidance?.whenToUse ?? definition.description,
@@ -311,54 +279,9 @@ export async function planChatTools(input: {
     };
   }
 
-  let exactPlan: ValidatedChatToolPlan;
-  let planUsage: AIUsageMetrics | null = null;
-  try {
-    const planned = await createStructuredChatCompletion({
-      model: input.model,
-      messages: [
-        {
-          role: 'system',
-          content: `Create the smallest valid ordered tool plan for the user's request. Only choose tools from the catalog. Schedule prerequisites before dependent tools. Never include a write unless the user requested the change.\n\nTool catalog:\n${buildToolCatalog(candidateDefinitions)}`,
-        },
-        ...(latestUserMessage ? [latestUserMessage] : []),
-      ],
-      schema: chatToolPlanSchema,
-      schemaName: 'chat_exact_tool_plan',
-      temperature: 0,
-      maxCompletionTokens: 400,
-      reasoning: getReasoningConfig(input.model) ?? null,
-    });
-    planUsage = planned.usage;
-    const validation = validateChatToolPlan(planned.output, candidateDefinitions);
-    if (!validation.ok) throw new PlanRejectedError(validation.errors.join('; '));
-    exactPlan = validation.plan;
-  } catch (error) {
-    logger.warn('chat_tool_plan_validation_failed', {
-      model: input.model,
-      operation: 'chat.tool_plan',
-      failureType: 'chat.tool_plan.validation_failed',
-      failureCategory: 'tool_planning',
-      fallbackUsed: true,
-      // Which of "the request failed", "the JSON was invalid" and "the plan broke a rule" it was;
-      // the fallback hides all three. Only our own validation text is logged: a provider error
-      // carries the provider's response body, so for those only the class and status go out
-      // (see packages/telemetry/src/node.ts).
-      reason:
-        error instanceof PlanRejectedError
-          ? error.message.slice(0, 300)
-          : error instanceof Error
-            ? error.name
-            : 'unknown',
-      status:
-        error instanceof Error && 'status' in error && typeof error.status === 'number'
-          ? error.status
-          : null,
-    });
-    exactPlan = { steps: fallbackSteps(candidateDefinitions) };
-  }
-
-  const plannedSteps = withSteps(exactPlan.steps, coreDefinitions);
+  // Ordering rules come from each tool's own definition, and the engine enforces them as the
+  // model calls tools, so no second model call is needed to plan them.
+  const plannedSteps = withSteps(fallbackSteps(candidateDefinitions), coreDefinitions);
   const selectedTools: ChatFunctionTool[] = plannedSteps.flatMap((step) => {
     const tool = projected.get(step.tool);
     return tool ? [tool] : [];
@@ -369,14 +292,14 @@ export async function planChatTools(input: {
     capabilities,
     requiresLookup: true,
     candidateTools: selectedTools.map(chatToolName),
-    stepCount: exactPlan.steps.length,
+    stepCount: plannedSteps.length,
   });
   return {
     capabilities,
     requiresLookup: true,
     tools: selectedTools,
     steps: plannedSteps,
-    usage: addUsage(capabilityUsage, planUsage),
+    usage: capabilityUsage,
     requiresWebSearch: capabilityOutput.requiresWebSearch,
   };
 }

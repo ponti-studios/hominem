@@ -16,8 +16,6 @@ vi.mock('@hominem/ai', async (importOriginal) => ({
 // (and through them the database layer).
 vi.mock('./register-tools', () => ({ ensureMcpToolsRegistered: async () => undefined }));
 
-import { logger } from '@hominem/telemetry';
-
 import type { CapabilityDefinition } from '../application/capability';
 import { chatToolName } from '../chat/chat-tool-name';
 import { planChatTools } from './chat-tool-adapter';
@@ -80,11 +78,6 @@ const routerSays = ({
     output: { capabilities, requiresLookup, requiresWebSearch },
     usage: null,
   });
-const plannerSays = (tools: string[]) =>
-  mocks.createStructuredChatCompletion.mockResolvedValueOnce({
-    output: { steps: tools.map((tool) => ({ tool, purpose: 'Find spending', dependsOn: [] })) },
-    usage: null,
-  });
 const plan = (messages: Parameters<typeof planChatTools>[0]['messages']) =>
   planChatTools({ model: 'test-model', messages });
 
@@ -128,9 +121,11 @@ describe('planChatTools core tools', () => {
 
   it('adds the core tools to a routed lookup plan instead of replacing them', async () => {
     routerSays({ capabilities: ['finance'], requiresLookup: true });
-    plannerSays(['finance_transactions']);
 
     const planned = await plan(SPENDING);
+
+    // One model call to route; ordering comes from the tool definitions, not a second call.
+    expect(mocks.createStructuredChatCompletion).toHaveBeenCalledOnce();
 
     expect(planned.requiresLookup).toBe(true);
     expect(toolNames(planned.tools)).toEqual(
@@ -154,25 +149,13 @@ describe('planChatTools core tools', () => {
     expect(mocks.createStructuredChatCompletion).not.toHaveBeenCalled();
   });
 
-  // packages/telemetry/src/node.ts: no provider response bodies in exported telemetry. A provider error
-  // carries one in its message, so only its class and status may be logged.
-  it('logs only the class and status of a provider error when the plan request fails', async () => {
-    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
-    class ProviderError extends Error {
-      status = 400;
-    }
-    routerSays({ capabilities: ['finance'], requiresLookup: true });
-    mocks.createStructuredChatCompletion.mockRejectedValueOnce(
-      new ProviderError('body: secret schema detail from provider'),
-    );
+  it('schedules a routed write with the lookup its definition requires', async () => {
+    routerSays({ capabilities: ['task'], requiresLookup: true });
 
-    await plan(SPENDING);
+    const planned = await plan(userSays('rename my passport task'));
 
-    const fallback = warn.mock.calls.find(
-      ([event]) => event === 'chat_tool_plan_validation_failed',
-    );
-    expect(fallback?.[1]).toMatchObject({ reason: 'Error', status: 400, fallbackUsed: true });
-    expect(JSON.stringify(fallback?.[1])).not.toContain('secret schema detail');
-    warn.mockRestore();
+    expect(planned.steps.find((step) => step.tool === 'task_update')?.dependsOn).toEqual([
+      'task_list',
+    ]);
   });
 });

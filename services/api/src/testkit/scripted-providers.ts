@@ -338,26 +338,10 @@ function openRouterResponseBody(request: OpenRouterRequest) {
       ? JSON.stringify(scriptedTimeBlock(context.userText))
       : structuredName === 'task_command'
         ? JSON.stringify(scriptedTaskCommand(context.userText))
-        : structuredName === 'chat_exact_tool_plan'
-          ? // The planner step that follows the capability router: without a valid
-            // plan it falls back to read-only tools, so collection writes would
-            // never be offered to the (scripted) model.
-            JSON.stringify({
-              steps: COLLECTION_WRITE_PATTERN.test(context.userText)
-                ? [
-                    { tool: 'list_collections', purpose: 'Check for a duplicate', dependsOn: [] },
-                    {
-                      tool: 'create_collection',
-                      purpose: 'Create the collection',
-                      dependsOn: ['list_collections'],
-                    },
-                  ]
-                : [],
-            })
-          : JSON.stringify({
-              capabilities: ['collections'],
-              requiresLookup: /collection/i.test(context.userText),
-            })
+        : JSON.stringify({
+            capabilities: ['collections'],
+            requiresLookup: /collection/i.test(context.userText),
+          })
     : content;
   const isInitialConfirmationRejection =
     /SCRIPT:CONFIRM_REJECT/i.test(context.userText) && !context.hasToolResult;
