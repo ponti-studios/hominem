@@ -1,15 +1,16 @@
 /**
  * TLA-ts model of the adopt/insert protocol in `src/provider-append.ts`
- * (`appendProviderTransactions`), run with: pnpm --filter @hominem/finance-services verify:model
+ * (`appendProviderTransactions`), run from packages/finance with: npx tla models/provider-append.tla.ts -noTE
  *
  * What is modeled (and traceable to the code):
  *  - `plan`   = `storedRows` + `planMatches`: a sync reads a snapshot and picks one unclaimed
  *               stored row (externalId null / sheet: / released:) for its bank transaction, or
  *               finds it already known, or decides to insert.
  *  - `commit` = the per-adopt `db.transaction()` UPDATE guarded by `where externalId = <snapshot>`
- *               (compare-and-set), then, if the CAS claimed nothing, `inserts.push(incoming)` ->
- *               `importSheetTransactions`, whose insert is backed by the unique
- *               (owner, account, source, externalId) index (conflicts do nothing).
+ *               (compare-and-set, `claimStoredRow`). A lost CAS re-plans against fresh rows; a row
+ *               with no unclaimed look-alike goes to `importSheetTransactions`, whose insert is
+ *               backed by the unique (owner, account, source, externalId) index (conflicts do
+ *               nothing).
  *  - Plan and commit are separate steps because another sync can run between them.
  *
  * Bounds: 2 stored sheet rows (one per real transaction, so any extra row is a double count),
@@ -47,6 +48,12 @@ export const commit = (sync: SyncId) => {
     // CAS: UPDATE ... WHERE id = stored.id AND externalId IS NULL
     rows[pick[sync]].ext = target;
     claimed = true;
+  }
+  if (!claimed && pick[sync] >= 0) {
+    // CAS lost a race: `claimStoredRow` returned false, so the row goes back through
+    // `planMatches` against fresh rows (up to MAX_CLAIM_ATTEMPTS; unbounded here).
+    phase[sync] = 'idle';
+    return;
   }
   if (!claimed && !rows.some((row) => row.ext === target)) {
     // insert; the unique index makes a second insert of the same bank id a no-op
