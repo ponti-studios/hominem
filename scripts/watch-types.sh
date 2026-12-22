@@ -2,11 +2,11 @@
 # Keeps the monorepo's declaration graph fresh for development.
 #
 # Consumers WITH a `references` entry to a composite package (packages/db,
-# packages/rpc, apps/web, apps/omiro, ...) get tsserver's live
+# packages/rpc, apps/web, apps/omiro, ...) get the language server's live
 # project-reference source redirect for free, with zero dependency on that
 # package's build/*.d.ts being fresh — verified empirically, including from
 # a completely fresh clone with no prior build output anywhere (see
-# scripts/check-live-types.mjs and scripts/bench-tsserver.mjs).
+# scripts/check-live-types.mjs and scripts/bench-language-server.mjs).
 #
 # services/api is the one consumer that can't do that: it's the Hono
 # `typeof rpcApp` RPC type-inference boundary, and AGENTS.md documents that
