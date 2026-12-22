@@ -1,0 +1,7 @@
+{
+  "id": "block-empty",
+  "type": "list",
+  "version": 1,
+  "fallback": "No grocery purchases in the last 30 days.",
+  "data": { "title": "Groceries", "subtitle": "Last 30 days", "rows": [] }
+}

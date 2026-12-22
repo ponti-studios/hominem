@@ -110,6 +110,12 @@ const t = {
       moreFormatting: 'More formatting',
     },
   },
+  blocks: {
+    empty: 'Nothing to show.',
+    notShown: (count: number) => `${count} more not shown`,
+    showAll: (count: number) => `Show all ${count}`,
+    showLess: 'Show less',
+  },
   chat: {
     emptyState: {
       title: 'Start the conversation',

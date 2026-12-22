@@ -37,7 +37,8 @@
     "./transport/xhr": {
       "types": "./build/client-transport-xhr.d.ts",
       "default": "./src/client-transport-xhr.ts"
-    }
+    },
+    "./fixtures/blocks/*.json": "./fixtures/blocks/*.json"
   },
   "scripts": {
     "build": "rm -rf build .cache && tsrs -p tsconfig.json",

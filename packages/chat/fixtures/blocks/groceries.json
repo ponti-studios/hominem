@@ -1,0 +1,56 @@
+{
+  "id": "block-groceries",
+  "type": "list",
+  "version": 1,
+  "source": { "toolCallId": "call-groceries" },
+  "fallback": "Groceries: $412.08 across 7 purchases.",
+  "data": {
+    "title": "Groceries",
+    "subtitle": "Last 30 days",
+    "total": { "kind": "money", "amount": 412.08, "currency": "USD" },
+    "rows": [
+      {
+        "id": "t1",
+        "title": "Trader Joe's",
+        "date": "2026-12-21",
+        "value": { "kind": "money", "amount": 64.12, "currency": "USD" }
+      },
+      {
+        "id": "t2",
+        "title": "Safeway",
+        "date": "2026-12-18",
+        "value": { "kind": "money", "amount": 38.4, "currency": "USD" }
+      },
+      {
+        "id": "t3",
+        "title": "Whole Foods",
+        "date": "2026-12-15",
+        "value": { "kind": "money", "amount": 91.07, "currency": "USD" }
+      },
+      {
+        "id": "t4",
+        "title": "Trader Joe's",
+        "date": "2026-12-11",
+        "value": { "kind": "money", "amount": 52.3, "currency": "USD" }
+      },
+      {
+        "id": "t5",
+        "title": "Mandela Grocery Cooperative",
+        "date": "2026-12-07",
+        "value": { "kind": "money", "amount": 27.85, "currency": "USD" }
+      },
+      {
+        "id": "t6",
+        "title": "Safeway",
+        "date": "2026-12-02",
+        "value": { "kind": "money", "amount": 74.99, "currency": "USD" }
+      },
+      {
+        "id": "t7",
+        "title": "Berkeley Bowl",
+        "date": "2026-11-28",
+        "value": { "kind": "money", "amount": 63.35, "currency": "USD" }
+      }
+    ]
+  }
+}
