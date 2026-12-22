@@ -516,6 +516,8 @@ export const ChatRepository = {
             eb.and([eb('createdat', '=', existing.createdat), eb('id', '>', existing.id)]),
           ]),
         )
+        .orderBy('createdat', 'asc')
+        .orderBy('id', 'asc')
         .execute();
 
       const { deletedMessageIds, cleanupFileIds } = await deleteMessages(trx, chatId, following);
@@ -552,6 +554,8 @@ export const ChatRepository = {
           eb.and([eb('createdat', '=', target.createdat), eb('id', '>=', target.id)]),
         ]),
       )
+      .orderBy('createdat', 'asc')
+      .orderBy('id', 'asc')
       .execute();
 
     return deleteMessages(handle, chatId, messages);
