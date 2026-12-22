@@ -17,7 +17,6 @@ import { useComposerDockMetrics } from '~/components/composer/ComposerDock';
 import { getDockKeyboardOffset } from '~/components/composer/composerDock.helpers';
 import { ChatScreenDock } from '~/components/inbox/ChatScreenDock';
 import { ChatScreenMessageList } from '~/components/inbox/ChatScreenMessageList';
-import { useFloatingHeaderHeight } from '~/components/navigation/floating-header';
 import { NativeMenuButton } from '~/components/navigation/native-menu-button';
 import { PerfProfiler } from '~/components/perf/perf-profiler';
 import { useStyles } from '~/components/theme';
@@ -66,32 +65,23 @@ function getFailedMessageText(
 function getListStatus({
   isConversationGone,
   isMessagesLoading,
-  isMessagesRefreshing,
   messagesError,
 }: {
   isConversationGone: boolean;
   isMessagesLoading: boolean;
-  isMessagesRefreshing: boolean;
   messagesError: unknown;
-}): { phase: 'loading' | 'refreshing' | 'ready'; error: 'missing' | 'load' | null } {
-  let phase: 'loading' | 'refreshing' | 'ready' = 'ready';
-  if (isMessagesLoading) {
-    phase = 'loading';
-  } else if (isMessagesRefreshing) {
-    phase = 'refreshing';
-  }
+}): { phase: 'loading' | 'ready'; error: 'missing' | 'load' | null } {
+  const phase = isMessagesLoading ? 'loading' : 'ready';
   const error = isConversationGone ? 'missing' : messagesError ? 'load' : null;
   return { phase, error };
 }
 
 function useChatScreenStyles() {
-  const headerHeight = useFloatingHeaderHeight();
   return useStyles((theme) => ({
     container: { flex: 1 },
     body: { flex: 1 },
     dockFloat: { bottom: 0, left: 0, position: 'absolute', right: 0 },
     offlineIndicator: {
-      marginTop: headerHeight,
       backgroundColor: theme.colors.muted,
       borderBottomWidth: 1,
       borderColor: theme.colors.border,
@@ -112,7 +102,6 @@ export function ChatScreen({ id }: { id: string }) {
   const chatId = activeChat?.id ?? id;
   const { restingInset } = useComposerDockMetrics();
   const [dockHeight, setDockHeight] = useState(0);
-  const headerHeight = useFloatingHeaderHeight();
   const [showDebug, setShowDebug] = useState(false);
   const { isOnline } = useNetworkStatus();
   const styles = useChatScreenStyles();
@@ -125,8 +114,7 @@ export function ChatScreen({ id }: { id: string }) {
     router.replace(NEW_CHAT_ROUTE);
   }, [id, router]);
 
-  const { messages, messagesError, isMessagesLoading, isMessagesRefreshing, refetchMessages } =
-    useChatData({ chatId });
+  const { messages, messagesError, isMessagesLoading, refetchMessages } = useChatData({ chatId });
   const isConversationGone = isNotFoundError(activeChatError) || isNotFoundError(messagesError);
   const search = useChatSearch(messages, chatId);
   const handleToggleDebug = useCallback(() => setShowDebug((value) => !value), []);
@@ -259,7 +247,6 @@ export function ChatScreen({ id }: { id: string }) {
   const listStatus = getListStatus({
     isConversationGone,
     isMessagesLoading,
-    isMessagesRefreshing,
     messagesError,
   });
 
@@ -267,8 +254,6 @@ export function ChatScreen({ id }: { id: string }) {
     <>
       <Stack.Screen
         options={{
-          headerShown: true,
-          headerTransparent: true,
           headerLeft: () => <NativeMenuButton testID="chat-menu-button" />,
           title: displayTitle,
           headerRight: () => (
@@ -286,6 +271,7 @@ export function ChatScreen({ id }: { id: string }) {
       <ChatActionsSheet ref={actionsSheetRef} chatId={chatId} sections={menuSections} />
 
       <KeyboardAvoidingView
+        automaticOffset
         behavior="padding"
         keyboardVerticalOffset={-getDockKeyboardOffset(restingInset)}
         style={styles.container}
@@ -321,7 +307,6 @@ export function ChatScreen({ id }: { id: string }) {
                 onRegenerate={regenerateMessage}
                 onRetry={retryFailedMessage}
                 generation={generation}
-                topInset={headerHeight}
                 bottomInset={dockHeight}
               />
             </ToolApprovalContext>

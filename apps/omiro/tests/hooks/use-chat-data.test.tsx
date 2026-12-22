@@ -48,11 +48,10 @@ describe('useChatData', () => {
     const { result } = renderHookWithQueryClient(() => useChatData({ chatId: CHAT_ID }));
 
     expect(result.current.isMessagesLoading).toBe(true);
-    expect(result.current.isMessagesRefreshing).toBe(false);
     expect(result.current.messages).toEqual([]);
   });
 
-  it('reports refreshing (not initial loading) when refetching with already-loaded data', () => {
+  it('does not report initial loading when refetching with already-loaded data', () => {
     mockUseChatMessages.mockReturnValue(
       messagesQueryResult({
         isPending: false,
@@ -63,7 +62,6 @@ describe('useChatData', () => {
     const { result } = renderHookWithQueryClient(() => useChatData({ chatId: CHAT_ID }));
 
     expect(result.current.isMessagesLoading).toBe(false);
-    expect(result.current.isMessagesRefreshing).toBe(true);
     expect(result.current.messages).toEqual([{ id: 'm1' }]);
   });
 

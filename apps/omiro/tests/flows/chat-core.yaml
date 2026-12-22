@@ -64,17 +64,9 @@ tags:
     id: 'chat-composer-input'
 - takeScreenshot: omiro-send03-new-chat
 
-# SEND-04: return from the new chat detail to the inbox, then open the chat again.
-# Use the actual testID, not the accessibility label `BackButton`; the app
-# exposes `chat-back-button` as the XCTest identifier.
-- waitForAnimationToEnd:
-    timeout: 2000
-- tapOn:
-    id: 'chat-back-button'
-- waitForAnimationToEnd:
-    timeout: 3000
-- assertVisible:
-    id: 'chat-tab-screen'
+# SEND-04: leave the new chat for the home list, then open it again. A chat has a
+# menu button and no back button, so the reset subflow is the way home.
+- runFlow: ../subflows/reset-to-home.yaml
 - tapOn:
     id: 'inbox-item-chat'
     index: 0

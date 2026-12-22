@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { RefreshControl } from 'react-native';
 
 import { ChatMessageList } from '~/components/chat';
@@ -9,7 +9,7 @@ import { formatRelativeAge } from '~/services/date/format-relative-age';
 import t from '~/translations';
 
 type ChatMessagesStatus = {
-  phase: 'loading' | 'refreshing' | 'ready';
+  phase: 'loading' | 'ready';
   error: 'missing' | 'load' | null;
 };
 
@@ -23,7 +23,6 @@ type ChatScreenMessageListProps = {
   onRegenerate: (messageId: string) => void;
   onRetry: (messageId: string) => void;
   generation: ChatGenerationState | null;
-  topInset: number;
   bottomInset: number;
   footer?: ReactNode;
 };
@@ -38,10 +37,12 @@ export function ChatScreenMessageList({
   onRegenerate,
   onRetry,
   generation,
-  topInset,
   bottomInset,
   footer,
 }: ChatScreenMessageListProps) {
+  // Only a pull shows the spinner. iOS moves the list down to make room for it, so showing it for
+  // the refetch that follows every reply scrolls the chat by itself.
+  const [isPulling, setIsPulling] = useState(false);
   const emptyState = (
     <EmptyState
       description={t.chat.emptyState.description}
@@ -74,7 +75,6 @@ export function ChatScreenMessageList({
 
   return (
     <ChatMessageList
-      topInset={topInset}
       bottomInset={bottomInset}
       isMessagesLoading={status.phase === 'loading'}
       displayMessages={search.displayMessages}
@@ -92,9 +92,10 @@ export function ChatScreenMessageList({
       formatTimestamp={formatRelativeAge}
       emptyState={missingConversationState ?? errorState ?? emptyState}
       refreshControl=<RefreshControl
-        refreshing={status.phase === 'refreshing'}
+        refreshing={isPulling}
         onRefresh={() => {
-          void refetchMessages();
+          setIsPulling(true);
+          void refetchMessages().finally(() => setIsPulling(false));
         }}
       />
     />

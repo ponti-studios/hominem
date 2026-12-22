@@ -25,7 +25,6 @@ import { useChatMessageListEditing } from './use-chat-message-list-editing';
 import { useChatMessageListLifecycle } from './use-chat-message-list-lifecycle';
 import { useChatMessageListScroll } from './use-chat-message-list-scroll';
 
-const AUTO_SCROLL_TO_BOTTOM_THRESHOLD = 0.25;
 const FOOTER_HEIGHT = 24;
 
 function getLatestReplyId(
@@ -110,7 +109,6 @@ interface ChatMessageListProps {
   formatTimestamp: (value: string) => string;
   emptyState?: React.ReactElement | null;
   refreshControl?: React.ReactElement<RefreshControlProps>;
-  topInset?: number;
   bottomInset?: number;
   generation?: ChatGenerationState | null;
   footer?: React.ReactNode;
@@ -134,7 +132,7 @@ function useChatMessageListStyles() {
       borderRadius: borderRadii.md,
     },
     jumpGlass: { alignItems: 'center', flex: 1, justifyContent: 'center' },
-    content: { paddingHorizontal: 16 },
+    content: { flexGrow: 1, paddingHorizontal: 16 },
   }));
   return { foreground, styles };
 }
@@ -144,19 +142,17 @@ function getEmptyListState({
   hasSearchQuery,
   renderedMessages,
   emptyState,
-  topInset,
   styles,
 }: {
   isLoading: boolean;
   hasSearchQuery: boolean;
   renderedMessages: ChatMessageItem[];
   emptyState: React.ReactElement | null | undefined;
-  topInset: number;
   styles: ReturnType<typeof useChatMessageListStyles>['styles'];
 }): React.ReactElement | null {
   if (isLoading && renderedMessages.length === 0) {
     return (
-      <View style={[styles.loadingState, { marginTop: topInset }]}>
+      <View style={styles.loadingState}>
         <ChatShimmerMessage />
         <ChatShimmerMessage variant="user" />
         <ChatShimmerMessage />
@@ -165,7 +161,7 @@ function getEmptyListState({
   }
 
   if (!hasSearchQuery && renderedMessages.length === 0 && emptyState) {
-    return <View style={[styles.emptyState, { paddingTop: topInset }]}>{emptyState}</View>;
+    return <View style={styles.emptyState}>{emptyState}</View>;
   }
 
   return null;
@@ -191,6 +187,7 @@ function ChatMessageListFooter({
   onPressSentinel,
   onSentinelLayout,
   showFooter,
+  spacerHeight,
   styles,
 }: {
   children?: React.ReactNode;
@@ -198,6 +195,7 @@ function ChatMessageListFooter({
   onPressSentinel: () => void;
   onSentinelLayout: () => void;
   showFooter: boolean;
+  spacerHeight: number;
   styles: ReturnType<typeof useChatMessageListStyles>['styles'];
 }) {
   if (!showFooter) {
@@ -213,6 +211,7 @@ function ChatMessageListFooter({
         style={styles.bottomSentinel}
         testID="chat-message-list-bottom-sentinel"
       />
+      <View style={{ height: spacerHeight }} />
     </>
   );
 }
@@ -229,7 +228,6 @@ export function ChatMessageList({
   formatTimestamp,
   emptyState,
   refreshControl,
-  topInset = 0,
   bottomInset = 0,
   generation,
   footer,
@@ -249,11 +247,10 @@ export function ChatMessageList({
   const latestReplyId = getLatestReplyId(generation, hasSearchQuery, lastMessage);
   const [activeActionMessageId, setActiveActionMessageId] = useState<string | null>(null);
   const {
-    blank: scrollBlank,
-    hasAnchor,
     isVisible,
     jumpToLatest,
     listRef,
+    onContentSizeChange,
     onFooterLayout,
     onNewUserMessage,
     onRowHeight,
@@ -263,11 +260,11 @@ export function ChatMessageList({
     onViewportLayout,
     pinToBottomUntilStable,
     showJump,
+    spacerHeight,
   } = useChatMessageListScroll({
     bottomInset,
     isGenerating: Boolean(generation),
     renderedMessages,
-    topInset,
   });
   const { announcedMessagesRef, didInitializeAnnouncementsRef } = useChatMessageListLifecycle({
     displayMessages,
@@ -350,17 +347,14 @@ export function ChatMessageList({
     hasSearchQuery,
     renderedMessages,
     emptyState,
-    topInset,
     styles,
   });
   if (emptyListState) {
     return emptyListState;
   }
 
-  const contentInset = {
-    top: topInset,
-    bottom: bottomInset + scrollBlank,
-  };
+  // Bottom only. React Native's scrollToEnd cannot reach the negative offset a top inset needs.
+  const contentInset = { bottom: bottomInset };
 
   return (
     <>
@@ -378,7 +372,7 @@ export function ChatMessageList({
           keyboardShouldPersistTaps="handled"
           style={[styles.list, { opacity: isVisible ? 1 : 0 }]}
           onLoad={pinToBottomUntilStable}
-          onContentSizeChange={pinToBottomUntilStable}
+          onContentSizeChange={onContentSizeChange}
           onScroll={onScroll}
           scrollEventThrottle={32}
           pointerEvents={generation ? 'box-none' : 'auto'}
@@ -391,19 +385,16 @@ export function ChatMessageList({
               onPressSentinel={() => setActiveActionMessageId(null)}
               onSentinelLayout={pinToBottomUntilStable}
               showFooter={hasList}
+              spacerHeight={spacerHeight}
               styles={styles}
             >
               {footer}
             </ChatMessageListFooter>
           }
-          contentContainerStyle={[styles.content, { flexGrow: hasAnchor ? 0 : 1 }]}
+          contentContainerStyle={styles.content}
           ItemSeparatorComponent={ItemSeparator}
           data={renderedMessages}
           keyExtractor={keyExtractor}
-          maintainVisibleContentPosition={{
-            startRenderingFromBottom: !hasAnchor,
-            autoscrollToBottomThreshold: hasAnchor ? undefined : AUTO_SCROLL_TO_BOTTOM_THRESHOLD,
-          }}
           onScrollBeginDrag={() => {
             onScrollBeginDrag();
             setActiveActionMessageId(null);
