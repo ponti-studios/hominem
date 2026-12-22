@@ -4,6 +4,7 @@
     "rootDir": ".",
     "outDir": "./build",
     "tsBuildInfoFile": "./.cache/tsconfig.tsbuildinfo",
+    "noEmit": true,
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true
   },

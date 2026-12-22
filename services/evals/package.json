@@ -7,7 +7,7 @@
     "eval:check": "tsx runner/mcp-tool-catalog.ts && tsx runner/cli.ts check",
     "eval:catalog:update": "tsx runner/mcp-tool-catalog.ts --write",
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsrs -p tsconfig.json",
     "format": "oxfmt . --write '!**/*.html' '!**/*.generated.json' '!runs' '!node_modules'",
     "format:check": "oxfmt . --check '!**/*.html' '!**/*.generated.json' '!runs' '!node_modules'"
   },

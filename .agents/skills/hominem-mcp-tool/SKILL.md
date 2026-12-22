@@ -318,7 +318,7 @@ If you touched `packages/db/src/*` (repository changes), rebuild it first — `s
 resolves `@hominem/db/*` types from `packages/db/build/*.d.ts`, not live source:
 
 ```bash
-cd packages/db && npx tsc -p tsconfig.json
+cd packages/db && pnpm exec tsrs -p tsconfig.json
 ```
 
 Then from `services/api`:

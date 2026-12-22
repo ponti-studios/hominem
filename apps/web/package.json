@@ -17,7 +17,7 @@
     "test": "vitest run --config vitest.config.ts --passWithNoTests",
     "test:coverage": "vitest run --coverage --config vitest.config.ts",
     "test:e2e": "playwright test --config playwright.config.ts",
-    "typecheck": "react-router typegen && rm -rf .cache && tsc --noEmit"
+    "typecheck": "react-router typegen && rm -rf .cache && tsrs --noEmit"
   },
   "dependencies": {
     "@base-ui/react": "catalog:",

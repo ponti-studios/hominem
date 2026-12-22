@@ -37,8 +37,8 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "rm -rf .cache && tsc --noEmit",
+    "build": "tsrs -p tsconfig.json",
+    "typecheck": "rm -rf .cache && tsrs --noEmit",
     "test": "vitest run src",
     "format": "oxfmt src --write",
     "format:check": "oxfmt src --check",

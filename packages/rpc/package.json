@@ -37,12 +37,12 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.emit.json",
+    "build": "tsrs -p tsconfig.emit.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "format": "oxfmt src --write",
     "format:check": "oxfmt src --check",
-    "typecheck": "rm -rf .cache && tsc --noEmit"
+    "typecheck": "rm -rf .cache && tsrs --noEmit"
   },
   "dependencies": {
     "@hominem/api": "workspace:*",
