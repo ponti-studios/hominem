@@ -3,19 +3,22 @@ import { render } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+const flashListProps = vi.fn();
 vi.mock('@shopify/flash-list', () => ({
-  FlashList: ({
-    ListFooterComponent,
-    ListHeaderComponent,
-  }: {
+  FlashList: (props: {
     ListFooterComponent?: React.ReactNode;
     ListHeaderComponent?: React.ReactNode;
-  }) => (
-    <div data-testid="flash-list">
-      <div data-testid="list-header">{ListHeaderComponent}</div>
-      <div data-testid="list-footer">{ListFooterComponent}</div>
-    </div>
-  ),
+    contentInset?: { top?: number; bottom?: number };
+  }) => {
+    flashListProps(props);
+    const { ListFooterComponent, ListHeaderComponent } = props;
+    return (
+      <div data-testid="flash-list">
+        <div data-testid="list-header">{ListHeaderComponent}</div>
+        <div data-testid="list-footer">{ListFooterComponent}</div>
+      </div>
+    );
+  },
 }));
 vi.mock('react-native', () => ({
   AccessibilityInfo: { announceForAccessibility: vi.fn() },
@@ -83,6 +86,31 @@ describe('ChatMessageList', () => {
     expect(getByTestId('chat-empty-state')).toBeTruthy();
     expect(queryByTestId('chat-shimmer-assistant')).toBeNull();
     expect(queryByTestId('chat-message-list')).toBeNull();
+  });
+
+  // The list is laid out below the header. A top inset would put messages behind it, and React
+  // Native's scrollToEnd cannot scroll back to one.
+  it('reserves no space at the top of the list', () => {
+    renderChatMessageList({
+      bottomInset: 80,
+      displayMessages: [
+        {
+          id: 'user-1',
+          renderKey: 'user-1',
+          role: 'user',
+          message: 'First message',
+          createdAt: new Date().toISOString(),
+          chatId: 'chat-1',
+          reasoning: null,
+          toolCalls: null,
+          isStreaming: false,
+        },
+      ],
+    });
+
+    expect(flashListProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ contentInset: { bottom: 80 } }),
+    );
   });
 
   it('does not own the generation activity card', () => {

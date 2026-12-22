@@ -110,7 +110,6 @@ interface ChatMessageListProps {
   formatTimestamp: (value: string) => string;
   emptyState?: React.ReactElement | null;
   refreshControl?: React.ReactElement<RefreshControlProps>;
-  topInset?: number;
   bottomInset?: number;
   generation?: ChatGenerationState | null;
   footer?: React.ReactNode;
@@ -144,19 +143,17 @@ function getEmptyListState({
   hasSearchQuery,
   renderedMessages,
   emptyState,
-  topInset,
   styles,
 }: {
   isLoading: boolean;
   hasSearchQuery: boolean;
   renderedMessages: ChatMessageItem[];
   emptyState: React.ReactElement | null | undefined;
-  topInset: number;
   styles: ReturnType<typeof useChatMessageListStyles>['styles'];
 }): React.ReactElement | null {
   if (isLoading && renderedMessages.length === 0) {
     return (
-      <View style={[styles.loadingState, { marginTop: topInset }]}>
+      <View style={styles.loadingState}>
         <ChatShimmerMessage />
         <ChatShimmerMessage variant="user" />
         <ChatShimmerMessage />
@@ -165,7 +162,7 @@ function getEmptyListState({
   }
 
   if (!hasSearchQuery && renderedMessages.length === 0 && emptyState) {
-    return <View style={[styles.emptyState, { paddingTop: topInset }]}>{emptyState}</View>;
+    return <View style={styles.emptyState}>{emptyState}</View>;
   }
 
   return null;
@@ -229,7 +226,6 @@ export function ChatMessageList({
   formatTimestamp,
   emptyState,
   refreshControl,
-  topInset = 0,
   bottomInset = 0,
   generation,
   footer,
@@ -267,7 +263,6 @@ export function ChatMessageList({
     bottomInset,
     isGenerating: Boolean(generation),
     renderedMessages,
-    topInset,
   });
   const { announcedMessagesRef, didInitializeAnnouncementsRef } = useChatMessageListLifecycle({
     displayMessages,
@@ -350,17 +345,14 @@ export function ChatMessageList({
     hasSearchQuery,
     renderedMessages,
     emptyState,
-    topInset,
     styles,
   });
   if (emptyListState) {
     return emptyListState;
   }
 
-  const contentInset = {
-    top: topInset,
-    bottom: bottomInset + scrollBlank,
-  };
+  // Bottom only. React Native's scrollToEnd cannot reach the negative offset a top inset needs.
+  const contentInset = { bottom: bottomInset + scrollBlank };
 
   return (
     <>

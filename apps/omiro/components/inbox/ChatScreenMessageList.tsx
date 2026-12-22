@@ -23,7 +23,6 @@ type ChatScreenMessageListProps = {
   onRegenerate: (messageId: string) => void;
   onRetry: (messageId: string) => void;
   generation: ChatGenerationState | null;
-  topInset: number;
   bottomInset: number;
   footer?: ReactNode;
 };
@@ -38,7 +37,6 @@ export function ChatScreenMessageList({
   onRegenerate,
   onRetry,
   generation,
-  topInset,
   bottomInset,
   footer,
 }: ChatScreenMessageListProps) {
@@ -74,7 +72,6 @@ export function ChatScreenMessageList({
 
   return (
     <ChatMessageList
-      topInset={topInset}
       bottomInset={bottomInset}
       isMessagesLoading={status.phase === 'loading'}
       displayMessages={search.displayMessages}

@@ -12,12 +12,10 @@ export function useChatMessageListScroll({
   bottomInset,
   isGenerating,
   renderedMessages,
-  topInset,
 }: {
   bottomInset: number;
   isGenerating: boolean;
   renderedMessages: ChatMessageItem[];
-  topInset: number;
 }) {
   const footerHeightRef = useRef(0);
   const [settled, setSettled] = useState(false);
@@ -60,7 +58,7 @@ export function useChatMessageListScroll({
         below += ITEM_SEPARATOR_HEIGHT;
       }
     }
-    const next = Math.max(0, Math.round(viewport - topInset - below));
+    const next = Math.max(0, Math.round(viewport - below));
     if (next !== blankRef.current) {
       blankRef.current = next;
       setBlank(next);
@@ -70,7 +68,7 @@ export function useChatMessageListScroll({
       setAnchorKey(null);
       followingBottomRef.current = true;
     }
-  }, [topInset, bottomInset]);
+  }, [bottomInset]);
 
   const scrollToAnchor = useCallback(() => {
     const key = anchorKeyRef.current;

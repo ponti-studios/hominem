@@ -17,7 +17,6 @@ import { useComposerDockMetrics } from '~/components/composer/ComposerDock';
 import { getDockKeyboardOffset } from '~/components/composer/composerDock.helpers';
 import { ChatScreenDock } from '~/components/inbox/ChatScreenDock';
 import { ChatScreenMessageList } from '~/components/inbox/ChatScreenMessageList';
-import { useFloatingHeaderHeight } from '~/components/navigation/floating-header';
 import { NativeMenuButton } from '~/components/navigation/native-menu-button';
 import { PerfProfiler } from '~/components/perf/perf-profiler';
 import { useStyles } from '~/components/theme';
@@ -85,13 +84,11 @@ function getListStatus({
 }
 
 function useChatScreenStyles() {
-  const headerHeight = useFloatingHeaderHeight();
   return useStyles((theme) => ({
     container: { flex: 1 },
     body: { flex: 1 },
     dockFloat: { bottom: 0, left: 0, position: 'absolute', right: 0 },
     offlineIndicator: {
-      marginTop: headerHeight,
       backgroundColor: theme.colors.muted,
       borderBottomWidth: 1,
       borderColor: theme.colors.border,
@@ -112,7 +109,6 @@ export function ChatScreen({ id }: { id: string }) {
   const chatId = activeChat?.id ?? id;
   const { restingInset } = useComposerDockMetrics();
   const [dockHeight, setDockHeight] = useState(0);
-  const headerHeight = useFloatingHeaderHeight();
   const [showDebug, setShowDebug] = useState(false);
   const { isOnline } = useNetworkStatus();
   const styles = useChatScreenStyles();
@@ -267,8 +263,6 @@ export function ChatScreen({ id }: { id: string }) {
     <>
       <Stack.Screen
         options={{
-          headerShown: true,
-          headerTransparent: true,
           headerLeft: () => <NativeMenuButton testID="chat-menu-button" />,
           title: displayTitle,
           headerRight: () => (
@@ -286,6 +280,7 @@ export function ChatScreen({ id }: { id: string }) {
       <ChatActionsSheet ref={actionsSheetRef} chatId={chatId} sections={menuSections} />
 
       <KeyboardAvoidingView
+        automaticOffset
         behavior="padding"
         keyboardVerticalOffset={-getDockKeyboardOffset(restingInset)}
         style={styles.container}
@@ -321,7 +316,6 @@ export function ChatScreen({ id }: { id: string }) {
                 onRegenerate={regenerateMessage}
                 onRetry={retryFailedMessage}
                 generation={generation}
-                topInset={headerHeight}
                 bottomInset={dockHeight}
               />
             </ToolApprovalContext>
