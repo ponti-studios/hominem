@@ -33,7 +33,6 @@ export function useChatData({ chatId }: UseChatDataInput) {
     messages: messageRows,
     messagesError,
     isMessagesLoading: messagesState.isInitialLoading,
-    isMessagesRefreshing: messagesState.isRefreshing,
     refetchMessages,
   };
 }

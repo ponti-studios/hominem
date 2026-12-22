@@ -65,20 +65,13 @@ function getFailedMessageText(
 function getListStatus({
   isConversationGone,
   isMessagesLoading,
-  isMessagesRefreshing,
   messagesError,
 }: {
   isConversationGone: boolean;
   isMessagesLoading: boolean;
-  isMessagesRefreshing: boolean;
   messagesError: unknown;
-}): { phase: 'loading' | 'refreshing' | 'ready'; error: 'missing' | 'load' | null } {
-  let phase: 'loading' | 'refreshing' | 'ready' = 'ready';
-  if (isMessagesLoading) {
-    phase = 'loading';
-  } else if (isMessagesRefreshing) {
-    phase = 'refreshing';
-  }
+}): { phase: 'loading' | 'ready'; error: 'missing' | 'load' | null } {
+  const phase = isMessagesLoading ? 'loading' : 'ready';
   const error = isConversationGone ? 'missing' : messagesError ? 'load' : null;
   return { phase, error };
 }
@@ -121,8 +114,7 @@ export function ChatScreen({ id }: { id: string }) {
     router.replace(NEW_CHAT_ROUTE);
   }, [id, router]);
 
-  const { messages, messagesError, isMessagesLoading, isMessagesRefreshing, refetchMessages } =
-    useChatData({ chatId });
+  const { messages, messagesError, isMessagesLoading, refetchMessages } = useChatData({ chatId });
   const isConversationGone = isNotFoundError(activeChatError) || isNotFoundError(messagesError);
   const search = useChatSearch(messages, chatId);
   const handleToggleDebug = useCallback(() => setShowDebug((value) => !value), []);
@@ -255,7 +247,6 @@ export function ChatScreen({ id }: { id: string }) {
   const listStatus = getListStatus({
     isConversationGone,
     isMessagesLoading,
-    isMessagesRefreshing,
     messagesError,
   });
 
