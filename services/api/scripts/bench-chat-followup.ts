@@ -49,7 +49,7 @@ const { buildChatSystemPrompt } = await import('../src/chat/chat-prompts');
 const { toModelHistory } = await import('../src/chat/chat-transcript');
 const { planChatTools } = await import('../src/mcp/chat-tool-adapter');
 const { ensureMcpToolsRegistered } = await import('../src/mcp/register-tools');
-const { getToolDefinition } = await import('../src/mcp/tool-registry');
+const { getToolCapabilities, getToolDefinition } = await import('../src/mcp/tool-registry');
 
 const ARMS = ['text', 'results', 'results-free'] as const;
 type Arm = (typeof ARMS)[number];
@@ -245,6 +245,8 @@ async function runFollowUp(arm: Arm, entry: Case) {
   const routingMs = performance.now() - startedAt;
   let firstTextMs: number | null = null;
   const called: string[] = [];
+  let wrongLookups = 0;
+  const capabilities = getToolCapabilities(getToolDefinition(entry.tool)!);
   const result = await executeGenerationTurn({
     userId: 'user',
     generationId: 'generation',
@@ -262,7 +264,14 @@ async function runFollowUp(arm: Arm, entry: Case) {
       getToolDefinition,
       callTool: async (_userId, name) => {
         called.push(name);
-        const value = entry.now ?? entry.result;
+        // Only a tool from the same area has the answer, so looking in the wrong place finds nothing.
+        const definition = getToolDefinition(name);
+        const found =
+          definition !== null &&
+          definition !== undefined &&
+          getToolCapabilities(definition).some((capability) => capabilities.includes(capability));
+        const value = found ? (entry.now ?? entry.result) : { results: [] };
+        if (!found) wrongLookups += 1;
         return {
           content: [{ type: 'text', text: JSON.stringify(value) }],
           structuredContent: { value },
@@ -281,13 +290,14 @@ async function runFollowUp(arm: Arm, entry: Case) {
   const pass =
     entry.answer.test(answered) &&
     (entry.needs !== 'approval' || result.pendingToolCall !== null) &&
-    (entry.needs !== 'fresh lookup' || called.length > 0);
+    (entry.needs !== 'fresh lookup' || called.length > wrongLookups);
   return {
     arm,
     name: entry.name,
     needs: entry.needs ?? null,
     pass,
     called,
+    wrongLookups,
     requiresLookup: plan.requiresLookup,
     answered: answered.slice(0, 300),
     routingMs: Math.round(routingMs),
@@ -340,6 +350,7 @@ const summary = ARMS.flatMap((arm) =>
       runs: rows.length,
       passRate: Number(mean(rows.map((row) => Number(row.pass))).toFixed(3)),
       lookups: Number(mean(rows.map((row) => row.called.length)).toFixed(2)),
+      wrongLookups: Number(mean(rows.map((row) => row.wrongLookups)).toFixed(2)),
       totalP50Ms: median(rows.map((row) => row.totalMs)),
       totalMeanMs: Math.round(mean(rows.map((row) => row.totalMs))),
       inputTokens: Math.round(mean(rows.map((row) => row.inputTokens))),
