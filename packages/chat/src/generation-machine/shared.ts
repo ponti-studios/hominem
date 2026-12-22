@@ -39,12 +39,9 @@ export function generationEventIdempotencyKey(
 export function persistCommand(
   generationId: string,
   event: GenerationHistoryEventPayload,
+  idempotencyKey = generationEventIdempotencyKey(generationId, event),
 ): GenerationCommand {
-  return {
-    type: 'persist',
-    event,
-    idempotencyKey: generationEventIdempotencyKey(generationId, event),
-  };
+  return { type: 'persist', event, idempotencyKey };
 }
 
 export function phaseCommands(

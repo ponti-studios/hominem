@@ -8,7 +8,7 @@ import {
   textTurn,
   type TestTool,
 } from '../../testkit/chat-generation-harness';
-import { MAX_CALLS_PER_TOOL } from '../chat-generation-provider';
+import { MAX_CALLS_PER_TOOL } from '../tool-gate';
 
 const inputSchema = z.strictObject({});
 

@@ -81,6 +81,8 @@ export type GenerationState = GenerationLifecycleState & {
   toolCalls: readonly GenerationToolCall[];
   pendingToolCalls: readonly GenerationToolCall[];
   completedToolResults: readonly ToolResult[];
+  // Calls in the current turn that must not run until the user approves them.
+  confirmationCallIds: readonly string[];
   activeToolCall: GenerationToolCall | null;
   pendingConfirmation: GenerationToolCall | null;
   lastError: string | null;

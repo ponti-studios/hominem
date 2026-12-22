@@ -22,6 +22,7 @@ function baseState(overrides: Partial<GenerationState> = {}): GenerationState {
     toolCalls: [],
     pendingToolCalls: [],
     completedToolResults: [],
+    confirmationCallIds: [],
     activeToolCall: null,
     toolCallCount: 0,
     pendingConfirmation: null,
@@ -115,6 +116,37 @@ describe('reduceToolResult', () => {
     expect(step.state.activeToolCall).toEqual(second);
     expect(step.state.pendingToolCalls).toEqual([]);
     expect(step.commands.at(-1)).toMatchObject({ type: 'execute-tool', call: { id: 'call-2' } });
+  });
+
+  it('pauses for approval when the next pending call needs it', () => {
+    const lookup = call({ id: 'call-1', name: 'task_list' });
+    const remove = call({ id: 'call-2', name: 'task_delete' });
+    const started = reduceProviderTurnCompleted(
+      baseState({ requestedToolCalls: [lookup, remove] }),
+      {
+        type: 'provider-turn-completed',
+        requiredToolCall: false,
+        confirmationCallIds: ['call-2'],
+      },
+    );
+    expect(started.state.activeToolCall).toEqual(lookup);
+
+    const step = reduceToolResult(started.state, {
+      callId: 'call-1',
+      toolName: 'task_list',
+      content: '{}',
+      error: false,
+    });
+
+    expect(step.state.phase).toBe('awaiting_confirmation');
+    expect(step.state.pendingConfirmation).toEqual(remove);
+    expect(step.commands.some((command) => command.type === 'execute-tool')).toBe(false);
+
+    const approved = reduceConfirmationApproved(step.state, { callId: 'call-2' });
+    expect(approved.commands.at(-1)).toMatchObject({
+      type: 'execute-tool',
+      call: { id: 'call-2' },
+    });
   });
 
   it('opens the next provider turn once every call has finished', () => {

@@ -164,14 +164,8 @@ function isTransient(error: unknown): boolean {
   return code === 'timeout' || code === 'connection_error';
 }
 
-// A tool the model has called this many times in one generation is withdrawn for the rest of
-// it, so a model that keeps tweaking a search's arguments has to answer. (The generation
-// machine's own cap, MAX_TOOL_CALLS_PER_GENERATION, ends the whole generation instead.)
-export const MAX_CALLS_PER_TOOL = 6;
-
 export class OpenRouterChatModel implements ChatModel {
   private readonly messages: ChatMessages[];
-  private readonly callCounts = new Map<string, number>();
   // Set once a turn comes back empty: the same request is not sent again as "required".
   private requiredToolChoiceFailed = false;
   private attempt = 0;
@@ -191,13 +185,9 @@ export class OpenRouterChatModel implements ChatModel {
     // cancellation through the fetch/undici abort path instead, which is
     // the mechanism the HTTP client actually guarantees acts on.
     const controller = new AbortController();
-    const tools = this.options.tools.filter((tool) => {
-      const name = chatToolName(tool);
-      return (
-        (this.callCounts.get(name) ?? 0) < MAX_CALLS_PER_TOOL &&
-        (this.options.isToolAvailable?.(name) ?? true)
-      );
-    });
+    const tools = this.options.tools.filter(
+      (tool) => this.options.isToolAvailable?.(chatToolName(tool)) ?? true,
+    );
     const forceTool =
       this.firstTurn &&
       !this.requiredToolChoiceFailed &&
@@ -350,15 +340,6 @@ export class OpenRouterChatModel implements ChatModel {
       if (toolCalls.length > 0) {
         this.messages.push({ role: 'assistant', content: null, toolCalls });
       }
-      for (const {
-        function: { name },
-      } of toolCalls) {
-        const count = (this.callCounts.get(name) ?? 0) + 1;
-        this.callCounts.set(name, count);
-        if (count === MAX_CALLS_PER_TOOL) {
-          logger.warn('provider_tool_withdrawn', { toolName: name, calls: count });
-        }
-      }
       const confirmationCallIds = toolCalls.reduce<string[]>((ids, call) => {
         if (this.options.requiresConfirmation?.(call.function.name) ?? false) ids.push(call.id);
         return ids;
@@ -384,7 +365,7 @@ export class OpenRouterChatModel implements ChatModel {
         type: 'provider-turn-failed',
         message: error instanceof Error ? error.message : 'Provider request failed',
         transient: isTransient(error),
-        attempt: Math.max(this.attempt, generationIteration),
+        attempt: this.attempt,
         maxAttempts: this.options.maxAttempts ?? 2,
       };
     } finally {

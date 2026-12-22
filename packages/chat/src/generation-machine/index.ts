@@ -39,6 +39,7 @@ export function createGenerationState(generationId: string): GenerationState {
     toolCalls: [],
     pendingToolCalls: [],
     completedToolResults: [],
+    confirmationCallIds: [],
     activeToolCall: null,
     pendingConfirmation: null,
     lastError: null,
