@@ -5,6 +5,10 @@ const { defineModulePlugin } = require('../../plugins/defineModulePlugin');
 module.exports = defineModulePlugin({
   name: 'voice-transcriber',
   appIdCapabilities: ['APP_GROUPS'],
+  infoPlist: {
+    NSSpeechRecognitionUsageDescription:
+      'Allow Omiro to transcribe recorded voice notes into text on your device.',
+  },
   swiftPackages: [
     {
       pod: 'VoiceTranscriber',
