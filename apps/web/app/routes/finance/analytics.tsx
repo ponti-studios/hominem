@@ -14,7 +14,12 @@ import { TopTags } from '~/modules/finance/components/analytics/top-tags';
 import { BudgetOverview } from '~/modules/finance/components/budget-overview';
 import { RunwayCard } from '~/modules/finance/components/runway/runway-card';
 import { useCurrencySeries } from '~/modules/finance/hooks/use-currency-series';
-import { type GroupBy, presetRange } from '~/modules/finance/lib/ranges';
+import {
+  defaultGroupBy,
+  type GroupBy,
+  presetRange,
+  type RangePreset,
+} from '~/modules/finance/lib/ranges';
 import { loadRunway, saveRunwaySettings } from '~/modules/finance/lib/runway.server';
 
 import type { Route } from './+types/analytics';
@@ -29,11 +34,14 @@ export function action({ request }: Route.ActionArgs) {
 
 export default function FinanceAnalyticsPage({ loaderData }: Route.ComponentProps) {
   const { live, settings } = loaderData;
-  const [range, setRange] = useState<RangeValue>('6m');
-  const [dates, setDates] = useState(() => presetRange('6m', new Date()));
+  const [range, setRange] = useState<RangeValue>('1m');
+  const [dates, setDates] = useState(() => presetRange('1m', new Date()));
   const [account, setAccount] = useState('all');
   const [tag, setTag] = useState('');
-  const [groupBy, setGroupBy] = useState<GroupBy>('month');
+  // Custom keeps the grouping of the preset it started from.
+  const [preset, setPreset] = useState<RangePreset>('1m');
+  const [chosenGroupBy, setGroupBy] = useState<GroupBy>();
+  const groupBy = chosenGroupBy ?? defaultGroupBy(preset);
   const [chosenCurrency, setChosenCurrency] = useState<string>();
 
   const series = useCurrencySeries(
@@ -68,7 +76,9 @@ export default function FinanceAnalyticsPage({ loaderData }: Route.ComponentProp
         onRangeChange={(next) => {
           setRange(next);
           // Custom keeps whatever is on screen as its starting point.
-          if (next !== 'custom') setDates(presetRange(next, new Date()));
+          if (next === 'custom') return;
+          setPreset(next);
+          setDates(presetRange(next, new Date()));
         }}
         dateFrom={dates.from}
         dateTo={dates.to}
@@ -78,6 +88,7 @@ export default function FinanceAnalyticsPage({ loaderData }: Route.ComponentProp
         tag={tag}
         onTagChange={setTag}
         groupBy={groupBy}
+        defaultGroupBy={defaultGroupBy(preset)}
         onGroupByChange={setGroupBy}
       />
       <SpendingTrends
