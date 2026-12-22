@@ -7,7 +7,15 @@ const FOLLOW_BOTTOM_DISTANCE = 120;
 const JUMP_PILL_DISTANCE = 600;
 const ITEM_SEPARATOR_HEIGHT = 20;
 const FOOTER_HEIGHT = 24;
+const PIN_TOP_GAP = 8;
 
+const keyOf = (message: ChatMessageItem) => message.renderKey ?? message.id;
+
+/**
+ * A sent message is scrolled to the top of the list once, and the list never moves by itself after
+ * that. The reply grows downwards into a spacer that is part of the content, so there is always
+ * enough to scroll to and nothing has to be corrected afterwards.
+ */
 export function useChatMessageListScroll({
   bottomInset,
   isGenerating,
@@ -17,134 +25,104 @@ export function useChatMessageListScroll({
   isGenerating: boolean;
   renderedMessages: ChatMessageItem[];
 }) {
-  const footerHeightRef = useRef(0);
-  const [settled, setSettled] = useState(false);
   const listRef = useRef<FlashListRef<ChatMessageItem> | null>(null);
+  const [settled, setSettled] = useState(false);
+  const [showJump, setShowJump] = useState(false);
+  const [pinnedKey, setPinnedKey] = useState<string | null>(null);
+  const [spacerHeight, setSpacerHeight] = useState(0);
 
-  const [anchorKey, setAnchorKey] = useState<string | null>(null);
-  const [blank, setBlank] = useState(0);
-  const anchorKeyRef = useRef<string | null>(null);
-  const blankRef = useRef(0);
-  const viewportHeightRef = useRef(0);
+  const messagesRef = useRef(renderedMessages);
+  const bottomInsetRef = useRef(bottomInset);
+  const pinnedKeyRef = useRef<string | null>(null);
+  const needsPinScrollRef = useRef(false);
+  const spacerRef = useRef(0);
   const rowHeightsRef = useRef(new Map<string, number>());
-  const needsAnchorScrollRef = useRef(false);
-  const anchorDetachedRef = useRef(false);
-  const verifyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const renderedMessagesRef = useRef<ChatMessageItem[]>(renderedMessages);
-  useEffect(() => {
-    renderedMessagesRef.current = renderedMessages;
-  }, [renderedMessages]);
+  const footerHeightRef = useRef(0);
+  const viewportHeightRef = useRef(0);
+  // The keyboard only ever makes the list shorter, so a spacer sized for the tallest the list has
+  // been stays long enough while the keyboard opens and closes.
+  const tallestViewportRef = useRef(0);
+  const contentHeightRef = useRef(0);
+  const offsetRef = useRef(0);
   const followingBottomRef = useRef(true);
+  const settleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const recomputeBlank = useCallback(() => {
-    const key = anchorKeyRef.current;
-    if (!key) {
-      return;
-    }
-    const messages = renderedMessagesRef.current;
-    const anchorIndex = messages.findIndex((message) => (message.renderKey ?? message.id) === key);
-    const viewport = viewportHeightRef.current;
-    if (anchorIndex < 0 || viewport <= 0) {
-      return;
-    }
-    let below = FOOTER_HEIGHT + footerHeightRef.current + bottomInset;
-    for (let index = anchorIndex; index < messages.length; index++) {
-      const message = messages[index];
-      if (!message) {
-        continue;
-      }
-      below += rowHeightsRef.current.get(message.renderKey ?? message.id) ?? 0;
-      if (index > anchorIndex) {
-        below += ITEM_SEPARATOR_HEIGHT;
-      }
-    }
-    const next = Math.max(0, Math.round(viewport - below));
-    if (next !== blankRef.current) {
-      blankRef.current = next;
-      setBlank(next);
-    }
-    if (next === 0 && !needsAnchorScrollRef.current) {
-      anchorKeyRef.current = null;
-      setAnchorKey(null);
-      followingBottomRef.current = true;
-    }
-  }, [bottomInset]);
+  const distanceFromEnd = useCallback(
+    () =>
+      contentHeightRef.current -
+      spacerRef.current +
+      bottomInsetRef.current -
+      viewportHeightRef.current -
+      offsetRef.current,
+    [],
+  );
 
-  const scrollToAnchor = useCallback(() => {
-    const key = anchorKeyRef.current;
-    if (!key) {
+  const updateSpacer = useCallback(() => {
+    const messages = messagesRef.current;
+    const pinnedIndex = messages.findIndex((message) => keyOf(message) === pinnedKeyRef.current);
+    let next = 0;
+    if (pinnedIndex >= 0) {
+      let turnHeight = FOOTER_HEIGHT + footerHeightRef.current;
+      for (const [index, message] of messages.slice(pinnedIndex).entries()) {
+        turnHeight += rowHeightsRef.current.get(keyOf(message)) ?? 0;
+        turnHeight += index > 0 ? ITEM_SEPARATOR_HEIGHT : 0;
+      }
+      next = Math.max(0, Math.round(tallestViewportRef.current - turnHeight));
+    }
+    if (next !== spacerRef.current) {
+      spacerRef.current = next;
+      setSpacerHeight(next);
+    }
+  }, []);
+
+  const scrollToPinnedMessage = useCallback(() => {
+    const list = listRef.current;
+    const key = pinnedKeyRef.current;
+    if (!needsPinScrollRef.current || !list || !key || !rowHeightsRef.current.has(key)) {
       return;
     }
-    listRef.current?.getScrollResponder()?.scrollToEnd({ animated: true });
-    if (verifyTimeoutRef.current) {
-      clearTimeout(verifyTimeoutRef.current);
+    const index = messagesRef.current.findIndex((message) => keyOf(message) === key);
+    const layout = index < 0 ? undefined : list.getLayout(index);
+    if (!layout || viewportHeightRef.current <= 0) {
+      return;
     }
-    let attempts = 0;
-    const verify = () => {
-      if (anchorKeyRef.current !== key || attempts++ >= 3) {
+    const offset = Math.max(0, layout.y + list.getFirstItemOffset() - PIN_TOP_GAP);
+    const maxOffset = contentHeightRef.current + bottomInsetRef.current - viewportHeightRef.current;
+    // Wait until the spacer has been laid out; scrolling earlier would stop short.
+    if (offset > 0 && maxOffset < offset) {
+      return;
+    }
+    needsPinScrollRef.current = false;
+    list.scrollToOffset({ offset, animated: true });
+  }, []);
+
+  const measured = useCallback(() => {
+    updateSpacer();
+    scrollToPinnedMessage();
+    setShowJump(distanceFromEnd() > JUMP_PILL_DISTANCE);
+  }, [updateSpacer, scrollToPinnedMessage, distanceFromEnd]);
+
+  useEffect(() => {
+    messagesRef.current = renderedMessages;
+    bottomInsetRef.current = bottomInset;
+    measured();
+  }, [renderedMessages, bottomInset, measured]);
+
+  const lastPinnedKeyRef = useRef<string | null>(null);
+  const onNewUserMessage = useCallback(
+    (key: string) => {
+      if (lastPinnedKeyRef.current === key) {
         return;
       }
-      listRef.current?.getScrollResponder()?.scrollToEnd({ animated: true });
-      verifyTimeoutRef.current = setTimeout(verify, 300);
-    };
-    verifyTimeoutRef.current = setTimeout(verify, 400);
-  }, []);
-
-  const lastAnchoredKeyRef = useRef<string | null>(null);
-  const onNewUserMessage = useCallback((key: string) => {
-    if (lastAnchoredKeyRef.current === key) {
-      return;
-    }
-    lastAnchoredKeyRef.current = key;
-    anchorKeyRef.current = key;
-    needsAnchorScrollRef.current = true;
-    anchorDetachedRef.current = false;
-    followingBottomRef.current = false;
-    setAnchorKey(key);
-  }, []);
-
-  const settleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [showJump, setShowJump] = useState(false);
-  const onScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-    const distance = contentSize.height - layoutMeasurement.height - contentOffset.y;
-    followingBottomRef.current = distance < FOLLOW_BOTTOM_DISTANCE;
-    setShowJump(distance > JUMP_PILL_DISTANCE);
-  }, []);
-  const jumpToLatest = useCallback(() => {
-    setShowJump(false);
-    if (anchorKeyRef.current) {
-      scrollToAnchor();
-      return;
-    }
-    followingBottomRef.current = true;
-    listRef.current?.scrollToEnd({ animated: true });
-  }, [scrollToAnchor]);
-  const scrollToExactEnd = useCallback(() => {
-    const scroller = listRef.current?.getScrollResponder();
-    if (scroller) {
-      scroller.scrollToEnd({ animated: false });
-    } else {
-      listRef.current?.scrollToEnd({ animated: false });
-    }
-  }, []);
-  const pinToBottomUntilStable = useCallback(() => {
-    if (anchorKeyRef.current) {
-      recomputeBlank();
-      return;
-    }
-    if (settled) {
-      if (followingBottomRef.current) {
-        scrollToExactEnd();
-      }
-      return;
-    }
-    scrollToExactEnd();
-    if (settleTimeoutRef.current) {
-      clearTimeout(settleTimeoutRef.current);
-    }
-    settleTimeoutRef.current = setTimeout(() => setSettled(true), 150);
-  }, [settled, scrollToExactEnd, recomputeBlank]);
+      lastPinnedKeyRef.current = key;
+      pinnedKeyRef.current = key;
+      needsPinScrollRef.current = true;
+      followingBottomRef.current = false;
+      setPinnedKey(key);
+      measured();
+    },
+    [measured],
+  );
 
   useEffect(() => {
     if (!isGenerating) {
@@ -159,25 +137,31 @@ export function useChatMessageListScroll({
           ? beforeLast
           : null;
     if (answered) {
-      onNewUserMessage(answered.renderKey ?? answered.id);
+      onNewUserMessage(keyOf(answered));
     }
   }, [isGenerating, renderedMessages, onNewUserMessage]);
 
-  useEffect(() => {
-    if (!anchorKey || blank <= 0) {
+  const scrollToExactEnd = useCallback(() => {
+    const scroller = listRef.current?.getScrollResponder();
+    if (scroller) {
+      scroller.scrollToEnd({ animated: false });
+    } else {
+      listRef.current?.scrollToEnd({ animated: false });
+    }
+  }, []);
+
+  // A chat opens at its latest message. Rows are measured over several frames, so keep to the end
+  // until the content stops changing.
+  const pinToBottomUntilStable = useCallback(() => {
+    if (pinnedKeyRef.current || settled) {
       return;
     }
-    if (needsAnchorScrollRef.current) {
-      needsAnchorScrollRef.current = false;
-      requestAnimationFrame(scrollToAnchor);
-      return;
+    scrollToExactEnd();
+    if (settleTimeoutRef.current) {
+      clearTimeout(settleTimeoutRef.current);
     }
-    if (!anchorDetachedRef.current) {
-      requestAnimationFrame(() =>
-        listRef.current?.getScrollResponder()?.scrollToEnd({ animated: false }),
-      );
-    }
-  }, [anchorKey, blank, scrollToAnchor]);
+    settleTimeoutRef.current = setTimeout(() => setSettled(true), 150);
+  }, [settled, scrollToExactEnd]);
 
   useEffect(() => {
     if (renderedMessages.length === 0 || settled) {
@@ -192,12 +176,63 @@ export function useChatMessageListScroll({
       if (settleTimeoutRef.current) {
         clearTimeout(settleTimeoutRef.current);
       }
-      if (verifyTimeoutRef.current) {
-        clearTimeout(verifyTimeoutRef.current);
-      }
     },
     [],
   );
+
+  const onContentSizeChange = useCallback(
+    (_width: number, height: number) => {
+      contentHeightRef.current = height;
+      pinToBottomUntilStable();
+      measured();
+    },
+    [pinToBottomUntilStable, measured],
+  );
+  const onViewportLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      viewportHeightRef.current = event.nativeEvent.layout.height;
+      tallestViewportRef.current = Math.max(tallestViewportRef.current, viewportHeightRef.current);
+      // The keyboard opening must not cover the latest message of a chat being read at its end.
+      if (!pinnedKeyRef.current && followingBottomRef.current) {
+        scrollToExactEnd();
+      }
+      measured();
+    },
+    [scrollToExactEnd, measured],
+  );
+  const onScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { contentOffset, contentSize } = event.nativeEvent;
+      offsetRef.current = contentOffset.y;
+      contentHeightRef.current = contentSize.height;
+      followingBottomRef.current = distanceFromEnd() < FOLLOW_BOTTOM_DISTANCE;
+      setShowJump(distanceFromEnd() > JUMP_PILL_DISTANCE);
+    },
+    [distanceFromEnd],
+  );
+  const onScrollBeginDrag = useCallback(() => {
+    needsPinScrollRef.current = false;
+  }, []);
+
+  // The end of the messages, not of the content: the spacer below them is empty.
+  const jumpToLatest = useCallback(() => {
+    setShowJump(false);
+    const list = listRef.current;
+    if (!list) {
+      return;
+    }
+    const last = list.getLayout(messagesRef.current.length - 1);
+    if (!last) {
+      list.scrollToEnd({ animated: true });
+      return;
+    }
+    const messagesEnd =
+      last.y + last.height + list.getFirstItemOffset() + footerHeightRef.current + FOOTER_HEIGHT;
+    list.scrollToOffset({
+      offset: Math.max(0, messagesEnd + bottomInsetRef.current - viewportHeightRef.current),
+      animated: true,
+    });
+  }, []);
 
   const onRowHeight = useCallback(
     (key: string, height: number) => {
@@ -205,39 +240,27 @@ export function useChatMessageListScroll({
         return;
       }
       rowHeightsRef.current.set(key, height);
-      recomputeBlank();
+      measured();
     },
-    [recomputeBlank],
+    [measured],
   );
   const onRowLayout = useCallback(
     (key: string, event: LayoutChangeEvent) => onRowHeight(key, event.nativeEvent.layout.height),
     [onRowHeight],
   );
-  const onViewportLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      viewportHeightRef.current = event.nativeEvent.layout.height;
-      pinToBottomUntilStable();
-    },
-    [pinToBottomUntilStable],
-  );
   const onFooterLayout = useCallback(
     (event: LayoutChangeEvent) => {
       footerHeightRef.current = event.nativeEvent.layout.height;
-      recomputeBlank();
+      measured();
     },
-    [recomputeBlank],
+    [measured],
   );
-  const onScrollBeginDrag = useCallback(() => {
-    anchorDetachedRef.current = true;
-  }, []);
 
-  const hasAnchor = anchorKey !== null;
   return {
-    blank,
-    hasAnchor,
-    isVisible: settled || hasAnchor,
+    isVisible: settled || pinnedKey !== null,
     jumpToLatest,
     listRef,
+    onContentSizeChange,
     onFooterLayout,
     onNewUserMessage,
     onRowHeight,
@@ -247,5 +270,6 @@ export function useChatMessageListScroll({
     onViewportLayout,
     pinToBottomUntilStable,
     showJump,
+    spacerHeight,
   };
 }
