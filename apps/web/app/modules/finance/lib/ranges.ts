@@ -26,6 +26,11 @@ export function timesLabel(count: number) {
 
 export type GroupBy = 'month' | 'week' | 'day';
 
+/** One month is a single monthly bucket, so it reads by day. */
+export function defaultGroupBy(preset: RangePreset): GroupBy {
+  return preset === '1m' ? 'day' : 'month';
+}
+
 // Pinned to en-US and UTC so the server and the browser print the same period.
 const monthLabel = new Intl.DateTimeFormat('en-US', {
   month: 'short',

@@ -26,7 +26,9 @@ type AnalyticsControlsProps = {
   tag: string;
   onTagChange: (tag: string) => void;
   groupBy: GroupBy;
-  onGroupByChange: (groupBy: GroupBy) => void;
+  defaultGroupBy: GroupBy;
+  /** Passing nothing goes back to the range's default. */
+  onGroupByChange: (groupBy?: GroupBy) => void;
 };
 
 function parseDay(value: string) {
@@ -49,7 +51,7 @@ export function AnalyticsControls(props: AnalyticsControlsProps) {
   const applied = [
     props.account !== 'all' && accountOptions.find(({ value }) => value === props.account)?.label,
     props.tag && tagOptions.find(({ value }) => value === props.tag)?.label,
-    props.groupBy !== 'month' && `By ${props.groupBy}`,
+    props.groupBy !== props.defaultGroupBy && `By ${props.groupBy}`,
   ];
 
   return (
@@ -86,7 +88,7 @@ export function AnalyticsControls(props: AnalyticsControlsProps) {
         onClear={() => {
           props.onAccountChange('all');
           props.onTagChange('');
-          props.onGroupByChange('month');
+          props.onGroupByChange();
         }}
         onOpenChange={setFiltersOpen}
         open={filtersOpen}

@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 
-import { bucketLabel, presetRange, timesLabel } from './ranges';
+import { bucketLabel, defaultGroupBy, presetRange, timesLabel } from './ranges';
 
 describe('presetRange', () => {
   const today = new Date(2026, 11, 5);
@@ -14,6 +14,12 @@ describe('presetRange', () => {
     expect(start('6m')).toBe('2026-07-01');
     expect(start('12m')).toBe('2026-01-01');
     expect(start('ytd')).toBe('2026-01-01');
+  });
+
+  it('groups one month by day and longer ranges by month', () => {
+    expect(defaultGroupBy('1m')).toBe('day');
+    expect(defaultGroupBy('3m')).toBe('month');
+    expect(defaultGroupBy('ytd')).toBe('month');
   });
 
   it('words one transaction properly', () => {
