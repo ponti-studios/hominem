@@ -1,6 +1,7 @@
 import { startOfMonth, startOfYear, subMonths } from 'date-fns';
 
 export const RANGE_OPTIONS = [
+  { value: '1m', label: '1M' },
   { value: '3m', label: '3M' },
   { value: '6m', label: '6M' },
   { value: '12m', label: '12M' },
@@ -10,7 +11,7 @@ export const RANGE_OPTIONS = [
 
 export type RangePreset = Exclude<(typeof RANGE_OPTIONS)[number]['value'], 'custom'>;
 
-const MONTHS_BACK = { '3m': 2, '6m': 5, '12m': 11 };
+const MONTHS_BACK = { '1m': 0, '3m': 2, '6m': 5, '12m': 11 };
 
 /** Ranges start on the first of a month, so every bar but the current one is a whole month. */
 export function presetRange(preset: RangePreset, today: Date) {

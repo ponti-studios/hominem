@@ -9,6 +9,7 @@ describe('presetRange', () => {
     format(presetRange(preset, today).from, 'yyyy-MM-dd');
 
   it('counts the current month and starts on a first', () => {
+    expect(start('1m')).toBe('2026-12-01');
     expect(start('3m')).toBe('2026-10-01');
     expect(start('6m')).toBe('2026-07-01');
     expect(start('12m')).toBe('2026-01-01');

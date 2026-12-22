@@ -29,8 +29,8 @@ export function action({ request }: Route.ActionArgs) {
 
 export default function FinanceAnalyticsPage({ loaderData }: Route.ComponentProps) {
   const { live, settings } = loaderData;
-  const [range, setRange] = useState<RangeValue>('6m');
-  const [dates, setDates] = useState(() => presetRange('6m', new Date()));
+  const [range, setRange] = useState<RangeValue>('1m');
+  const [dates, setDates] = useState(() => presetRange('1m', new Date()));
   const [account, setAccount] = useState('all');
   const [tag, setTag] = useState('');
   const [groupBy, setGroupBy] = useState<GroupBy>('month');
