@@ -35,6 +35,7 @@ export function useChatMessageListScroll({
   const bottomInsetRef = useRef(bottomInset);
   const pinnedKeyRef = useRef<string | null>(null);
   const needsPinScrollRef = useRef(false);
+  const approachedPinRef = useRef(false);
   const spacerRef = useRef(0);
   const rowHeightsRef = useRef(new Map<string, number>());
   const footerHeightRef = useRef(0);
@@ -78,7 +79,7 @@ export function useChatMessageListScroll({
   const scrollToPinnedMessage = useCallback(() => {
     const list = listRef.current;
     const key = pinnedKeyRef.current;
-    if (!needsPinScrollRef.current || !list || !key || !rowHeightsRef.current.has(key)) {
+    if (!needsPinScrollRef.current || !list || !key) {
       return;
     }
     const index = messagesRef.current.findIndex((message) => keyOf(message) === key);
@@ -87,6 +88,15 @@ export function useChatMessageListScroll({
       return;
     }
     const offset = Math.max(0, layout.y + list.getFirstItemOffset() - PIN_TOP_GAP);
+    // A row far below the screen is not rendered, so it is never measured. Go to where the list
+    // expects it, and pin it exactly once it has rendered there.
+    if (!rowHeightsRef.current.has(key)) {
+      if (!approachedPinRef.current && offset > offsetRef.current + viewportHeightRef.current) {
+        approachedPinRef.current = true;
+        list.scrollToOffset({ offset, animated: true });
+      }
+      return;
+    }
     const maxOffset = contentHeightRef.current + bottomInsetRef.current - viewportHeightRef.current;
     // Wait until the spacer has been laid out; scrolling earlier would stop short.
     if (offset > 0 && maxOffset < offset) {
@@ -118,6 +128,7 @@ export function useChatMessageListScroll({
       lastPinnedKeyRef.current = key;
       pinnedKeyRef.current = key;
       needsPinScrollRef.current = true;
+      approachedPinRef.current = false;
       followingBottomRef.current = false;
       setPinnedKey(key);
       measured();
