@@ -142,6 +142,10 @@ describe('module-owned native config', () => {
     expect(byModule['on-device-ai'].infoPlist.NSCalendarsFullAccessUsageDescription).toEqual(
       expect.any(String),
     );
+    // Without it App Store Connect rejects the build, and iOS closes the app when it asks.
+    expect(byModule['voice-transcriber'].infoPlist.NSSpeechRecognitionUsageDescription).toEqual(
+      expect.any(String),
+    );
     expect(byModule['omiro-system'].infoPlist.UIApplicationShortcutItems).toHaveLength(3);
   });
 });
