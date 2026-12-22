@@ -25,7 +25,7 @@
     "test:maestro": "bash tests/scripts/maestro-command.sh",
     "test:coverage": "vitest run --coverage --config vitest.config.ts",
     "test:watch": "vitest --config vitest.config.ts",
-    "typecheck": "rm -rf .cache && tsc --noEmit -p tsconfig.json",
+    "typecheck": "rm -rf .cache && tsrs --noEmit -p tsconfig.json",
     "verify:release": "node scripts/verify-release-identity.mjs",
     "doctor": "npx react-doctor@latest",
     "storybook:generate": "sb-rn-get-stories",

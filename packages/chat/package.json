@@ -40,8 +40,8 @@
     }
   },
   "scripts": {
-    "build": "rm -rf build .cache && tsc -p tsconfig.json",
-    "typecheck": "rm -rf .cache && tsc --noEmit",
+    "build": "rm -rf build .cache && tsrs -p tsconfig.json",
+    "typecheck": "rm -rf .cache && tsrs --noEmit",
     "test": "vitest run src --passWithNoTests",
     "test:coverage": "vitest run --coverage",
     "format": "oxfmt src --write",

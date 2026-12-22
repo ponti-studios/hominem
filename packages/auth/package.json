@@ -37,10 +37,10 @@
     "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsrs -p tsconfig.build.json",
     "prepack": "pnpm build",
     "test": "vitest run",
-    "typecheck": "rm -rf .cache && tsc --noEmit",
+    "typecheck": "rm -rf .cache && tsrs --noEmit",
     "format": "oxfmt src --write",
     "format:check": "oxfmt src --check",
     "lint": "oxlint --deny-warnings src",

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { db } from '@hominem/db/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { ChatApp } from '../../testkit/chat-app';
@@ -38,6 +39,20 @@ describe('deleting and editing messages', () => {
     const body = await response.json();
     expect(body.deletedMessageIds).toEqual([messages[2]?.id, messages[3]?.id]);
     expect(await contents(app, chat.id)).toEqual(['Question one', 'Answer one']);
+  });
+
+  it('lists deleted messages oldest first, even after an earlier one was rewritten', async () => {
+    const { chat, messages } = await app.seedChat(conversation);
+    // Postgres moves an updated row, so an unordered select would now return it last.
+    await db
+      .updateTable('app.chatMessages')
+      .set({ content: 'Question two, rewritten' })
+      .where('id', '=', messages[2]!.id)
+      .execute();
+
+    const response = await app.send('DELETE', `/${chat.id}/messages/${messages[2]?.id}`);
+
+    expect((await response.json()).deletedMessageIds).toEqual([messages[2]?.id, messages[3]?.id]);
   });
 
   it('editing a user message rewrites it and drops the replies that followed', async () => {

@@ -16,9 +16,9 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsrs -p tsconfig.json",
     "test": "vitest run --config vitest.config.ts",
-    "typecheck": "rm -rf .cache && tsc --noEmit",
+    "typecheck": "rm -rf .cache && tsrs --noEmit",
     "format": "oxfmt src --write",
     "format:check": "oxfmt src --check",
     "lint": "oxlint --deny-warnings src",

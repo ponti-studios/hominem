@@ -5,14 +5,15 @@
  * language-service session see the edit live, or does it stay stuck on
  * whatever `.d.ts` is sitting in that package's build/ directory?
  *
- * Method: temporarily add a unique JSDoc marker above a real exported
- * declaration in packages/chat (no shape change, so nothing can fail to
- * typecheck), then for each consumer spawn tsserver — the same protocol
- * VS Code's TS extension speaks — open the consuming file, and ask
- * `quickinfo` at the import site. If the marker text comes back in the
- * hover documentation, that consumer is reading live source. If not, it's
- * reading stale build output. The source edit is always reverted,
- * including on failure.
+ * Method: temporarily add a unique JSDoc marker above real exported
+ * declarations in packages/chat (no shape change, so nothing can fail to
+ * typecheck), then for each consumer start the tsrs language server — the
+ * one VS Code runs — open the consuming file, and hover the imported name.
+ * If the marker comes back in the hover text, that consumer is reading live
+ * source. If not, it's reading stale build output. The source edits are
+ * always reverted, including on failure.
+ *
+ * Build packages/chat first, so there is build output to be stale against.
  *
  * Usage: node scripts/check-live-types.mjs
  */
@@ -20,80 +21,65 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { TsServerClient } from './lib/tsserver-client.mjs';
+import { findPosition, LanguageServerClient } from './lib/language-server-client.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const p = (...parts) => path.join(root, ...parts);
 
-const SOURCE_FILE = p('packages/chat/src/generation-machine/types.ts');
+const MACHINE_TYPES = p('packages/chat/src/generation-machine/types.ts');
+const CHAT_TYPES = p('packages/chat/src/chat.types.ts');
 const now = Date.now();
-
-const MARKERS = [
-  {
-    marker: `LIVE_CHECK_PAYLOAD_${now}`,
-    declarationMatch: 'export type GenerationHistoryEventPayload =',
-  },
-  {
-    marker: `LIVE_CHECK_EVENT_${now}`,
-    declarationMatch: 'export type GenerationHistoryEvent = {',
-  },
-];
 
 const PROBES = [
   {
     label: 'packages/db (has an explicit tsconfig `paths` override to build/*.d.ts)',
     file: p('packages/db/src/services/chats/chat-generation.repository.ts'),
-    line: 4,
-    offset: 8,
-    marker: MARKERS[0].marker,
+    source: MACHINE_TYPES,
+    symbol: 'GenerationHistoryEventPayload',
+    marker: `LIVE_CHECK_PAYLOAD_${now}`,
   },
   {
-    label: 'services/api (application service imports @hominem/chat)',
-    file: p('services/api/src/application/chat-generation.service.ts'),
-    line: 11,
-    offset: 3,
-    marker: MARKERS[0].marker,
+    label: 'services/api (imports @hominem/chat)',
+    file: p('services/api/src/chat/chat-generation-replay.ts'),
+    source: MACHINE_TYPES,
+    symbol: 'GenerationHistoryEvent',
+    marker: `LIVE_CHECK_EVENT_${now}`,
   },
   {
     label: 'packages/rpc (canonical chat type re-export)',
     file: p('packages/rpc/src/types/chat.types.ts'),
-    line: 6,
-    offset: 3,
-    marker: MARKERS[1].marker,
+    source: CHAT_TYPES,
+    symbol: 'ChatMessageItem',
+    marker: `LIVE_CHECK_MESSAGE_${now}`,
   },
 ];
 
-function applyMarkers(original) {
-  let text = original;
-  for (const { marker, declarationMatch } of MARKERS) {
-    if (!text.includes(declarationMatch)) {
-      throw new Error(`Fixture drifted: "${declarationMatch}" not found in ${SOURCE_FILE}`);
-    }
-    text = text.replace(declarationMatch, `/** ${marker} */\n${declarationMatch}`);
+const originals = new Map(PROBES.map(({ source }) => [source, readFileSync(source, 'utf8')]));
+
+function applyMarkers() {
+  const edited = new Map(originals);
+  for (const { source, symbol, marker } of PROBES) {
+    const lines = edited.get(source).split('\n');
+    lines.splice(findPosition(source, symbol, { declaration: true }).line, 0, `/** ${marker} */`);
+    writeFileSync(source, lines.join('\n'));
+    edited.set(source, lines.join('\n'));
   }
-  return text;
 }
 
-async function probeOne({ label, file, line, offset, marker }) {
-  const client = new TsServerClient(root);
+async function probeOne({ label, file, symbol, marker }) {
+  const client = await LanguageServerClient.start(root);
   try {
-    await client.open(file, { timeoutMs: 45000 });
-    const response = await client.request('quickinfo', { file, line, offset }, 30000);
-    const doc = response.body?.documentation ?? '';
-    const displayString = response.body?.displayString ?? '';
-    const seesLive = doc.includes(marker) || displayString.includes(marker);
-    return { label, seesLive, raw: doc || displayString };
+    client.open(file);
+    const hover = await client.hover(file, findPosition(file, symbol));
+    if (!hover) throw new Error(`No hover for ${symbol} in ${file}.`);
+    return { label, seesLive: hover.includes(marker) };
   } finally {
     client.kill();
   }
 }
 
-const original = readFileSync(SOURCE_FILE, 'utf8');
-let restored = false;
 function restore() {
-  if (restored) return;
-  writeFileSync(SOURCE_FILE, original);
-  restored = true;
+  for (const [source, original] of originals) writeFileSync(source, original);
 }
 process.on('SIGINT', () => {
   restore();
@@ -101,12 +87,8 @@ process.on('SIGINT', () => {
 });
 
 try {
-  writeFileSync(SOURCE_FILE, applyMarkers(original));
-
-  console.log(`Edited (unbuilt) ${path.relative(root, SOURCE_FILE)} with markers:`);
-  for (const { marker, declarationMatch } of MARKERS)
-    console.log(`  ${marker} -> ${declarationMatch}`);
-  console.log();
+  // findPosition reads the file on disk, so each marker is written before the next is placed.
+  applyMarkers();
 
   const results = [];
   for (const probe of PROBES) {
@@ -120,5 +102,5 @@ try {
   }
 } finally {
   restore();
-  console.log(`\nReverted ${path.relative(root, SOURCE_FILE)}.`);
+  console.log('\nReverted the packages/chat edits.');
 }

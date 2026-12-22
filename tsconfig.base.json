@@ -25,8 +25,8 @@
   //   once a trace shows it is expensive.
   // - Clear .cache and tsbuildinfo before `typecheck` on composite-profile packages: tsc's own
   //   cache once reported green over a real error.
-  // - Verify any claimed speedup with --generateTrace or a real tsserver session
-  //   (scripts/bench-tsserver.mjs) before writing it down.
+  // - Verify any claimed speedup with --generateTrace or a real language-server session
+  //   (scripts/bench-language-server.mjs) before writing it down.
   //
   // ALREADY TRIED, DID NOT HELP: splitting a Hono chain into .route() sub-routers (do it for file
   // size only); annotating a call into a third-party factory (the cost is in a declaration you do

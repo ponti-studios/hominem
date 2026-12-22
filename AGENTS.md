@@ -279,11 +279,11 @@ and `apps/web` all do this. The reasoning (declarations, never source) is in the
    because Turbo can't safely cache outputs outside a package's own directory.
 2. Add a `references` array that mirrors your real `package.json` dependencies exactly (only other
    composite library packages).
-3. Add `"build": "tsc -p tsconfig.json"` if it's missing. Your `references`, and anything
-   referencing you, need real declaration output or `tsc --noEmit` fails with "Output file has not
+3. Add `"build": "tsrs -p tsconfig.json"` if it's missing. Your `references`, and anything
+   referencing you, need real declaration output or `tsrs --noEmit` fails with "Output file has not
    been built from source file".
 4. Register yourself in the root `tsconfig.json` `references`, but only if `outDir` is set. A
-   referenced project with no `outDir` makes `tsc -b` ignore `noEmit` and write `.js` and `.d.ts`
+   referenced project with no `outDir` makes `tsrs -b` ignore `noEmit` and write `.js` and `.d.ts`
    straight into `src/`.
 
 **A package that infers types across other packages** (the Hono `typeof app` RPC pattern, like

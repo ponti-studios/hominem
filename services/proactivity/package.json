@@ -20,8 +20,8 @@
     }
   },
   "scripts": {
-    "build": "rm -rf build .cache && tsc -p tsconfig.json && vite build --config studio/vite.config.ts",
-    "typecheck": "rm -rf .cache && tsc --noEmit && tsc -p studio/tsconfig.json --noEmit",
+    "build": "rm -rf build .cache && tsrs -p tsconfig.json && vite build --config studio/vite.config.ts",
+    "typecheck": "rm -rf .cache && tsrs --noEmit && tsrs -p studio/tsconfig.json --noEmit",
     "test": "vitest run src",
     "eval": "tsx src/evals/run.ts",
     "eval:live": "tsx src/evals/run.ts --live",

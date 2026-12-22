@@ -12,10 +12,10 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsrs -p tsconfig.json",
     "lint": "oxlint --deny-warnings src",
     "lint:fix": "oxlint src --fix",
-    "typecheck": "rm -rf .cache && tsc --noEmit",
+    "typecheck": "rm -rf .cache && tsrs --noEmit",
     "format": "oxfmt src '!src/vendor/**' --write",
     "format:check": "oxfmt src '!src/vendor/**' --check",
     "test": "vitest run --config vitest.config.ts"
