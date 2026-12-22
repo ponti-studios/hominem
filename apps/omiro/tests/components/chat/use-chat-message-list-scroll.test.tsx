@@ -1,7 +1,6 @@
 import type { ChatMessageItem } from '@hominem/chat';
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
-import type { LayoutChangeEvent } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 const { useChatMessageListScroll } = await import('~/components/chat/use-chat-message-list-scroll');
@@ -20,8 +19,7 @@ function message(id: string, role: ChatMessageItem['role']): ChatMessageItem {
   };
 }
 
-const layoutEvent = (height: number) =>
-  ({ nativeEvent: { layout: { height } } }) as LayoutChangeEvent;
+const layoutEvent = (height: number) => ({ nativeEvent: { layout: { height } } });
 
 function renderPinnedSend() {
   const scrollToOffset = vi.fn();
@@ -32,13 +30,16 @@ function renderPinnedSend() {
       useChatMessageListScroll({ bottomInset: 80, isGenerating: true, renderedMessages }),
     { initialProps: { renderedMessages: messages } },
   );
-  hook.result.current.listRef.current = {
-    getLayout: () => ({ x: 0, y: 500, width: 400, height: 50 }),
-    getFirstItemOffset: () => 0,
-    getScrollResponder: () => ({ scrollToEnd }),
-    scrollToOffset,
-    scrollToEnd,
-  } as unknown as NonNullable<typeof hook.result.current.listRef.current>;
+  // Object.assign stands in for the native list with only what the hook calls.
+  Object.assign(hook.result.current.listRef, {
+    current: {
+      getLayout: () => ({ x: 0, y: 500, width: 400, height: 50 }),
+      getFirstItemOffset: () => 0,
+      getScrollResponder: () => ({ scrollToEnd }),
+      scrollToOffset,
+      scrollToEnd,
+    },
+  });
   act(() => {
     hook.result.current.onViewportLayout(layoutEvent(700));
     hook.result.current.onRowHeight('sent', 50);

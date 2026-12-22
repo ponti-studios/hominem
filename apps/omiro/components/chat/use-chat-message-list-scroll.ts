@@ -102,11 +102,12 @@ export function useChatMessageListScroll({
     setShowJump(distanceFromEnd() > JUMP_PILL_DISTANCE);
   }, [updateSpacer, scrollToPinnedMessage, distanceFromEnd]);
 
+  // Only the refs: a change to the messages changes the content size or a row height, which
+  // measures again.
   useEffect(() => {
     messagesRef.current = renderedMessages;
     bottomInsetRef.current = bottomInset;
-    measured();
-  }, [renderedMessages, bottomInset, measured]);
+  }, [renderedMessages, bottomInset]);
 
   const lastPinnedKeyRef = useRef<string | null>(null);
   const onNewUserMessage = useCallback(
@@ -189,7 +190,7 @@ export function useChatMessageListScroll({
     [pinToBottomUntilStable, measured],
   );
   const onViewportLayout = useCallback(
-    (event: LayoutChangeEvent) => {
+    (event: { nativeEvent: { layout: { height: number } } }) => {
       viewportHeightRef.current = event.nativeEvent.layout.height;
       tallestViewportRef.current = Math.max(tallestViewportRef.current, viewportHeightRef.current);
       // The keyboard opening must not cover the latest message of a chat being read at its end.
