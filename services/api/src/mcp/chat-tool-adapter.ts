@@ -16,8 +16,8 @@ import {
   CORE_CAPABILITIES,
   keywordRoute,
   latestUserText,
-  ROUTING_PROMPT,
   ROUTING_REQUEST,
+  routingMessages,
 } from './chat-routing';
 import { ensureMcpToolsRegistered } from './register-tools';
 import { describeCapability, type ChatToolPlanStep } from './tool-planner';
@@ -166,17 +166,11 @@ export async function planChatTools(input: {
     };
   }
 
-  const latestUserMessage = [...input.messages]
-    .reverse()
-    .find((message) => message.role === 'user');
   const { output: capabilityOutput, usage: capabilityUsage } = await createStructuredChatCompletion(
     {
       ...ROUTING_REQUEST,
       model: input.model,
-      messages: [
-        { role: 'system', content: ROUTING_PROMPT },
-        ...(latestUserMessage ? [latestUserMessage] : []),
-      ],
+      messages: routingMessages(input.messages),
       reasoning: getReasoningConfig(input.model) ?? null,
     },
   );
@@ -186,8 +180,7 @@ export async function planChatTools(input: {
     getToolCapabilities(definition).some((capability) => selectedCapabilities.has(capability)),
   );
   if (capabilityOutput.requiresLookup && candidateDefinitions.length === 0) {
-    const latestContent =
-      typeof latestUserMessage?.content === 'string' ? latestUserMessage.content.toLowerCase() : '';
+    const latestContent = latestUserText(input.messages).toLowerCase();
     const calendarRequest = /\b(calendar|event|schedule)\b/.test(latestContent);
     logger.warn('chat_tool_plan_unavailable', {
       operation: 'chat.tool_plan',

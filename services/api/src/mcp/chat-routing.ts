@@ -25,6 +25,8 @@ export const capabilityPlanSchema = z.object({
 
 export const ROUTING_PROMPT = `Classify the latest user request for tool routing.
 
+The messages before it, if any, only show what it refers to. A follow-up about something in the user's saved data is still a request about that data: "which one was the biggest?" after a question about spending needs the same capability. A new subject is classified on its own.
+
 Use requiresLookup=true for any request that reads or changes the user's own saved Hominem data: looking something up, listing or searching it, or creating, updating, completing, or deleting a record. "Add a task", "remind me to", "note that", and "what is on my list" all qualify. Select every relevant private capability; when ambiguous, include each plausible capability.
 
 Use requiresWebSearch=true for current or time-sensitive public facts, live schedules and scores, recent events, prices, rates, weather, or requests to verify information. Such requests must use web search even if the wording is ambiguous.
@@ -40,6 +42,36 @@ export const ROUTING_REQUEST = {
   temperature: 0,
   maxCompletionTokens: 120,
 };
+
+// Enough to say what a follow-up is about, without paying to send a whole reply again.
+const ROUTING_CONTEXT_CHARS = 500;
+
+/**
+ * What the router reads: the latest request, and the exchange before it so that a follow-up which
+ * names nothing can still be placed. Tool calls and their results are left out.
+ */
+export function routingMessages(
+  messages: ReadonlyArray<{ role: string; content?: unknown }>,
+): Array<{ role: 'system' | 'user' | 'assistant'; content: string }> {
+  const said: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+  for (const { role, content } of messages) {
+    if ((role === 'user' || role === 'assistant') && typeof content === 'string' && content) {
+      said.push({ role, content });
+    }
+  }
+  const roles = said.map((message) => message.role);
+  const latest = roles.lastIndexOf('user');
+  const previous = roles.slice(0, Math.max(latest, 0)).lastIndexOf('user');
+  const context = previous === -1 ? [] : said.slice(previous, latest);
+  return [
+    { role: 'system', content: ROUTING_PROMPT },
+    ...context.map(({ role, content }) => ({
+      role,
+      content: content.slice(0, ROUTING_CONTEXT_CHARS),
+    })),
+    ...said.slice(latest === -1 ? said.length : latest, latest + 1),
+  ];
+}
 
 export function latestUserText(
   messages: ReadonlyArray<{ role: string; content?: unknown }>,

@@ -7,6 +7,8 @@ type RoutingCase = {
   name: string;
   category: string;
   input: string;
+  /** The exchange before `input`, when `input` is a follow-up. */
+  previous?: { user: string; reply: string };
   /** Capabilities the reply model must be offered to do what was asked. */
   needs: string[];
   /** Capabilities that are reasonable to offer too. */
@@ -37,6 +39,8 @@ export async function defineRoutingSuite(options: {
     // promptfoo expands array vars into extra test cases, so lists arrive comma-joined.
     vars: {
       input: entry.input,
+      previousUser: entry.previous?.user ?? '',
+      previousReply: entry.previous?.reply ?? '',
       needs: entry.needs.join(','),
       allow: (entry.allow ?? []).join(','),
       webSearch: entry.webSearch,

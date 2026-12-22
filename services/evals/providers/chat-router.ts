@@ -5,8 +5,8 @@ import { getModelCapabilityProfile } from '../../../packages/ai/src/model-capabi
 import {
   capabilityPlanSchema,
   keywordRoute,
-  ROUTING_PROMPT,
   ROUTING_REQUEST,
+  routingMessages,
 } from '../../api/src/mcp/chat-routing';
 
 const chatBodySchema = z.object({
@@ -48,10 +48,15 @@ export default class ChatRouterProvider implements ApiProvider {
       headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
       body: JSON.stringify({
         model: this.router,
-        messages: [
-          { role: 'system', content: ROUTING_PROMPT },
+        messages: routingMessages([
+          ...(context?.vars.previousUser
+            ? [
+                { role: 'user', content: String(context.vars.previousUser) },
+                { role: 'assistant', content: String(context.vars.previousReply) },
+              ]
+            : []),
           { role: 'user', content: input },
-        ],
+        ]),
         response_format: {
           type: 'json_schema',
           json_schema: {

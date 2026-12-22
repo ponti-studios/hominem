@@ -67,6 +67,7 @@ const caseSchema = z.object({
   name: z.string(),
   category: z.string(),
   input: z.string(),
+  previous: z.object({ user: z.string(), reply: z.string() }).optional(),
   needs: z.array(z.string()),
   allow: z.array(z.string()).optional(),
   webSearch: z.boolean(),
@@ -232,7 +233,13 @@ type ToolFunction = { name?: string; arguments: string };
 
 async function runTurn(arm: Arm, entry: Case) {
   const startedAt = performance.now();
-  const messages = buildMessages([], entry.input, buildChatSystemPrompt());
+  const history: ChatMessages[] = entry.previous
+    ? [
+        { role: 'user', content: entry.previous.user },
+        { role: 'assistant', content: entry.previous.reply },
+      ]
+    : [];
+  const messages = buildMessages(history, entry.input, buildChatSystemPrompt());
   let tools: ChatFunctionTool[];
   let forceTool = false;
   let inputTokens = 0;
