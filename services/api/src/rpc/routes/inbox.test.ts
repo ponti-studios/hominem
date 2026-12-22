@@ -7,10 +7,10 @@ import { apiErrorHandler } from '../middleware/error';
 import { validationErrorMiddleware } from '../middleware/validation';
 import { inboxRoutes } from './inbox';
 
-const userId = 'b6000001-0000-4000-8000-000000000001';
-const otherId = 'b6000001-0000-4000-8000-000000000002';
+const userId = 'b7000001-0000-4000-8000-000000000001';
+const otherId = 'b7000001-0000-4000-8000-000000000002';
 const owners = [userId, otherId];
-const rowId = (n: number) => `b6000002-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const rowId = (n: number) => `b7000002-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 const user: RpcUser = {
   id: userId,
