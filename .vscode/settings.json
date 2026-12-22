@@ -5,5 +5,10 @@
   // files under apps/omiro/ios and apps/omiro/modules/*/ios; the standalone
   // CalendarAssistantCore SwiftPM package (apps/omiro/modules/on-device-ai)
   // builds fine either way since it's a plain macOS library target.
-  "swift.path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin"
+  "swift.path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin",
+
+  // TypeScript language server: tsrs, the same compiler the builds and type checks use. Needs the
+  // recommended "TypeScript 7" extension, which asks before it runs a workspace SDK.
+  "js/ts.experimental.useTsgo": true,
+  "js/ts.tsdk.path": "./node_modules/tsrs/tsdk"
 }
