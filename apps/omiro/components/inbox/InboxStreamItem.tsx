@@ -186,36 +186,6 @@ function InboxItemActionPanel({
   );
 }
 
-function InboxItemMenu({
-  background,
-  isChat,
-  onShare,
-  onAccessibilityAction,
-}: {
-  background: string;
-  isChat: boolean;
-  onShare: () => void;
-  onAccessibilityAction: () => void;
-}) {
-  return (
-    <>
-      <Link.Preview style={{ backgroundColor: background }} />
-      <Link.Menu>
-        <Link.MenuAction icon="square.and.arrow.up" onPress={onShare}>
-          {t.inbox.item.share}
-        </Link.MenuAction>
-        <Link.MenuAction
-          destructive={!isChat}
-          icon={isChat ? 'archivebox' : 'trash'}
-          onPress={onAccessibilityAction}
-        >
-          {isChat ? t.inbox.item.archiveChat : t.inbox.item.deleteNote.menu}
-        </Link.MenuAction>
-      </Link.Menu>
-    </>
-  );
-}
-
 function InboxItemText({
   isChat,
   number,
@@ -317,12 +287,21 @@ function InboxItemContent({
           />
         </Pressable>
       </Link.Trigger>
-      <InboxItemMenu
-        background={background}
-        isChat={isChat}
-        onAccessibilityAction={onAccessibilityAction}
-        onShare={onShare}
-      />
+      {/* Direct children of Link: the router finds the preview and menu by element type, so a
+          wrapper component hides them and asChild then sees a second child and throws. */}
+      <Link.Preview style={{ backgroundColor: background }} />
+      <Link.Menu>
+        <Link.MenuAction icon="square.and.arrow.up" onPress={onShare}>
+          {t.inbox.item.share}
+        </Link.MenuAction>
+        <Link.MenuAction
+          destructive={!isChat}
+          icon={isChat ? 'archivebox' : 'trash'}
+          onPress={onAccessibilityAction}
+        >
+          {actionLabel}
+        </Link.MenuAction>
+      </Link.Menu>
     </Link>
   );
 }
