@@ -91,9 +91,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -102,9 +100,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 4,
           "costUsd": 0,
           "promptTokens": 0,
@@ -113,9 +109,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -205,9 +199,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -216,9 +208,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 4,
           "costUsd": 0,
           "promptTokens": 0,
@@ -227,9 +217,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -247,9 +235,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -258,9 +244,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -269,9 +253,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -325,9 +307,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "web-search"
-          ],
+          "failedMetrics": ["web-search"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -336,9 +316,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "web-search"
-          ],
+          "failedMetrics": ["web-search"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -347,9 +325,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "web-search"
-          ],
+          "failedMetrics": ["web-search"],
           "latencyMs": 1,
           "costUsd": 0,
           "promptTokens": 0,
@@ -583,9 +559,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -594,9 +568,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -605,9 +577,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 4,
           "costUsd": 0,
           "promptTokens": 0,
@@ -625,9 +595,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -636,9 +604,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -647,9 +613,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 8,
           "costUsd": 0,
           "promptTokens": 0,
@@ -667,9 +631,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -678,9 +640,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -689,9 +649,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -709,9 +667,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -720,9 +676,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -731,9 +685,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -751,9 +703,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -762,9 +712,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 1,
           "costUsd": 0,
           "promptTokens": 0,
@@ -773,9 +721,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 4,
           "costUsd": 0,
           "promptTokens": 0,
@@ -793,9 +739,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -804,9 +748,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -815,9 +757,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -835,9 +775,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -846,9 +784,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -857,9 +793,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -877,9 +811,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "offered"
-          ],
+          "failedMetrics": ["offered"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -888,9 +820,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "offered"
-          ],
+          "failedMetrics": ["offered"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -899,9 +829,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "offered"
-          ],
+          "failedMetrics": ["offered"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -919,9 +847,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -930,9 +856,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 1,
           "costUsd": 0,
           "promptTokens": 0,
@@ -941,9 +865,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -961,9 +883,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "offered"
-          ],
+          "failedMetrics": ["offered"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -972,9 +892,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "offered"
-          ],
+          "failedMetrics": ["offered"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -983,9 +901,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "offered"
-          ],
+          "failedMetrics": ["offered"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -1147,9 +1063,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -1158,9 +1072,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -1169,9 +1081,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -1297,9 +1207,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -1308,9 +1216,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 4,
           "costUsd": 0,
           "promptTokens": 0,
@@ -1319,9 +1225,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 4,
           "costUsd": 0,
           "promptTokens": 0,
@@ -1375,9 +1279,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "web-search"
-          ],
+          "failedMetrics": ["web-search"],
           "latencyMs": 1,
           "costUsd": 0,
           "promptTokens": 0,
@@ -1386,9 +1288,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "web-search"
-          ],
+          "failedMetrics": ["web-search"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -1397,9 +1297,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "web-search"
-          ],
+          "failedMetrics": ["web-search"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -1453,9 +1351,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "web-search"
-          ],
+          "failedMetrics": ["web-search"],
           "latencyMs": 3,
           "costUsd": 0,
           "promptTokens": 0,
@@ -1464,9 +1360,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "web-search"
-          ],
+          "failedMetrics": ["web-search"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,
@@ -1475,9 +1369,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "web-search"
-          ],
+          "failedMetrics": ["web-search"],
           "latencyMs": 2,
           "costUsd": 0,
           "promptTokens": 0,

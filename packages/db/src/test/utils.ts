@@ -12,11 +12,7 @@ export const isIntegrationDatabaseAvailable = async (): Promise<boolean> => {
 
 export const createDeterministicIdFactory = (prefix: string) => {
   void prefix;
-  let counter = 0;
-  return () => {
-    counter += 1;
-    return randomUUID();
-  };
+  return () => randomUUID();
 };
 
 export const tableExists = async (tableName: string): Promise<boolean> => {

@@ -308,6 +308,32 @@ describe('ChatGenerationRepository', () => {
     });
   });
 
+  it('lists tool activity by the reply it led to, for its owner only', async () => {
+    const { userId, chatId, generationId } = await createGeneration();
+    const assistantMessageId = await createAssistantMessage(chatId, userId);
+    const fixture = toolEventRoundTripFixture({ chatId, assistantMessageId });
+    await runInTransaction((trx) =>
+      ChatGenerationRepository.appendEvents(trx, {
+        generationId,
+        ownerUserId: userId,
+        events: fixture.map((event) => ({ event })),
+      }),
+    );
+    const find = (ownerUserId: string) =>
+      ChatGenerationRepository.listToolEventsByAssistantMessage(db, {
+        chatId,
+        ownerUserId,
+        assistantMessageIds: [assistantMessageId],
+      });
+
+    expect((await find(userId)).get(assistantMessageId)).toEqual(
+      fixture.filter(
+        (event) => event.type.startsWith('tool.') || event.type === 'confirmation.required',
+      ),
+    );
+    expect(await find(randomUUID())).toEqual(new Map());
+  });
+
   it('stores private snapshots and reuses a completed tool effect', async () => {
     const { userId, generationId } = await createGeneration();
     const toolResult = {

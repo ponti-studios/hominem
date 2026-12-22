@@ -7,6 +7,7 @@ import {
   OpenRouterRequestError,
   type AIUsageMetrics,
   type ChatFunctionTool,
+  type ChatMessages,
   type ChatStreamChunk,
   streamChatCompletion,
 } from '@hominem/ai';
@@ -76,6 +77,8 @@ export type ScriptedProvider = {
   readonly models: string[];
   // The tool names offered to the model on each turn, in call order.
   readonly offered: string[][];
+  // The conversation sent to the model on each turn, in call order.
+  readonly messages: ChatMessages[][];
 };
 
 const DEFAULT_TEST_USAGE: AIUsageMetrics = {
@@ -109,6 +112,7 @@ export function scriptedProvider(
     usage,
     models: [],
     offered: [],
+    messages: [],
   };
 }
 
@@ -213,6 +217,7 @@ function toStreamChunk(
 function createScriptedStreamChat(script: ScriptedProvider): typeof streamChatCompletion {
   return (options) => {
     script.models.push(options.model ?? '');
+    script.messages.push([...options.messages]);
     script.offered.push(
       (options.tools ?? []).flatMap((tool) => ('function' in tool ? [tool.function.name] : [])),
     );

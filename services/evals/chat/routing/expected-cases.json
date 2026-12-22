@@ -283,5 +283,71 @@
     "input": "Is my flight to Denver on time today?",
     "needs": ["travel"],
     "webSearch": true
+  },
+  {
+    "name": "follow-up: biggest purchase",
+    "category": "follow-up",
+    "input": "Which one was the biggest?",
+    "previous": {
+      "user": "What did I spend at the grocery store this month?",
+      "reply": "You spent $258.37 across three grocery trips this month."
+    },
+    "needs": ["finance"],
+    "webSearch": false
+  },
+  {
+    "name": "follow-up: where staying",
+    "category": "follow-up",
+    "input": "Where am I staying?",
+    "previous": {
+      "user": "When is my next trip?",
+      "reply": "Lisbon, February 10 to 17."
+    },
+    "needs": ["travel"],
+    "webSearch": false
+  },
+  {
+    "name": "follow-up: birthday",
+    "category": "follow-up",
+    "input": "When is his birthday?",
+    "previous": {
+      "user": "Who is Priya's partner?",
+      "reply": "Marcus."
+    },
+    "needs": ["people"],
+    "webSearch": false
+  },
+  {
+    "name": "follow-up: brand",
+    "category": "follow-up",
+    "input": "What brand is the stove?",
+    "previous": {
+      "user": "What gear is in my camping container?",
+      "reply": "A camp stove and a tent."
+    },
+    "needs": ["possessions"],
+    "webSearch": false
+  },
+  {
+    "name": "follow-up: first applied",
+    "category": "follow-up",
+    "input": "Which did I apply to first?",
+    "previous": {
+      "user": "Show my open job applications",
+      "reply": "Two are open: Staff Engineer at Northwind and Platform Lead at Globex."
+    },
+    "needs": ["career"],
+    "webSearch": false
+  },
+  {
+    "name": "follow-up: new subject",
+    "category": "follow-up",
+    "input": "How many bones are in the human hand?",
+    "previous": {
+      "user": "How much did I spend on groceries last month?",
+      "reply": "You spent $412 on groceries last month."
+    },
+    "needs": [],
+    "webSearch": false
   }
 ]

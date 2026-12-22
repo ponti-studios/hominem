@@ -31,6 +31,7 @@ import type {
   StartMessageInput,
 } from './chat-generation-types';
 import { buildChatSystemPrompt } from './chat-prompts';
+import { toModelHistory, toolExchangeMessages, toToolExchanges } from './chat-transcript';
 import { startSpeculativeReply, type SpeculativeReply } from './speculative-reply';
 
 const TERMINAL_STATUSES = new Set(['committed', 'cancelled', 'failed']);
@@ -45,6 +46,19 @@ function replayExistingRun(input: {
     ownerUserId: input.ownerUserId,
     terminal: TERMINAL_STATUSES.has(input.status),
   });
+}
+
+// The recent conversation, both as stored and as the model should see it.
+async function loadHistory(chatId: string, ownerUserId: string) {
+  const messages = await ChatRepository.getMessages(db, chatId, 30, 0);
+  const toolEvents = await ChatGenerationRepository.listToolEventsByAssistantMessage(db, {
+    chatId,
+    ownerUserId,
+    assistantMessageIds: messages.flatMap((message) =>
+      message.role === 'assistant' && message.toolCalls?.length ? [message.id] : [],
+    ),
+  });
+  return { messages, toModel: (part: typeof messages) => toModelHistory(part, toolEvents) };
 }
 
 function planTools(
@@ -309,7 +323,7 @@ export async function sendMessage(
   await assertChatAllowed(input.userId);
   const chat = await ChatRepository.getOwnedOrThrow(db, input.chatId, input.userId);
   const [history, notes, resolvedFiles] = await Promise.all([
-    ChatRepository.getMessages(db, chat.id, 30, 0),
+    loadHistory(chat.id, input.userId),
     ChatRepository.getChatSourceContext(db, chat.id),
     ChatRepository.resolveChatFiles(db, input.userId, input.fileIds),
   ]);
@@ -330,7 +344,7 @@ export async function sendMessage(
       status: existingRun.status,
     });
   const textMessages = buildMessages(
-    history,
+    history.toModel(history.messages),
     formatUserContentWithContext(input.message, notes, files),
     buildChatSystemPrompt(input.responseLength, undefined, input.replyStyle),
     input.responseLength,
@@ -400,16 +414,18 @@ async function redoGeneration(
 ): Promise<AsyncIterable<GenerationEvent>> {
   await assertChatAllowed(input.userId);
   const [history, notes] = await Promise.all([
-    ChatRepository.getMessages(db, input.chatId, 30, 0),
+    loadHistory(input.chatId, input.userId),
     ChatRepository.getChatSourceContext(db, input.chatId),
   ]);
-  const userMessageIndex = history.findIndex((message) => message.id === input.userMessageId);
-  const userMessage = history[userMessageIndex];
+  const userMessageIndex = history.messages.findIndex(
+    (message) => message.id === input.userMessageId,
+  );
+  const userMessage = history.messages[userMessageIndex];
   if (!userMessage || userMessage.role !== 'user') {
     throw new ChatGenerationInputError('The message being answered was not found');
   }
   const textMessages = buildMessages(
-    history.slice(0, userMessageIndex),
+    history.toModel(history.messages.slice(0, userMessageIndex)),
     formatUserContentWithContext(userMessage.content, notes, userMessage.files ?? []),
     buildChatSystemPrompt(input.responseLength, undefined, input.replyStyle),
     input.responseLength,
@@ -473,18 +489,21 @@ export async function respondToConfirmation(
   );
   if (!run) throw new ChatGenerationInputError('Generation is not awaiting confirmation');
 
-  const history = await ChatRepository.getMessages(db, input.chatId, 30, 0);
-  const pendingMessageIndex = history.findIndex((entry) => entry.id === input.messageId);
-  const priorHistory = pendingMessageIndex === -1 ? history : history.slice(0, pendingMessageIndex);
+  const [history, events] = await Promise.all([
+    loadHistory(input.chatId, input.userId),
+    ChatGenerationRepository.listEvents(db, run.id, input.userId, 0),
+  ]);
+  const pendingMessageIndex = history.messages.findIndex((entry) => entry.id === input.messageId);
+  const priorHistory =
+    pendingMessageIndex === -1 ? history.messages : history.messages.slice(0, pendingMessageIndex);
   const messages: ChatMessages[] = [
     {
       role: 'system',
       content: buildChatSystemPrompt(input.responseLength, undefined, input.replyStyle),
     },
-    ...priorHistory.map((entry): ChatMessages => ({
-      role: entry.role === 'assistant' ? 'assistant' : 'user',
-      content: entry.content,
-    })),
+    ...history.toModel(priorHistory),
+    // What this same turn looked up before it stopped to ask.
+    ...toolExchangeMessages(toToolExchanges(events.map((event) => event.payload))),
     {
       role: 'assistant',
       content: message.content || null,
@@ -509,10 +528,7 @@ export async function respondToConfirmation(
           },
         ]),
   ];
-  const [toolPlan, events] = await Promise.all([
-    planTools(dependencies, messages),
-    ChatGenerationRepository.listEvents(db, run.id, input.userId, 0),
-  ]);
+  const toolPlan = await planTools(dependencies, messages);
   const initialState = {
     ...restoreGenerationState(run.id, events.map(toHistoryEvent)),
     // The checkpoint contains the approval prompt. A resumed generation

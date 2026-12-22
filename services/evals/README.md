@@ -73,6 +73,9 @@ was offered) and `web-search`.
 first text or working tool call, and compares the routed tool set with alternatives to it on
 time, input tokens and cost. Its header says how to run it.
 
+`services/api/scripts/bench-chat-followup.ts` asks follow-up questions about the previous turn's lookup,
+with and without that lookup in the history, and grades the answers.
+
 ## Baselines and the gate
 
 `baselines/<suite>.json` holds the last accepted run. A run is only compared when dataset hash,

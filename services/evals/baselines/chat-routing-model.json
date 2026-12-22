@@ -487,9 +487,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 812,
           "costUsd": 0.0000449,
           "promptTokens": 299,
@@ -507,9 +505,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "no-extra"
-          ],
+          "failedMetrics": ["no-extra"],
           "latencyMs": 1846,
           "costUsd": 0.0000449,
           "promptTokens": 299,
@@ -896,9 +892,7 @@
         {
           "pass": false,
           "score": 0.6666666666666666,
-          "failedMetrics": [
-            "offered"
-          ],
+          "failedMetrics": ["offered"],
           "latencyMs": 836,
           "costUsd": 0.0000439,
           "promptTokens": 299,

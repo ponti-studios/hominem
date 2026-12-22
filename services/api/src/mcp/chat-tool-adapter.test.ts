@@ -159,3 +159,34 @@ describe('planChatTools core tools', () => {
     ]);
   });
 });
+
+describe('what the router reads', () => {
+  it('includes the exchange before a follow-up, without tool traffic', async () => {
+    routerSays({});
+
+    await planChatTools({
+      model: 'test/model',
+      messages: [
+        { role: 'system', content: 'You are a chat assistant.' },
+        { role: 'user', content: 'An older question' },
+        { role: 'assistant', content: 'An older answer' },
+        { role: 'user', content: 'What did I spend on groceries?' },
+        {
+          role: 'assistant',
+          content: null,
+          toolCalls: [{ id: 'call-1', type: 'function', function: { name: 'x', arguments: '{}' } }],
+        },
+        { role: 'tool', toolCallId: 'call-1', content: '{}' },
+        { role: 'assistant', content: 'x'.repeat(900) },
+        { role: 'user', content: 'Which was the biggest?' },
+      ],
+    });
+
+    const sent = mocks.createStructuredChatCompletion.mock.lastCall?.[0].messages;
+    expect(sent.slice(1)).toEqual([
+      { role: 'user', content: 'What did I spend on groceries?' },
+      { role: 'assistant', content: 'x'.repeat(500) },
+      { role: 'user', content: 'Which was the biggest?' },
+    ]);
+  });
+});

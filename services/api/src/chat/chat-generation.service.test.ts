@@ -57,6 +57,7 @@ vi.mock('@hominem/db/chats', () => ({
     appendEvents: mocks.appendEvents,
     forceFail: mocks.forceFail,
     listEvents: mocks.listEvents,
+    listToolEventsByAssistantMessage: async () => new Map(),
     getToolEffect: mocks.getToolEffect,
     saveToolEffect: mocks.saveToolEffect,
     deleteRun: mocks.deleteRun,

@@ -1,6 +1,5 @@
 import { getReasoningConfig as getModelReasoningConfig, type ChatMessages } from '@hominem/ai';
 import { withLengthReminder, type ReplyLengthId } from '@hominem/ai/reply-profile';
-import type { ChatMessageSnapshot } from '@hominem/chat';
 import type { ChatMessageFileRecord, NoteContext } from '@hominem/db/chats';
 import { isObject } from '@hominem/utils';
 
@@ -63,7 +62,7 @@ export function formatUserContentWithContext(
 }
 
 export function buildMessages(
-  history: ChatMessageSnapshot[],
+  history: readonly ChatMessages[],
   currentUserContent: string,
   systemPrompt: string,
   responseLength?: ReplyLengthId,
@@ -73,10 +72,7 @@ export function buildMessages(
   return withLengthReminder(
     [
       { role: 'system', content: systemPrompt },
-      ...history.map((entry): ChatMessages => ({
-        role: entry.role === 'assistant' ? 'assistant' : 'user',
-        content: entry.content,
-      })),
+      ...history,
       { role: 'user', content: currentUserContent },
     ],
     responseLength,
