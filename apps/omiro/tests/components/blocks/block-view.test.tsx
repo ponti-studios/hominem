@@ -1,0 +1,106 @@
+// @vitest-environment jsdom
+import empty from '@hominem/chat/fixtures/blocks/empty.json';
+import groceries from '@hominem/chat/fixtures/blocks/groceries.json';
+import longLabels from '@hominem/chat/fixtures/blocks/long-labels.json';
+import unknownType from '@hominem/chat/fixtures/blocks/unknown-type.json';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type React from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+let fontScale = 1;
+
+vi.mock('react-native', () => ({
+  useWindowDimensions: () => ({ fontScale }),
+  Pressable: ({
+    children,
+    onPress,
+    testID,
+  }: {
+    children: React.ReactNode;
+    onPress?: () => void;
+    testID?: string;
+  }) => (
+    <button data-testid={testID} onClick={onPress}>
+      {children}
+    </button>
+  ),
+  Text: ({ children, testID }: { children: React.ReactNode; testID?: string }) => (
+    <span data-testid={testID}>{children}</span>
+  ),
+  View: ({
+    accessibilityLabel,
+    children,
+    style,
+    testID,
+  }: {
+    accessibilityLabel?: string;
+    children: React.ReactNode;
+    style?: unknown;
+    testID?: string;
+  }) => (
+    <div aria-label={accessibilityLabel} data-style={JSON.stringify(style)} data-testid={testID}>
+      {children}
+    </div>
+  ),
+}));
+vi.mock('~/components/theme', async () => (await import('../../mocks/theme')).themeModuleMock);
+
+const { BlockView } = await import('~/components/blocks/BlockView');
+
+const rows = () => screen.queryAllByTestId(/^block-row-/);
+
+describe('BlockView', () => {
+  afterEach(() => {
+    cleanup();
+    fontScale = 1;
+  });
+
+  it.each([
+    [1, false],
+    [1.9, true],
+  ])('at text scale %s stacks the amount under the name: %s', (scale, stacked) => {
+    fontScale = scale;
+    render(<BlockView input={groceries} />);
+
+    expect(rows()[0].dataset.style?.includes('"flexDirection":"column"')).toBe(stacked);
+  });
+
+  it('shows the total and the newest five rows, then all of them', () => {
+    render(<BlockView input={groceries} />);
+
+    expect(screen.getByText('$412.08')).toBeTruthy();
+    expect(rows()).toHaveLength(5);
+    expect(rows()[0].getAttribute('aria-label')).toBe("Trader Joe's, Dec 21, $64.12");
+
+    fireEvent.click(screen.getByText('Show all 7'));
+    expect(rows()).toHaveLength(7);
+
+    fireEvent.click(screen.getByText('Show less'));
+    expect(rows()).toHaveLength(5);
+  });
+
+  it('says how many matches were not sent', () => {
+    render(<BlockView input={longLabels} />);
+
+    expect(screen.getByText('38 more not shown')).toBeTruthy();
+    expect(screen.queryByTestId('block-list-toggle')).toBeNull();
+  });
+
+  it('says so when nothing matched', () => {
+    render(<BlockView input={empty} />);
+
+    expect(screen.getByText('Nothing to show.')).toBeTruthy();
+  });
+
+  it('shows the fallback text for a type it cannot draw', () => {
+    render(<BlockView input={unknownType} />);
+
+    expect(screen.getByTestId('block-fallback').textContent).toBe(unknownType.fallback);
+  });
+
+  it('draws nothing for something that is not a block', () => {
+    const { container } = render(<BlockView input={{ type: 'list' }} />);
+
+    expect(container.textContent).toBe('');
+  });
+});

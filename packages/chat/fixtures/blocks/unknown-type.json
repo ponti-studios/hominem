@@ -1,0 +1,7 @@
+{
+  "id": "block-future",
+  "type": "hologram",
+  "version": 1,
+  "fallback": "This app can't draw this yet: spending rose 12% this month.",
+  "data": {}
+}

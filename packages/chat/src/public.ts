@@ -25,3 +25,4 @@ export type {
   ProviderToolCallDelta,
   ToolResult,
 } from './generation-machine';
+export * from './blocks';

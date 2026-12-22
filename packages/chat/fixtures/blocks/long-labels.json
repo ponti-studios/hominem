@@ -1,0 +1,20 @@
+{
+  "id": "block-long",
+  "type": "list",
+  "version": 1,
+  "fallback": "2 places with long names.",
+  "data": {
+    "title": "A list title long enough that it has to wrap onto a second line",
+    "rows": [
+      {
+        "id": "a",
+        "title": "An unreasonably long merchant name that should wrap and never push the amount off screen",
+        "subtitle": "Card ending in 0000, posted two days after purchase",
+        "date": "2026-12-20",
+        "value": { "kind": "money", "amount": 1234567.89, "currency": "USD" }
+      },
+      { "id": "b", "title": "Short", "value": { "kind": "text", "text": "Pending" } }
+    ],
+    "totalRows": 40
+  }
+}
