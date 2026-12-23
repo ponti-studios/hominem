@@ -1,0 +1,107 @@
+version: 2
+executionPrerequisite: The local test account is on the new-chat screen.
+steps:
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-chat-menu-button
+      timeoutMs: 10000
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-new-note
+      timeoutMs: 5000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-new-note
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: note-title-input
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: note-title-input
+  - tool: keyboard
+    args:
+      text: Argent note fixture
+      delayMs: 120
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: note-title-input
+      expectedText: Argent note fixture
+  - tap:
+      id: note-body-input
+  - tool: keyboard
+    args:
+      text: Body written by Argent
+      delayMs: 120
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: note-body-input
+      expectedText: Body written by Argent
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: note-actions-button
+      timeoutMs: 20000
+  - tap:
+      id: note-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Argent note fixture
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-new-chat
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-chat-menu-button
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Argent note fixture
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: Argent note fixture
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: note-title-input
+      expectedText: Argent note fixture
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: note-body-input
+      expectedText: Body written by Argent
+      timeoutMs: 10000

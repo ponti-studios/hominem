@@ -1,0 +1,156 @@
+version: 2
+steps:
+  - launch: com.pontistudios.hakumi.dev
+  - tool: open-url
+    args:
+      url: exp+hakumi://expo-development-client/?url={{var:METRO_URL}}&disableOnboarding=1
+  - tool: await-ui-element
+    args:
+      condition: exists
+      selector:
+        identifier: auth-e2e-reset
+      timeoutMs: 30000
+  - await:
+      idle: true
+  - when:
+      visible:
+        id: chat-menu-button
+    steps:
+      - tap:
+          id: chat-menu-button
+  - when:
+      visible:
+        id: new-chat-menu-button
+    steps:
+      - tap:
+          id: new-chat-menu-button
+  - when:
+      visible:
+        id: side-drawer-settings
+    steps:
+      - tool: await-ui-element
+        args:
+          condition: visible
+          selector:
+            identifier: side-drawer-settings
+          timeoutMs: 10000
+      - tap:
+          id: side-drawer-settings
+      - tool: await-ui-element
+        args:
+          condition: visible
+          selector:
+            text: AI USAGE
+          timeoutMs: 10000
+      - tool: await-ui-element
+        args:
+          condition: visible
+          selector:
+            text: test@hominem.localhost
+          timeoutMs: 5000
+      - scroll-to:
+          target:
+            text: Sign out
+      - tool: await-ui-element
+        args:
+          condition: visible
+          selector:
+            text: Sign out
+          timeoutMs: 10000
+      - tap:
+          text: Sign out
+      - tool: await-ui-element
+        args:
+          condition: visible
+          selector:
+            text: Are you sure you want to sign out?
+          timeoutMs: 10000
+      - tap:
+          text: Sign out
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: auth-email-input
+      timeoutMs: 15000
+  - await:
+      idle: true
+  - type:
+      into:
+        id: auth-email-input
+      text: test@hominem.localhost
+      submit: false
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: auth-email-input
+      expectedText: test@hominem.localhost
+      textMatch: contains
+  - tool: keyboard
+    args:
+      key: enter
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: One-time verification code
+      timeoutMs: 15000
+  - tap:
+      id: auth-otp-input-container
+  - script:
+      path: ../scripts/argent-otp.mjs
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: composer-attach-button
+      timeoutMs: 15000
+  - await:
+      idle: true
+  - when:
+      visible:
+        id: chat-menu-button
+    steps:
+      - tap:
+          id: chat-menu-button
+      - tool: await-ui-element
+        args:
+          condition: visible
+          selector:
+            identifier: side-drawer-new-chat
+          timeoutMs: 10000
+      - tap:
+          id: side-drawer-new-chat
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-chat-composer-input
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: new-chat-composer-input
+  - tool: keyboard
+    args:
+      text: Hello from the Argent pilot
+      delayMs: 120
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: new-chat-composer-input
+      expectedText: Hello from the Argent pilot
+  - tap:
+      id: new-chat-submit
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: chat-composer-input
+      timeoutMs: 15000
+  - await:
+      idle: true
+vars:
+  METRO_URL: http%3A%2F%2Flocalhost%3A8082

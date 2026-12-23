@@ -18,14 +18,15 @@ permissions, entitlements or local native modules. `apps/omiro/ios` is generated
 it isn't a source tree. `just mobile doctor` checks your setup, and `just mobile setup` is the first
 thing to run in any new checkout or worktree.
 
-| Need | Run |
-| --- | --- |
-| First run, or a native/config change | `just mobile rebuild` |
-| Everyday JS/TS work | `just mobile run` |
-| CI-equivalent check (format, lint, API build, typecheck, test, export) | `just mobile check` |
-| Maestro evidence on the simulator | `just mobile maestro [flow-or-directory]` |
+| Need                                                                         | Run                                                 |
+| ---------------------------------------------------------------------------- | --------------------------------------------------- |
+| First run, or a native/config change                                         | `just mobile rebuild`                               |
+| Everyday JS/TS work                                                          | `just mobile run`                                   |
+| CI-equivalent check (format, lint, API build, typecheck, test, export)       | `just mobile check`                                 |
+| Maestro evidence on the simulator                                            | `just mobile maestro [flow-or-directory]`           |
+| Argent authentication and chat pilot                                         | `just mobile argent [test-file]`                    |
 | Install the current branch on a plugged-in iPhone (Release config, prod API) | `pnpm --filter @hominem/omiro build:install:device` |
-| JS-only OTA (costs EAS minutes, so check first) | `just mobile update "<message>"` |
+| JS-only OTA (costs EAS minutes, so check first)                              | `just mobile update "<message>"`                    |
 
 ## How it's put together
 
@@ -84,16 +85,16 @@ missing (`--env development|production`, default development). Both read `ASC_KE
 `ASC_ISSUER_ID` and `ASC_KEY_PATH` from your shell. It never turns a capability off, and an app
 group still has to be assigned in the Apple developer portal.
 
-| Module | What it does |
-| --- | --- |
-| `hominem-auth-bridge` | Session cookies, email OTP, profile update and sign-out via `HominemAuth` |
-| `omiro-health` | HealthKit authorization (read-only) and paged weight/workout queries |
-| `omiro-system` | Quick actions, Spotlight indexing, on-device text recognition, HTML to PDF |
-| `omiro-intents` | App Intents and Shortcuts: Add Note, Start Chat, Ask Omiro, Add Task |
-| `on-device-ai` | EventKit calendar access, event summaries, drafts, availability |
-| `reminders` | EventKit Reminders sync |
-| `voice-transcriber` | Speech permission, on-device speech model, live and file transcription |
-| `watch-bridge` | Watch link state, status publishing, commands, durable clip recovery |
+| Module                | What it does                                                               |
+| --------------------- | -------------------------------------------------------------------------- |
+| `hominem-auth-bridge` | Session cookies, email OTP, profile update and sign-out via `HominemAuth`  |
+| `omiro-health`        | HealthKit authorization (read-only) and paged weight/workout queries       |
+| `omiro-system`        | Quick actions, Spotlight indexing, on-device text recognition, HTML to PDF |
+| `omiro-intents`       | App Intents and Shortcuts: Add Note, Start Chat, Ask Omiro, Add Task       |
+| `on-device-ai`        | EventKit calendar access, event summaries, drafts, availability            |
+| `reminders`           | EventKit Reminders sync                                                    |
+| `voice-transcriber`   | Speech permission, on-device speech model, live and file transcription     |
+| `watch-bridge`        | Watch link state, status publishing, commands, durable clip recovery       |
 
 ### Build identity
 
@@ -255,6 +256,14 @@ just mobile maestro apps/omiro/tests/flows/<flow>.yaml
 That reuses the installed dev client with an isolated E2E Metro session, starts a scripted API
 when needed (or reuses one already in scripted mode), and needs Java 17 and a booted simulator.
 The evidence rules and the E2E login runbook are in [AGENTS.md](AGENTS.md).
+
+The Argent pilot runs with `just mobile argent` or with a test path such as
+`just mobile argent apps/omiro/tests/argent/sidebar-navigation.yaml`. It starts the same scripted
+API and isolated Metro session, uses `test@hominem.localhost`, and needs a booted iOS simulator
+with the development client installed. Set `STUDIO_SIM` to choose a simulator when more than one
+is booted. The OTP helper reads the scripted mailbox locally. The current Argent tests cover
+authentication, chat and note journeys, drawer navigation, Settings, Tasks navigation, and symptom
+tracking. The remaining Maestro flows still run with `just mobile maestro`.
 
 Changed native code or config? Also run
 `APP_ENV=development pnpm exec expo prebuild --platform ios --no-install`, `pod install` in `ios/`,

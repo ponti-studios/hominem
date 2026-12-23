@@ -1,0 +1,110 @@
+version: 2
+steps:
+  - run: auth-chat.yaml
+  - tap:
+      id: chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-new-chat
+      timeoutMs: 5000
+  - tap:
+      id: side-drawer-new-chat
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-chat-composer-input
+      timeoutMs: 10000
+  - tap:
+      id: new-chat-composer-input
+  - tool: keyboard
+    args:
+      text: Argent pin fixture
+      delayMs: 120
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: new-chat-composer-input
+      expectedText: Argent pin fixture
+      timeoutMs: 10000
+  - tap:
+      id: new-chat-submit
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: chat-more-button
+      timeoutMs: 15000
+  - tap:
+      id: chat-more-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: chat-actions-menu-pin
+      timeoutMs: 5000
+  - tap:
+      id: chat-actions-menu-pin
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: chat-menu-button
+      timeoutMs: 10000
+  - tap:
+      id: chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Pinned
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Argent pin fixture
+      timeoutMs: 10000
+  - tap:
+      text: Argent pin fixture
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: chat-more-button
+      timeoutMs: 10000
+  - tap:
+      id: chat-more-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Unpin
+      timeoutMs: 5000
+  - tap:
+      id: chat-actions-menu-pin
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: chat-more-button
+      timeoutMs: 10000
+  - tap:
+      id: chat-more-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: chat-actions-menu-archive
+      timeoutMs: 5000
+  - tap:
+      id: chat-actions-menu-archive
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-chat-menu-button
+      timeoutMs: 15000
