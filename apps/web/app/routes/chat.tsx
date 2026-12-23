@@ -24,6 +24,7 @@ import remarkGfm from 'remark-gfm';
 import { z } from 'zod';
 
 import { ToolCall } from '~/components/assistant-ui/elements/tool-call';
+import { ChatConversationLoading, ChatLoadError, ChatStateArt } from '~/components/chat/chat-state';
 import { CodeHeader } from '~/components/chat/code-header';
 import { useSpokenReply } from '~/components/chat/spoken-reply';
 import { useSpeechInput } from '~/components/chat/use-speech-input';
@@ -168,7 +169,10 @@ export default function ChatSpike() {
           </div>
           <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
             {loadingList && (
-              <p className="px-2 text-sm text-muted-foreground">Loading conversations…</p>
+              <div className="chat-state-enter flex items-center gap-1 px-2 text-sm text-muted-foreground">
+                <ChatStateArt compact state="loading" />
+                Loading conversations…
+              </div>
             )}
             {listError && (
               <div className="px-2 text-sm" role="alert">
@@ -319,14 +323,14 @@ function ChatSession({
   }, [baseUrl, chatId, retry]);
   if (error)
     return (
-      <div role="alert" className="pt-6 text-sm">
-        Could not load this conversation.{' '}
-        <button type="button" className="underline" onClick={() => setRetry((value) => value + 1)}>
-          Retry
-        </button>
-      </div>
+      <ChatLoadError
+        onRetry={() => {
+          setError(false);
+          setRetry((value) => value + 1);
+        }}
+      />
     );
-  if (!messages) return <p className="pt-6 text-sm text-muted-foreground">Loading conversation…</p>;
+  if (!messages) return <ChatConversationLoading />;
   return (
     <ChatThread
       baseUrl={baseUrl}
@@ -412,7 +416,7 @@ function ChatThread({
   };
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="chat-state-enter flex min-w-0 flex-1 flex-col">
         <ThreadPrimitive.Root className="flex min-h-0 flex-1 flex-col">
           <ThreadPrimitive.Viewport className="flex flex-1 flex-col gap-4 overflow-y-auto py-6">
             <AuiIf condition={(state) => state.thread.isEmpty}>

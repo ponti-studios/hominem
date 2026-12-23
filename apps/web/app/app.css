@@ -118,6 +118,103 @@
   }
 }
 
+@keyframes chat-state-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes chat-state-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes chat-state-dot {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: translateY(0);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes chat-state-ping {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.chat-state-orbit {
+  transform-origin: 120px 76px;
+  animation: chat-state-orbit 24s linear infinite;
+}
+
+.chat-state-orbit-slow {
+  animation-duration: 36s;
+}
+
+.chat-state-orbit-reverse {
+  animation-direction: reverse;
+  animation-duration: 30s;
+}
+
+.chat-state-float {
+  animation: chat-state-float 4.2s ease-in-out infinite;
+}
+
+.chat-state-dot {
+  animation: chat-state-dot 2.6s ease-in-out infinite;
+}
+
+.chat-state-dot-2 {
+  animation-delay: 0.24s;
+}
+
+.chat-state-dot-3 {
+  animation-delay: 0.48s;
+}
+
+.chat-state-ping {
+  animation: chat-state-ping 2.2s ease-in-out infinite;
+}
+
+@keyframes chat-state-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.chat-state-enter {
+  animation: chat-state-enter 280ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-state-orbit,
+  .chat-state-float,
+  .chat-state-dot,
+  .chat-state-ping,
+  .chat-state-enter {
+    animation: none;
+  }
+}
+
 /* iOS/Android browsers auto-zoom on focus when a form field's font-size is below 16px.
    Target coarse (touch) pointers rather than a width breakpoint: a landscape phone
    is often wider than `md` and would otherwise fall back to a component's md:text-sm.

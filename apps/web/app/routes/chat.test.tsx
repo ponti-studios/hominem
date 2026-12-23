@@ -795,6 +795,66 @@ describe('chat spike', () => {
     expect(await screen.findByText('Service unavailable')).toBeDefined();
   });
 
+  it('shows a designed loading state that animates into the error state, then retries', async () => {
+    let attempts = 0;
+    let releaseMessages: () => void = () => {};
+    const messagesGate = new Promise<void>((resolve) => {
+      releaseMessages = resolve;
+    });
+    server.use(
+      http.get('https://api.test/api/chats', () =>
+        HttpResponse.json({ items: [{ id: 'chat-1', title: 'Broken chat' }], nextCursor: null }),
+      ),
+      http.get('https://api.test/api/chats/chat-1/messages', async () => {
+        attempts += 1;
+        if (attempts === 1) {
+          await messagesGate;
+          return new HttpResponse(null, { status: 500 });
+        }
+        return HttpResponse.json([
+          { id: 'm1', role: 'user', content: 'Recovered message', toolCalls: null },
+        ]);
+      }),
+    );
+    render(<ChatSpike />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Broken chat' }));
+    const loading = await screen.findByRole('status');
+    expect(loading.textContent).toContain('Loading this conversation');
+    expect(loading.className).toContain('chat-state-enter');
+    expect(loading.querySelector('.chat-state-orbit')).not.toBeNull();
+    releaseMessages();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Couldn’t load this conversation');
+    expect(alert.textContent).toContain('Try again');
+    const svg = alert.querySelector('svg');
+    expect(svg?.getAttribute('aria-hidden')).toBe('true');
+    expect(alert.querySelector('.chat-state-orbit')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Recovered message')).toBeDefined();
+    expect(attempts).toBe(2);
+  });
+
+  it('shows the shared loading art in the conversation list until it resolves', async () => {
+    let releaseList: () => void = () => {};
+    const listGate = new Promise<void>((resolve) => {
+      releaseList = resolve;
+    });
+    server.use(
+      http.get('https://api.test/api/chats', async () => {
+        await listGate;
+        return HttpResponse.json({
+          items: [{ id: 'chat-1', title: 'Loaded chat' }],
+          nextCursor: null,
+        });
+      }),
+    );
+    render(<ChatSpike />);
+    const loading = await screen.findByText('Loading conversations…');
+    expect(loading.parentElement?.querySelector('.chat-state-orbit')).not.toBeNull();
+    releaseList();
+    expect(await screen.findByRole('button', { name: 'Loaded chat' })).toBeDefined();
+  });
+
   it('reopens a saved conversation and sends its follow-up to the same chat', async () => {
     server.use(
       http.get('https://api.test/api/chats', () =>
