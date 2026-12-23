@@ -1,6 +1,6 @@
 // A reply with a card says little, because the card already shows the detail. Asking the model
 // wasn't enough, so the limit is held here, for the live text and the saved text alike.
-export const MAX_CARD_REPLY_SENTENCES = 3;
+const MAX_CARD_REPLY_SENTENCES = 3;
 
 // Punctuation before a space ends a sentence, so "£938.66" doesn't. So does a line without any.
 const SENTENCE_END = /[.!?…]+(?=\s)|[^.!?…\s](?=\n)/g;
