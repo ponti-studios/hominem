@@ -2,14 +2,10 @@
 import type { GenerationClientInputEvent } from '@hominem/chat/client';
 import type { ChatMessageDto } from '@hominem/rpc/types';
 import { QueryClient } from '@tanstack/react-query';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ChatMessageItem } from '~/components/chat';
-import {
-  handleChatGenerationEvent,
-  PACE_DELAY_SCALE,
-  resetChatCacheState,
-} from '~/services/chat/chat-cache';
+import { handleChatGenerationEvent, resetChatCacheState } from '~/services/chat/chat-cache';
 import type { ChatGenerationState } from '~/services/chat/chat-generation';
 import { deriveChatRows } from '~/services/chat/chat-rows';
 import { clearLiveChat, getLiveChat } from '~/services/chat/live-turn-store';
@@ -84,78 +80,33 @@ function commit(): GenerationClientInputEvent {
   };
 }
 
-describe('chat cache paced streaming', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
+describe('chat cache streaming', () => {
   afterEach(() => {
-    vi.useRealTimers();
     clearLiveChat(CHAT_ID);
     resetChatCacheState();
   });
 
-  it('reveals a burst of deltas over several ticks and commits after the queue drains', () => {
+  it('shows each delta as soon as it arrives and commits without waiting', () => {
     const queryClient = new QueryClient();
     const read = () => queryClient.getQueryData<ChatMessageItem[]>(chatKeys.messages(CHAT_ID));
     const send = (event: GenerationClientInputEvent) =>
       handleChatGenerationEvent({ queryClient, chatId: CHAT_ID, generation, event });
-
-    for (const char of 'Hello there, friend.') {
-      send(textDelta(char));
-    }
-    send(commit());
-
     const live = () => deriveChatRows(read() ?? [], getLiveChat(CHAT_ID));
+    const streamed = () => getStreamingMessageText(`streaming-${GENERATION_ID}`);
 
-    expect(read()).toBeUndefined();
-    expect(live()).toEqual([]);
-
-    vi.advanceTimersByTime(50);
+    send(textDelta('Hello there, '));
+    expect(streamed()).toBe('Hello there, ');
     const row = live().find((m) => m.isStreaming);
-    const partial = getStreamingMessageText(`streaming-${GENERATION_ID}`);
     expect(row).toBeDefined();
-    expect(read()).toBeUndefined();
-    expect(partial.length).toBeGreaterThan(0);
-    expect(partial.length).toBeLessThan('Hello there, friend.'.length);
 
-    vi.advanceTimersByTime(60 * PACE_DELAY_SCALE);
-    expect(live().filter((m) => m.isStreaming)).toHaveLength(1);
-    expect(live().find((m) => m.isStreaming)?.renderKey).toBe(row?.renderKey);
-    expect(getStreamingMessageText(`streaming-${GENERATION_ID}`).length).toBeGreaterThan(
-      partial.length,
-    );
+    send(textDelta('friend.'));
+    expect(streamed()).toBe(committed.content);
 
-    vi.advanceTimersByTime(1000 * PACE_DELAY_SCALE);
-    const final = live();
-    expect(final.some((m) => m.isStreaming)).toBe(false);
-    expect(getStreamingMessageText(`streaming-${GENERATION_ID}`)).toBe('');
-    expect(final).toEqual([
+    send(commit());
+    expect(streamed()).toBe('');
+    expect(live()).toEqual([
       expect.objectContaining({ role: 'assistant', message: committed.content }),
     ]);
-    expect(final[0]?.renderKey).toBe(row?.renderKey);
-  });
-
-  it('streams text without whitespace, like Chinese, before the commit', () => {
-    const queryClient = new QueryClient();
-    handleChatGenerationEvent({
-      queryClient,
-      chatId: CHAT_ID,
-      generation,
-      event: textDelta('你好，这是一个正在生成的中文回答。'),
-    });
-
-    vi.advanceTimersByTime(300);
-    expect(getStreamingMessageText(`streaming-${GENERATION_ID}`).length).toBeGreaterThan(0);
-
-    handleChatGenerationEvent({ queryClient, chatId: CHAT_ID, generation, event: commit() });
-    vi.advanceTimersByTime(5000);
-  });
-
-  it('commits right away when nothing is queued', () => {
-    const queryClient = new QueryClient();
-    handleChatGenerationEvent({ queryClient, chatId: CHAT_ID, generation, event: commit() });
-    expect(queryClient.getQueryData<ChatMessageItem[]>(chatKeys.messages(CHAT_ID))).toEqual([
-      expect.objectContaining({ message: committed.content }),
-    ]);
+    expect(live()[0]?.renderKey).toBe(row?.renderKey);
   });
 });
