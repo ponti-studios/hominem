@@ -31,6 +31,13 @@ export function buildPaletteIndex(): PaletteItem[] {
   }
   items.push(
     {
+      key: 'action:chat',
+      label: 'Chat',
+      path: '/chat',
+      keywords: 'chat voice assistant ai message',
+      kind: 'action',
+    },
+    {
       key: 'action:usage',
       label: 'Usage',
       path: '/usage',

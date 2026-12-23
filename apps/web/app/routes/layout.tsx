@@ -88,7 +88,12 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
       </div>
 
       {user ? (
-        <AppDock activeDomainId={activeDomain?.id} onSearch={openPalette} user={user} />
+        <AppDock
+          activeDomainId={activeDomain?.id}
+          onSearch={openPalette}
+          pathname={location.pathname}
+          user={user}
+        />
       ) : null}
 
       <CommandPalette onClose={closePalette} open={paletteOpen} />

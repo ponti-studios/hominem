@@ -146,7 +146,23 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
+function openConversations() {
+  fireEvent.click(screen.getByRole('button', { name: 'Show conversations' }));
+}
+
 describe('chat spike', () => {
+  it('removes the Chat page heading and keeps conversations collapsed by default', () => {
+    render(<ChatSpike />);
+    expect(screen.queryByRole('heading', { name: 'Chat' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Conversations' })).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Show conversations' }).getAttribute('aria-expanded'),
+    ).toBe('false');
+    openConversations();
+    expect(screen.getByRole('complementary', { name: 'Conversations' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Hide conversations' })).toBeDefined();
+  });
+
   it('shows an error when speech recognition is unavailable', () => {
     vi.stubGlobal('SpeechRecognition', undefined);
     vi.stubGlobal('webkitSpeechRecognition', undefined);
@@ -778,6 +794,7 @@ describe('chat spike', () => {
       ),
     );
     render(<ChatSpike />);
+    openConversations();
     fireEvent.click(await screen.findByRole('button', { name: 'Saved media' }));
     expect((await screen.findByRole('img', { name: 'Photo' })).getAttribute('src')).toBe(
       'https://files.test/photo.png',
@@ -817,6 +834,7 @@ describe('chat spike', () => {
       }),
     );
     render(<ChatSpike />);
+    openConversations();
     fireEvent.click(await screen.findByRole('button', { name: 'Broken chat' }));
     const loading = await screen.findByRole('status');
     expect(loading.textContent).toContain('Loading this conversation');
@@ -849,6 +867,7 @@ describe('chat spike', () => {
       }),
     );
     render(<ChatSpike />);
+    openConversations();
     const loading = await screen.findByText('Loading conversations…');
     expect(loading.parentElement?.querySelector('.chat-state-orbit')).not.toBeNull();
     releaseList();
@@ -868,6 +887,7 @@ describe('chat spike', () => {
       ),
     );
     render(<ChatSpike />);
+    openConversations();
     fireEvent.click(await screen.findByRole('button', { name: 'Earlier chat' }));
     expect(await screen.findByText('Previous question')).toBeDefined();
     expect((await screen.findByText('Previous answer')).tagName).toBe('STRONG');
@@ -875,6 +895,7 @@ describe('chat spike', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await screen.findByText('Second answer');
     expect(requests).toEqual([{ path: 'follow-up', message: 'Follow up' }]);
+    openConversations();
     fireEvent.click(screen.getByRole('button', { name: /New/ }));
     expect(screen.queryByText('Previous question')).toBeNull();
   });

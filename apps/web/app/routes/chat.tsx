@@ -29,7 +29,6 @@ import { CodeHeader } from '~/components/chat/code-header';
 import { useSpokenReply } from '~/components/chat/spoken-reply';
 import { useSpeechInput } from '~/components/chat/use-speech-input';
 import { VoiceDock, VoiceListeningPanel, VoiceMicButton } from '~/components/chat/voice-ui';
-import { PageHeader } from '~/components/design/page-header';
 import { createChatAdapter } from '~/lib/chat-spike';
 import type { loader as rootLoader } from '~/root';
 
@@ -127,18 +126,6 @@ export default function ChatSpike() {
 
   return (
     <section className="flex h-[calc(100svh-7.5rem)] w-full flex-col sm:h-[calc(100svh-8rem)]">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          aria-label="Toggle conversations"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-          className="rounded-lg p-2 hover:bg-muted md:hidden"
-        >
-          <Menu className="size-5" />
-        </button>
-        <PageHeader title="Chat" />
-      </div>
       <div className="relative flex min-h-0 flex-1 gap-5">
         {open && (
           <button
@@ -148,70 +135,83 @@ export default function ChatSpike() {
             onClick={() => setOpen(false)}
           />
         )}
-        <aside
-          aria-label="Conversations"
-          className={`${open ? 'absolute inset-y-0 left-0 z-20 flex w-64 bg-background shadow-lg' : 'hidden'} flex-col border-r border-border pr-4 pt-6 md:static md:flex md:w-60 md:shrink-0 md:bg-transparent md:shadow-none`}
-        >
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">Conversations</h2>
-            <button
-              type="button"
-              onClick={() => {
-                setSelected(undefined);
-                setCreatedId(undefined);
-                setNewKey((value) => value + 1);
-                setOpen(false);
-              }}
-              className="flex items-center gap-1 rounded-lg px-2 py-1 text-sm hover:bg-muted"
-            >
-              <Plus className="size-4" /> New
-            </button>
-          </div>
-          <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-            {loadingList && (
-              <div className="chat-state-enter flex items-center gap-1 px-2 text-sm text-muted-foreground">
-                <ChatStateArt compact state="loading" />
-                Loading conversations…
-              </div>
-            )}
-            {listError && (
-              <div className="px-2 text-sm" role="alert">
-                Could not load conversations.{' '}
-                <button
-                  type="button"
-                  className="underline"
-                  onClick={() => setRevision((value) => value + 1)}
-                >
-                  Retry
-                </button>
-              </div>
-            )}
-            {!loadingList && !listError && list.length === 0 && (
-              <p className="px-2 text-sm text-muted-foreground">No conversations yet.</p>
-            )}
-            {list.map((chat) => (
+        {open && (
+          <aside
+            aria-label="Conversations"
+            className="absolute inset-y-0 left-0 z-20 flex w-64 flex-col border-r border-border bg-background pr-4 pt-2 shadow-lg md:static md:z-auto md:w-60 md:shrink-0 md:bg-transparent md:shadow-none"
+          >
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold">Conversations</h2>
               <button
-                key={chat.id}
                 type="button"
-                aria-current={(selected ?? createdId) === chat.id ? 'page' : undefined}
                 onClick={() => {
-                  setSelected(chat.id);
+                  setSelected(undefined);
                   setCreatedId(undefined);
+                  setNewKey((value) => value + 1);
                   setOpen(false);
                 }}
-                className={`w-full truncate rounded-lg px-3 py-2 text-left text-sm hover:bg-muted ${(selected ?? createdId) === chat.id ? 'bg-muted font-medium' : ''}`}
+                className="flex items-center gap-1 rounded-lg px-2 py-1 text-sm hover:bg-muted"
               >
-                {chat.title}
+                <Plus className="size-4" /> New
               </button>
-            ))}
-          </div>
-        </aside>
-        <ChatSession
-          key={selected ?? `new-${newKey}`}
-          baseUrl={baseUrl}
-          chatId={selected}
-          onAccepted={onAccepted}
-        />
+            </div>
+            <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+              {loadingList && (
+                <div className="chat-state-enter flex items-center gap-1 px-2 text-sm text-muted-foreground">
+                  <ChatStateArt compact state="loading" />
+                  Loading conversations…
+                </div>
+              )}
+              {listError && (
+                <div className="px-2 text-sm" role="alert">
+                  Could not load conversations.{' '}
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => setRevision((value) => value + 1)}
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+              {!loadingList && !listError && list.length === 0 && (
+                <p className="px-2 text-sm text-muted-foreground">No conversations yet.</p>
+              )}
+              {list.map((chat) => (
+                <button
+                  key={chat.id}
+                  type="button"
+                  aria-current={(selected ?? createdId) === chat.id ? 'page' : undefined}
+                  onClick={() => {
+                    setSelected(chat.id);
+                    setCreatedId(undefined);
+                    setOpen(false);
+                  }}
+                  className={`w-full truncate rounded-lg px-3 py-2 text-left text-sm hover:bg-muted ${(selected ?? createdId) === chat.id ? 'bg-muted font-medium' : ''}`}
+                >
+                  {chat.title}
+                </button>
+              ))}
+            </div>
+          </aside>
+        )}
+        <div className="relative flex min-w-0 flex-1 flex-col">
+          <button
+            type="button"
+            aria-label={open ? 'Hide conversations' : 'Show conversations'}
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+            className="absolute left-0 top-0 z-30 flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+          >
+            <Menu className="size-5" />
+          </button>
+          <ChatSession
+            key={selected ?? `new-${newKey}`}
+            baseUrl={baseUrl}
+            chatId={selected}
+            onAccepted={onAccepted}
+          />
+        </div>
       </div>
     </section>
   );
@@ -418,7 +418,7 @@ function ChatThread({
     <AssistantRuntimeProvider runtime={runtime}>
       <div className="chat-state-enter flex min-w-0 flex-1 flex-col">
         <ThreadPrimitive.Root className="flex min-h-0 flex-1 flex-col">
-          <ThreadPrimitive.Viewport className="flex flex-1 flex-col gap-4 overflow-y-auto py-6">
+          <ThreadPrimitive.Viewport className="flex flex-1 flex-col gap-4 overflow-y-auto pb-6 pt-12">
             <AuiIf condition={(state) => state.thread.isEmpty}>
               <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
                 <svg
