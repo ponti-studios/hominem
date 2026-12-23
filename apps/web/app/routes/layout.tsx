@@ -8,6 +8,7 @@ import { DomainNav } from '~/components/shell/domain-nav';
 import { RouteTransition } from '~/components/shell/route-transition';
 import { userContext } from '~/lib/middleware';
 import { GO_SEQUENCES, domainForPath } from '~/lib/navigation';
+import { cn } from '~/lib/utils';
 
 import type { Route } from './+types/layout';
 
@@ -73,7 +74,12 @@ export default function Layout({ loaderData }: Route.ComponentProps) {
           <main className="flex min-h-0 flex-1 flex-col overflow-auto" ref={scroller}>
             <PageFrame className="flex flex-1 flex-col">
               {activeDomain ? <DomainNav domainId={activeDomain.id} /> : null}
-              <div className="flex flex-1 flex-col pt-6 pb-28 sm:pt-8 sm:pb-32">
+              <div
+                className={cn(
+                  'flex flex-1 flex-col pt-6 sm:pt-8',
+                  location.pathname === '/chat' ? 'pb-24' : 'pb-28 sm:pb-32',
+                )}
+              >
                 <Outlet />
               </div>
             </PageFrame>

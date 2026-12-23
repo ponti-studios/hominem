@@ -20,7 +20,7 @@ export const chatResourceRoutes = new Hono<AppContext>()
     if (!result) throw new NotFoundError('Chat', { chatId });
     return c.json({
       ...toChatDto(result.chat),
-      messages: await toChatMessageDtos(result.messages),
+      messages: await toChatMessageDtos(result.messages, { chatId, ownerUserId: userId }),
     });
   })
   .patch('/', zValidator('json', ChatsUpdateSchema), async (c) => {

@@ -1,8 +1,11 @@
 import { ChatRepository } from '@hominem/db/chats';
 import { db } from '@hominem/db/core';
+import { Hono } from 'hono';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
+import type { AppContext } from '../../rpc/middleware/auth';
+import { chatMessageRoutes } from '../../rpc/routes/chats.$chatId.message';
 import { toChatMessageDtos } from '../../rpc/routes/chats.mapper';
 import {
   ChatGenerationHarness,
@@ -49,7 +52,11 @@ describe('cards a reply carries', () => {
   // What the app reads back: the chat's messages as the REST route sends them.
   async function assistantReply(chatId: string) {
     const messages = await ChatRepository.getMessages(db, chatId);
-    const replies = await toChatMessageDtos(messages.filter((m) => m.role === 'assistant'));
+    if (!test) throw new Error('No test harness');
+    const replies = await toChatMessageDtos(
+      messages.filter((m) => m.role === 'assistant'),
+      { chatId, ownerUserId: test.userId },
+    );
     return replies.at(-1);
   }
 
@@ -62,6 +69,44 @@ describe('cards a reply carries', () => {
     if (!turn.chatId) throw new Error('No chat');
 
     expect(turn.clientState.phase).toBe('committed');
+    expect((await assistantReply(turn.chatId))?.toolResults).toMatchObject([
+      { callId: 'call-spending', toolName: 'spending', error: false },
+    ]);
+    const app = new Hono<AppContext>();
+    const userId = test.userId;
+    app.use('*', async (c, next) => {
+      c.set('auth', {
+        userId,
+        credential: 'session',
+        scopes: [],
+        user: {
+          id: userId,
+          email: 'test@hominem.localhost',
+          name: 'Test',
+          emailVerified: true,
+          image: null,
+          isAdmin: false,
+          createdAt: '',
+          updatedAt: '',
+        },
+      });
+      await next();
+    });
+    app.route('/:id', chatMessageRoutes);
+    const response = await app.request(`/${turn.chatId}/messages`);
+    expect(response.status).toBe(200);
+    const messages = z
+      .array(
+        z.object({
+          toolResults: z
+            .array(z.object({ callId: z.string(), content: z.string(), error: z.boolean() }))
+            .optional(),
+        }),
+      )
+      .parse(await response.json());
+    expect(messages.find((message) => message.toolResults)?.toolResults).toMatchObject([
+      { callId: 'call-spending', content: expect.stringContaining('12'), error: false },
+    ]);
     // The model is told the card is there, so it needn't retell it.
     expect(provider.messages.at(-1)?.at(-1)).toMatchObject({
       role: 'tool',

@@ -1,7 +1,8 @@
 import type { ChatMessageJsonObject, ChatMessageSnapshot, ChatSnapshot } from '@hominem/chat';
-import { ChatRepository, type ChatSourceRecord } from '@hominem/db/chats';
+import { ChatGenerationRepository, ChatRepository, type ChatSourceRecord } from '@hominem/db/chats';
 import { db } from '@hominem/db/core';
 
+import { toToolExchanges } from '../../chat/chat-transcript';
 import { signFileUrl } from './file-urls';
 
 export function toChatDto(record: ChatSnapshot) {
@@ -37,6 +38,7 @@ export async function signMessageFiles(record: ChatMessageSnapshot): Promise<Cha
 export async function toChatMessageDto(
   record: ChatMessageSnapshot,
   blocks?: ChatMessageJsonObject[],
+  toolResults?: ReturnType<typeof toToolExchanges>[number]['result'][],
 ) {
   const { files } = await signMessageFiles(record);
   return {
@@ -49,6 +51,7 @@ export async function toChatMessageDto(
     toolCalls: record.toolCalls,
     // Left out when there are none: generation events carry the same message without the key.
     ...(blocks ? { blocks } : {}),
+    ...(toolResults?.length ? { toolResults } : {}),
     reasoning: record.reasoning,
     parentMessageId: record.parentMessageId,
     createdAt: record.createdAt,
@@ -56,12 +59,31 @@ export async function toChatMessageDto(
   };
 }
 
-export async function toChatMessageDtos(records: ChatMessageSnapshot[]) {
-  const blocks = await ChatRepository.getMessageBlocks(
-    db,
-    records.map((record) => record.id),
+export async function toChatMessageDtos(
+  records: ChatMessageSnapshot[],
+  context: { chatId: string; ownerUserId: string },
+) {
+  const [blocks, events] = await Promise.all([
+    ChatRepository.getMessageBlocks(
+      db,
+      records.map((record) => record.id),
+    ),
+    ChatGenerationRepository.listToolEventsByAssistantMessage(db, {
+      ...context,
+      assistantMessageIds: records
+        .filter((record) => record.role === 'assistant')
+        .map((record) => record.id),
+    }),
+  ]);
+  return Promise.all(
+    records.map((record) =>
+      toChatMessageDto(
+        record,
+        blocks.get(record.id),
+        toToolExchanges(events.get(record.id) ?? []).map((exchange) => exchange.result),
+      ),
+    ),
   );
-  return Promise.all(records.map((record) => toChatMessageDto(record, blocks.get(record.id))));
 }
 
 export function toChatSourceDto(record: ChatSourceRecord) {
