@@ -30,10 +30,6 @@ case "$SERVICE_KEY" in
   web) APP="${FLY_WEB_APP_NAME:?Set FLY_WEB_APP_NAME from the private production reference}" ;;
   redis) APP="${FLY_REDIS_APP_NAME:?Set FLY_REDIS_APP_NAME from the private production reference}" ;;
   database|db) APP="${FLY_DB_APP_NAME:?Set FLY_DB_APP_NAME from the private production reference}" ;;
-  worker|workers)
-    echo "error: workers run inside the API; use 'api'" >&2
-    exit 2
-    ;;
   career|finance)
     echo "error: $SERVICE_KEY has no production Fly app" >&2
     exit 2

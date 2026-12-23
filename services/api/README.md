@@ -1,8 +1,8 @@
 # Hominem API
 
 The Hono HTTP server and BullMQ workers behind everything else: identity (Better Auth), data,
-chat generation, speech, MCP and background jobs. Entry points are `src/index.ts` (HTTP) and
-`src/worker.ts` (jobs). Implementation rules are in [AGENTS.md](AGENTS.md).
+chat generation, speech, MCP and background jobs. The entry point is `src/index.ts`,
+which also runs the jobs when `RUN_WORKERS=true`. Implementation rules are in [AGENTS.md](AGENTS.md).
 
 ## Run it
 
@@ -14,13 +14,12 @@ It listens on `:4040` and shows up at `https://api.hominem.localhost` under the 
 Env bootstrapping for a new worktree and proxy setup are in the
 [`hominem-development` skill](../../.agents/skills/hominem-development/SKILL.md).
 
-| Need | Run |
-| --- | --- |
-| Standalone worker (local) | `pnpm --filter @hominem/api dev:worker` |
-| Full build (browser assets, server and worker bundles, declarations) | `pnpm --filter @hominem/api build` |
-| Tests, with the checked-in test DB and auth profile | `pnpm test --filter=@hominem/api...` |
-| Lint, typecheck, format check | `pnpm lint` / `pnpm typecheck` / `pnpm format:check` (with `--filter=@hominem/api...`) |
-| Sign in as a dev user | `just otp <email>` |
+| Need                                                     | Run                                                                                    |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Full build (browser assets, server bundle, declarations) | `pnpm --filter @hominem/api build`                                                     |
+| Tests, with the checked-in test DB and auth profile      | `pnpm test --filter=@hominem/api...`                                                   |
+| Lint, typecheck, format check                            | `pnpm lint` / `pnpm typecheck` / `pnpm format:check` (with `--filter=@hominem/api...`) |
+| Sign in as a dev user                                    | `just otp <email>`                                                                     |
 
 Don't run the test script against an ambient `DATABASE_URL`. Use the filtered command above.
 After changing a route or schema, run the full build before touching `apps/web` or `packages/rpc`

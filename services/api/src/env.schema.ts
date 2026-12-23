@@ -13,7 +13,6 @@ export const apiSchema = runtimeSchema.extend({
   ...storageSchema.shape,
   ...redisSchema.shape,
   PORT: z.coerce.number().int().positive().optional(),
-  WORKER_PORT: z.coerce.number().int().positive().optional(),
   RUN_WORKERS: z.stringbool().default(false),
   API_URL: z.url().default('https://api.hominem.localhost'),
   MAESTRO_API_ORIGIN: z.url().optional(),

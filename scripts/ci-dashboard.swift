@@ -20,7 +20,7 @@ private let runLimit = 80
 private let commitLimit = 6
 /// In the order a release rolls out. A new deploy workflow needs adding here.
 private let deployWorkflows = [
-  "deploy-db-migrations", "deploy-api", "deploy-workers", "deploy-web",
+  "deploy-db-migrations", "deploy-api", "deploy-web",
 ]
 
 // MARK: - Data

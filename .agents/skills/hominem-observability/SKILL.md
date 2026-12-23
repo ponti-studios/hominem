@@ -9,7 +9,7 @@ Ownership split and the instrumentation privacy contract live in
 the header of `packages/telemetry/src/node.ts` — read it if you need
 the "why" behind what's allowed in telemetry. This skill is the runbook.
 
-New Relic is the primary home for API/worker traces, metrics, and
+New Relic is the primary home for API traces, metrics, and
 privacy-filtered application logs emitted through Hominem's shared logger. It
 also receives Omiro mobile crashes and JavaScript errors. Fly.io is the source
 of truth for complete container stdout/stderr (`fly logs`). Production service
@@ -53,7 +53,7 @@ feature diagnostics inherit the 10% parent sampling ratio.
 ## New Relic logs
 
 The account is in New Relic's **EU region**: NerdGraph is `https://api.eu.newrelic.com/graphql`
-and the OTLP endpoint is `https://otlp.eu01.nr-data.net`. The API and worker need
+and the OTLP endpoint is `https://otlp.eu01.nr-data.net`. The API needs
 `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` (`.../v1/logs`) set as Fly
 secrets; without them `telemetry_initialized` logs `otlpEnabled:false` and nothing is exported.
 Check that line after every deploy.
@@ -91,7 +91,7 @@ SINCE 24 hours ago
 ```sql
 FROM Log
 SELECT count(*)
-WHERE service.name = 'worker'
+WHERE service.name = 'api'
   AND deployment.environment.name = 'production'
   AND failureType IS NOT NULL
 FACET event, failureType
@@ -136,7 +136,7 @@ just health
 just logs otel-collector
 ```
 
-Jaeger: `http://localhost:16686`. Local app logs stay in the API/worker
+Jaeger: `http://localhost:16686`. Local app logs stay in the API
 terminal. Stop with `cd ~/Developer/infra/foundation && just down`.
 
 After deployment: authenticate a controlled web session, play one response,

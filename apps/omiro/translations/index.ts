@@ -494,7 +494,7 @@ const t = {
       needsSetup: 'Server setup is needed before connecting',
       setupTitle: 'Finish Telegram setup',
       setupMessage:
-        'Copy your Hominem account ID and set TELEGRAM_OWNER_USER_ID on the API. Telegram credentials must also be configured on the API and worker.',
+        'Copy your Hominem account ID and set TELEGRAM_OWNER_USER_ID on the API. Telegram credentials must also be configured on the API.',
       copyAccountId: 'Copy account ID',
       ok: 'OK',
       unlinkTitle: 'Unlink Telegram?',

@@ -14,20 +14,6 @@
       "console": "integratedTerminal",
       "autoAttachChildProcesses": true,
       "skipFiles": ["<node_internals>/**"]
-    },
-    {
-      "name": "API worker",
-      "type": "node",
-      "request": "launch",
-      "runtimeExecutable": "${workspaceFolder}/node_modules/.bin/tsx",
-      "runtimeArgs": ["watch", "--tsconfig", "tsconfig.dev.json", "src/worker.ts"],
-      "cwd": "${workspaceFolder}/services/api",
-      "env": {
-        "SERVICE_NAME": "api-worker"
-      },
-      "console": "integratedTerminal",
-      "autoAttachChildProcesses": true,
-      "skipFiles": ["<node_internals>/**"]
     }
   ]
 }

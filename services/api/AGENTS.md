@@ -6,14 +6,14 @@ duplicate or contradict it.
 
 ## Implementation rules
 
-`services/api` is a Hono HTTP server and BullMQ worker. Its entry points are `src/index.ts` for HTTP and `src/worker.ts` for jobs.
+`services/api` is a Hono HTTP server that also runs the BullMQ workers. Its one entry point is `src/index.ts`.
 
 - `AppEnv` in `src/server.ts` declares Hono's context variable map. Auth middleware sets `ctx.var.user`, `ctx.var.userId`, and `ctx.var.auth`; route handlers read those values and do not re-fetch the user.
 - A route lives in `src/routes/<name>.ts` as a `Hono<AppEnv>` instance and is registered from `src/server.ts` with `app.route('/path', myRoutes)`. Apply `authJwtMiddleware` only when its route-specific protection is needed.
 - `src/rpc/app.ts` is the type-safe RPC contract consumed by clients through `@hominem/api/types`. Update affected clients in the same change as an RPC contract change.
 - Use `isServiceError` from `src/errors.ts` for known domain failures. Throw typed errors and let the global handler map them to HTTP responses.
-- Job handlers live in `src/workers/` and register in `src/workers/start-workers.ts`. In production the API server runs workers in-process (`RUN_WORKERS=true` in `FLY_API_CONFIG`); `src/worker.ts` remains as the standalone entry point for local `dev:worker`.
-- Use `pnpm --filter @hominem/api build` for the complete API build (browser assets, server/worker bundles, and declarations). `node build.mjs` builds only the server and worker bundles. Use `pnpm test --filter=@hominem/api...` and `pnpm --filter @hominem/api dev` for its normal lanes.
+- Job handlers live in `src/workers/` and register in `src/workers/start-workers.ts`. The API process runs them when `RUN_WORKERS=true`, set in `FLY_API_CONFIG` in production and in `.env` locally. There is no separate worker service.
+- Use `pnpm --filter @hominem/api build` for the complete API build (browser assets, server bundle, and declarations). `node build.mjs` builds only the server bundle. Use `pnpm test --filter=@hominem/api...` and `pnpm --filter @hominem/api dev` for its normal lanes.
 - Hosted-login browser assets are built by Vite. In development Vite runs in middleware mode inside the API's Node server, so its HMR endpoints share the Portless API origin. In production `pnpm build:assets` emits content-hashed assets and a manifest to `dist/public`; `PageFrame` resolves its CSS and browser entry from that manifest. Never commit generated browser assets or CSS.
 
 - A job takes a fixed number of requests, however much data there is. If an MCP or RPC caller would need to page through rows or write them one at a time to finish a job, add a set-based server operation instead, and test that it does the whole job in one call.
