@@ -20,6 +20,7 @@
     "typecheck": "react-router typegen && rm -rf .cache && tsrs --noEmit"
   },
   "dependencies": {
+    "@assistant-ui/react": "^0.15.44",
     "@base-ui/react": "catalog:",
     "@hominem/env": "workspace:*",
     "@hominem/rpc": "workspace:*",

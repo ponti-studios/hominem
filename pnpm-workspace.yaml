@@ -100,6 +100,7 @@ trustPolicy: needsFix
 blockExoticSubdeps: true
 strictDepBuilds: true
 allowBuilds:
+  '@fails-components/webtransport-transport-http3-quiche': false
   '@openrouter/sdk': true
   '@shopify/react-native-skia': true
   '@swc/core': true
@@ -108,7 +109,11 @@ allowBuilds:
   esbuild: true
   msgpackr-extract: false
   msw: false
+  node-pty: false
   protobufjs: false
+  tree-sitter: false
+  tree-sitter-javascript: false
+  tree-sitter-typescript: false
   unrs-resolver: true
 # live-markdown only needs expensify-common for its built-in ExpensiMark parser, which Omiro replaces with its
 # own. expensify-common drags in a git-hosted subdependency that blockExoticSubdeps (rightly) refuses.
