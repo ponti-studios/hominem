@@ -7,6 +7,8 @@ import { z } from 'zod';
 
 export const MAX_LIST_ROWS = 50;
 export const MAX_CHART_POINTS = 12;
+export const MAX_STATS_FACTS = 4;
+export const MAX_TIMELINE_ITEMS = 12;
 
 export const blockValueSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -59,6 +61,34 @@ export const chartBlockDataSchema = z.object({
   ]),
 });
 
+/** A few headline figures, each a label and its value. */
+export const statsBlockDataSchema = z.object({
+  title: z.string().min(1),
+  subtitle: z.string().min(1).optional(),
+  facts: z
+    .array(z.object({ label: z.string().min(1), value: blockValueSchema }))
+    .min(1)
+    .max(MAX_STATS_FACTS),
+});
+
+/** Things in order. With a `time` they read as a timeline, without one as numbered steps. */
+export const timelineBlockDataSchema = z.object({
+  title: z.string().min(1),
+  subtitle: z.string().min(1).optional(),
+  items: z
+    .array(
+      z.object({
+        time: z.string().min(1).optional(),
+        title: z.string().min(1),
+        detail: z.string().min(1).optional(),
+      }),
+    )
+    .min(1)
+    .max(MAX_TIMELINE_ITEMS),
+  /** How many items matched, when that is more than were sent. */
+  totalItems: z.number().int().nonnegative().optional(),
+});
+
 const blockEnvelope = {
   id: z.string().min(1),
   source: z.object({ toolCallId: z.string().min(1) }).optional(),
@@ -79,13 +109,34 @@ export const chartBlockSchema = z.object({
   data: chartBlockDataSchema,
 });
 
-export const blockSchema = z.discriminatedUnion('type', [listBlockSchema, chartBlockSchema]);
+export const statsBlockSchema = z.object({
+  ...blockEnvelope,
+  type: z.literal('stats'),
+  version: z.literal(1),
+  data: statsBlockDataSchema,
+});
+
+export const timelineBlockSchema = z.object({
+  ...blockEnvelope,
+  type: z.literal('timeline'),
+  version: z.literal(1),
+  data: timelineBlockDataSchema,
+});
+
+export const blockSchema = z.discriminatedUnion('type', [
+  listBlockSchema,
+  chartBlockSchema,
+  statsBlockSchema,
+  timelineBlockSchema,
+]);
 
 export type BlockValue = z.infer<typeof blockValueSchema>;
 export type ListBlockRow = z.infer<typeof listBlockRowSchema>;
 export type ListBlock = z.infer<typeof listBlockSchema>;
 export type ChartUnit = z.infer<typeof chartUnitSchema>;
 export type ChartBlock = z.infer<typeof chartBlockSchema>;
+export type StatsBlock = z.infer<typeof statsBlockSchema>;
+export type TimelineBlock = z.infer<typeof timelineBlockSchema>;
 export type Block = z.infer<typeof blockSchema>;
 /** A block before it is tied to the tool call that produced it. */
 export type BlockDraft = Block extends infer B

@@ -1,0 +1,14 @@
+{
+  "id": "block-steps",
+  "type": "timeline",
+  "version": 1,
+  "fallback": "Renew your passport: 1. Take a new photo. 2. Fill in the form. 3. Post the old passport.",
+  "data": {
+    "title": "Renew your passport",
+    "items": [
+      { "title": "Take a new photo", "detail": "Plain background, no glasses." },
+      { "title": "Fill in the form" },
+      { "title": "Post the old passport" }
+    ]
+  }
+}

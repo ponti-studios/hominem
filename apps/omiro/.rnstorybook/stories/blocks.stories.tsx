@@ -1,7 +1,10 @@
 import empty from '@hominem/chat/fixtures/blocks/empty.json';
 import groceries from '@hominem/chat/fixtures/blocks/groceries.json';
 import longLabels from '@hominem/chat/fixtures/blocks/long-labels.json';
+import monthlyStats from '@hominem/chat/fixtures/blocks/monthly-stats.json';
 import spendingChart from '@hominem/chat/fixtures/blocks/spending-chart.json';
+import steps from '@hominem/chat/fixtures/blocks/steps.json';
+import travelTimeline from '@hominem/chat/fixtures/blocks/travel-timeline.json';
 import unknownType from '@hominem/chat/fixtures/blocks/unknown-type.json';
 import type { Meta, StoryObj } from '@storybook/react-native';
 import { useState } from 'react';
@@ -39,6 +42,9 @@ const story = (input: unknown): StoryObj => ({
 export const Groceries = story(groceries);
 export const LongLabels = story(longLabels);
 export const SpendingChart = story(spendingChart);
+export const MonthlyStats = story(monthlyStats);
+export const TravelTimeline = story(travelTimeline);
+export const Steps = story(steps);
 export const Empty = story(empty);
 export const UnknownType = story(unknownType);
 

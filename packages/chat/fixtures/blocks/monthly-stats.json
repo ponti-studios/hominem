@@ -1,0 +1,15 @@
+{
+  "id": "block-stats",
+  "type": "stats",
+  "version": 1,
+  "fallback": "July 2026: Income 2000.00 USD, Spent 1105.00 USD, Net 895.00 USD.",
+  "data": {
+    "title": "July 2026",
+    "subtitle": "5 transactions",
+    "facts": [
+      { "label": "Income", "value": { "kind": "money", "amount": 2000, "currency": "USD" } },
+      { "label": "Spent", "value": { "kind": "money", "amount": 1105, "currency": "USD" } },
+      { "label": "Net", "value": { "kind": "money", "amount": 895, "currency": "USD" } }
+    ]
+  }
+}

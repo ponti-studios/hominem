@@ -24,6 +24,7 @@ import {
   travelValidateOutputSchema,
 } from '../../schemas/travel-analytics.schema';
 import { registerTool } from '../tool-registry';
+import { travelTimelineBlock } from './travel-timeline-block';
 
 const analyticsReadTool = { readOnly: true, scopes: ['travel:read'], resultCap: 200 } as const;
 
@@ -84,6 +85,7 @@ registerTool(
       'Interleaves dated journey stops with home gaps labelled from Residence periods. Mode: read-only. Use when: the user asks when trips happened or when they were home. Do not use when: they need aggregate counts only. Prerequisites: none. Produces: journey, segment, and residence references.',
     inputSchema: travelTimelineInputSchema,
     outputSchema: travelTimelineOutputSchema,
+    block: travelTimelineBlock,
   },
   (owner, input) => travelTimeline(owner, input),
 );
