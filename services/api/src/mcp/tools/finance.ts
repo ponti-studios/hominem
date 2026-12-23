@@ -102,7 +102,7 @@ import {
   financeRulesOutputSchema,
 } from '../../schemas/finance.schema';
 import { registerTool } from '../tool-registry';
-import { spendingListBlock } from './finance-spending-block';
+import { spendingBlock } from './finance-spending-block';
 
 // Money crosses the MCP boundary in currency units; the services layer keeps cents.
 function mergeResponse(result: MergeFinanceCategoriesResult, dryRun: boolean) {
@@ -214,12 +214,13 @@ registerTool(
     readOnly: true,
     scopes: ['finance:read'],
     resultCap: 50,
-    block: spendingListBlock,
+    block: spendingBlock,
   },
   async (ownerUserId, input) => {
-    const report = await getFinanceSpendingByCategory(ownerUserId, input);
+    const { totalSpentCents, ...report } = await getFinanceSpendingByCategory(ownerUserId, input);
     return {
       ...report,
+      total: totalSpentCents === null ? null : totalSpentCents / 100,
       categories: report.categories.map((category) => ({
         categoryId: category.categoryId,
         categoryName: category.categoryName,

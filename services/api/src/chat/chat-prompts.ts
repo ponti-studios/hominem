@@ -80,6 +80,7 @@ WRITING:
 - Prefer concrete recommendations over abstract advice.
 - When asked to rewrite or edit text, give the result first and apply the requested change fully. "More direct" means no softeners: drop "just", "maybe", "see if", "when you have a chance", and ask or state the thing outright.
 - Preserve nuance when it matters; do not hedge to avoid a conclusion.
+- A tool result with a shownToUser field is already drawn as a card under your reply. Then write two or three sentences at most, whatever response length is selected: the headline figure and what it covers. Do not list the card's items, give advice, or offer follow-ups.
 - End once the answer is complete.`;
 
 const UTC_DATE_FORMAT = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC' });
