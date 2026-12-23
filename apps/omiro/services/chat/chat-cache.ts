@@ -70,181 +70,6 @@ function appendStreamingText({
   startLiveReply(chatId, generationId, () => getCachedMessageIds(queryClient, chatId));
 }
 
-export const PACE_DELAY_SCALE = 3;
-const PACE_FIRST_TICK_MS = 42;
-const PACE_MEDIUM_BACKLOG_CHARS = 48;
-const PACE_LARGE_BACKLOG_CHARS = 120;
-const PACE_VARIATION_MS = [0, 9, 17, 5, 13] as const;
-
-type PacedText = {
-  queue: string;
-  frame: number | null;
-  dueAt: number;
-  onDrain: (() => void)[];
-  finalized: boolean;
-  tick: number;
-  flush: () => void;
-};
-
-const pacedByGeneration = new Map<string, PacedText>();
-
-function wordsPerChunk(queue: string) {
-  if (queue.length >= PACE_LARGE_BACKLOG_CHARS) {
-    return 3;
-  }
-  if (queue.length >= PACE_MEDIUM_BACKLOG_CHARS) {
-    return 2;
-  }
-  return 1;
-}
-
-function isPunctuationBoundary(word: string) {
-  return /[.!?,;:。！？，；：、]$/.test(word);
-}
-
-const CJK_CHAR = /[\u3040-\u30ff\u3400-\u9fff\uff00-\uffef]/;
-
-function takeWordChunk(queue: string, maxWords: number, finalized: boolean): string | null {
-  let cursor = 0;
-  let words = 0;
-
-  while (cursor < queue.length) {
-    while (cursor < queue.length && /\s/.test(queue[cursor]!)) {
-      cursor += 1;
-    }
-    if (cursor >= queue.length) {
-      return finalized ? queue : null;
-    }
-
-    const wordStart = cursor;
-    if (CJK_CHAR.test(queue[cursor]!)) {
-      cursor += 1;
-    } else {
-      while (
-        cursor < queue.length &&
-        !/\s/.test(queue[cursor]!) &&
-        !CJK_CHAR.test(queue[cursor]!)
-      ) {
-        cursor += 1;
-      }
-    }
-    const word = queue.slice(wordStart, cursor);
-    const hasWordBoundary = cursor < queue.length || CJK_CHAR.test(word);
-    words += 1;
-
-    if (words >= maxWords || isPunctuationBoundary(word)) {
-      if (!hasWordBoundary && !finalized && !isPunctuationBoundary(word)) {
-        return null;
-      }
-      while (cursor < queue.length && /\s/.test(queue[cursor]!)) {
-        cursor += 1;
-      }
-      return queue.slice(0, cursor);
-    }
-  }
-
-  return finalized && queue ? queue : null;
-}
-
-function nextPaceDelay(text: string, tick: number) {
-  const words = text.trim().split(/\s+/).length;
-  const base = words >= 3 ? 56 : words === 2 ? 48 : 40;
-  const variation = PACE_VARIATION_MS[tick % PACE_VARIATION_MS.length]!;
-  const end = text.trimEnd();
-  const punctuationPause = /[.!?]["'’”)}\]]*$/.test(end)
-    ? 140
-    : /[,;:]["'’”)}\]]*$/.test(end)
-      ? 55
-      : 0;
-  return (base + variation + punctuationPause) * PACE_DELAY_SCALE;
-}
-
-function paceStreamingText({
-  queryClient,
-  chatId,
-  generationId,
-  text,
-}: {
-  queryClient: QueryClient;
-  chatId: string;
-  generationId: string;
-  text: string;
-}) {
-  if (!text) {
-    return;
-  }
-  let paced = pacedByGeneration.get(generationId);
-  if (!paced) {
-    const created: PacedText = {
-      queue: '',
-      frame: null,
-      dueAt: performance.now() + PACE_FIRST_TICK_MS,
-      onDrain: [],
-      finalized: false,
-      tick: 0,
-      flush: () => {
-        created.frame = null;
-        const now = performance.now();
-        if (now < created.dueAt) {
-          created.frame = requestAnimationFrame(created.flush);
-          return;
-        }
-        const chunk = takeWordChunk(created.queue, wordsPerChunk(created.queue), created.finalized);
-
-        if (!chunk && created.queue && !created.finalized) {
-          created.dueAt = now + PACE_FIRST_TICK_MS;
-          created.frame = requestAnimationFrame(created.flush);
-          return;
-        }
-
-        if (chunk) {
-          created.queue = created.queue.slice(chunk.length);
-          appendStreamingText({ queryClient, chatId, generationId, text: chunk });
-        }
-
-        if (created.queue) {
-          created.tick += 1;
-          created.dueAt = Math.max(created.dueAt + nextPaceDelay(chunk ?? '', created.tick), now);
-          created.frame = requestAnimationFrame(created.flush);
-          return;
-        }
-
-        pacedByGeneration.delete(generationId);
-        for (const done of created.onDrain) {
-          done();
-        }
-      },
-    };
-    created.frame = requestAnimationFrame(created.flush);
-    pacedByGeneration.set(generationId, created);
-    paced = created;
-  }
-  paced.queue += text;
-}
-
-function afterPacedDrain(generationId: string, then: () => void) {
-  const paced = pacedByGeneration.get(generationId);
-  if (!paced) {
-    return false;
-  }
-  paced.finalized = true;
-  paced.onDrain.push(then);
-  paced.dueAt = performance.now() + PACE_FIRST_TICK_MS;
-  paced.frame ??= requestAnimationFrame(paced.flush);
-  return true;
-}
-
-function discardPacedText(generationId: string) {
-  const paced = pacedByGeneration.get(generationId);
-  if (!paced) {
-    return;
-  }
-  if (paced.frame !== null) {
-    cancelAnimationFrame(paced.frame);
-  }
-  pacedByGeneration.delete(generationId);
-}
-
 function triggerAssistantCompletionHaptic() {
   void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
 }
@@ -253,7 +78,6 @@ const committedGenerations = new Set<string>();
 
 export function resetChatCacheState() {
   committedGenerations.clear();
-  pacedByGeneration.clear();
 }
 
 export function playCommittedReplyAudio(
@@ -322,7 +146,7 @@ export function handleChatGenerationEvent({
   }
   if (event.payload.type === 'text-delta') {
     markVoiceTiming('first-words');
-    paceStreamingText({
+    appendStreamingText({
       queryClient,
       chatId,
       generationId: event.generationId,
@@ -334,17 +158,13 @@ export function handleChatGenerationEvent({
     markVoiceTiming('reply-committed');
     playCommittedReplyAudio(event.payload.message, event.generationId);
     const { generationId } = event;
-    const apply = () =>
-      applyGenerationCommitted({
-        queryClient,
-        chatId,
-        generationId,
-        message: event.payload.message,
-        targetMessageId: generation.targetMessageId,
-      });
-    if (!afterPacedDrain(generationId, apply)) {
-      apply();
-    }
+    applyGenerationCommitted({
+      queryClient,
+      chatId,
+      generationId,
+      message: event.payload.message,
+      targetMessageId: generation.targetMessageId,
+    });
     return;
   }
   if (event.type === 'generation.cancelled' || event.type === 'generation.failed') {
@@ -352,7 +172,6 @@ export function handleChatGenerationEvent({
       event.generationId,
       event.type === 'generation.cancelled' ? 'cancelled' : 'failed',
     );
-    discardPacedText(event.generationId);
     clearStreamingMessageText(streamingIdFor(event.generationId));
     dropLiveReply(chatId, event.generationId);
   }
@@ -365,21 +184,16 @@ export function handleChatGenerationEvent({
   }
   if (event.type === 'confirmation.required') {
     const { generationId } = event;
-    const handOver = () => {
-      void invalidateChatQueries(queryClient, chatId).then(() => {
-        const knownIds = getLiveChat(chatId).turn?.knownIds;
-        const items = queryClient.getQueryData<ChatMessageItem[]>(chatKeys.messages(chatId)) ?? [];
-        const candidates = items.filter(
-          (item) => item.role === 'assistant' && !knownIds?.has(item.id),
-        );
-        const adopted = candidates[candidates.length - 1];
-        clearStreamingMessageText(streamingIdFor(generationId));
-        dropLiveReply(chatId, generationId, adopted?.id);
-      });
-    };
-    if (!afterPacedDrain(generationId, handOver)) {
-      handOver();
-    }
+    void invalidateChatQueries(queryClient, chatId).then(() => {
+      const knownIds = getLiveChat(chatId).turn?.knownIds;
+      const items = queryClient.getQueryData<ChatMessageItem[]>(chatKeys.messages(chatId)) ?? [];
+      const candidates = items.filter(
+        (item) => item.role === 'assistant' && !knownIds?.has(item.id),
+      );
+      const adopted = candidates[candidates.length - 1];
+      clearStreamingMessageText(streamingIdFor(generationId));
+      dropLiveReply(chatId, generationId, adopted?.id);
+    });
     return;
   }
   if (
