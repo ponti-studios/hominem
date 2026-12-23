@@ -119,4 +119,27 @@ describe('cards a reply carries', () => {
 
     expect((await assistantReply(paused.chatId))?.blocks).toMatchObject([{ id: 'call-spending' }]);
   });
+
+  it('only tells the model about cards the reply will carry', async () => {
+    const names = ['first', 'second', 'third', 'fourth'];
+    const provider = scriptedProvider([
+      multipleToolCallTurn(names.map((name) => ({ name, id: `call-${name}`, arguments: '{}' }))),
+      textTurn('Done.'),
+    ]);
+    test = await ChatGenerationHarness.create({ provider });
+    for (const name of names) test.tools.add(tool(name, { block: card }));
+
+    const turn = await test.chat.start({ title: 'Spending', message: 'All four?' });
+    if (!turn.chatId) throw new Error('No chat');
+
+    const told = (provider.messages.at(-1) ?? [])
+      .filter((message) => message.role === 'tool')
+      .map((message) => String(message.content).includes('shownToUser'));
+    expect(told).toEqual([true, true, true, false]);
+    expect((await assistantReply(turn.chatId))?.blocks).toMatchObject([
+      { id: 'call-first' },
+      { id: 'call-second' },
+      { id: 'call-third' },
+    ]);
+  });
 });
