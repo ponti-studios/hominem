@@ -1,28 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SERVICE_KEY="${1:-api}"
-shift || true
-
-case "$SERVICE_KEY" in
-  api) APP="${FLY_API_APP_NAME:?Set FLY_API_APP_NAME from the private production reference}" ;;
-  worker|workers) APP="${FLY_WORKER_APP_NAME:?Set FLY_WORKER_APP_NAME from the private production reference}" ;;
-  web) APP="${FLY_WEB_APP_NAME:?Set FLY_WEB_APP_NAME from the private production reference}" ;;
-  redis) APP="${FLY_REDIS_APP_NAME:?Set FLY_REDIS_APP_NAME from the private production reference}" ;;
-  database|db) APP="${FLY_DB_APP_NAME:?Set FLY_DB_APP_NAME from the private production reference}" ;;
-  career|finance)
-    echo "error: $SERVICE_KEY has no production Fly app" >&2
-    exit 2
-    ;;
-  *)
-    echo "error: unknown service '$SERVICE_KEY' (expected api, worker, web, redis, or database)" >&2
-    exit 2
-    ;;
-esac
-
 usage() {
   cat >&2 <<'USAGE'
-Usage: scripts/fly-logs.sh [api|worker|web|redis|database] [options]
+Usage: scripts/fly-logs.sh [api|web|redis|database] [options]
 
 Prints logs for the active Fly app for the selected service.
 Fly keeps a short buffer, so use New Relic for anything older.
@@ -34,10 +15,34 @@ Options:
 USAGE
 }
 
-if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
-  usage
-  exit 0
-fi
+for arg in "$@"; do
+  if [[ "$arg" == "--help" || "$arg" == "-h" ]]; then
+    usage
+    exit 0
+  fi
+done
+
+SERVICE_KEY="${1:-api}"
+shift || true
+
+case "$SERVICE_KEY" in
+  api) APP="${FLY_API_APP_NAME:?Set FLY_API_APP_NAME from the private production reference}" ;;
+  web) APP="${FLY_WEB_APP_NAME:?Set FLY_WEB_APP_NAME from the private production reference}" ;;
+  redis) APP="${FLY_REDIS_APP_NAME:?Set FLY_REDIS_APP_NAME from the private production reference}" ;;
+  database|db) APP="${FLY_DB_APP_NAME:?Set FLY_DB_APP_NAME from the private production reference}" ;;
+  worker|workers)
+    echo "error: workers run inside the API; use 'api'" >&2
+    exit 2
+    ;;
+  career|finance)
+    echo "error: $SERVICE_KEY has no production Fly app" >&2
+    exit 2
+    ;;
+  *)
+    echo "error: unknown service '$SERVICE_KEY' (expected api, web, redis, or database)" >&2
+    exit 2
+    ;;
+esac
 
 command -v fly >/dev/null || { echo 'error: fly CLI is required' >&2; exit 2; }
 

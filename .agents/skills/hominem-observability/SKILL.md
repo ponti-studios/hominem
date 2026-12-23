@@ -22,14 +22,14 @@ credentials or New Relic user API keys in a Web or mobile bundle.
 ```bash
 fly logs -a "$FLY_API_APP_NAME"              # live tail
 fly logs -a "$FLY_API_APP_NAME" --no-tail    # recent buffer
-fly logs -a "$FLY_WORKER_APP_NAME" --no-tail | grep -E 'error|warn'
+fly logs -a "$FLY_API_APP_NAME" --no-tail | grep -E 'error|warn'  # includes workers
 ```
 
 Production app names and retired app inventory are in the private Notion
 reference. `scripts/fly-logs.sh <service>` uses the corresponding
 `FLY_*_APP_NAME` environment variable. Open the configured New Relic account
 and use the OTLP endpoint supplied through the `Production` environment;
-configure API/worker export with `infra/fly/enable-newrelic.sh`.
+configure API export (workers included) with `infra/fly/enable-newrelic.sh`.
 
 For aggregate database verification (reconciliation state, missing usage
 events, current-month feature totals — no individual user data):

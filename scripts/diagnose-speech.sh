@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Fly only keeps a short log buffer, so this looks at whatever is still in it.
-echo "Speech diagnosis (Fly: active API and worker apps)"
+echo "Speech diagnosis (Fly: API app, which also runs the workers)"
 echo
 
 show_logs() {
@@ -15,7 +15,6 @@ show_logs() {
 }
 
 show_logs api
-show_logs worker
 
 echo "--- recent production failures ---"
 "$(dirname "$0")/fly-logs.sh" api --json \
