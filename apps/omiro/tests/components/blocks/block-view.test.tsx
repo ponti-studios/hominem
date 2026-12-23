@@ -2,6 +2,7 @@
 import empty from '@hominem/chat/fixtures/blocks/empty.json';
 import groceries from '@hominem/chat/fixtures/blocks/groceries.json';
 import longLabels from '@hominem/chat/fixtures/blocks/long-labels.json';
+import spendingChart from '@hominem/chat/fixtures/blocks/spending-chart.json';
 import unknownType from '@hominem/chat/fixtures/blocks/unknown-type.json';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type React from 'react';
@@ -77,6 +78,20 @@ describe('BlockView', () => {
 
     fireEvent.click(screen.getByText('Show less'));
     expect(rows()).toHaveLength(5);
+  });
+
+  it('draws each bar in proportion to the largest, with its label and amount', () => {
+    render(<BlockView input={spendingChart} />);
+    const bars = screen.getAllByTestId(/^block-bar-/);
+
+    expect(bars.map((bar) => bar.getAttribute('aria-label'))).toEqual([
+      'Rent, $1,450.00',
+      'Groceries, $412.08',
+      'Dining, $186.40',
+      'Other, $92.15',
+    ]);
+    expect(bars[0].lastElementChild?.getAttribute('data-style')).toContain('"width":"100%"');
+    expect(screen.getByText('$2,140.63')).toBeTruthy();
   });
 
   it('says how many matches were not sent', () => {

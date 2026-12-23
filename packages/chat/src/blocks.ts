@@ -6,6 +6,7 @@ import { z } from 'zod';
 // unknown keys, so a newer server can add an optional field without breaking older apps.
 
 export const MAX_LIST_ROWS = 50;
+export const MAX_CHART_POINTS = 12;
 
 export const blockValueSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -34,6 +35,30 @@ export const listBlockDataSchema = z.object({
   totalRows: z.number().int().nonnegative().optional(),
 });
 
+/** What every number in a chart measures, so one chart never mixes currencies or units. */
+export const chartUnitSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('money'), currency: z.string().regex(/^[A-Z]{3}$/) }),
+  z.object({ kind: z.literal('number'), suffix: z.string().min(1).optional() }),
+]);
+
+export const chartPointSchema = z.object({ x: z.string().min(1), y: z.number().nonnegative() });
+
+// A new mark or a second series is a shape an older app can't draw, so it fails to parse there and
+// shows the fallback.
+export const chartBlockDataSchema = z.object({
+  title: z.string().min(1),
+  subtitle: z.string().min(1).optional(),
+  total: blockValueSchema.optional(),
+  mark: z.literal('bar'),
+  unit: chartUnitSchema,
+  series: z.tuple([
+    z.object({
+      name: z.string().min(1),
+      points: z.array(chartPointSchema).min(1).max(MAX_CHART_POINTS),
+    }),
+  ]),
+});
+
 const blockEnvelope = {
   id: z.string().min(1),
   source: z.object({ toolCallId: z.string().min(1) }).optional(),
@@ -47,11 +72,20 @@ export const listBlockSchema = z.object({
   data: listBlockDataSchema,
 });
 
-export const blockSchema = z.discriminatedUnion('type', [listBlockSchema]);
+export const chartBlockSchema = z.object({
+  ...blockEnvelope,
+  type: z.literal('chart'),
+  version: z.literal(1),
+  data: chartBlockDataSchema,
+});
+
+export const blockSchema = z.discriminatedUnion('type', [listBlockSchema, chartBlockSchema]);
 
 export type BlockValue = z.infer<typeof blockValueSchema>;
 export type ListBlockRow = z.infer<typeof listBlockRowSchema>;
 export type ListBlock = z.infer<typeof listBlockSchema>;
+export type ChartUnit = z.infer<typeof chartUnitSchema>;
+export type ChartBlock = z.infer<typeof chartBlockSchema>;
 export type Block = z.infer<typeof blockSchema>;
 /** A block before it is tied to the tool call that produced it. */
 export type BlockDraft = Block extends infer B

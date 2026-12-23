@@ -169,6 +169,12 @@ export const financeSpendingByCategoryOutputSchema = z.object({
   from: z.string(),
   to: z.string(),
   currencyCode: z.string().nullable(),
+  total: z
+    .number()
+    .nullable()
+    .describe(
+      'All matching spending, including categories past the limit. Null across currencies.',
+    ),
   truncated: z.boolean(),
   categories: z.array(
     z.object({

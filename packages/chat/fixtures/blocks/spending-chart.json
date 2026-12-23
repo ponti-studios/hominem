@@ -1,0 +1,43 @@
+{
+  "type": "chart",
+  "version": 1,
+  "id": "spending-by-category",
+  "fallback": "Spending by category, Nov 23 – Dec 23: Rent 1450.00 USD, Groceries 412.08 USD, Dining 186.40 USD, Other 92.15 USD.",
+  "data": {
+    "title": "Spending by category",
+    "subtitle": "Nov 23 – Dec 23",
+    "total": {
+      "kind": "money",
+      "amount": 2140.63,
+      "currency": "USD"
+    },
+    "mark": "bar",
+    "unit": {
+      "kind": "money",
+      "currency": "USD"
+    },
+    "series": [
+      {
+        "name": "Spent",
+        "points": [
+          {
+            "x": "Rent",
+            "y": 1450
+          },
+          {
+            "x": "Groceries",
+            "y": 412.08
+          },
+          {
+            "x": "Dining",
+            "y": 186.4
+          },
+          {
+            "x": "Other",
+            "y": 92.15
+          }
+        ]
+      }
+    ]
+  }
+}

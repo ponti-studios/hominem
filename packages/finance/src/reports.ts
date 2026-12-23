@@ -241,7 +241,11 @@ export async function getFinanceSpendingByCategory(
     transactionCount: Number(row.transactionCount),
   }));
 
-  const currencyRows = await spending().select('t.currencyCode').distinct().execute();
+  // Every matching transaction, so the total still covers categories the limit left out.
+  const currencyRows = await spending()
+    .select((eb) => ['t.currencyCode as currencyCode', eb.fn.sum<number>('t.amount').as('net')])
+    .groupBy('t.currencyCode')
+    .execute();
   const currencies = currencyRows.map((row) => row.currencyCode);
   const currencyCode = currencies.length === 1 ? (currencies[0] ?? null) : null;
   const warnings = [
@@ -283,6 +287,8 @@ export async function getFinanceSpendingByCategory(
     from: fromDate,
     to: toDate,
     currencyCode,
+    // Null across currencies, which never add up.
+    totalSpentCents: currencyCode ? Math.abs(toCents(currencyRows[0]?.net ?? 0)) : null,
     categories,
     transactions,
     truncated,

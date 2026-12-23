@@ -3,12 +3,23 @@ import { describe, expect, it } from 'vitest';
 import empty from '../fixtures/blocks/empty.json';
 import groceries from '../fixtures/blocks/groceries.json';
 import longLabels from '../fixtures/blocks/long-labels.json';
+import spendingChart from '../fixtures/blocks/spending-chart.json';
 import unknownType from '../fixtures/blocks/unknown-type.json';
 import { MAX_LIST_ROWS, parseBlock } from './blocks';
 
 describe('parseBlock', () => {
-  it.each([groceries, longLabels, empty])('accepts the $id example', (fixture) => {
+  it.each([groceries, longLabels, empty, spendingChart])('accepts the $id example', (fixture) => {
     expect(parseBlock(fixture).status).toBe('ready');
+  });
+
+  it.each([
+    ['a mark it cannot draw', { mark: 'donut' }],
+    ['a second series', { series: [...spendingChart.data.series, ...spendingChart.data.series] }],
+    ['a negative bar', { series: [{ name: 'Spent', points: [{ x: 'Rent', y: -1 }] }] }],
+  ])('falls back to text for %s', (_, change) => {
+    const block = { ...spendingChart, data: { ...spendingChart.data, ...change } };
+
+    expect(parseBlock(block)).toEqual({ status: 'fallback', fallback: spendingChart.fallback });
   });
 
   it('keeps the grocery total equal to the sum of its rows', () => {

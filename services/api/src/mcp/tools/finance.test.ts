@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { structuredContent } from '../../testkit/fixtures/mcp-content';
 import { callTool } from '../tool-registry';
 import './finance';
-import { spendingListBlock } from './finance-spending-block';
+import { spendingBlock } from './finance-spending-block';
 
 const userId = 'f1000000-0000-4000-8000-000000000001';
 
@@ -230,7 +230,7 @@ describe('finance_spending_by_category', () => {
         spent: 50,
       },
     ]);
-    expect(spendingListBlock(data)).toEqual({
+    expect(spendingBlock(data)).toEqual({
       type: 'list',
       version: 1,
       fallback: 'Food & Drink: 50.00 USD across 1 transaction.',
@@ -251,15 +251,60 @@ describe('finance_spending_by_category', () => {
     });
   });
 
-  it('has no card for a breakdown across categories', async () => {
-    const data = resultContent(
-      await callTool(userId, 'finance_spending_by_category', {
-        from: '2026-06-30',
-        to: '2026-07-20',
-      }),
-    );
-    expect(data.transactions).toEqual([]);
-    expect(spendingListBlock(data)).toBeNull();
+  it('charts a breakdown, rolling what the limit left out into Other', async () => {
+    const ids = ['f1000004-0000-4000-8000-000000000081', 'f1000004-0000-4000-8000-000000000082'];
+    const sample = { accountId: checkingId, postedOn: '2026-04-02', description: 'chart sample' };
+    const range = { from: '2026-04-01', to: '2026-04-03' };
+    try {
+      await seedTransactions(userId, [
+        { ...sample, id: ids[0]!, amount: -30, categoryId: foodId },
+        { ...sample, id: ids[1]!, amount: -12.5, categoryId: transportId },
+      ]);
+      const all = resultContent(await callTool(userId, 'finance_spending_by_category', range));
+      expect(spendingBlock(all)).toMatchObject({
+        type: 'chart',
+        data: {
+          total: { kind: 'money', amount: 42.5, currency: 'USD' },
+          series: [{ points: [{ y: 30 }, { y: 12.5 }] }],
+        },
+      });
+
+      const top = resultContent(
+        await callTool(userId, 'finance_spending_by_category', { ...range, limit: 2 }),
+      );
+      expect(top.total).toBe(42.5);
+    } finally {
+      await removeTransactions(...ids);
+    }
+  });
+
+  it('adds an Other bar when the report is truncated', () => {
+    const row = (categoryName: string, spent: number) => ({
+      categoryId: categoryName,
+      categoryName,
+      currencyCode: 'USD',
+      spent,
+      transactionCount: 1,
+    });
+    const report = {
+      from: '2026-04-01',
+      to: '2026-04-03',
+      currencyCode: 'USD',
+      total: 50.3,
+      categories: [row('Rent', 30.1), row('Food', 12.1)],
+      transactions: [],
+      truncated: true,
+      warnings: [],
+    };
+
+    expect(spendingBlock(report)).toMatchObject({
+      fallback:
+        'Spending by category, Apr 1 – Apr 3: Rent 30.10 USD, Food 12.10 USD, Other 8.10 USD.',
+    });
+    expect(spendingBlock({ ...report, from: '2025-04-01' })).toMatchObject({
+      data: { subtitle: 'Apr 1, 2025 – Apr 3, 2026' },
+    });
+    expect(spendingBlock({ ...report, currencyCode: null, total: null })).toBeNull();
   });
 
   it('has no card when the limit cut a currency out of the total', async () => {
@@ -279,7 +324,7 @@ describe('finance_spending_by_category', () => {
         }),
       );
       expect(data.truncated).toBe(true);
-      expect(spendingListBlock(data)).toBeNull();
+      expect(spendingBlock(data)).toBeNull();
     } finally {
       await removeTransactions(...ids);
     }

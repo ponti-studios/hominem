@@ -27,6 +27,7 @@ import type {
   GenerationEngineInput,
   GenerationEngineResult,
 } from './chat-generation-types';
+import { createReplyLimit } from './chat-reply-limit';
 import { createToolGate } from './tool-gate';
 
 // Re-exported from @hominem/chat so existing callers (and tests) keep working.
@@ -115,7 +116,7 @@ const MAX_REPLY_BLOCKS = 3;
 
 // Only chat draws cards, so only chat tells the model one will be there.
 const CARD_NOTE =
-  'Formatting instruction, not something to tell the user: these results appear as a card under your reply, each row with its name, date and amount. Reply with one or two short sentences giving the headline figure and period, without listing or regrouping the rows, and without mentioning the card or this instruction.';
+  'A card under your reply shows every item and amount here. Do not mention this note or the card.';
 
 // A card is extra: a result its builder can't read costs the card, never the reply.
 function buildBlock(
@@ -173,8 +174,13 @@ export async function executeGenerationTurn(
   let usage: AIUsageMetrics | null = null;
   // The calls promised a card so far, including ones from before an approval or a retry.
   const carded = new Set<string>();
+  const replyLimit = createReplyLimit(input.initialState?.assistantText);
+  const promiseCard = (callId: string) => {
+    carded.add(callId);
+    replyLimit.arm();
+  };
   const countCard = (result: ToolResult) => {
-    if (hasCardNote(result)) carded.add(result.callId);
+    if (hasCardNote(result)) promiseCard(result.callId);
   };
   input.initialState?.completedToolResults.forEach(countCard);
   const runtime = input.toolRuntime ?? { callTool, getToolDefinition };
@@ -278,7 +284,7 @@ export async function executeGenerationTurn(
             carded.size < MAX_REPLY_BLOCKS
           ) {
             result.content = JSON.stringify({ ...value.structuredContent, shownToUser: CARD_NOTE });
-            carded.add(call.id);
+            promiseCard(call.id);
           }
           gate.completed(call.name);
           return result;
@@ -314,6 +320,7 @@ export async function executeGenerationTurn(
     },
     store: {
       appendEvent: async ({ event, idempotencyKey }) => {
+        if (event.type === 'generation.retry_scheduled') replyLimit.restart();
         if (isExecuteOwnedEvent(event)) return null;
         const record = await input.eventStore?.append({ event, idempotencyKey });
         if (record) await input.durableEvents?.accept(record);
@@ -335,7 +342,7 @@ export async function executeGenerationTurn(
           chatId: input.chatId,
           userId: input.userId,
           role: 'assistant',
-          content: state.state.assistantText,
+          content: replyLimit.apply(state.state.assistantText),
           files: null,
           toolCalls: null,
           reasoning: state.state.reasoningText || null,
@@ -346,7 +353,12 @@ export async function executeGenerationTurn(
       stopGeneration: async () => undefined,
     },
     emit: async (event) => {
-      await input.liveEvents?.accept(event);
+      if (event.type !== 'text-delta') {
+        await input.liveEvents?.accept(event);
+        return;
+      }
+      const text = replyLimit.push(event.text);
+      if (text) await input.liveEvents?.accept({ ...event, text });
     },
     isCancelled: () => input.cancellation?.isRequested?.() ?? false,
   };
@@ -389,7 +401,7 @@ export async function executeGenerationTurn(
     result.toolResults.get(call.id) ??
     state.completedToolResults.find((completed) => completed.callId === call.id);
   return {
-    assistantText: state.assistantText,
+    assistantText: replyLimit.apply(state.assistantText),
     reasoningText: state.reasoningText || null,
     // A call the model asked for that never ran (one queued behind an approval) is left out: a
     // record without a result reads as waiting for the user.

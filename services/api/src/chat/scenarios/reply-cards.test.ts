@@ -142,4 +142,22 @@ describe('cards a reply carries', () => {
       { id: 'call-third' },
     ]);
   });
+
+  it('stops a reply with a card after three sentences, live and saved', async () => {
+    const provider = scriptedProvider([
+      callTurn('spending'),
+      textTurn('One. Two. Three. Four. Five.'),
+    ]);
+    test = await ChatGenerationHarness.create({ provider });
+    test.tools.add(tool('spending', { block: card }));
+
+    const turn = await test.chat.start({ title: 'Spending', message: 'Groceries?' });
+    if (!turn.chatId) throw new Error('No chat');
+
+    expect((await assistantReply(turn.chatId))?.content).toBe('One. Two. Three.');
+    const live = turn.liveEvents
+      .map((event) => (event.type === 'text-delta' ? event.payload.text : ''))
+      .join('');
+    expect(live).toBe('One. Two. Three.');
+  });
 });

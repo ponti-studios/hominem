@@ -3,14 +3,22 @@ import { Text } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 
+import { ChartBlockView } from './ChartBlockView';
 import { ListBlockView } from './ListBlockView';
 
-// One entry per block type: adding a type to the catalog fails typecheck until it can be drawn.
-const renderers: {
-  [Type in Block['type']]: (block: Extract<Block, { type: Type }>) => React.ReactNode;
-} = {
-  list: (block) => <ListBlockView block={block} />,
-};
+// Adding a type to the catalog fails typecheck here until it can be drawn.
+function renderBlock(block: Block): React.ReactNode {
+  switch (block.type) {
+    case 'chart':
+      return <ChartBlockView block={block} />;
+    case 'list':
+      return <ListBlockView block={block} />;
+    default: {
+      const unknown: never = block;
+      return unknown;
+    }
+  }
+}
 
 /** Draws one block from untrusted JSON. */
 export function BlockView({ input }: { input: unknown }) {
@@ -29,5 +37,5 @@ export function BlockView({ input }: { input: unknown }) {
       </Text>
     );
   }
-  return renderers[parsed.block.type](parsed.block);
+  return renderBlock(parsed.block);
 }
