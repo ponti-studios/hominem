@@ -7,6 +7,7 @@ export function createChatMessageStyles(theme: Theme) {
     messageUser: { alignItems: 'flex-end' as const },
     messageAssistant: { alignItems: 'flex-start' as const },
     content: { gap: 8 },
+    block: { width: '100%' as const, marginTop: 8 },
     imageRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },
     image: {
       width: 128,

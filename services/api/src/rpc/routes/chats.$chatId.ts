@@ -6,7 +6,7 @@ import { ChatsUpdateSchema } from '../../schemas/chats.schema';
 import { NotFoundError } from '../errors';
 import type { AppContext } from '../middleware/auth';
 import { zValidator } from '../validator';
-import { toChatDto, toChatMessageDto } from './chats.mapper';
+import { toChatDto, toChatMessageDtos } from './chats.mapper';
 import { getChatId } from './chats.route-helpers';
 
 export const chatResourceRoutes = new Hono<AppContext>()
@@ -20,7 +20,7 @@ export const chatResourceRoutes = new Hono<AppContext>()
     if (!result) throw new NotFoundError('Chat', { chatId });
     return c.json({
       ...toChatDto(result.chat),
-      messages: await Promise.all(result.messages.map(toChatMessageDto)),
+      messages: await toChatMessageDtos(result.messages),
     });
   })
   .patch('/', zValidator('json', ChatsUpdateSchema), async (c) => {

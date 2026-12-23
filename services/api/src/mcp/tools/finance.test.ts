@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { structuredContent } from '../../testkit/fixtures/mcp-content';
 import { callTool } from '../tool-registry';
 import './finance';
+import { spendingListBlock } from './finance-spending-block';
 
 const userId = 'f1000000-0000-4000-8000-000000000001';
 
@@ -26,6 +27,7 @@ type TestResultContent = {
   transactions?: TestResultRow[];
   currencyCode?: string;
   categories?: TestResultRow[];
+  [key: string]: unknown;
 };
 
 const resultContent = structuredContent<TestResultContent>;
@@ -205,6 +207,59 @@ describe('finance_spending_by_category', () => {
       spent: 25,
       transactionCount: 1,
     });
+  });
+
+  it('lists the transactions behind one category, under the same rules as its total', async () => {
+    const window = { from: '2026-06-30', to: '2026-07-20' };
+    const data = resultContent(
+      await callTool(userId, 'finance_spending_by_category', {
+        ...window,
+        category: 'food & drink',
+      }),
+    );
+
+    expect(data.categories).toEqual([
+      expect.objectContaining({ categoryName: 'Food & Drink', spent: 50, transactionCount: 1 }),
+    ]);
+    expect(data.transactions).toEqual([
+      {
+        id: 'f1000004-0000-4000-8000-000000000001',
+        postedOn: '2026-07-01',
+        name: 'Grocery Store',
+        currencyCode: 'USD',
+        spent: 50,
+      },
+    ]);
+    expect(spendingListBlock(data)).toEqual({
+      type: 'list',
+      version: 1,
+      fallback: 'Food & Drink: 50.00 USD across 1 transaction.',
+      data: {
+        title: 'Food & Drink',
+        subtitle: 'Jun 30 – Jul 20',
+        total: { kind: 'money', amount: 50, currency: 'USD' },
+        totalRows: 1,
+        rows: [
+          {
+            id: 'f1000004-0000-4000-8000-000000000001',
+            title: 'Grocery Store',
+            date: '2026-07-01',
+            value: { kind: 'money', amount: 50, currency: 'USD' },
+          },
+        ],
+      },
+    });
+  });
+
+  it('has no card for a breakdown across categories', async () => {
+    const data = resultContent(
+      await callTool(userId, 'finance_spending_by_category', {
+        from: '2026-06-30',
+        to: '2026-07-20',
+      }),
+    );
+    expect(data.transactions).toEqual([]);
+    expect(spendingListBlock(data)).toBeNull();
   });
 
   it('rejects unsupported parameters rather than falling back to the default window', async () => {

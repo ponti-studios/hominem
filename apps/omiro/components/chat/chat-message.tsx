@@ -1,7 +1,9 @@
 import type { ChatMessageItem } from '@hominem/chat';
 import { memo } from 'react';
+import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { BlockView } from '~/components/blocks/BlockView';
 import { useStyles } from '~/components/theme';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { nativeMotionAnimations } from '~/services/motion/native-motion';
@@ -128,6 +130,11 @@ export const ChatMessage = memo(function ChatMessage({
           showDebug={showDebug}
         />
       ) : null}
+      {message.blocks?.map((block, index) => (
+        <View key={index} style={styles.block}>
+          <BlockView input={block} />
+        </View>
+      ))}
       <MessageToolCalls toolCalls={asking} />
       <ActiveMessageActions
         actions={actions}
