@@ -4,13 +4,15 @@ import { bodyLimit } from 'hono/body-limit';
 const KB = 1024;
 const MB = 1024 * KB;
 
-// Everything we serve is small JSON or a form post. Uploads are the one exception.
+// Everything we serve is small JSON or a form post. Uploads and voice clips are the exceptions.
 const DEFAULT_MAX_BYTES = 1 * MB;
 const UPLOAD_MAX_BYTES = 25 * MB;
+const VOICE_MAX_BYTES = 12 * MB;
 
 function maxBodyBytesFor(method: string, path: string) {
   if (method === 'POST' && (path === '/api/files' || path === '/api/files/'))
     return UPLOAD_MAX_BYTES;
+  if (method === 'POST' && path === '/api/voice/transcribe') return VOICE_MAX_BYTES;
   return DEFAULT_MAX_BYTES;
 }
 

@@ -76,6 +76,7 @@ const failureTypeSchema = z.enum([
   'generation.notification.listener_failed',
   'ai.task_extract.failed',
   'ai.voice_task_extract.failed',
+  'ai.voice_transcribe.failed',
   'ai.time_block_extract.failed',
   'ai.note_generate.failed',
   'ai.text_enhance.failed',

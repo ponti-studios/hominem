@@ -524,6 +524,57 @@ const OPENROUTER_SPEECH_ROUTE: Route = {
   responder: openRouterSpeechResponder,
 };
 
+// Speech-to-text: tests encode a short UTF-8 marker such as SCRIPT:TRANSCRIPT=hello as the audio,
+// since the scripted provider cannot decode real audio. Anything else gets a generic transcript.
+async function openRouterTranscriptionResponder(rawBody: string): Promise<ScriptedResponse> {
+  const body = z
+    .object({
+      input_audio: z.object({ data: z.string(), format: z.string() }),
+      model: z.string(),
+    })
+    .parse(rawBody ? JSON.parse(rawBody) : {});
+  const decoded = Buffer.from(body.input_audio.data, 'base64').toString('utf8');
+  if (decoded.includes('SCRIPT:STT_FAIL')) {
+    return {
+      status: 429,
+      headers: { 'content-type': 'application/json' },
+      frames: [
+        {
+          data: JSON.stringify({
+            error: { code: 429, message: 'Scripted transcription rate limited' },
+          }),
+        },
+      ],
+    };
+  }
+  const marker = /^SCRIPT:TRANSCRIPT=([\s\S]*)$/.exec(decoded)?.[1]?.trim();
+  return {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+    frames: [
+      {
+        data: JSON.stringify({
+          text: marker ?? `Scripted transcript (${body.input_audio.format})`,
+          usage: {
+            cost: 0.001,
+            input_tokens: 12,
+            output_tokens: 4,
+            seconds: 1.5,
+            total_tokens: 16,
+          },
+        }),
+      },
+    ],
+  };
+}
+
+const OPENROUTER_TRANSCRIPTION_ROUTE: Route = {
+  origin: 'https://openrouter.ai',
+  path: '/api/v1/audio/transcriptions',
+  method: 'POST',
+  responder: openRouterTranscriptionResponder,
+};
+
 function isAsyncIterable(value: unknown): value is AsyncIterable<unknown> {
   return value != null && typeof value === 'object' && Symbol.asyncIterator in value;
 }
@@ -642,7 +693,7 @@ export function installScriptedProviders(
   const routes: Route[] = [];
   if (options.ai) {
     failedProviderRequests.clear();
-    routes.push(OPENROUTER_ROUTE, OPENROUTER_SPEECH_ROUTE);
+    routes.push(OPENROUTER_ROUTE, OPENROUTER_SPEECH_ROUTE, OPENROUTER_TRANSCRIPTION_ROUTE);
   }
   if (options.email) {
     resendMock.resetResendMock(options.mailboxFile ?? null);

@@ -1,4 +1,5 @@
 export {
+  AUDIO_STT_MODEL,
   AUDIO_TTS_MODEL,
   AUDIO_TTS_VOICE,
   CHAT_MODEL,
@@ -53,6 +54,13 @@ export type {
   SpeechUsageEstimate,
   SynthesizeSpeechStreamResult,
 } from './speech';
+
+export { transcribeAudio } from './transcription';
+export type {
+  TranscribeAudioFormat,
+  TranscribeAudioInput,
+  TranscribeAudioResult,
+} from './transcription';
 
 export {
   assertUnderMonthlyUsageLimit,
