@@ -139,8 +139,11 @@ export function ChatVoiceOrb({
   const transport = useMemo(() => new Transport(), []);
   const analysis = useMemo(createAnalysis, []);
   const errorRef = useRef(onError);
-  errorRef.current = onError;
   const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    errorRef.current = onError;
+  }, [onError]);
 
   useEffect(() => {
     clearAnalysis(analysis);

@@ -23,11 +23,7 @@ export const VoiceTranscribeInputSchema = z.object({
     .optional(),
 });
 
-export const VoiceTranscribeOutputSchema = z.object({
-  text: z.string(),
-});
 export type VoiceTranscribeInput = z.infer<typeof VoiceTranscribeInputSchema>;
-export type VoiceTranscribeOutput = z.infer<typeof VoiceTranscribeOutputSchema>;
 
 export const VoiceCleanupOutputSchema = z.object({
   rawText: z.string(),
