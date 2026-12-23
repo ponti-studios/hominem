@@ -1,0 +1,16 @@
+{
+  "id": "block-timeline",
+  "type": "timeline",
+  "version": 1,
+  "fallback": "Travel timeline: Lisbon (Mar 3 – Mar 7, 2026), Home in London (Mar 7 – Apr 2, 2026), Tokyo (Apr 2 – Apr 12, 2026).",
+  "data": {
+    "title": "Travel timeline",
+    "subtitle": "Mar 3 – Apr 12, 2026",
+    "items": [
+      { "time": "Mar 3 – Mar 7, 2026", "title": "Lisbon", "detail": "Portugal · 4 nights" },
+      { "time": "Mar 7 – Apr 2, 2026", "title": "Home in London", "detail": "26 days" },
+      { "time": "Apr 2 – Apr 12, 2026", "title": "Tokyo", "detail": "Japan · 10 nights" }
+    ],
+    "totalItems": 5
+  }
+}

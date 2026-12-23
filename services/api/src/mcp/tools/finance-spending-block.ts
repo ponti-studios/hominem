@@ -2,16 +2,7 @@ import { MAX_CHART_POINTS, MAX_LIST_ROWS, type BlockDraft } from '@hominem/chat'
 import type { z } from 'zod';
 
 import { financeSpendingByCategoryOutputSchema } from '../../schemas/finance.schema';
-
-const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-const dayAndYear = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-const format = (formatter: Intl.DateTimeFormat, date: string) =>
-  formatter.format(new Date(`${date}T00:00:00Z`));
+import { daySpan } from './block-dates';
 
 type Report = z.infer<typeof financeSpendingByCategoryOutputSchema>;
 
@@ -21,11 +12,7 @@ export function spendingBlock(output: unknown): BlockDraft | null {
   return report.transactions.length > 0 ? transactionList(report) : categoryChart(report);
 }
 
-// A range into another year says so, or thirteen months reads like one.
-function period({ from, to }: Report): string {
-  const formatter = from.slice(0, 4) === to.slice(0, 4) ? day : dayAndYear;
-  return `${format(formatter, from)} – ${format(formatter, to)}`;
-}
+const period = ({ from, to }: Report) => daySpan(from, to);
 const cents = (amount: number) => Math.round(amount * 100);
 
 function categoryChart({ total, currencyCode, ...report }: Report): BlockDraft | null {

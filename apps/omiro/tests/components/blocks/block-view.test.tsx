@@ -4,6 +4,8 @@ import groceries from '@hominem/chat/fixtures/blocks/groceries.json';
 import longLabels from '@hominem/chat/fixtures/blocks/long-labels.json';
 import monthlyStats from '@hominem/chat/fixtures/blocks/monthly-stats.json';
 import spendingChart from '@hominem/chat/fixtures/blocks/spending-chart.json';
+import steps from '@hominem/chat/fixtures/blocks/steps.json';
+import timeline from '@hominem/chat/fixtures/blocks/travel-timeline.json';
 import unknownType from '@hominem/chat/fixtures/blocks/unknown-type.json';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type React from 'react';
@@ -101,6 +103,21 @@ describe('BlockView', () => {
     expect(screen.getByText('July 2026')).toBeTruthy();
     expect(screen.getByTestId('block-fact-0').textContent).toBe('Income$2,000.00');
     expect(screen.getByTestId('block-fact-2').textContent).toBe('Net$895.00');
+  });
+
+  it('shows a timeline in order and says how much was left out', () => {
+    render(<BlockView input={timeline} />);
+
+    expect(screen.getByTestId('block-event-0').textContent).toBe(
+      'Mar 3 – Mar 7, 2026LisbonPortugal · 4 nights',
+    );
+    expect(screen.getByText('2 more not shown')).toBeTruthy();
+  });
+
+  it('numbers items that have no time', () => {
+    render(<BlockView input={steps} />);
+
+    expect(screen.getByTestId('block-event-1').textContent).toBe('2Fill in the form');
   });
 
   it('says how many matches were not sent', () => {
