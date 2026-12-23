@@ -6,6 +6,7 @@ import type {
   streamChatCompletion,
 } from '@hominem/ai';
 import type {
+  Block,
   ChatSnapshot,
   GenerationHistoryEventPayload,
   GenerationInput,
@@ -54,6 +55,8 @@ export interface GenerationEngineResult {
   assistantText: string;
   reasoningText: string | null;
   toolCallRecords: ChatMessageToolCallRecord[];
+  /** Cards built from this turn's tool results, to show under the reply. */
+  blocks: Block[];
   usage: AIUsageMetrics | null;
   pendingToolCall: {
     toolCallId: string;

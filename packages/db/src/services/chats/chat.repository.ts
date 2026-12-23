@@ -1,9 +1,11 @@
 import {
   chatGenerationKindSchema,
+  chatMessageJsonObjectSchema,
   chatMessageFilesSchema,
   chatMessageToolCallsSchema,
   generationPhaseSchema,
   type ChatGenerationKind,
+  type ChatMessageJsonObject,
   type ChatMessageFileRecord,
   type ChatMessageSnapshot,
   type ChatMessageToolCallRecord,
@@ -65,6 +67,7 @@ export interface InsertChatMessageInput {
   files?: unknown[] | null;
   reasoning?: string | null;
   toolCalls?: unknown[] | null;
+  blocks?: unknown[] | null;
   parentMessageId?: string | null;
 }
 
@@ -660,6 +663,7 @@ export const ChatRepository = {
       reasoning?: string | null;
       toolCalls?: ChatMessageToolCallRecord[] | null;
       files?: ChatMessageFileRecord[] | null;
+      blocks?: unknown[] | null;
     },
   ): Promise<ChatMessageSnapshot> {
     const updated = await handle
@@ -669,6 +673,7 @@ export const ChatRepository = {
         files: options?.files === undefined ? null : toJsonColumnValue(options.files),
         reasoning: options?.reasoning ?? null,
         toolCalls: toJsonColumnValue(options?.toolCalls ?? null),
+        blocks: toJsonColumnValue(options?.blocks ?? null),
         updatedat: new Date().toISOString(),
       })
       .where('id', '=', messageId)
@@ -849,6 +854,23 @@ export const ChatRepository = {
     return row.messages.map(toChatMessageRecord);
   },
 
+  // Cards are read beside messages rather than on the message record: released apps parse that
+  // record strictly inside generation events, so it can't grow a key.
+  async getMessageBlocks(
+    handle: DbHandle,
+    messageIds: string[],
+  ): Promise<Map<string, ChatMessageJsonObject[]>> {
+    if (messageIds.length === 0) return new Map();
+    const rows = await handle
+      .selectFrom('app.chatMessages')
+      .select(['id', 'blocks'])
+      .where('id', 'in', messageIds)
+      .where('blocks', 'is not', null)
+      .execute();
+    const blocksSchema = z.array(chatMessageJsonObjectSchema);
+    return new Map(rows.map((row) => [row.id, blocksSchema.parse(row.blocks)]));
+  },
+
   async insertMessage(
     handle: DbHandle,
     input: InsertChatMessageInput,
@@ -863,6 +885,7 @@ export const ChatRepository = {
         files: toJsonColumnValue(input.files),
         reasoning: input.reasoning ?? null,
         toolCalls: toJsonColumnValue(input.toolCalls),
+        blocks: toJsonColumnValue(input.blocks),
         parentMessageId: input.parentMessageId ?? null,
       })
       .returningAll()

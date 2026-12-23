@@ -11,6 +11,8 @@ export interface ChatMessageItem {
   chatId: string;
   reasoning?: string | null;
   toolCalls: ChatMessageToolCallRecord[] | null;
+  /** Cards to draw under the reply, as the server sent them; `BlockView` validates each. */
+  blocks?: unknown[];
   isStreaming?: boolean;
   audio?: { url: string; mimeType: string } | null;
   images?: { id: string; url: string }[];

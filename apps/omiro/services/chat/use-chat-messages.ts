@@ -33,6 +33,7 @@ export function toMessageOutput(message: RpcChatMessage): ChatMessageItem | null
         ? { url: audioFile.url, mimeType: audioFile.mimeType }
         : null,
     ...(images.length > 0 ? { images } : {}),
+    ...(message.blocks?.length ? { blocks: message.blocks } : {}),
   };
 }
 

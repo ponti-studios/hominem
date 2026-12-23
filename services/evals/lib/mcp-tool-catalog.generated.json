@@ -5593,7 +5593,7 @@
     "type": "function",
     "function": {
       "name": "finance_spending_by_category",
-      "description": "Sum posted, non-excluded, non-transfer spending grouped by category and currency over a date range (defaults to the last 30 days through today). Each category row is reported in its own currency; mixed-currency values are never combined. Check truncated and warnings because results may omit categories beyond the requested limit. Mode: read-only.",
+      "description": "Sum posted, non-excluded, non-transfer spending grouped by category and currency over a date range (defaults to the last 30 days through today). Each category row is reported in its own currency; mixed-currency values are never combined. Pass category when the question is about one category (\"what did I spend on groceries\"): the result then includes the transactions behind its total. Check truncated and warnings because results may omit categories beyond the requested limit. Mode: read-only.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -5615,6 +5615,11 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 50
+          },
+          "category": {
+            "description": "One category name, case-insensitive. Returns that category with the transactions behind its total.",
+            "type": "string",
+            "minLength": 1
           }
         },
         "$schema": "http://json-schema.org/draft-07/schema#",

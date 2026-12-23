@@ -53,6 +53,12 @@ export type BlockValue = z.infer<typeof blockValueSchema>;
 export type ListBlockRow = z.infer<typeof listBlockRowSchema>;
 export type ListBlock = z.infer<typeof listBlockSchema>;
 export type Block = z.infer<typeof blockSchema>;
+/** A block before it is tied to the tool call that produced it. */
+export type BlockDraft = Block extends infer B
+  ? B extends Block
+    ? Omit<B, 'id' | 'source'>
+    : never
+  : never;
 
 export type ParsedBlock =
   | { status: 'ready'; block: Block }

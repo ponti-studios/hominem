@@ -430,6 +430,7 @@ export interface AppChatGenerationToolEffects {
 
 export interface AppChatMessages {
   authorUserid: string | null;
+  blocks: Json | null;
   chatId: string;
   content: string;
   createdat: Generated<ColumnType<string, Date | string, Date | string>>;

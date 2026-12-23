@@ -102,6 +102,7 @@ import {
   financeRulesOutputSchema,
 } from '../../schemas/finance.schema';
 import { registerTool } from '../tool-registry';
+import { spendingListBlock } from './finance-spending-block';
 
 // Money crosses the MCP boundary in currency units; the services layer keeps cents.
 function mergeResponse(result: MergeFinanceCategoriesResult, dryRun: boolean) {
@@ -202,16 +203,18 @@ registerTool(
         'how much did I spend on each category',
         'where does my money go each month',
         'spending breakdown by category',
+        'what did I spend on groceries',
       ],
     },
     title: 'Finance Spending by Category',
     description:
-      'Sum posted, non-excluded, non-transfer spending grouped by category and currency over a date range (defaults to the last 30 days through today). Each category row is reported in its own currency; mixed-currency values are never combined. Check truncated and warnings because results may omit categories beyond the requested limit.',
+      'Sum posted, non-excluded, non-transfer spending grouped by category and currency over a date range (defaults to the last 30 days through today). Each category row is reported in its own currency; mixed-currency values are never combined. Pass category when the question is about one category ("what did I spend on groceries"): the result then includes the transactions behind its total. Check truncated and warnings because results may omit categories beyond the requested limit.',
     inputSchema: financeSpendingByCategoryInputSchema,
     outputSchema: financeSpendingByCategoryOutputSchema,
     readOnly: true,
     scopes: ['finance:read'],
     resultCap: 50,
+    block: spendingListBlock,
   },
   async (ownerUserId, input) => {
     const report = await getFinanceSpendingByCategory(ownerUserId, input);
@@ -223,6 +226,10 @@ registerTool(
         currencyCode: category.currencyCode,
         spent: category.spentCents / 100,
         transactionCount: category.transactionCount,
+      })),
+      transactions: report.transactions.map(({ spentCents, ...transaction }) => ({
+        ...transaction,
+        spent: spentCents / 100,
       })),
     };
   },

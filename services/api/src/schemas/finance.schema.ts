@@ -146,6 +146,14 @@ export const financeSpendingByCategoryInputSchema = z
     limit: mcpLimitSchema
       .default(20)
       .describe('Maximum number of categories to return, from 1 to 50.'),
+    category: z
+      .string()
+      .trim()
+      .min(1)
+      .optional()
+      .describe(
+        'One category name, case-insensitive. Returns that category with the transactions behind its total.',
+      ),
   })
   .superRefine((value, context) => {
     if (value.from && value.to && value.from > value.to) {
@@ -169,6 +177,16 @@ export const financeSpendingByCategoryOutputSchema = z.object({
       currencyCode: z.string(),
       spent: z.number(),
       transactionCount: z.number().int(),
+    }),
+  ),
+  /** Newest first, and only when `category` was asked for. */
+  transactions: z.array(
+    z.object({
+      id: z.string(),
+      postedOn: z.string(),
+      name: z.string(),
+      currencyCode: z.string(),
+      spent: z.number(),
     }),
   ),
   warnings: z.array(z.string()),

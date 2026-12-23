@@ -278,6 +278,7 @@ async function executeGenerationRun(
       assistantText: result.assistantText,
       reasoningText: result.reasoningText,
       toolCallRecords: result.toolCallRecords,
+      blocks: result.blocks,
       pendingToolCall: result.pendingToolCall,
       responseModality: input.responseModality,
     });
@@ -382,6 +383,7 @@ async function commitGeneration(
     reasoningText: string | null;
     toolCallRecords: Awaited<ReturnType<typeof executeGenerationTurn>>['toolCallRecords'];
     pendingToolCall: Awaited<ReturnType<typeof executeGenerationTurn>>['pendingToolCall'];
+    blocks: Awaited<ReturnType<typeof executeGenerationTurn>>['blocks'];
     responseModality?: 'text' | 'audio';
     // Reply audio made while streaming: the file's bytes, null if that failed, or undefined when
     // the turn wasn't spoken live (the whole reply is then synthesized here instead).
@@ -431,6 +433,7 @@ async function commitGeneration(
               reasoning: result.reasoningText,
               toolCalls: toolCalls.length > 0 ? toolCalls : null,
               files: audio?.file ? [audio.file] : undefined,
+              blocks: result.blocks.length > 0 ? result.blocks : null,
             },
           )
         : await ChatRepository.insertMessage(trx, {
@@ -441,6 +444,7 @@ async function commitGeneration(
             reasoning: result.reasoningText,
             toolCalls: toolCalls.length > 0 ? toolCalls : null,
             files: audio?.file ? [audio.file] : null,
+            blocks: result.blocks.length > 0 ? result.blocks : null,
             parentMessageId: input.userMessageId ?? null,
           });
     await ChatRepository.touchLastMessage(trx, input.chatId);
