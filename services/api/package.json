@@ -49,11 +49,11 @@
     "stripe-audit": "tsx scripts/stripe-audit.ts"
   },
   "dependencies": {
-    "@better-auth/cimd": "1.7.12",
-    "@better-auth/expo": "1.7.12",
-    "@better-auth/kysely-adapter": "1.7.14",
-    "@better-auth/mcp": "1.7.12",
-    "@better-auth/oauth-provider": "1.7.12",
+    "@better-auth/cimd": "1.7.16",
+    "@better-auth/expo": "1.7.16",
+    "@better-auth/kysely-adapter": "1.7.16",
+    "@better-auth/mcp": "1.7.16",
+    "@better-auth/oauth-provider": "1.7.16",
     "@hominem/ai": "workspace:*",
     "@hominem/career-services": "workspace:*",
     "@hominem/chat": "workspace:*",
