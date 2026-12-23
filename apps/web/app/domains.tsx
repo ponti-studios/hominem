@@ -19,8 +19,8 @@
  * URLs: each sub-app owns /<domain>/*; root paths stay platform-owned (/tasks, /collections,
  * /settings) and no sub-app claims a root-level generic noun. `/` redirects to /tasks. Career's
  * public profile stays at /p/:slug, outside routes/_authenticated.tsx. Career's content profile is
- * /career/profile; account screens collapse into the platform /settings. No demo or prototype
- * routes.
+ * /career/profile; account screens collapse into the platform /settings. `/chat` is a temporary
+ * assistant-ui spike with simulated replies; other demo or prototype routes are not supported.
  *
  * Data: two patterns per page, never mixed in one route module. Client query (default): useQuery
  * and useMutation over useApiClient(). SSR loader (only when the server must know, such as

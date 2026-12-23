@@ -10,6 +10,7 @@ export default [
   layout('routes/_authenticated.tsx', [
     layout('routes/layout.tsx', [
       index('routes/home.tsx'),
+      route('chat', 'routes/chat.tsx'),
       route('collections', 'routes/collections/collections.tsx'),
       route('collections/shared', 'routes/collections/collections.shared.tsx'),
       route('collections/:collectionId', 'routes/collections/collections.$collectionId.tsx'),

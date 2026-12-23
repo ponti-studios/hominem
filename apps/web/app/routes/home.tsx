@@ -1,6 +1,6 @@
 import { redirect } from 'react-router';
 
-// Chat lives in the user's own AI agent over MCP now; tasks is the web home.
+// Tasks remains the web home; /chat is a temporary simulated assistant-ui spike.
 export const loader = () => redirect('/tasks');
 
 export default function HomePage() {
