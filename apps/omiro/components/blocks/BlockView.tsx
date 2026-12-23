@@ -5,6 +5,7 @@ import { useStyles } from '~/components/theme';
 
 import { ChartBlockView } from './ChartBlockView';
 import { ListBlockView } from './ListBlockView';
+import { StatsBlockView } from './StatsBlockView';
 
 // Adding a type to the catalog fails typecheck here until it can be drawn.
 function renderBlock(block: Block): React.ReactNode {
@@ -13,6 +14,8 @@ function renderBlock(block: Block): React.ReactNode {
       return <ChartBlockView block={block} />;
     case 'list':
       return <ListBlockView block={block} />;
+    case 'stats':
+      return <StatsBlockView block={block} />;
     default: {
       const unknown: never = block;
       return unknown;

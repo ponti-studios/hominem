@@ -103,6 +103,7 @@ import {
 } from '../../schemas/finance.schema';
 import { registerTool } from '../tool-registry';
 import { spendingBlock } from './finance-spending-block';
+import { monthlyStatsBlock } from './finance-stats-block';
 
 // Money crosses the MCP boundary in currency units; the services layer keeps cents.
 function mergeResponse(result: MergeFinanceCategoriesResult, dryRun: boolean) {
@@ -341,6 +342,7 @@ registerTool(
       whenNotToUse: 'Do not use for multi-month trends.',
       produces: ['monthly income', 'monthly expenses', 'monthly net'],
     },
+    block: monthlyStatsBlock,
   },
   async (ownerUserId, input) => {
     const stats = await getMonthlyStatsReport(ownerUserId, input.month);

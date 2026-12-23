@@ -13,6 +13,7 @@ import { structuredContent } from '../../testkit/fixtures/mcp-content';
 import { callTool } from '../tool-registry';
 import './finance';
 import { spendingBlock } from './finance-spending-block';
+import { monthlyStatsBlock } from './finance-stats-block';
 
 const userId = 'f1000000-0000-4000-8000-000000000001';
 
@@ -413,5 +414,56 @@ describe('finance_spending_by_category', () => {
     } finally {
       await removeTransactions(...ids);
     }
+  });
+});
+
+describe('monthlyStatsBlock', () => {
+  const month = {
+    month: '2026-07',
+    income: 2000,
+    expenses: 1105,
+    net: 895,
+    transactionCount: 5,
+    averageTransaction: 621,
+    topTag: null,
+    topMerchant: null,
+    tagSpending: [],
+    currencyCode: 'USD',
+    warnings: [],
+    currencyBreakdown: [
+      {
+        currencyCode: 'USD',
+        income: 2000,
+        expenses: 1105,
+        net: 895,
+        transactionCount: 5,
+        averageTransaction: 621,
+        topTag: 'Food',
+        topMerchant: 'Acme',
+        tagSpending: [],
+      },
+    ],
+  };
+
+  it('shows income, spending and net, and says them for apps that cannot draw it', () => {
+    expect(monthlyStatsBlock(month)).toMatchObject({
+      type: 'stats',
+      fallback: 'July 2026: Income 2000.00 USD, Spent 1105.00 USD, Net 895.00 USD.',
+      data: { title: 'July 2026', subtitle: '5 transactions' },
+    });
+  });
+
+  it('has no card for an empty or mixed-currency month', () => {
+    expect(monthlyStatsBlock({ ...month, currencyBreakdown: [] })).toBeNull();
+    expect(
+      monthlyStatsBlock({
+        ...month,
+        currencyCode: null,
+        income: null,
+        expenses: null,
+        net: null,
+        currencyBreakdown: [...month.currencyBreakdown, ...month.currencyBreakdown],
+      }),
+    ).toBeNull();
   });
 });

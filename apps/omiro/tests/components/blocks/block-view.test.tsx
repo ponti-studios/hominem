@@ -2,6 +2,7 @@
 import empty from '@hominem/chat/fixtures/blocks/empty.json';
 import groceries from '@hominem/chat/fixtures/blocks/groceries.json';
 import longLabels from '@hominem/chat/fixtures/blocks/long-labels.json';
+import monthlyStats from '@hominem/chat/fixtures/blocks/monthly-stats.json';
 import spendingChart from '@hominem/chat/fixtures/blocks/spending-chart.json';
 import unknownType from '@hominem/chat/fixtures/blocks/unknown-type.json';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -92,6 +93,14 @@ describe('BlockView', () => {
     ]);
     expect(bars[0].lastElementChild?.getAttribute('data-style')).toContain('"width":"100%"');
     expect(screen.getByText('$2,140.63')).toBeTruthy();
+  });
+
+  it('shows each headline figure with its label', () => {
+    render(<BlockView input={monthlyStats} />);
+
+    expect(screen.getByText('July 2026')).toBeTruthy();
+    expect(screen.getByTestId('block-fact-0').textContent).toBe('Income$2,000.00');
+    expect(screen.getByTestId('block-fact-2').textContent).toBe('Net$895.00');
   });
 
   it('says how many matches were not sent', () => {
