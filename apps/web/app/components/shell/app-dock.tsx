@@ -1,5 +1,5 @@
 import { BrandMark } from '@ponti-studios/ui/navigation';
-import { Search } from 'lucide-react';
+import { MessageSquare, Search } from 'lucide-react';
 import { useState } from 'react';
 
 import { AccountMenu } from '~/components/account-menu';
@@ -18,12 +18,13 @@ const dockButton =
 
 type AppDockProps = {
   activeDomainId?: string;
+  pathname: string;
   user: User;
   onSearch: () => void;
 };
 
 /** Three things: search, the logo (opens the apps above it), and the account. */
-export function AppDock({ activeDomainId, user, onSearch }: AppDockProps) {
+export function AppDock({ activeDomainId, pathname, user, onSearch }: AppDockProps) {
   // One list at a time: opening either menu closes the other.
   const [menu, setMenu] = useState<'apps' | 'account' | null>(null);
   return (
@@ -63,6 +64,12 @@ export function AppDock({ activeDomainId, user, onSearch }: AppDockProps) {
                 />
               );
             })}
+            <DockMenuItem
+              active={pathname === '/chat' || pathname.startsWith('/chat/')}
+              icon={<MessageSquare aria-hidden className="size-5" />}
+              label="Chat"
+              to="/chat"
+            />
           </DockMenuContent>
         </DropdownMenu>
         <div className="flex size-11 items-center justify-center">

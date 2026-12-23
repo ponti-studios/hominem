@@ -15,6 +15,7 @@ export type AIUsageFeature =
   | 'voice_task_extract'
   | 'time_block_extract'
   | 'voice_cleanup'
+  | 'voice_transcribe'
   | 'chat_speech'
   | 'embedding'
   | 'mcp_tool_call'
@@ -37,6 +38,7 @@ const AI_USAGE_FEATURES: readonly AIUsageFeature[] = [
   'voice_task_extract',
   'time_block_extract',
   'voice_cleanup',
+  'voice_transcribe',
   'chat_speech',
   'embedding',
   'mcp_tool_call',

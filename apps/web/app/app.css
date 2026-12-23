@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import 'tw-shimmer';
+@import 'highlight.js/styles/github.css';
 @import '@ponti-studios/ui';
 
 /* Hominem is light-only. Without this, `dark:` utilities (ui ships plenty) kick
@@ -19,6 +21,199 @@
 }
 
 @source './';
+
+.chat-markdown {
+  overflow-x: auto;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+
+.chat-markdown > * + * {
+  margin-top: 0.75rem;
+}
+
+.chat-markdown :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.chat-markdown h1 {
+  font-size: 1.35rem;
+}
+
+.chat-markdown h2 {
+  font-size: 1.2rem;
+}
+
+.chat-markdown h3 {
+  font-size: 1.1rem;
+}
+
+.chat-markdown :is(ul, ol) {
+  padding-left: 1.5rem;
+}
+
+.chat-markdown ul {
+  list-style: disc;
+}
+
+.chat-markdown ol {
+  list-style: decimal;
+}
+
+.chat-markdown a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.chat-markdown blockquote {
+  @apply border-l-2 border-border pl-4 text-muted-foreground;
+}
+
+.chat-markdown pre {
+  @apply overflow-x-auto rounded-xl bg-muted p-4;
+}
+
+.chat-markdown pre code.hljs {
+  overflow: visible;
+  padding: 0;
+  background: transparent;
+}
+
+.chat-code-header {
+  @apply flex items-center justify-between gap-4 rounded-t-xl bg-muted px-4 py-2 text-xs text-muted-foreground;
+}
+
+.chat-markdown .chat-code-header + pre {
+  @apply mt-0 rounded-t-none;
+}
+
+.chat-markdown :not(pre) > code {
+  @apply rounded bg-muted px-1 py-0.5;
+}
+
+.chat-markdown :is(th, td) {
+  @apply border border-border px-3 py-1 text-left;
+}
+
+@keyframes chat-empty-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.chat-empty-orbit {
+  transform-origin: center;
+  animation: chat-empty-orbit 16s linear infinite;
+}
+
+.chat-empty-orbit-reverse {
+  animation-duration: 22s;
+  animation-direction: reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-empty-orbit {
+    animation: none;
+  }
+}
+
+@keyframes chat-state-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes chat-state-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes chat-state-dot {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: translateY(0);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes chat-state-ping {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.chat-state-orbit {
+  transform-origin: 120px 76px;
+  animation: chat-state-orbit 24s linear infinite;
+}
+
+.chat-state-orbit-slow {
+  animation-duration: 36s;
+}
+
+.chat-state-orbit-reverse {
+  animation-direction: reverse;
+  animation-duration: 30s;
+}
+
+.chat-state-float {
+  animation: chat-state-float 4.2s ease-in-out infinite;
+}
+
+.chat-state-dot {
+  animation: chat-state-dot 2.6s ease-in-out infinite;
+}
+
+.chat-state-dot-2 {
+  animation-delay: 0.24s;
+}
+
+.chat-state-dot-3 {
+  animation-delay: 0.48s;
+}
+
+.chat-state-ping {
+  animation: chat-state-ping 2.2s ease-in-out infinite;
+}
+
+@keyframes chat-state-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.chat-state-enter {
+  animation: chat-state-enter 280ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-state-orbit,
+  .chat-state-float,
+  .chat-state-dot,
+  .chat-state-ping,
+  .chat-state-enter {
+    animation: none;
+  }
+}
 
 /* iOS/Android browsers auto-zoom on focus when a form field's font-size is below 16px.
    Target coarse (touch) pointers rather than a width breakpoint: a landscape phone

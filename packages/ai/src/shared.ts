@@ -9,6 +9,7 @@ export const DEFAULT_HTTP_REFERER = 'https://hominem.app';
 export const DEFAULT_APP_TITLE = 'Hominem';
 
 export const CHAT_MODEL = env.CHAT_MODEL;
+export const AUDIO_STT_MODEL = env.AUDIO_STT_MODEL;
 export const AUDIO_TTS_MODEL = env.AUDIO_TTS_MODEL;
 export const AUDIO_TTS_VOICE = env.AUDIO_TTS_VOICE;
 export const EMBEDDING_MODEL = env.EMBEDDING_MODEL;
@@ -27,7 +28,7 @@ export type OpenRouterClientOptions = {
   httpReferer?: string;
   appTitle?: string;
   appCategories?: string;
-  client?: Pick<OpenRouter, 'chat' | 'embeddings' | 'tts' | 'generations' | 'models'>;
+  client?: Pick<OpenRouter, 'chat' | 'embeddings' | 'tts' | 'stt' | 'generations' | 'models'>;
   responseHook?: (response: Response) => void;
   signal?: AbortSignal;
   disableRetries?: boolean;

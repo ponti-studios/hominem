@@ -43,6 +43,8 @@
     "kysely-codegen",
     "tailwindcss",
     "tw-animate-css",
+    "tw-shimmer",
+    "highlight.js",
     "es-toolkit",
     "@shopify/react-native-skia"
   ],

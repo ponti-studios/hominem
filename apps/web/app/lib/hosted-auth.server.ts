@@ -6,6 +6,7 @@ export const webAuthConfig = {
   allowedPrefixes: [
     '/',
     '/tasks',
+    '/chat',
     '/collections',
     '/finance',
     '/career',
