@@ -1,5 +1,6 @@
-import type { ChatMessageSnapshot, ChatSnapshot } from '@hominem/chat';
-import type { ChatSourceRecord } from '@hominem/db/chats';
+import type { ChatMessageJsonObject, ChatMessageSnapshot, ChatSnapshot } from '@hominem/chat';
+import { ChatRepository, type ChatSourceRecord } from '@hominem/db/chats';
+import { db } from '@hominem/db/core';
 
 import { signFileUrl } from './file-urls';
 
@@ -33,7 +34,10 @@ export async function signMessageFiles(record: ChatMessageSnapshot): Promise<Cha
   return { ...record, files };
 }
 
-export async function toChatMessageDto(record: ChatMessageSnapshot) {
+export async function toChatMessageDto(
+  record: ChatMessageSnapshot,
+  blocks?: ChatMessageJsonObject[],
+) {
   const { files } = await signMessageFiles(record);
   return {
     id: record.id,
@@ -43,11 +47,21 @@ export async function toChatMessageDto(record: ChatMessageSnapshot) {
     content: record.content,
     files,
     toolCalls: record.toolCalls,
+    // Left out when there are none: generation events carry the same message without the key.
+    ...(blocks ? { blocks } : {}),
     reasoning: record.reasoning,
     parentMessageId: record.parentMessageId,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   };
+}
+
+export async function toChatMessageDtos(records: ChatMessageSnapshot[]) {
+  const blocks = await ChatRepository.getMessageBlocks(
+    db,
+    records.map((record) => record.id),
+  );
+  return Promise.all(records.map((record) => toChatMessageDto(record, blocks.get(record.id))));
 }
 
 export function toChatSourceDto(record: ChatSourceRecord) {

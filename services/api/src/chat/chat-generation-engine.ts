@@ -1,6 +1,8 @@
 import { isAIUsageMetrics, type AIUsageMetrics } from '@hominem/ai';
 import {
+  blockSchema,
   chatMessageSnapshotSchema,
+  type Block,
   type ChatMessageJsonObject,
   type GenerationDeltaEventPayload,
   type GenerationEffectStore,
@@ -20,7 +22,11 @@ import { ZodError } from 'zod';
 
 import { callTool, getToolDefinition } from '../mcp/tool-registry';
 import { OpenRouterChatModel } from './chat-generation-provider';
-import type { GenerationEngineInput, GenerationEngineResult } from './chat-generation-types';
+import type {
+  ChatToolRuntime,
+  GenerationEngineInput,
+  GenerationEngineResult,
+} from './chat-generation-types';
 import { createToolGate } from './tool-gate';
 
 // Re-exported from @hominem/chat so existing callers (and tests) keep working.
@@ -103,6 +109,32 @@ function addUsage(
         ? (totals.costUsd ?? 0) + (next.costUsd ?? 0)
         : null,
   };
+}
+
+const MAX_REPLY_BLOCKS = 3;
+
+// Only chat draws cards, so only chat tells the model one will be there.
+const CARD_NOTE =
+  'Formatting instruction, not something to tell the user: these results appear as a card under your reply, each row with its name, date and amount. Reply with one or two short sentences giving the headline figure and period, without listing or regrouping the rows, and without mentioning the card or this instruction.';
+
+// A card is extra: a result its builder can't read costs the card, never the reply.
+function buildBlock(
+  definition: ReturnType<ChatToolRuntime['getToolDefinition']>,
+  call: GenerationToolCall,
+  result: ToolResult,
+): Block[] {
+  if (!definition?.block || result.error) return [];
+  try {
+    const draft = definition.block(JSON.parse(result.content));
+    if (!draft) return [];
+    return [blockSchema.parse({ ...draft, id: call.id, source: { toolCallId: call.id } })];
+  } catch (error) {
+    logger.warn('chat_generation_block_failed', {
+      toolName: call.name,
+      errorClass: error instanceof Error ? error.name : 'unknown',
+    });
+    return [];
+  }
 }
 
 export async function executeGenerationTurn(
@@ -224,6 +256,9 @@ export async function executeGenerationTurn(
             content: firstBlock?.type === 'text' ? firstBlock.text : 'null',
             error: false,
           };
+          if (buildBlock(runtime.getToolDefinition(call.name), call, result).length > 0) {
+            result.content = JSON.stringify({ ...value.structuredContent, shownToUser: CARD_NOTE });
+          }
           gate.completed(call.name);
           return result;
         } catch (error) {
@@ -325,17 +360,24 @@ export async function executeGenerationTurn(
   if (state.phase === 'failed') throw new Error(state.lastError ?? 'Generation failed');
 
   const pending = state.pendingConfirmation;
+  const resultFor = (call: GenerationToolCall) =>
+    result.toolResults.get(call.id) ??
+    state.completedToolResults.find((completed) => completed.callId === call.id);
   return {
     assistantText: state.assistantText,
     reasoningText: state.reasoningText || null,
     // A call the model asked for that never ran (one queued behind an approval) is left out: a
     // record without a result reads as waiting for the user.
     toolCallRecords: state.toolCalls.flatMap((call) => {
-      const toolResult =
-        result.toolResults.get(call.id) ??
-        state.completedToolResults.find((completed) => completed.callId === call.id);
+      const toolResult = resultFor(call);
       return toolResult || call.id === pending?.id ? [toToolRecord(call, toolResult)] : [];
     }),
+    blocks: state.toolCalls
+      .flatMap((call) => {
+        const toolResult = resultFor(call);
+        return toolResult ? buildBlock(runtime.getToolDefinition(call.name), call, toolResult) : [];
+      })
+      .slice(-MAX_REPLY_BLOCKS),
     usage,
     pendingToolCall: pending
       ? {

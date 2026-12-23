@@ -1,4 +1,4 @@
-import type { ChatMessageJsonObject } from '@hominem/chat';
+import type { BlockDraft, ChatMessageJsonObject } from '@hominem/chat';
 import type { z } from 'zod';
 
 import { CAPABILITIES, type Capability } from './capability-domains';
@@ -56,6 +56,9 @@ export interface CapabilityDefinition<
   // an opaque URL field. Only declare this for a tool whose output actually
   // contains a real URI-addressable resource.
   resourceLinks?: (output: unknown) => ReadonlyArray<{ uri: string; name: string }>;
+  // A card the app draws under the reply, built from this tool's result. The model never writes
+  // it; `null` means this result has nothing to show.
+  block?: (output: unknown) => BlockDraft | null;
   // `ChatMessageJsonObject` (not `Record<string, unknown>`) because a tool's preview
   // is persisted straight into `ChatMessageToolCallRecord.preview`, whose JSON-column
   // shape is the actual constraint here — narrowing to it here surfaces a

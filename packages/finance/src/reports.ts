@@ -186,14 +186,32 @@ export async function getTransactionTagNames(
   return map;
 }
 
+const MAX_SPENDING_TRANSACTIONS = 50;
+
 export async function getFinanceSpendingByCategory(
   ownerUserId: string,
-  opts: { from?: string; to?: string; limit: number },
+  opts: { from?: string; to?: string; limit: number; category?: string },
 ) {
-  const { from, to, limit } = opts;
+  const { from, to, limit, category } = opts;
   const now = new Date();
   const fromDate = from ?? fallbackDate(30, now);
   const toDate = to ?? now.toISOString().slice(0, 10);
+
+  // One definition of spending, so category totals and the transactions listed under them agree.
+  const spending = () =>
+    db
+      .selectFrom('app.financeTransactions as t')
+      .innerJoin('app.financeCategories as c', 'c.id', 't.categoryId')
+      .where('t.userId', '=', ownerUserId)
+      .where('t.pending', '=', false)
+      .where(sql<boolean>`t.amount < 0`)
+      .where('t.excluded', '=', false)
+      .where('t.transactionType', '!=', 'transfer')
+      .where('t.postedOn', '>=', fromDate)
+      .where('t.postedOn', '<=', toDate)
+      .$if(category !== undefined, (qb) =>
+        qb.where(sql<string>`lower(c.name)`, '=', category!.toLowerCase()),
+      );
 
   const rows: Array<{
     categoryId: string;
@@ -201,9 +219,7 @@ export async function getFinanceSpendingByCategory(
     currencyCode: string;
     netAmount: number | null;
     transactionCount: number;
-  }> = await db
-    .selectFrom('app.financeTransactions as t')
-    .innerJoin('app.financeCategories as c', 'c.id', 't.categoryId')
+  }> = await spending()
     .select((eb) => [
       'c.id as categoryId',
       'c.name as categoryName',
@@ -211,13 +227,6 @@ export async function getFinanceSpendingByCategory(
       eb.fn.sum<number>('t.amount').as('netAmount'),
       eb.fn.countAll<number>().as('transactionCount'),
     ])
-    .where('t.userId', '=', ownerUserId)
-    .where('t.pending', '=', false)
-    .where(sql<boolean>`t.amount < 0`)
-    .where('t.excluded', '=', false)
-    .where('t.transactionType', '!=', 'transfer')
-    .where('t.postedOn', '>=', fromDate)
-    .where('t.postedOn', '<=', toDate)
     .groupBy(['c.id', 'c.name', 't.currencyCode'])
     .orderBy('netAmount', 'asc')
     .limit(limit + 1)
@@ -232,19 +241,7 @@ export async function getFinanceSpendingByCategory(
     transactionCount: Number(row.transactionCount),
   }));
 
-  const currencyRows = await db
-    .selectFrom('app.financeTransactions as t')
-    .innerJoin('app.financeCategories as c', 'c.id', 't.categoryId')
-    .select('t.currencyCode')
-    .distinct()
-    .where('t.userId', '=', ownerUserId)
-    .where('t.pending', '=', false)
-    .where(sql<boolean>`t.amount < 0`)
-    .where('t.excluded', '=', false)
-    .where('t.transactionType', '!=', 'transfer')
-    .where('t.postedOn', '>=', fromDate)
-    .where('t.postedOn', '<=', toDate)
-    .execute();
+  const currencyRows = await spending().select('t.currencyCode').distinct().execute();
   const currencies = currencyRows.map((row) => row.currencyCode);
   const currencyCode = currencies.length === 1 ? (currencies[0] ?? null) : null;
   const warnings = [
@@ -258,11 +255,36 @@ export async function getFinanceSpendingByCategory(
       : []),
   ];
 
+  const transactionRows =
+    category === undefined
+      ? []
+      : await spending()
+          .select([
+            't.id',
+            't.postedOn',
+            't.description',
+            't.merchantName',
+            't.currencyCode',
+            't.amount',
+          ])
+          .orderBy('t.postedOn', 'desc')
+          .orderBy('t.id', 'desc')
+          .limit(MAX_SPENDING_TRANSACTIONS)
+          .execute();
+  const transactions = transactionRows.map((row) => ({
+    id: row.id,
+    postedOn: new Date(row.postedOn).toISOString().slice(0, 10),
+    name: row.merchantName?.trim() || row.description?.trim() || 'Transaction',
+    currencyCode: row.currencyCode,
+    spentCents: Math.abs(toCents(row.amount)),
+  }));
+
   return {
     from: fromDate,
     to: toDate,
     currencyCode,
     categories,
+    transactions,
     truncated,
     warnings,
   };

@@ -18,7 +18,7 @@ import { NotFoundError, UnavailableError } from '../errors';
 import type { AppContext } from '../middleware/auth';
 import { rateLimitMiddleware } from '../middleware/rate-limit';
 import { zValidator } from '../validator';
-import { toChatMessageDto } from './chats.mapper';
+import { toChatMessageDto, toChatMessageDtos } from './chats.mapper';
 import { getChatId, getMessageId } from './chats.route-helpers';
 
 export const chatMessageRoutes = new Hono<AppContext>()
@@ -32,7 +32,7 @@ export const chatMessageRoutes = new Hono<AppContext>()
     // one query; null means the chat doesn't exist or isn't owned.
     const messages = await ChatRepository.getMessagesForOwner(db, chatId, userId, limit, offset);
     if (!messages) throw new NotFoundError('Chat', { chatId });
-    return c.json(await Promise.all(messages.map(toChatMessageDto)));
+    return c.json(await toChatMessageDtos(messages));
   })
   .get('/messages/search', zValidator('query', ChatsSearchMessagesQuerySchema), async (c) => {
     const userId = c.get('auth')!.userId;
@@ -40,7 +40,7 @@ export const chatMessageRoutes = new Hono<AppContext>()
     const { query, limit } = c.req.valid('query');
     const messages = await ChatRepository.searchMessagesForOwner(db, chatId, userId, query, limit);
     if (!messages) throw new NotFoundError('Chat', { chatId });
-    return c.json(await Promise.all(messages.map(toChatMessageDto)));
+    return c.json(await toChatMessageDtos(messages));
   })
   .patch('/messages/:messageId', zValidator('json', ChatsEditMessageSchema), async (c) => {
     const userId = c.get('auth')!.userId;

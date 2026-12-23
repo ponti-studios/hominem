@@ -192,6 +192,7 @@ describe('ChatGenerationService.cancel', () => {
       assistantText: 'continued',
       reasoningText: null,
       toolCallRecords: [],
+      blocks: [],
       usage: null,
       pendingToolCall: null,
     });
@@ -518,6 +519,7 @@ describe('ChatGenerationService.cancel', () => {
       assistantText: 'The answer is durable.',
       reasoningText: null,
       toolCallRecords: [],
+      blocks: [],
       usage: null,
       pendingToolCall: null,
     });
@@ -585,6 +587,7 @@ describe('ChatGenerationService.cancel', () => {
       assistantText: 'late provider output',
       reasoningText: null,
       toolCallRecords: [],
+      blocks: [],
       usage: null,
       pendingToolCall: null,
     });
@@ -726,6 +729,7 @@ describe('ChatGenerationService.regenerate (failedGenerationId)', () => {
       assistantText: 'Recovered',
       reasoningText: null,
       toolCallRecords: [],
+      blocks: [],
       usage: null,
       pendingToolCall: null,
     });
