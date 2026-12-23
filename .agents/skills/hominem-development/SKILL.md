@@ -184,7 +184,7 @@ Never use a filter to skip a check, and fix failures you did not cause.
 ## Local OpenTelemetry
 
 Start the foundation stack before running the API when you want local traces.
-The API and worker export to `http://localhost:4318` from local env config.
+The API exports to `http://localhost:4318` from local env config.
 
 - Jaeger: `http://localhost:16686`
 - Collector logs: `cd ~/Developer/infra/foundation && just logs otel-collector`

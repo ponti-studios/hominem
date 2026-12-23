@@ -26,7 +26,7 @@
  * and expire after 24 hours; a valid tap resumes it through respondToConfirmation.
  *
  * Setup: set TELEGRAM_BOT_TOKEN (secret, never in source, logs or chat), TELEGRAM_BOT_USERNAME,
- * TELEGRAM_OWNER_USER_ID and TELEGRAM_WEBHOOK_SECRET on the API and worker apps, deploy the API,
+ * TELEGRAM_OWNER_USER_ID and TELEGRAM_WEBHOOK_SECRET on the API app, deploy the API,
  * worker and migration, then run `pnpm --filter @hominem/api telegram:set-webhook` with
  * production API_URL. Bot chats are not Secret Chats: Telegram processes the messages.
  */

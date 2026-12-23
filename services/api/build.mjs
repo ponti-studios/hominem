@@ -11,18 +11,8 @@ const sharedConfig = {
   external: ['pg-native', 'bufferutil', 'utf-8-validate', 'vite'],
 };
 
-const target = process.argv[2] ?? 'all';
-
-const nodeEntries =
-  target === 'worker'
-    ? [['src/worker.ts', 'dist/worker.mjs']]
-    : [
-        ['src/index.ts', 'dist/index.mjs'],
-        ['src/worker.ts', 'dist/worker.mjs'],
-      ];
-
-await Promise.all(
-  nodeEntries.map(([input, file]) =>
-    build({ ...sharedConfig, input, output: { file, format: 'esm', codeSplitting: false } }),
-  ),
-);
+await build({
+  ...sharedConfig,
+  input: 'src/index.ts',
+  output: { file: 'dist/index.mjs', format: 'esm', codeSplitting: false },
+});
