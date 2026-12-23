@@ -262,6 +262,29 @@ describe('finance_spending_by_category', () => {
     expect(spendingListBlock(data)).toBeNull();
   });
 
+  it('has no card when the limit cut a currency out of the total', async () => {
+    const ids = ['f1000004-0000-4000-8000-000000000091', 'f1000004-0000-4000-8000-000000000092'];
+    const sample = { accountId: checkingId, postedOn: '2026-05-02', categoryId: foodId };
+    try {
+      await seedTransactions(userId, [
+        { ...sample, id: ids[0]!, description: 'USD sample', amount: -10 },
+        { ...sample, id: ids[1]!, description: 'EUR sample', amount: -20, currencyCode: 'EUR' },
+      ]);
+      const data = resultContent(
+        await callTool(userId, 'finance_spending_by_category', {
+          from: '2026-05-01',
+          to: '2026-05-03',
+          category: 'Food & Drink',
+          limit: 1,
+        }),
+      );
+      expect(data.truncated).toBe(true);
+      expect(spendingListBlock(data)).toBeNull();
+    } finally {
+      await removeTransactions(...ids);
+    }
+  });
+
   it('rejects unsupported parameters rather than falling back to the default window', async () => {
     await expect(
       callTool(userId, 'finance_spending_by_category', { period: '2026-09' }),

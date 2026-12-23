@@ -12,7 +12,8 @@ type Report = z.infer<typeof financeSpendingByCategoryOutputSchema>;
 export function spendingListBlock(output: unknown): BlockDraft | null {
   const report: Report = financeSpendingByCategoryOutputSchema.parse(output);
   const [first] = report.categories;
-  if (!first || report.transactions.length === 0) {
+  // Truncated means a currency was cut from the total while its transactions are still listed.
+  if (!first || report.transactions.length === 0 || report.truncated) {
     return null;
   }
 

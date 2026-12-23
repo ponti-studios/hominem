@@ -18,7 +18,7 @@ import {
 } from '@hominem/chat/server';
 import type { ChatGenerationEventRecord, ChatMessageToolCallRecord } from '@hominem/db/chats';
 import { logger } from '@hominem/telemetry';
-import { ZodError } from 'zod';
+import { z, ZodError } from 'zod';
 
 import { callTool, getToolDefinition } from '../mcp/tool-registry';
 import { OpenRouterChatModel } from './chat-generation-provider';
@@ -137,6 +137,16 @@ function buildBlock(
   }
 }
 
+// The note on a result is the promise of a card, so the reply carries exactly the noted ones.
+function hasCardNote(result: ToolResult): boolean {
+  if (result.error) return false;
+  try {
+    return z.object({ shownToUser: z.string() }).safeParse(JSON.parse(result.content)).success;
+  } catch {
+    return false;
+  }
+}
+
 export async function executeGenerationTurn(
   input: GenerationEngineInput & {
     generationId: string;
@@ -161,6 +171,12 @@ export async function executeGenerationTurn(
   },
 ): Promise<GenerationEngineResult> {
   let usage: AIUsageMetrics | null = null;
+  // The calls promised a card so far, including ones from before an approval or a retry.
+  const carded = new Set<string>();
+  const countCard = (result: ToolResult) => {
+    if (hasCardNote(result)) carded.add(result.callId);
+  };
+  input.initialState?.completedToolResults.forEach(countCard);
   const runtime = input.toolRuntime ?? { callTool, getToolDefinition };
   const gate = createToolGate({
     getToolDefinition: runtime.getToolDefinition,
@@ -256,8 +272,13 @@ export async function executeGenerationTurn(
             content: firstBlock?.type === 'text' ? firstBlock.text : 'null',
             error: false,
           };
-          if (buildBlock(runtime.getToolDefinition(call.name), call, result).length > 0) {
+          // Checked and counted with nothing awaited between, so parallel calls can't overshoot.
+          if (
+            buildBlock(runtime.getToolDefinition(call.name), call, result).length > 0 &&
+            carded.size < MAX_REPLY_BLOCKS
+          ) {
             result.content = JSON.stringify({ ...value.structuredContent, shownToUser: CARD_NOTE });
+            carded.add(call.id);
           }
           gate.completed(call.name);
           return result;
@@ -298,8 +319,12 @@ export async function executeGenerationTurn(
         if (record) await input.durableEvents?.accept(record);
         return record ?? null;
       },
-      getEffect: async ({ generationId, idempotencyKey, toolName }) =>
-        input.effectStore?.get({ generationId, idempotencyKey, toolName }) ?? null,
+      getEffect: async ({ generationId, idempotencyKey, toolName }) => {
+        const saved =
+          (await input.effectStore?.get({ generationId, idempotencyKey, toolName })) ?? null;
+        if (saved) countCard(saved);
+        return saved;
+      },
       saveEffect: async ({ generationId, idempotencyKey, toolName, result }) =>
         input.effectStore
           ? input.effectStore.save({ generationId, idempotencyKey, toolName, result })
@@ -375,9 +400,11 @@ export async function executeGenerationTurn(
     blocks: state.toolCalls
       .flatMap((call) => {
         const toolResult = resultFor(call);
-        return toolResult ? buildBlock(runtime.getToolDefinition(call.name), call, toolResult) : [];
+        return toolResult && hasCardNote(toolResult)
+          ? buildBlock(runtime.getToolDefinition(call.name), call, toolResult)
+          : [];
       })
-      .slice(-MAX_REPLY_BLOCKS),
+      .slice(0, MAX_REPLY_BLOCKS),
     usage,
     pendingToolCall: pending
       ? {
