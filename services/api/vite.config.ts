@@ -31,6 +31,8 @@ export default defineConfig({
         logout: path.join(loginRoot, 'app/entries/logout.tsx'),
         error: path.join(loginRoot, 'app/entries/error.tsx'),
         settings: path.join(loginRoot, 'app/entries/settings.tsx'),
+        'account-usage': path.join(loginRoot, 'app/entries/account-usage.tsx'),
+        'account-billing': path.join(loginRoot, 'app/entries/account-billing.tsx'),
         'settings-ai': path.join(loginRoot, 'app/entries/settings-ai.tsx'),
         'settings-ai-footprint': path.join(loginRoot, 'app/entries/settings-ai-footprint.tsx'),
       },

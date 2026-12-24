@@ -8,7 +8,7 @@ import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 
 import { getMonthlyUsageStatus } from '../../application/ai-usage.service';
-import { TIER_PRICES_PENCE, type BillingTier, type Plan } from '../../application/billing';
+import { TIER_PRICES_PENCE, type Plan } from '../../application/billing';
 import { billingDeps, billingRules, billingWebhookSecret } from '../../application/billing.runtime';
 import {
   billingState,
@@ -22,15 +22,11 @@ import {
 import { verifyStripeSignature } from '../../application/stripe';
 import { env } from '../../env';
 import type { AppEnv } from '../../server';
+import { renderAuthShell } from '../login/app-shell';
 
 export const billingRoutes = new Hono<AppEnv>();
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' });
-const RESET_FORMATTER = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  timeZone: 'UTC',
-});
 
 const PLAN_NAMES: Record<Plan, string> = {
   taster: 'Taster',
@@ -245,108 +241,57 @@ function billingChangeErrorPage(): string {
   );
 }
 
-function subscribeForm(tier: BillingTier, label: string, secondary = false): string {
-  return `<form class="inline" method="post" action="/billing/checkout"><input type="hidden" name="tier" value="${tier}"><button${secondary ? ' class="secondary"' : ''} type="submit">${label}</button></form>`;
-}
-
-function actionForm(action: string, label: string, secondary = false, tier?: BillingTier): string {
-  return `<form class="inline" method="post" action="${action}">${
-    tier ? `<input type="hidden" name="tier" value="${tier}">` : ''
-  }<button${secondary ? ' class="secondary"' : ''} type="submit">${label}</button></form>`;
-}
-
-function planCard(input: {
-  name: string;
-  price: string;
-  meta: string;
-  current: boolean;
-  action: string;
-  tag?: string;
-  variant?: string;
-  seal?: { number: string; symbol: string };
-}): string {
-  const metalVariant = input.variant?.replace(/-plan$/, '') ?? 'osmium';
-  return `<section class="card${input.current ? ' current-plan' : ''}${input.variant ? ` ${input.variant}` : ''}">
-    ${input.tag ? `<span class="tag">${escapeHtml(input.tag)}</span>` : ''}
-    ${input.seal ? `<span class="metal-seal ${metalVariant}-seal" aria-hidden="true"><small>${escapeHtml(input.seal.number)}</small><strong>${escapeHtml(input.seal.symbol)}</strong></span>` : ''}
-    <h2>${escapeHtml(input.name)}</h2>
-    <p class="price">${input.price}</p>
-    <p class="meta">${input.meta}</p>
-    ${input.action}
-  </section>`;
-}
-
-function usageCard(input: {
-  label: string;
-  used: number;
-  limit: number | null;
-  className?: string;
-}): string {
-  const value = input.limit === null ? input.used : Math.min(input.used, input.limit);
-  return `<article class="billing-page__usage-card${input.className ? ` ${input.className}` : ''}" aria-label="${escapeHtml(input.label)} usage">
-    <div class="billing-page__usage-card-top"><p class="billing-page__usage-label">${escapeHtml(input.label)}</p><div class="billing-page__usage-reading">
-      <p class="billing-page__usage-count">${input.used.toLocaleString('en-GB')}</p><span class="billing-page__usage-slash">/</span><p class="billing-page__usage-limit">${input.limit === null ? '∞' : input.limit.toLocaleString('en-GB')}</p></div>
-    </div>
-    ${input.limit === null ? '' : `<progress class="billing-page__usage-meter" max="${input.limit}" value="${value}" aria-label="${escapeHtml(input.label)} usage"></progress>`}
-  </article>`;
-}
-
-function aiAllowanceCard(input: {
-  usedPercent: number | null;
-  remainingPercent: number | null;
-}): string {
-  const unlimited = input.usedPercent === null;
-  return `<article class="billing-page__usage-card billing-page__usage-card--ai" aria-label="AI allowance usage">
-    <div class="billing-page__usage-card-top"><p class="billing-page__usage-label">AI allowance</p><div class="billing-page__usage-reading">
-      <p class="billing-page__usage-count">${unlimited ? 'Unlimited' : `${input.usedPercent}% used`}</p></div>
-    </div>
-    ${
-      unlimited
-        ? ''
-        : `<progress class="billing-page__usage-meter" max="100" value="${input.usedPercent}" aria-label="AI allowance used: ${input.usedPercent}%"></progress>
-      <div class="billing-page__usage-foot"><p class="billing-page__usage-detail">Monthly allowance used</p><p class="billing-page__usage-detail">${input.remainingPercent}% remaining</p></div>
-      <p class="billing-page__usage-explainer">Longer conversations and AI-assisted replies use more of your monthly allowance.</p>`
-    }
-  </article>`;
-}
-
-function usageResetLabel(periodStart: string): string {
-  const reset = new Date(periodStart);
-  reset.setUTCMonth(reset.getUTCMonth() + 1);
-  return `Resets ${RESET_FORMATTER.format(reset)} · UTC`;
-}
-
-function billingPage(input: { state: BillingState; name: string }): string {
-  const { state } = input;
+function accountBillingInit(state: BillingState, name: string) {
   const plan = state.plan;
   const osmium = plan === 'osmium';
   const paid = plan !== 'taster' && !osmium;
   const subscription = state.subscription;
-  const cards: string[] = [];
+  type Card = {
+    key: string;
+    name: string;
+    price: string;
+    period?: string;
+    meta: string;
+    current: boolean;
+    tag?: string;
+    variant?: 'osmium' | 'founding-core' | 'rhodium' | 'iridium';
+    seal?: { number: string; symbol: string };
+    action:
+      | {
+          kind: 'checkout' | 'change';
+          tier: 'core' | 'rhodium' | 'iridium';
+          label: string;
+          secondary?: boolean;
+        }
+      | { kind: 'cancel'; label: string }
+      | { kind: 'note'; text: string };
+  };
+  const cards: Card[] = [];
   const publicTokenBudgets = { core: 3_900_000, rhodium: 8_500_000, iridium: 18_000_000 } as const;
   if (osmium) {
-    cards.push(
-      planCard({
-        name: 'Osmium Membership',
-        price: 'Complimentary',
-        meta: 'Unlimited messages, MCP tools and AI usage. No recurring charge.',
-        current: true,
-        variant: 'osmium-plan',
-        seal: { number: '76', symbol: 'Os' },
-        tag: 'Your membership',
-        action: `<p class="meta">A rare tier. Yours for as long as it’s assigned to your account.</p>`,
-      }),
-    );
+    cards.push({
+      key: 'osmium',
+      name: 'Osmium Membership',
+      price: 'Complimentary',
+      meta: 'Unlimited messages, MCP tools and AI usage. No recurring charge.',
+      current: true,
+      variant: 'osmium',
+      seal: { number: '76', symbol: 'Os' },
+      tag: 'Your membership',
+      action: {
+        kind: 'note',
+        text: 'A rare tier. Yours for as long as it’s assigned to your account.',
+      },
+    });
   } else if (!paid) {
-    cards.push(
-      planCard({
-        name: 'Taster',
-        price: '£0',
-        meta: `Try every skill, up to ${state.limits.aiTokensPerMonth ? formatTokens(state.limits.aiTokensPerMonth) : 'unlimited'} AI tokens, ${state.limits.chatMessagesPerMonth?.toLocaleString('en-GB') ?? 'unlimited'} messages and ${state.limits.skillCallsPerMonth?.toLocaleString('en-GB') ?? 'unlimited'} MCP tool calls a month.`,
-        current: plan === 'taster',
-        action: `<p class="meta">Your current plan.</p>`,
-      }),
-    );
+    cards.push({
+      key: 'taster',
+      name: 'Taster',
+      price: '£0',
+      meta: `Try every skill, up to ${state.limits.aiTokensPerMonth ? formatTokens(state.limits.aiTokensPerMonth) : 'unlimited'} AI tokens, ${state.limits.chatMessagesPerMonth?.toLocaleString('en-GB') ?? 'unlimited'} messages and ${state.limits.skillCallsPerMonth?.toLocaleString('en-GB') ?? 'unlimited'} MCP tool calls a month.`,
+      current: plan === 'taster',
+      action: { kind: 'note', text: 'Your current plan.' },
+    });
   } else {
     const renews = dateLabel(subscription?.currentPeriodEnd);
     const pricePence = subscription?.pricePence ?? TIER_PRICES_PENCE.core;
@@ -358,21 +303,22 @@ function billingPage(input: { state: BillingState; name: string }): string {
       state.limits.skillCallsPerMonth === null
         ? 'unlimited MCP calls'
         : `${state.limits.skillCallsPerMonth.toLocaleString('en-GB')} MCP calls/month`;
-    cards.push(
-      planCard({
-        name: PLAN_NAMES[plan],
-        price: `${pounds(pricePence)}<span class="price-period">/mo</span>`,
-        meta: subscription?.cancelAtPeriodEnd
-          ? `Cancelled — access ends ${escapeHtml(renews)}. ${pounds(pricePence)} per month · ${aiAllowance} · ${mcpAllowance}.`
-          : `Renews ${escapeHtml(renews)}. ${pounds(pricePence)} per month${subscription?.founding ? ' · founding price locked' : ''} · ${aiAllowance} · ${mcpAllowance}.`,
-        current: true,
-        variant: plan === 'founding_core' ? 'founding-core-plan' : undefined,
-        seal: plan === 'founding_core' ? { number: '26', symbol: 'Fe' } : undefined,
-        action: subscription?.cancelAtPeriodEnd
-          ? `<p class="meta">Your current plan.</p>`
-          : actionForm('/billing/cancel', 'Cancel'),
-      }),
-    );
+    cards.push({
+      key: plan,
+      name: PLAN_NAMES[plan],
+      price: pounds(pricePence),
+      period: '/mo',
+      meta: subscription?.cancelAtPeriodEnd
+        ? `Cancelled — access ends ${renews}. ${pounds(pricePence)} per month · ${aiAllowance} · ${mcpAllowance}.`
+        : `Renews ${renews}. ${pounds(pricePence)} per month${subscription?.founding ? ' · founding price locked' : ''} · ${aiAllowance} · ${mcpAllowance}.`,
+      current: true,
+      ...(plan === 'founding_core'
+        ? { variant: 'founding-core' as const, seal: { number: '26', symbol: 'Fe' } }
+        : {}),
+      action: subscription?.cancelAtPeriodEnd
+        ? { kind: 'note', text: 'Your current plan.' }
+        : { kind: 'cancel', label: 'Cancel' },
+    });
   }
   if (!osmium) {
     for (const tier of ['core', 'rhodium', 'iridium'] as const) {
@@ -381,37 +327,31 @@ function billingPage(input: { state: BillingState; name: string }): string {
       const pricePence = TIER_PRICES_PENCE[tier];
       const budget = publicTokenBudgets[tier];
       const name = tier[0]!.toUpperCase() + tier.slice(1);
-      cards.push(
-        planCard({
-          name,
-          price: `${pounds(pricePence)}<span class="price-period">/mo</span>`,
-          meta: `All skills, with ${formatTokens(budget)} AI tokens each month.`,
-          current: false,
-          variant: tier === 'core' ? undefined : `${tier}-plan`,
-          seal:
-            tier === 'rhodium'
-              ? { number: '45', symbol: 'Rh' }
-              : tier === 'iridium'
-                ? { number: '77', symbol: 'Ir' }
-                : undefined,
-          action: paid
-            ? actionForm('/billing/change', `Switch to ${name}`, true, tier)
-            : subscribeForm(tier, 'Subscribe'),
-        }),
-      );
+      cards.push({
+        key: tier,
+        name,
+        price: pounds(pricePence),
+        period: '/mo',
+        meta: `All skills, with ${formatTokens(budget)} AI tokens each month.`,
+        current: false,
+        ...(tier === 'rhodium'
+          ? { variant: 'rhodium' as const, seal: { number: '45', symbol: 'Rh' } }
+          : tier === 'iridium'
+            ? { variant: 'iridium' as const, seal: { number: '77', symbol: 'Ir' } }
+            : {}),
+        action: paid
+          ? {
+              kind: 'change',
+              tier,
+              label: `Switch to ${name}`,
+              secondary: true,
+            }
+          : { kind: 'checkout', tier, label: 'Subscribe' },
+      });
     }
   }
-  return page(
-    'Plan | Hominem',
-    `<section class="billing-page" aria-labelledby="billing-title">
-       <header class="billing-page__header"><span class="billing-page__wordmark">Hominem</span><span class="billing-page__meta">Account</span></header>
-       <nav aria-label="Account" class="account-nav"><a href="/account">Account</a><a href="/account/usage">Usage</a><a aria-current="page" href="/account/billing">Billing</a><a href="/account/connections">Connections</a><a href="/account/data">Data</a></nav>
-       <div class="billing-page__hero"><h1 id="billing-title">Your plan</h1></div>
-       ${cards.length ? `<div class="grid">${cards.join('')}</div>` : ''}
-       <p class="billing-page__note">${osmium ? 'Your Osmium membership is complimentary and unlimited.' : 'Payments and receipts are handled by Stripe. Prices are in pounds and renew monthly until you cancel.'} ${escapeHtml(input.name ? `Signed in as ${input.name}.` : '')}</p>
-     </section>`,
-    BRAND_FONTS,
-  );
+  const note = `${osmium ? 'Your Osmium membership is complimentary and unlimited.' : 'Payments and receipts are handled by Stripe. Prices are in pounds and renew monthly until you cancel.'}${name ? ` Signed in as ${name}.` : ''}`;
+  return { title: 'Your plan', cards, note };
 }
 
 function messagePage(title: string, heading: string, body: string): string {
@@ -480,16 +420,18 @@ billingRoutes.get('/account/usage', async (c) => {
       ? null
       : Math.min(100, Math.round(Math.max(tokenPercent, spendPercent)));
     const aiRemainingPercent = aiPercentUsed === null ? null : 100 - aiPercentUsed;
-    const content = `<section class="billing-page__usage" aria-labelledby="billing-usage-title">
-      <header class="billing-page__usage-header"><h1 class="billing-page__usage-title" id="billing-usage-title">Usage this month</h1><p class="billing-page__usage-reset">${usageResetLabel(state.periodStart)}</p></header>
-      <div class="billing-page__usage-grid">${aiAllowanceCard({ usedPercent: aiPercentUsed, remainingPercent: aiRemainingPercent })}${usageCard({ label: 'MCP tool calls', used: state.usage.skillCalls, limit: state.limits.skillCallsPerMonth, className: 'billing-page__usage-card--mcp' })}</div>
-    </section>`;
     return c.html(
-      page(
-        'Usage | Hominem',
-        `<section class="billing-page"><header class="billing-page__header"><span class="billing-page__wordmark">Hominem</span><span class="billing-page__meta">Account</span></header><nav aria-label="Account" class="account-nav"><a href="/account">Account</a><a aria-current="page" href="/account/usage">Usage</a><a href="/account/billing">Billing</a><a href="/account/connections">Connections</a><a href="/account/data">Data</a></nav><div class="billing-page__hero"><h1>Your usage</h1></div>${content}</section>`,
-        BRAND_FONTS,
-      ),
+      renderAuthShell({
+        entry: 'account-usage',
+        init: {
+          periodStart: state.periodStart,
+          aiUsedPercent: aiPercentUsed,
+          aiRemainingPercent,
+          mcpUsed: state.usage.skillCalls,
+          mcpLimit: state.limits.skillCallsPerMonth,
+        },
+        title: 'Usage | Hominem',
+      }),
     );
   } catch (error) {
     logger.error('account_usage_page_failed', {
@@ -516,7 +458,13 @@ billingRoutes.get('/account/billing', async (c) => {
       if ('response' in deps) return deps.response;
     }
     c.header('Cache-Control', 'no-store');
-    return c.html(billingPage({ state, name: who.name }));
+    return c.html(
+      renderAuthShell({
+        entry: 'account-billing',
+        init: accountBillingInit(state, who.name),
+        title: 'Plan | Hominem',
+      }),
+    );
   } catch (error) {
     logger.error('billing_page_failed', {
       operation: 'billing.page',

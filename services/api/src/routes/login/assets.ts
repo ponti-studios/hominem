@@ -7,6 +7,8 @@ type LoginEntry =
   | 'logout'
   | 'error'
   | 'settings'
+  | 'account-usage'
+  | 'account-billing'
   | 'settings-ai'
   | 'settings-ai-footprint';
 
@@ -24,6 +26,8 @@ const entrySource: Record<LoginEntry, string> = {
   logout: 'src/routes/login/app/entries/logout.tsx',
   error: 'src/routes/login/app/entries/error.tsx',
   settings: 'src/routes/login/app/entries/settings.tsx',
+  'account-usage': 'src/routes/login/app/entries/account-usage.tsx',
+  'account-billing': 'src/routes/login/app/entries/account-billing.tsx',
   'settings-ai': 'src/routes/login/app/entries/settings-ai.tsx',
   'settings-ai-footprint': 'src/routes/login/app/entries/settings-ai-footprint.tsx',
 };

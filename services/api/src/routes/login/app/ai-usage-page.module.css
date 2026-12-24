@@ -10,7 +10,7 @@
   gap: 10px;
   padding: 20px;
   border: 1px solid var(--control-border);
-  border-radius: 0;
+  border-radius: var(--radius-xl);
   background: var(--muted);
   text-align: left;
 }
@@ -60,13 +60,13 @@
 }
 .bar {
   height: 8px;
-  border-radius: 0;
+  border-radius: 999px;
   overflow: hidden;
   background: color-mix(in srgb, var(--primary-foreground) 22%, transparent);
 }
 .barFill {
   height: 100%;
-  border-radius: 0;
+  border-radius: 999px;
   background: var(--primary-foreground);
   transition: width 0.4s ease;
 }
@@ -91,7 +91,7 @@
 .sparkBar {
   flex: 1;
   min-width: 2px;
-  border-radius: 0;
+  border-radius: var(--radius-sm);
   background: var(--primary);
   opacity: 0.85;
 }
@@ -109,14 +109,14 @@
   display: inline-flex;
   padding: 2px;
   border: 1px solid var(--control-border);
-  border-radius: 0;
+  border-radius: var(--radius-lg);
   background: var(--card);
 }
 .segButton {
   margin: 0;
   padding: 3px 8px;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
   font-size: 12px;
@@ -165,13 +165,13 @@
 .shareTrack {
   grid-column: 1 / -1;
   height: 3px;
-  border-radius: 0;
+  border-radius: 999px;
   overflow: hidden;
   background: var(--control-border);
 }
 .shareFill {
   height: 100%;
-  border-radius: 0;
+  border-radius: 999px;
   background: var(--primary);
 }
 .trend {
@@ -189,7 +189,7 @@
 }
 .trendBar {
   align-self: stretch;
-  border-radius: 0;
+  border-radius: var(--radius-sm);
   background: var(--primary);
   opacity: 0.85;
 }
@@ -232,7 +232,7 @@
   gap: 4px;
   padding: 14px;
   border: 1px solid var(--control-border);
-  border-radius: 0;
+  border-radius: var(--radius-lg);
   background: var(--card);
 }
 .impactValue {

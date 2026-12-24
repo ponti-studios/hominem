@@ -47,6 +47,48 @@ export const settingsInitSchema = z.object({
 });
 export type SettingsInit = z.infer<typeof settingsInitSchema>;
 
+export const accountUsageInitSchema = z.object({
+  periodStart: z.string(),
+  aiUsedPercent: z.number().nullable(),
+  aiRemainingPercent: z.number().nullable(),
+  mcpUsed: z.number(),
+  mcpLimit: z.number().nullable(),
+});
+export type AccountUsageInit = z.infer<typeof accountUsageInitSchema>;
+
+const accountBillingTierSchema = z.enum(['core', 'rhodium', 'iridium']);
+const accountBillingActionSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('checkout'), tier: accountBillingTierSchema, label: z.string() }),
+  z.object({
+    kind: z.literal('change'),
+    tier: accountBillingTierSchema,
+    label: z.string(),
+    secondary: z.boolean().optional(),
+  }),
+  z.object({ kind: z.literal('cancel'), label: z.string() }),
+  z.object({ kind: z.literal('note'), text: z.string() }),
+]);
+const accountBillingCardSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  price: z.string(),
+  period: z.string().optional(),
+  meta: z.string(),
+  current: z.boolean(),
+  tag: z.string().optional(),
+  variant: z.enum(['osmium', 'founding-core', 'rhodium', 'iridium']).optional(),
+  seal: z.object({ number: z.string(), symbol: z.string() }).optional(),
+  action: accountBillingActionSchema,
+});
+
+export const accountBillingInitSchema = z.object({
+  title: z.string(),
+  cards: z.array(accountBillingCardSchema),
+  note: z.string(),
+});
+export type AccountBillingInit = z.infer<typeof accountBillingInitSchema>;
+export type AccountBillingCard = z.infer<typeof accountBillingCardSchema>;
+
 declare global {
   interface Window {
     __AUTH_INIT__?: unknown;

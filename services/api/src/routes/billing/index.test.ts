@@ -8,6 +8,7 @@ import type {
 } from '@hominem/db/billing';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
 const mocks = vi.hoisted(() => {
   const state: {
@@ -204,6 +205,36 @@ beforeEach(() => {
   mocks.stripe.cancelSubscriptionAtPeriodEnd.mockResolvedValue(undefined);
 });
 
+const accountBillingInitSchema = z.object({
+  title: z.string(),
+  note: z.string(),
+  cards: z.array(
+    z.object({
+      key: z.string(),
+      name: z.string(),
+      price: z.string(),
+      period: z.string().optional(),
+      meta: z.string(),
+      current: z.boolean(),
+      tag: z.string().optional(),
+      variant: z.string().optional(),
+      seal: z.object({ number: z.string(), symbol: z.string() }).optional(),
+      action: z.object({
+        kind: z.string(),
+        tier: z.string().optional(),
+        label: z.string().optional(),
+        text: z.string().optional(),
+      }),
+    }),
+  ),
+});
+
+function readInit(page: string) {
+  const match = page.match(/window\.__AUTH_INIT__=([\s\S]*?);<\/script>/);
+  if (!match?.[1]) throw new Error('Missing auth init');
+  return accountBillingInitSchema.parse(JSON.parse(match[1]));
+}
+
 describe('GET /account/billing', () => {
   it('redirects the former billing URL to the account route', async () => {
     const response = await app().request('/billing?from=old-link');
@@ -219,30 +250,41 @@ describe('GET /account/billing', () => {
     expect(decodeURIComponent(location)).toContain('/account/billing');
   });
 
-  it('shows Taster and one Core offer on the free tier', async () => {
+  it('renders Taster and one Core offer on the free tier through the account shell', async () => {
     const response = await app().request('/account/billing');
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
     const page = await response.text();
-    expect(page).toContain('Taster');
-    expect(page).toContain('£9.99');
-    expect(page).not.toContain('Founding Core');
-    expect(page).not.toContain('>AI<');
-    expect(page.match(/>Subscribe<\/button>/g)).toHaveLength(3);
-    expect(page).toContain('£19.99');
-    expect(page).toContain('£39.99');
-    expect(page).toContain('class="card rhodium-plan"');
-    expect(page).toContain('class="card iridium-plan"');
-    expect(page).toContain('<small>45</small><strong>Rh</strong>');
-    expect(page).toContain('<small>77</small><strong>Ir</strong>');
-    expect(page).toContain('<h1 id="billing-title">Your plan</h1>');
-    expect(page).toContain('href="/account/usage"');
+    expect(page).toContain('/src/routes/login/app/entries/account-billing.tsx');
+    expect(page).not.toContain('billing-page');
     expect(page).not.toContain('Usage this month');
-    expect(page).toContain('500 MCP tool calls a month');
-    expect(page).toContain('class="billing-page"');
-    expect(page).not.toContain('Plans / Monthly');
-    expect(page).toContain('background: #0a0a0a; color: #fff');
-    expect(page).toContain('<form class="inline" method="post" action="/billing/checkout">');
+    const init = readInit(page);
+    expect(init.title).toBe('Your plan');
+    expect(init.cards.map((card) => card.name)).toEqual(['Taster', 'Core', 'Rhodium', 'Iridium']);
+    expect(init.cards[0]).toMatchObject({ key: 'taster', price: '£0', current: true });
+    expect(init.cards[1]).toMatchObject({
+      key: 'core',
+      price: '£9.99',
+      period: '/mo',
+      current: false,
+      action: { kind: 'checkout', tier: 'core', label: 'Subscribe' },
+    });
+    expect(init.cards[2]).toMatchObject({
+      key: 'rhodium',
+      price: '£19.99',
+      variant: 'rhodium',
+      seal: { number: '45', symbol: 'Rh' },
+      action: { kind: 'checkout', tier: 'rhodium', label: 'Subscribe' },
+    });
+    expect(init.cards[3]).toMatchObject({
+      key: 'iridium',
+      price: '£39.99',
+      variant: 'iridium',
+      seal: { number: '77', symbol: 'Ir' },
+      action: { kind: 'checkout', tier: 'iridium', label: 'Subscribe' },
+    });
+    expect(init.note).toContain('Payments and receipts are handled by Stripe.');
+    expect(init.note).toContain('Signed in as Dana.');
   });
 
   it('shows the distinctive complimentary Osmium membership', async () => {
@@ -256,37 +298,56 @@ describe('GET /account/billing', () => {
     const page = await response.text();
 
     expect(response.status).toBe(200);
-    expect(page).toContain('Osmium Membership');
-    expect(page).toContain('Your Osmium membership is complimentary and unlimited.');
-    expect(page).toContain('osmium-seal');
-    expect(page).not.toContain('Subscribe');
+    const init = readInit(page);
+    expect(init.cards).toHaveLength(1);
+    expect(init.cards[0]).toMatchObject({
+      key: 'osmium',
+      name: 'Osmium Membership',
+      price: 'Complimentary',
+      current: true,
+      variant: 'osmium',
+      seal: { number: '76', symbol: 'Os' },
+      tag: 'Your membership',
+      action: { kind: 'note' },
+    });
+    expect(init.note).toContain('Your Osmium membership is complimentary and unlimited.');
+    expect(init.cards.some((card) => card.action.label === 'Subscribe')).toBe(false);
   });
 
   it('shows the current plan, usage, and cancellation date for a subscriber', async () => {
     mocks.state.subscription = subscription({ cancelAtPeriodEnd: true });
     const page = await (await app().request('/account/billing')).text();
-    expect(page).toContain('Your current plan.');
-    expect(page).toContain('Core');
-    expect(page).toContain('Cancelled — access ends');
-    expect(page).toContain('£9.99 per month');
-    expect(page).not.toContain('Every MCP tool invocation uses one call.');
+    const init = readInit(page);
+    const current = init.cards.find((card) => card.key === 'core');
+    expect(current).toMatchObject({
+      current: true,
+      meta: expect.stringContaining('Cancelled — access ends'),
+      action: { kind: 'note', text: 'Your current plan.' },
+    });
+    expect(current?.meta).toContain('£9.99 per month');
+    expect(init.cards.some((card) => card.action.label === 'Cancel')).toBe(false);
   });
 
   it('gives Founding Core its iron-core surface and seal', async () => {
     mocks.state.subscription = subscription({ pricePence: 799, founding: true });
     const page = await (await app().request('/account/billing')).text();
-
-    expect(page).toContain('class="card current-plan founding-core-plan"');
-    expect(page).toContain('class="metal-seal founding-core-seal"');
-    expect(page).toContain('<small>26</small><strong>Fe</strong>');
-    expect(page).toContain('radial-gradient(ellipse at 86% 18%');
+    const init = readInit(page);
+    expect(init.cards.find((card) => card.key === 'founding_core')).toMatchObject({
+      current: true,
+      variant: 'founding-core',
+      seal: { number: '26', symbol: 'Fe' },
+      meta: expect.stringContaining('founding price locked'),
+    });
   });
 
   it('keeps cancellation controls for an active paid subscriber', async () => {
     mocks.state.subscription = subscription();
     const page = await (await app().request('/account/billing')).text();
-
-    expect(page).toContain('<button type="submit">Cancel</button>');
+    const init = readInit(page);
+    expect(init.cards.find((card) => card.key === 'core')).toMatchObject({
+      current: true,
+      action: { kind: 'cancel', label: 'Cancel' },
+    });
     expect(page).not.toContain('billing-manage');
   });
 });
@@ -298,24 +359,24 @@ describe('GET /account/usage', () => {
     expect(decodeURIComponent(response.headers.get('location') ?? '')).toContain('/account/usage');
   });
 
-  it('shows AI allowance and MCP usage in one AI-first stacked panel without raw spend or messages', async () => {
+  it('renders the account usage page with the account shell and AI-first summary data', async () => {
     const response = await app().request('/account/usage');
     expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
     const page = await response.text();
-    expect(page).toContain('href="/account/usage"');
-    expect(page).toContain('MCP tool calls');
-    expect(page).toContain('AI allowance');
-    expect(page).toContain('40% used');
-    expect(page).toContain('60% remaining');
-    expect(page).toContain('max="100" value="40"');
-    expect(page.indexOf('AI allowance')).toBeLessThan(page.indexOf('MCP tool calls'));
+    expect(page).toContain('/src/routes/login/app/entries/account-usage.tsx');
+    expect(page).toContain('"aiUsedPercent":40');
+    expect(page).toContain('"aiRemainingPercent":60');
+    expect(page).toContain('"mcpUsed":0');
+    expect(page).toContain('"mcpLimit":500');
+    expect(page).not.toContain('billing-page__usage');
     expect(page).not.toContain('Messages');
     expect(page).not.toContain('AI spend');
     expect(page).not.toContain('$4.00');
     expect(page).not.toContain('View AI usage details');
   });
 
-  it('shows unlimited AI allowance without a progress meter for Osmium', async () => {
+  it('passes unlimited AI allowance without a progress cap for Osmium', async () => {
     mocks.state.membership = {
       userId: USER.id,
       tier: 'osmium',
@@ -324,9 +385,10 @@ describe('GET /account/usage', () => {
     };
     const page = await (await app().request('/account/usage')).text();
 
-    expect(page).toContain('AI allowance');
-    expect(page).toContain('Unlimited');
-    expect(page).not.toContain('<progress');
+    expect(page).toContain('/src/routes/login/app/entries/account-usage.tsx');
+    expect(page).toContain('"aiUsedPercent":null');
+    expect(page).toContain('"aiRemainingPercent":null');
+    expect(page).toContain('"mcpLimit":null');
     expect(page).not.toContain('$4.00');
   });
 });

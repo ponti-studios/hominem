@@ -29,7 +29,7 @@
   width: 28px;
   height: 28px;
   place-items: center;
-  border-radius: 0;
+  border-radius: var(--radius-lg);
   color: var(--primary-foreground);
   background: var(--primary);
   font-size: 12px;

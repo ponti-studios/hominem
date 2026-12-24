@@ -1,0 +1,367 @@
+/* Plan cards inside the account shell. The shell, title and paper match the
+   account home; plan-specific metal surfaces keep their own material. */
+.page {
+  display: grid;
+  gap: 24px;
+  width: 100%;
+  margin: 0 auto;
+}
+.pageTitle {
+  margin: 4px 0 0;
+  color: var(--text-primary);
+  font-size: clamp(44px, 6vw, 68px);
+  font-weight: 500;
+  letter-spacing: -0.065em;
+  line-height: 0.98;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.card {
+  position: relative;
+  display: flex;
+  min-height: 240px;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+  padding: 20px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  color: var(--text-primary);
+  text-align: left;
+}
+.card > :not(.metalSeal) {
+  position: relative;
+  z-index: 1;
+}
+.card h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.price {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+.pricePeriod {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.meta {
+  flex: 1;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.tag {
+  align-self: flex-start;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  padding: 3px 9px;
+  text-transform: uppercase;
+}
+.inline {
+  margin: 0;
+}
+.inline button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-lg);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.inline button:hover {
+  opacity: 0.88;
+}
+.inline button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
+.inline button.secondary {
+  background: transparent;
+  color: var(--text-primary);
+}
+.inline button.secondary:hover {
+  background: var(--secondary);
+  opacity: 1;
+}
+.currentPlan {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.currentPlan .price {
+  color: var(--primary-foreground);
+}
+.currentPlan .meta,
+.currentPlan .pricePeriod {
+  color: color-mix(in srgb, var(--primary-foreground) 72%, transparent);
+}
+.currentPlan .tag {
+  background: var(--primary-foreground);
+  color: var(--primary);
+}
+.currentPlan .inline button {
+  border-color: var(--primary-foreground);
+  background: var(--primary-foreground);
+  color: var(--primary);
+}
+
+/* Founding Core */
+.foundingCorePlan {
+  border-color: #7b3929;
+  background:
+    radial-gradient(ellipse at 86% 18%, #f17a3a 0%, #9f3927 13%, #401b1a 31%, transparent 52%),
+    repeating-linear-gradient(112deg, #ffb35b08 0 1px, transparent 1px 5px),
+    linear-gradient(135deg, #171213 0%, #261617 52%, #0a0a0a 100%);
+  color: #fff;
+}
+.foundingCorePlan::after {
+  position: absolute;
+  top: -116px;
+  right: -84px;
+  width: 270px;
+  height: 270px;
+  border: 1px solid #f3a16870;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 12px #e8784222,
+    0 0 0 28px #f4b46b18,
+    0 0 0 52px #e8784210;
+  content: '';
+  pointer-events: none;
+}
+.foundingCorePlan .price {
+  color: #fff;
+}
+.foundingCorePlan .meta,
+.foundingCorePlan .pricePeriod {
+  color: #e0c2b4;
+}
+.foundingCorePlan .inline button {
+  border-color: #f1e7df;
+  background: #f1e7df;
+  color: #171213;
+}
+.foundingCorePlan .inline button:hover {
+  background: #fff;
+  opacity: 1;
+}
+
+/* Osmium */
+.osmiumPlan {
+  border-color: #aab0b9;
+  background: radial-gradient(ellipse at 85% 10%, #525966 0, #191d24 32%, #090b0f 75%);
+  color: #f5f6f8;
+}
+.osmiumPlan::after {
+  position: absolute;
+  top: -90px;
+  right: -74px;
+  width: 250px;
+  height: 250px;
+  border: 1px solid #cbd0d855;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 20px #cbd0d810,
+    0 0 0 42px #cbd0d808;
+  content: '';
+  pointer-events: none;
+}
+.osmiumPlan .price {
+  color: #f5f6f8;
+}
+.osmiumPlan .meta {
+  color: #c5cad2;
+}
+.osmiumPlan .tag {
+  background: #e1e4e9;
+  color: #101216;
+}
+
+/* Rhodium */
+.rhodiumPlan {
+  border-color: #a7adb6;
+  background:
+    repeating-linear-gradient(177deg, #ffffff24 0 1px, #65707d0c 2px 3px, #ffffff10 4px 5px),
+    radial-gradient(ellipse at 84% 12%, #ffffffdc 0, #ffffff00 36%),
+    linear-gradient(132deg, #d4d8de 0%, #f3f4f5 30%, #9fa6af 57%, #e0e3e7 78%, #aab0b8 100%);
+  color: #14171c;
+}
+.rhodiumPlan::after {
+  position: absolute;
+  top: -72px;
+  right: -74px;
+  width: 230px;
+  height: 230px;
+  border: 1px solid #30384638;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 13px #ffffff45,
+    0 0 0 28px #39414b12,
+    0 0 0 47px #ffffff32;
+  content: '';
+  pointer-events: none;
+}
+.rhodiumPlan .price {
+  color: #14171c;
+}
+.rhodiumPlan .meta {
+  color: #343a43;
+}
+.rhodiumPlan .tag {
+  background: #191d23;
+  color: #f5f6f8;
+}
+
+/* Iridium */
+.iridiumPlan {
+  border-color: #626a76;
+  background:
+    repeating-linear-gradient(135deg, #e3e7ee08 0 1px, #05070b00 1px 9px),
+    linear-gradient(
+      118deg,
+      #11151c 0%,
+      #282e38 38%,
+      #11151b 39%,
+      #343b46 40%,
+      #151920 58%,
+      #090b10 100%
+    );
+  color: #f5f6f8;
+}
+.iridiumPlan::after {
+  position: absolute;
+  top: -88px;
+  right: -72px;
+  width: 236px;
+  height: 236px;
+  border: 1px solid #d8dde333;
+  box-shadow:
+    0 0 0 13px #d8dde30e,
+    0 0 0 30px #d8dde31a,
+    0 0 0 52px #d8dde308;
+  content: '';
+  pointer-events: none;
+  transform: rotate(45deg);
+}
+.iridiumPlan .price {
+  color: #f5f6f8;
+}
+.iridiumPlan .meta,
+.iridiumPlan .pricePeriod {
+  color: #c8cdd5;
+}
+.iridiumPlan .inline button {
+  border-color: #d9dde3;
+  background: #d9dde3;
+  color: #11151b;
+}
+.iridiumPlan .inline button:hover {
+  background: #f2f3f5;
+  opacity: 1;
+}
+.iridiumPlan .inline button:focus-visible {
+  outline-color: #f5f6f8;
+}
+.iridiumPlan .tag {
+  background: #d9dde3;
+  color: #11151b;
+}
+
+/* Metal seals */
+.metalSeal {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  z-index: 1;
+  display: grid;
+  width: 62px;
+  height: 72px;
+  place-content: center;
+  border: 1px solid #d5d9df88;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(145deg, #e1e4e9, #777e88 46%, #d6d9de);
+  color: #12151a;
+  text-align: center;
+}
+.metalSeal small {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 9px;
+  line-height: 1;
+}
+.metalSeal strong {
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1;
+}
+.osmiumSeal {
+  background: linear-gradient(145deg, #e1e4e9, #777e88 46%, #d6d9de);
+}
+.rhodiumSeal {
+  background: linear-gradient(145deg, #ffffff, #9da5b0 42%, #e9ebee 68%, #777f8a);
+}
+.iridiumSeal {
+  border-color: #bec5d080;
+  background: linear-gradient(145deg, #e0e3e8, #7a8390 44%, #c2c8d1);
+}
+.foundingCoreSeal {
+  width: 66px;
+  height: 66px;
+  border-color: #e59b6d;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 36% 30%,
+    #ffe0a7 0%,
+    #c96b3d 22%,
+    #64251f 58%,
+    #171213 100%
+  );
+  box-shadow:
+    inset 0 0 0 3px #f5bb7c40,
+    0 0 24px #f0783b55;
+  color: #fff7ed;
+}
+.foundingCoreSeal strong {
+  font-size: 27px;
+}
+.note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+@media (max-width: 620px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .card {
+    min-height: 200px;
+  }
+}
