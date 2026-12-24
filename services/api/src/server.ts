@@ -5,6 +5,7 @@ import { compress } from 'hono/compress';
 import { cors } from 'hono/cors';
 import { routePath } from 'hono/route';
 
+import { authTracking } from './auth/auth-events';
 import { betterAuthServer, createBetterAuthServer } from './auth/better-auth';
 import type { AuthContext } from './auth/types';
 import { API_BRAND } from './brand';
@@ -121,6 +122,7 @@ function registerBaseMiddleware(app: Hono<AppEnv>, dependencies: ServerDependenc
   app.use('*', requestBodyLimit());
   app.use('*', blockMaliciousProbes());
   app.use('*', httpInstrumentation());
+  app.use('*', authTracking());
   app.use('*', compress());
   app.use('*', createCorsMiddleware(dependencies.env));
   app.use('*', securityHeadersMiddleware(dependencies.env));
