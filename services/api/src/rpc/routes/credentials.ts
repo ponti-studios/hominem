@@ -14,6 +14,7 @@ import {
   budgetFor,
   type CredentialDeps,
   mintCredential,
+  type MintOutcome,
   revokeCredential,
 } from '../../application/provider-credentials';
 import { dbCredentialStore } from '../../application/provider-credentials.store';
@@ -54,11 +55,26 @@ export const credentialsRoutes = new Hono<AppContext>()
     c.header('Cache-Control', 'no-store');
     if (!deps) return c.json({ error: 'unavailable' as const }, 503);
 
-    const outcome = await mintCredential(deps, {
-      userId: auth.userId,
-      email: auth.user.email,
-      deviceId: c.req.valid('json').deviceId,
-    });
+    let outcome: MintOutcome;
+    try {
+      outcome = await mintCredential(deps, {
+        userId: auth.userId,
+        email: auth.user.email,
+        deviceId: c.req.valid('json').deviceId,
+      });
+    } catch (error) {
+      // As for the budget below: the provider failing is "unavailable", anything else is a bug.
+      if (error instanceof OpenRouterKeysError) {
+        logger.error('credential_mint_failed', {
+          operation: 'credential.mint',
+          failureType: 'credential.mint.failed',
+          error_name: error.name,
+          error: error.message,
+        });
+        return c.json({ error: 'unavailable' as const }, 503);
+      }
+      throw error;
+    }
     switch (outcome.kind) {
       case 'minted':
         return c.json({ key: outcome.key, limitUsd: outcome.limitUsd }, 201);

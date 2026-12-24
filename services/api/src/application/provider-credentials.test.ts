@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { OpenRouterKeysError } from './openrouter-keys';
 import {
   type CredentialDeps,
   type CredentialRow,
@@ -80,6 +81,77 @@ function fakes(overrides: { allowed?: boolean; blocked?: boolean } = {}) {
 
 const mint = (f: ReturnType<typeof fakes>, deviceId: string) =>
   mintCredential(f.deps, { userId: USER, email: EMAIL, deviceId });
+
+/** Makes the provider answer 404 for these keys, as it does once a key is deleted there. */
+function forget(f: ReturnType<typeof fakes>, ...gone: string[]) {
+  const { usageMonthly, disable } = f.deps.keys;
+  f.deps.keys.usageMonthly = async (hash) => {
+    if (gone.includes(hash)) throw new OpenRouterKeysError('read key usage', 404);
+    return usageMonthly(hash);
+  };
+  f.deps.keys.disable = async (hash) => {
+    if (gone.includes(hash)) throw new OpenRouterKeysError('disable key', 404);
+    return disable(hash);
+  };
+}
+
+describe('keys the provider no longer has', () => {
+  it('still mints, retires the lost key, and counts its whole limit as spent', async () => {
+    const f = fakes();
+    await mint(f, 'device-aaaa');
+    forget(f, 'hash-1');
+    expect(await mint(f, 'device-bbbb')).toMatchObject({ kind: 'minted', limitUsd: 1.6666 });
+    expect(f.rows[0]?.revokedAt).toEqual(START);
+    expect(f.rows[0]?.disabledAt).toEqual(START);
+    expect((await budgetFor(f.deps, USER)).spentUsd).toBe(1.6666);
+  });
+
+  it('cannot be used to refill the budget', async () => {
+    const f = fakes();
+    for (const device of ['device-aaaa', 'device-bbbb', 'device-cccc']) await mint(f, device);
+    forget(f, 'hash-1', 'hash-2', 'hash-3');
+    f.advance(2 * 60 * 60 * 1000);
+    expect(await mint(f, 'device-dddd')).toEqual({ kind: 'capped' });
+  });
+
+  it('does not hold a device slot, so a working key is not evicted for it', async () => {
+    const f = fakes();
+    for (const device of ['device-aaaa', 'device-bbbb', 'device-cccc']) await mint(f, device);
+    forget(f, 'hash-3');
+    f.usage.set('hash-1', 0);
+    f.deps.capUsd = 10;
+    expect(await mint(f, 'device-dddd')).toMatchObject({ kind: 'minted' });
+    expect(f.disabled.has('hash-1')).toBe(false);
+    expect(f.rows[0]?.revokedAt).toBeNull();
+  });
+
+  it('stops counting from the next month', async () => {
+    const f = fakes();
+    await mint(f, 'device-aaaa');
+    forget(f, 'hash-1');
+    await budgetFor(f.deps, USER);
+    f.setClock(new Date('2026-11-02T00:00:00Z'));
+    expect((await budgetFor(f.deps, USER)).spentUsd).toBe(0);
+  });
+
+  it('treats ending one as done, not as something to retry', async () => {
+    const f = fakes();
+    await mint(f, 'device-aaaa');
+    forget(f, 'hash-1');
+    expect(await revokeCredential(f.deps, { userId: USER, deviceId: 'device-aaaa' })).toBe(true);
+    expect(f.rows[0]?.disabledAt).toEqual(START);
+  });
+
+  it('keeps the key live when the provider fails some other way', async () => {
+    const f = fakes();
+    await mint(f, 'device-aaaa');
+    f.deps.keys.usageMonthly = async () => {
+      throw new OpenRouterKeysError('read key usage', 500);
+    };
+    await expect(mint(f, 'device-bbbb')).rejects.toBeInstanceOf(OpenRouterKeysError);
+    expect(f.rows[0]?.revokedAt).toBeNull();
+  });
+});
 
 describe('mintCredential', () => {
   it('mints a key named for the person and device, limited to a third of the cap', async () => {
