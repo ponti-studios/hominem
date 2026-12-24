@@ -2,6 +2,7 @@ import { authDb } from '@hominem/db/core';
 import type { AuthUser } from '@ponti-studios/auth/types';
 import type { MiddlewareHandler } from 'hono';
 
+import { hasSessionCookie, trackAuth } from '../auth/auth-events';
 import { betterAuthServer } from '../auth/better-auth';
 import type { AuthContext } from '../auth/types';
 
@@ -91,6 +92,7 @@ export function createAuthMiddleware(auth: SessionLookup = betterAuthServer): Mi
       return await next();
     }
 
+    if (hasSessionCookie(c.req.raw.headers)) trackAuth('session_check', 'invalid_session');
     return await next();
   };
 }

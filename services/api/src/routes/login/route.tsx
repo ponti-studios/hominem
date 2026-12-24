@@ -13,6 +13,7 @@ import {
   revokeMcpToken,
 } from '../../application/mcp-tokens.service';
 import { listOAuthClients, revokeOAuthClient } from '../../application/oauth-clients.service';
+import { errorCodeOf, returnHostOf, trackAuth } from '../../auth/auth-events';
 import { betterAuthServer } from '../../auth/better-auth';
 import { env } from '../../env';
 import { getClientIp } from '../../middleware/client-ip';
@@ -165,7 +166,8 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       const origin = requestOrigin(c);
       const resumeQuery = url.searchParams.toString();
       const resume = resolveResumeWithEnv(resumeQuery, origin);
-      if (!resume)
+      if (!resume) {
+        trackAuth('login_page', 'rejected_return', { returnHost: returnHostOf(resumeQuery) });
         return c.html(
           renderAuthShell({
             entry: 'error',
@@ -177,13 +179,18 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
           }),
           400,
         );
+      }
       const session = await auth.api.getSession({ headers: c.req.raw.headers });
-      if (session) return c.redirect(resume.url);
+      if (session) {
+        trackAuth('login_page', 'already_signed_in');
+        return c.redirect(resume.url);
+      }
       const email = url.searchParams.get('email') ?? '';
       const step =
         url.searchParams.get('step') === 'otp' && emailSchema.safeParse(email).success
           ? 'otp'
           : 'email';
+      trackAuth('login_page', `shown_${step}`);
       return c.html(
         renderAuthShell({
           entry: 'login',
@@ -208,13 +215,19 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       const landing = new URL('/account?app=1', origin).toString();
       c.header('Cache-Control', 'no-store');
       c.header('Referrer-Policy', 'no-referrer');
-      if (!token) return c.redirect(landing, 303);
+      if (!token) {
+        trackAuth('app_handoff', 'missing_token');
+        return c.redirect(landing, 303);
+      }
       const verified = await callBetterAuth({
         auth,
         env: inputEnv,
         path: '/one-time-token/verify',
         body: { token },
         request: c.req.raw,
+      });
+      trackAuth('app_handoff', verified.ok ? 'signed_in' : 'failed', {
+        statusCode: verified.status,
       });
       const headers = new Headers({ location: landing });
       if (verified.ok) {
@@ -253,6 +266,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       }
       // Signed out: take them through hosted login, then drop them back here.
       const settingsUrl = new URL('/account', origin).toString();
+      trackAuth('account_page', 'login_required');
       return c.redirect(
         loginUrlWithEnv(
           { resumeQuery: `next=${encodeURIComponent(settingsUrl)}`, step: 'email' },
@@ -268,6 +282,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
         return c.html(renderAuthShell({ entry: 'settings-ai', title: 'AI usage | Hominem' }));
       }
       const settingsAiUrl = new URL('/account/usage/ai', origin).toString();
+      trackAuth('account_page', 'login_required');
       return c.redirect(
         loginUrlWithEnv(
           { resumeQuery: `next=${encodeURIComponent(settingsAiUrl)}`, step: 'email' },
@@ -285,6 +300,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
         );
       }
       const footprintUrl = new URL('/account/usage/ai/footprint', origin).toString();
+      trackAuth('account_page', 'login_required');
       return c.redirect(
         loginUrlWithEnv(
           { resumeQuery: `next=${encodeURIComponent(footprintUrl)}`, step: 'email' },
@@ -298,6 +314,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       const origin = requestOrigin(c);
       if (!session?.user) {
         const target = new URL('/account/connections', origin).toString();
+        trackAuth('account_page', 'login_required');
         return c.redirect(
           loginUrlWithEnv(
             { resumeQuery: `next=${encodeURIComponent(target)}`, step: 'email' },
@@ -327,6 +344,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       const origin = requestOrigin(c);
       if (!session?.user) {
         const target = new URL('/account/data', origin).toString();
+        trackAuth('account_page', 'login_required');
         return c.redirect(
           loginUrlWithEnv(
             { resumeQuery: `next=${encodeURIComponent(target)}`, step: 'email' },
@@ -464,6 +482,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       const query = new URL(c.req.url).searchParams.toString();
       const consent = resolveConsentQuery(query);
       if (!consent) {
+        trackAuth('consent_page', 'invalid_request');
         return c.html(
           renderAuthShell({
             entry: 'error',
@@ -474,7 +493,10 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
         );
       }
       const session = await auth.api.getSession({ headers: c.req.raw.headers });
-      if (!session) return c.redirect(new URL(`/login?${query}`, requestOrigin(c)).toString(), 303);
+      if (!session) {
+        trackAuth('consent_page', 'login_required');
+        return c.redirect(new URL(`/login?${query}`, requestOrigin(c)).toString(), 303);
+      }
       const clientResponse = await auth.handler(
         new Request(
           `${inputEnv.API_URL}/api/auth/oauth2/public-client?client_id=${encodeURIComponent(consent.clientId)}`,
@@ -485,6 +507,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       if (clientResponse.ok) {
         client = await clientResponse.json();
       }
+      trackAuth('consent_page', 'shown');
       return c.html(
         renderAuthShell({
           entry: 'consent',
@@ -497,8 +520,9 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
         }),
       );
     })
-    .get('/error', (c) =>
-      c.html(
+    .get('/error', (c) => {
+      trackAuth('error_page', 'stopped', { failureType: errorCodeOf(c.req.query('error')) });
+      return c.html(
         renderAuthShell({
           entry: 'error',
           init: {
@@ -511,8 +535,8 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
           },
           title: 'Authorization stopped | Hominem',
         }),
-      ),
-    )
+      );
+    })
     .get('/logout', async (c) => {
       // Apps send people here with `next`. GET stays read-only (a cross-site
       // navigation or prefetch must not end a session), so a signed-in browser
@@ -555,6 +579,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
           env: inputEnv,
         }),
       ]);
+      trackAuth('logout', response.ok ? 'signed_out' : 'failed', { statusCode: response.status });
       // Optional post-sign-out destination (used by /auth/settings): redirect
       // there once the session is cleared, falling back to the signed-out page.
       const next = getFormValue(form, 'next');
@@ -582,7 +607,8 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       const email = getFormValue(form, 'email');
       const resumeQuery = getFormValue(form, 'resume');
       const origin = requestOrigin(c);
-      if (!resolveResumeWithEnv(resumeQuery, origin) || !emailSchema.safeParse(email).success)
+      if (!resolveResumeWithEnv(resumeQuery, origin) || !emailSchema.safeParse(email).success) {
+        trackAuth('otp_send', 'invalid_request', { returnHost: returnHostOf(resumeQuery) });
         return c.redirect(
           loginUrlWithEnv(
             { error: 'Enter a valid email address.', resumeQuery, step: 'email' },
@@ -590,11 +616,13 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
           ),
           303,
         );
+      }
       // This calls Better Auth directly, skipping the Hono middleware, so the OTP limits run here too.
       const limit = rateLimitCounter
         ? await checkOtpSendLimits({ counter: rateLimitCounter, email, ip: getClientIp(c) })
         : 'allowed';
-      if (limit !== 'allowed')
+      if (limit !== 'allowed') {
+        trackAuth('otp_send', limit === 'limited' ? 'rate_limited' : 'limiter_unavailable');
         return c.redirect(
           loginUrlWithEnv(
             {
@@ -610,6 +638,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
           ),
           303,
         );
+      }
       const response = await callBetterAuth({
         body: { email, type: 'sign-in' },
         path: '/email-otp/send-verification-otp',
@@ -617,6 +646,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
         auth,
         env: inputEnv,
       });
+      trackAuth('otp_send', response.ok ? 'sent' : 'failed', { statusCode: response.status });
       if (!response.ok)
         return c.redirect(
           loginUrlWithEnv(
@@ -638,6 +668,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       const consent = resolveConsentQuery(query);
 
       if (!consent) {
+        trackAuth('consent_decision', 'invalid_request');
         return c.html(
           renderAuthShell({
             entry: 'error',
@@ -657,6 +688,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       });
 
       if (!response.ok) {
+        trackAuth('consent_decision', 'failed', { statusCode: response.status });
         return c.html(
           renderAuthShell({
             entry: 'error',
@@ -670,7 +702,8 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       const body: { redirect_uri?: string; redirect?: boolean; url?: string } | null =
         await response.json().catch(() => null);
       const redirectUrl = body?.redirect_uri ?? (body?.redirect ? body.url : undefined);
-      if (!redirectUrl)
+      if (!redirectUrl) {
+        trackAuth('consent_decision', 'failed', { failureType: 'server_error' });
         return c.html(
           renderAuthShell({
             entry: 'error',
@@ -679,6 +712,11 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
           }),
           500,
         );
+      }
+      trackAuth(
+        'consent_decision',
+        getFormValue(form, 'accept') === 'true' ? 'approved' : 'denied',
+      );
       return c.redirect(redirectUrl, 303);
     })
     .post('/login/verify', async (c) => {
@@ -688,7 +726,8 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       const otp = getFormValue(form, 'otp');
       const origin = requestOrigin(c);
       const resume = resolveResumeWithEnv(resumeQuery, origin);
-      if (!resume || !emailSchema.safeParse(email).success || !otpSchema.safeParse(otp).success)
+      if (!resume || !emailSchema.safeParse(email).success || !otpSchema.safeParse(otp).success) {
+        trackAuth('otp_verify', 'invalid_request', { returnHost: returnHostOf(resumeQuery) });
         return c.redirect(
           loginUrlWithEnv(
             {
@@ -701,6 +740,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
           ),
           303,
         );
+      }
       const response = await callBetterAuth({
         body: { email, otp },
         path: '/sign-in/email-otp',
@@ -708,7 +748,8 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
         auth,
         env: inputEnv,
       });
-      if (!response.ok && (response.status < 300 || response.status >= 400))
+      if (!response.ok && (response.status < 300 || response.status >= 400)) {
+        trackAuth('otp_verify', 'failed', { statusCode: response.status });
         return c.redirect(
           loginUrlWithEnv(
             {
@@ -721,6 +762,8 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
           ),
           303,
         );
+      }
+      trackAuth('otp_verify', 'signed_in');
       const postAuthResume = resolvePostAuthResumeWithEnv(resumeQuery, origin) ?? resume;
       const headers = new Headers(response.headers);
       headers.set('location', postAuthResume.url);

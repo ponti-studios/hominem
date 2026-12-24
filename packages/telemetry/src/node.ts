@@ -55,6 +55,7 @@ const OTEL_LOG_PREFIXES = [
   'worker_',
   'queue_',
   'ai_usage_',
+  'auth_',
   'telemetry_',
 ];
 const OTEL_LOG_ATTRIBUTES = new Set([
@@ -78,6 +79,7 @@ const OTEL_LOG_ATTRIBUTES = new Set([
   'path',
   'method',
   'queue',
+  'returnHost',
   'status',
   'statusCode',
   'serviceName',
