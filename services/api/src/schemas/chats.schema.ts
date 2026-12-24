@@ -106,7 +106,7 @@ export const ChatsAddSourceSchema = z.object({
   noteId: z.uuid(),
 });
 
-export const ChatUsageModelBreakdownSchema = z.object({
+const ChatUsageModelBreakdownSchema = z.object({
   model: z.string().nullable(),
   requestCount: z.number().int().nonnegative(),
   promptTokens: z.number().int().nonnegative(),

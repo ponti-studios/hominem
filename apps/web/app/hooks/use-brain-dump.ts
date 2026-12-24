@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { tasksKey, throwIfFailed } from './use-tasks';
 
 const notesKey = ['notes'] as const;
-export const captureKey = (captureId: string) => ['capture', captureId] as const;
+const captureKey = (captureId: string) => ['capture', captureId] as const;
 
 const brainDumpTaskDraftSchema = z.object({
   title: z.string(),
@@ -49,7 +49,6 @@ const brainDumpCaptureStateSchema = z.object({
 export type BrainDumpProposalDraft = z.infer<typeof brainDumpProposalSchema>;
 export type BrainDumpExtractResult = z.infer<typeof brainDumpExtractOutputSchema>;
 export type BrainDumpSavedItems = z.infer<typeof brainDumpCommitOutputSchema>;
-export type BrainDumpCaptureState = z.infer<typeof brainDumpCaptureStateSchema>;
 
 export function useCaptureProposal(captureId: string | undefined) {
   const client = useApiClient();
