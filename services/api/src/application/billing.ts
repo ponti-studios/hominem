@@ -108,6 +108,16 @@ export const DEFAULT_BILLING_CONFIG: BillingConfig = {
   },
 };
 
+/** A temporary local override cannot alter production or test plan limits. */
+export function aiTokensForRuntime(
+  nodeEnv: 'development' | 'production' | 'test',
+  localTasterLimit?: number,
+): BillingConfig['aiTokens'] {
+  return nodeEnv === 'development' && localTasterLimit !== undefined
+    ? { ...DEFAULT_BILLING_CONFIG.aiTokens, taster: localTasterLimit }
+    : DEFAULT_BILLING_CONFIG.aiTokens;
+}
+
 export interface BillingLimits {
   chatMessagesPerMonth: number | null;
   skillCallsPerMonth: number | null;

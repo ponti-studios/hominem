@@ -70,6 +70,8 @@ export const apiSchema = runtimeSchema.extend({
   // no tier has uncapped conversation. Taster's skill-call volume is finite; paid tiers are not
   // capped by domain or by skill volume.
   BILLING_TASTER_CHAT_MESSAGES: z.coerce.number().int().positive().default(50),
+  // Optional local development override; billing.runtime ignores it outside development.
+  LOCAL_TASTER_AI_TOKENS: z.coerce.number().int().positive().optional(),
   // Proactivity scheduled pass: the UTC hour (0-23) when the worker sweeps every
   // active goal. Unset leaves the sweep off; the product cadence is an open
   // decision, so there is no default hour.

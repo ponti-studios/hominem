@@ -21,6 +21,11 @@ function toolArguments(text: string): ToolCallMessagePart['args'] {
   }
 }
 
+const clientErrorSchema = z.object({
+  code: z.enum(['CHAT_USAGE_LIMIT', 'UNSUPPORTED_CAPABILITY']),
+  error: z.string(),
+});
+
 export function createChatAdapter(
   baseUrl: string,
   initialChatId?: string,
@@ -35,7 +40,16 @@ export function createChatAdapter(
       request: ({ url, init, signal }) => fetch(url, { ...init, signal, credentials: 'include' }),
       stream: async ({ url, init, signal, onChunk }) => {
         const response = await fetch(url, { ...init, signal, credentials: 'include' });
-        if (!response.ok || !response.body) return { ok: false, status: response.status };
+        if (!response.ok) {
+          const body: unknown = await response.json().catch(() => null);
+          const parsed = clientErrorSchema.safeParse(body);
+          return {
+            ok: false,
+            status: response.status,
+            ...(parsed.success ? { errorMessage: parsed.data.error } : {}),
+          };
+        }
+        if (!response.body) return { ok: false, status: response.status };
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         while (true) {

@@ -1,4 +1,5 @@
 import type { GenerationEvent } from '@hominem/chat';
+import { ForbiddenError } from '@hominem/db/errors';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -21,6 +22,29 @@ import type { AppContext } from '../middleware/auth';
 import { chatGenerationRoutes } from './chats.$chatId.generation';
 
 const userId = '00000000-0000-4000-8000-000000000004';
+
+describe('chat usage errors', () => {
+  it.each([
+    [{ reason: 'usage_limit_exceeded' }, 'Your monthly AI spending limit has been reached.'],
+    [{ reason: 'token_allowance_exceeded' }, 'Your monthly AI token allowance has been reached.'],
+    [{ kind: 'chat' }, 'Your monthly chat message limit has been reached.'],
+  ])('returns a safe explanation for a usage limit', async (details, message) => {
+    mocks.sendMessage.mockRejectedValueOnce(new ForbiddenError('private detail', details));
+    const response = await createApp().request(
+      '/api/chats/00000000-0000-4000-8000-000000000001/stream',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          generationId: '00000000-0000-4000-8000-000000000006',
+          message: 'hello',
+        }),
+      },
+    );
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: 'CHAT_USAGE_LIMIT', error: message });
+  });
+});
 
 function createApp() {
   const app = new Hono<AppContext>();

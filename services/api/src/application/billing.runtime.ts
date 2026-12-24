@@ -2,7 +2,7 @@
 import { logger } from '@hominem/telemetry';
 
 import { env } from '../env';
-import { DEFAULT_BILLING_CONFIG, type BillingConfig } from './billing';
+import { aiTokensForRuntime, DEFAULT_BILLING_CONFIG, type BillingConfig } from './billing';
 import type { BillingDeps, BillingRulesDeps } from './billing.service';
 import { dbBillingStore } from './billing.store';
 import { devBase } from './credit.runtime';
@@ -32,7 +32,7 @@ function billingConfig(): BillingConfig {
       iridium: DEFAULT_BILLING_CONFIG.skillCalls.iridium,
       osmium: null,
     },
-    aiTokens: DEFAULT_BILLING_CONFIG.aiTokens,
+    aiTokens: aiTokensForRuntime(env.NODE_ENV, env.LOCAL_TASTER_AI_TOKENS),
     aiSpendUsd: DEFAULT_BILLING_CONFIG.aiSpendUsd,
   };
 }

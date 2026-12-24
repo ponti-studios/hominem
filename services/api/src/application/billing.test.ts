@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_BILLING_CONFIG,
+  aiTokensForRuntime,
   TIER_PRICES_PENCE,
   limitFor,
   limitsFor,
@@ -88,6 +89,15 @@ describe('prices', () => {
 });
 
 describe('limits', () => {
+  it('applies the local token override only in development', () => {
+    expect(aiTokensForRuntime('development', 2_000_000)).toEqual({
+      ...DEFAULT_BILLING_CONFIG.aiTokens,
+      taster: 2_000_000,
+    });
+    expect(aiTokensForRuntime('development')).toEqual(DEFAULT_BILLING_CONFIG.aiTokens);
+    expect(aiTokensForRuntime('production', 2_000_000)).toEqual(DEFAULT_BILLING_CONFIG.aiTokens);
+    expect(aiTokensForRuntime('test', 2_000_000)).toEqual(DEFAULT_BILLING_CONFIG.aiTokens);
+  });
   it('caps Taster and legacy conversation, while token-metering current paid tiers', () => {
     for (const plan of ['taster'] as const) {
       expect(limitsFor(plan).chatMessagesPerMonth).toBeGreaterThan(0);

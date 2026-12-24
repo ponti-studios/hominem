@@ -17,6 +17,7 @@ import {
   ChatsStartStreamSchema,
   ChatsToolCallRespondSchema,
 } from '../../schemas/chats.schema';
+import { isServiceError } from '../errors';
 import type { AppContext } from '../middleware/auth';
 import { zValidator } from '../validator';
 import { signGenerationEvents } from './generation-event-urls';
@@ -54,6 +55,22 @@ function chatErrorMetadata(error: unknown) {
 
 function failedResponse(error: unknown): Response {
   if (error instanceof Response) return error;
+  if (isServiceError(error) && error.code === 'FORBIDDEN') {
+    const details = error.details;
+    const message =
+      details?.reason === 'usage_limit_exceeded'
+        ? 'Your monthly AI spending limit has been reached.'
+        : details?.reason === 'token_allowance_exceeded'
+          ? 'Your monthly AI token allowance has been reached.'
+          : details?.kind === 'chat'
+            ? 'Your monthly chat message limit has been reached.'
+            : undefined;
+    if (message)
+      return Response.json(
+        { error: message, code: 'CHAT_USAGE_LIMIT', failureType: 'chat.request.usage_limit' },
+        { status: 403 },
+      );
+  }
   if (error instanceof ChatHttpClientError) {
     return Response.json(
       {
