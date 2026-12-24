@@ -79,6 +79,18 @@ describe('useLoginFlow', () => {
     expect(result.current.resendSecondsLeft).toBe(RESEND_COOLDOWN_SECONDS - 1);
   });
 
+  it('checks a code only once after it has worked', async () => {
+    const { verifyEmailOtp, result } = setup();
+    await sendCodeTo(result, 'you@example.com');
+
+    await act(async () => result.current.setCode('123456'));
+    await act(async () => result.current.setCode('123456'));
+    await act(async () => result.current.verify());
+
+    expect(verifyEmailOtp).toHaveBeenCalledTimes(1);
+    expect(result.current.succeeded).toBe(true);
+  });
+
   it('stays on the email step and shows the server message when sending fails', async () => {
     const requestEmailOtp = vi.fn().mockRejectedValue(new Error('Too many requests'));
     const { result } = setup({ requestEmailOtp });

@@ -36,9 +36,14 @@ export function useLoginFlow({
   const [codeErrorVisible, setCodeErrorVisible] = useState(false);
   const [resendSecondsLeft, setResendSecondsLeft] = useState(0);
   const linkSubmitKeyRef = useRef<string | null>(null);
+  // A code works once, so checking again after success would only come back rejected.
+  const verifiedRef = useRef(false);
 
   const auth = useEmailAuth({
     verifyOtp: async (verifiedEmail, code) => {
+      if (verifiedRef.current) {
+        return;
+      }
       setSignInHold(true);
       try {
         await verifyEmailOtp({ email: verifiedEmail, otp: normalizeOtp(code) });
@@ -47,6 +52,7 @@ export function useLoginFlow({
         setCodeErrorVisible(true);
         throw error;
       }
+      verifiedRef.current = true;
       setSucceeded(true);
     },
     resendOtp: async (resendEmail) => {
