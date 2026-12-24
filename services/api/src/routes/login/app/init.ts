@@ -54,7 +54,6 @@ export const accountUsageInitSchema = z.object({
   mcpUsed: z.number(),
   mcpLimit: z.number().nullable(),
 });
-export type AccountUsageInit = z.infer<typeof accountUsageInitSchema>;
 
 const accountBillingTierSchema = z.enum(['core', 'rhodium', 'iridium']);
 const accountBillingActionSchema = z.discriminatedUnion('kind', [

@@ -11,7 +11,7 @@ import {
 } from '@hominem/storage/constants';
 import { z } from 'zod';
 
-export const CHAT_IMAGE_MIME_TYPES = UPLOAD_ALLOWED_MIME_TYPES.filter((mimeType) =>
+const CHAT_IMAGE_MIME_TYPES = UPLOAD_ALLOWED_MIME_TYPES.filter((mimeType) =>
   mimeType.startsWith('image/'),
 );
 
@@ -70,14 +70,14 @@ async function responseErrorMessage(response: Response, fallback: string): Promi
   return `${fallback} (${response.status})`;
 }
 
-export type UploadChatImageOptions = {
+type UploadChatImageOptions = {
   baseUrl: string;
   file: File;
   signal?: AbortSignal;
   fetchImpl?: FetchImplementation;
 };
 
-export async function uploadChatImage({
+async function uploadChatImage({
   baseUrl,
   file,
   signal,
