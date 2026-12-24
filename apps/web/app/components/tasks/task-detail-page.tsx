@@ -6,7 +6,7 @@ import { Button } from '@ponti-studios/ui/primitives';
 import { Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 
-import { BlockSkeleton, NarrowColumn, PageHeader } from '~/components/design';
+import { BlockSkeleton, PageContainer, PageHeader } from '~/components/design';
 import { useCompleteTask, useDeleteTask, useTaskDetail, useUpdateTask } from '~/hooks/use-tasks';
 import { cn } from '~/lib/utils';
 
@@ -59,7 +59,7 @@ function TaskView({ task, subtasks }: { task: Task; subtasks: Task[] }) {
   const failed = updateTask.isError || completeTask.isError || deleteTask.isError;
 
   return (
-    <NarrowColumn>
+    <PageContainer width="prose">
       <PageHeader
         actions={
           <>
@@ -147,7 +147,7 @@ function TaskView({ task, subtasks }: { task: Task; subtasks: Task[] }) {
         suggestions={taskSuggestions(completed)}
         taskId={task.id}
       />
-    </NarrowColumn>
+    </PageContainer>
   );
 }
 
@@ -157,7 +157,7 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
 
   if (!task) {
     return (
-      <NarrowColumn>
+      <PageContainer width="prose">
         <PageHeader title="Task" />
         {isPending ? (
           <div className="flex flex-col gap-2">
@@ -190,7 +190,7 @@ export function TaskDetailPage({ taskId }: { taskId: string }) {
             variant="dashed"
           />
         ) : null}
-      </NarrowColumn>
+      </PageContainer>
     );
   }
 

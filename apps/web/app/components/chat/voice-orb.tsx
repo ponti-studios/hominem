@@ -7,7 +7,7 @@ import {
   Transport,
   type Analysis,
 } from '@thecharlesponti/waveform-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 
 export type VoiceOrbState = 'idle' | 'listening' | 'thinking' | 'speaking';
 
@@ -53,22 +53,14 @@ function writeBands(analysis: Analysis, column: number, bands: ArrayLike<number>
   }
 }
 
-function writeAmbientColumn(analysis: Analysis, column: number, kind: 'thinking' | 'speaking') {
+function writeAmbientColumn(analysis: Analysis, column: number) {
   const offset = mod(column, RING_COLUMNS) * BAND_COUNT;
   const t = column;
   for (let band = 0; band < BAND_COUNT; band += 1) {
     const b = band / (BAND_COUNT - 1);
-    let value: number;
-    if (kind === 'speaking') {
-      const syllable = 0.5 + 0.5 * Math.sin(t * 0.42);
-      const phrase = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 0.06));
-      const colour = 0.55 + 0.45 * Math.sin(t * 0.13 + b * 5.0) * Math.sin(t * 0.07 + b * 2.3);
-      value = Math.max(0.0005, 0.008 + 0.08 * syllable * phrase * Math.abs(colour));
-    } else {
-      const wave = 0.5 + 0.5 * Math.sin(t * 0.16 + b * 4.0);
-      const breathing = 0.7 + 0.3 * Math.sin(t * 0.045);
-      value = Math.max(0.0005, 0.004 + 0.012 * wave * breathing);
-    }
+    const wave = 0.5 + 0.5 * Math.sin(t * 0.16 + b * 4.0);
+    const breathing = 0.7 + 0.3 * Math.sin(t * 0.045);
+    const value = Math.max(0.0005, 0.004 + 0.012 * wave * breathing);
     analysis.spec[offset + band] = toDisplay(value);
   }
 }
@@ -128,9 +120,11 @@ export function ChatVoiceOrb({
   tint = '#2f5d50',
   paused = false,
   onError,
+  audioRef,
 }: {
   state: VoiceOrbState;
-  input?: 'none' | 'microphone';
+  input?: 'none' | 'microphone' | 'playback';
+  audioRef?: RefObject<HTMLAudioElement | null>;
   size?: number;
   tint?: string;
   paused?: boolean;
@@ -139,6 +133,7 @@ export function ChatVoiceOrb({
   const transport = useMemo(() => new Transport(), []);
   const analysis = useMemo(createAnalysis, []);
   const errorRef = useRef(onError);
+  const haloRef = useRef<HTMLSpanElement>(null);
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
@@ -147,23 +142,19 @@ export function ChatVoiceOrb({
 
   useEffect(() => {
     clearAnalysis(analysis);
-    if (paused || state === 'idle') return;
+    if (haloRef.current) haloRef.current.style.transform = '';
+    if (paused || state === 'idle' || reducedMotion) return;
     let cancelled = false;
     let stream: MediaStream | undefined;
     let context: AudioContext | undefined;
     let analyser: AnalyserNode | null = null;
-    let ambient: 'thinking' | 'speaking' | null =
-      input === 'none'
-        ? state === 'speaking'
-          ? 'speaking'
-          : state === 'thinking' || state === 'listening'
-            ? 'thinking'
-            : null
-        : null;
-    let bands = new Float32Array(BAND_COUNT);
+    let ambient = input === 'none' && (state === 'thinking' || state === 'listening');
+    const bands = new Float32Array(BAND_COUNT);
+    const rawBands = new Float32Array(BAND_COUNT);
     let bins: Float32Array<ArrayBuffer> | null = null;
     let frame = 0;
     let nextColumn: number | null = null;
+    let haloScale = 0;
 
     const cleanupAudio = () => {
       for (const track of stream?.getTracks() ?? []) track.stop();
@@ -173,6 +164,28 @@ export function ChatVoiceOrb({
         void context.close().catch(() => undefined);
         context = undefined;
       }
+    };
+
+    const connectStream = (nextStream: MediaStream) => {
+      stream = nextStream;
+      const Ctor: typeof AudioContext | undefined =
+        window.AudioContext ?? Reflect.get(window, 'webkitAudioContext');
+      if (!Ctor) throw new Error('Audio analysis is unavailable in this browser.');
+      context = new Ctor();
+      const source = context.createMediaStreamSource(nextStream);
+      const node = context.createAnalyser();
+      node.fftSize = 2048;
+      node.smoothingTimeConstant = 0.5;
+      node.minDecibels = -120;
+      node.maxDecibels = 0;
+      const mute = context.createGain();
+      mute.gain.value = 0;
+      source.connect(node);
+      node.connect(mute);
+      mute.connect(context.destination);
+      if (context.state === 'suspended') void context.resume().catch(() => undefined);
+      analyser = node;
+      bins = new Float32Array(new ArrayBuffer(node.frequencyBinCount * 4));
     };
 
     const startMicrophone = async () => {
@@ -186,35 +199,42 @@ export function ChatVoiceOrb({
           for (const track of nextStream.getTracks()) track.stop();
           return;
         }
-        stream = nextStream;
-        const Ctor: typeof AudioContext | undefined =
-          window.AudioContext ?? Reflect.get(window, 'webkitAudioContext');
-        if (!Ctor) throw new Error('Audio analysis is unavailable in this browser.');
-        context = new Ctor();
-        const source = context.createMediaStreamSource(nextStream);
-        const node = context.createAnalyser();
-        node.fftSize = 2048;
-        node.smoothingTimeConstant = 0;
-        node.minDecibels = -120;
-        node.maxDecibels = 0;
-        const mute = context.createGain();
-        mute.gain.value = 0;
-        source.connect(node);
-        node.connect(mute);
-        mute.connect(context.destination);
-        if (context.state === 'suspended') void context.resume().catch(() => undefined);
-        analyser = node;
-        bins = new Float32Array(new ArrayBuffer(node.frequencyBinCount * 4));
+        connectStream(nextStream);
       } catch (error) {
         if (cancelled) return;
+        cleanupAudio();
         errorRef.current?.(
           error instanceof Error ? error.message : 'Microphone visualization failed.',
         );
-        ambient = 'thinking';
+        ambient = false;
       }
     };
 
     if (input === 'microphone' && state === 'listening') void startMicrophone();
+    const player = input === 'playback' && state === 'speaking' ? audioRef?.current : null;
+    const startPlayback = () => {
+      if (!player || cancelled) return;
+      if (analyser && stream?.getAudioTracks().some((track) => track.readyState === 'live')) return;
+      if (analyser) cleanupAudio();
+      const capture: unknown = Reflect.get(player, 'captureStream');
+      if (typeof capture !== 'function') return;
+      try {
+        const result: unknown = Reflect.apply(capture, player, []);
+        if (
+          typeof MediaStream !== 'undefined' &&
+          result instanceof MediaStream &&
+          result.getAudioTracks().length
+        )
+          connectStream(result);
+      } catch {
+        cleanupAudio();
+        errorRef.current?.('Audio visualization is unavailable in this browser.');
+      }
+    };
+    if (player) {
+      player.addEventListener('playing', startPlayback);
+      if (!player.paused && player.readyState >= 2) startPlayback();
+    }
 
     const draw = () => {
       if (cancelled) return;
@@ -222,13 +242,29 @@ export function ChatVoiceOrb({
       if (nextColumn === null) {
         nextColumn = ambient ? target - 24 : target;
       }
+      nextColumn = Math.max(nextColumn, target - RING_COLUMNS + 1);
       if (ambient) {
         while (nextColumn <= target) {
-          writeAmbientColumn(analysis, nextColumn, ambient);
+          writeAmbientColumn(analysis, nextColumn);
           nextColumn += 1;
         }
       } else if (analyser && bins) {
-        readAnalyserBands(analyser, context?.sampleRate ?? 48000, bins, bands);
+        readAnalyserBands(analyser, context?.sampleRate ?? 48000, bins, rawBands);
+        let energy = 0;
+        let peak = 0;
+        for (let i = 0; i < BAND_COUNT; i += 1) {
+          const current = bands[i] ?? 0;
+          const next = rawBands[i] ?? 0;
+          bands[i] = current + (next - current) * (next > current ? 0.48 : 0.13);
+          energy += bands[i] ?? 0;
+          peak = Math.max(peak, bands[i] ?? 0);
+        }
+        const activity = Math.min(peak * 0.65 + (energy / BAND_COUNT) * 0.35, 0.85);
+        const nextScale = Math.round((1 + activity * 0.24) * 1000) / 1000;
+        if (haloRef.current && nextScale !== haloScale) {
+          haloScale = nextScale;
+          haloRef.current.style.transform = `scale(${nextScale})`;
+        }
         while (nextColumn <= target) {
           writeBands(analysis, nextColumn, bands);
           nextColumn += 1;
@@ -242,26 +278,31 @@ export function ChatVoiceOrb({
 
     return () => {
       cancelled = true;
+      player?.removeEventListener('playing', startPlayback);
       cancelAnimationFrame(frame);
       cleanupAudio();
+      if (haloRef.current) haloRef.current.style.transform = '';
     };
-  }, [analysis, input, paused, state, transport]);
+  }, [analysis, audioRef, input, paused, reducedMotion, state, transport]);
 
   return (
     <span
       aria-hidden="true"
-      className="inline-flex shrink-0 items-center justify-center"
-      style={{ width: size, height: size }}
+      className="voice-orb relative inline-flex shrink-0 items-center justify-center"
+      data-state={state}
+      style={{ width: `min(${size}px, 22vw)`, height: `min(${size}px, 22vw)` }}
     >
+      <span ref={haloRef} className="voice-orb-halo absolute inset-[8%] rounded-full" />
+      <span className="voice-orb-core absolute inset-[18%] rounded-full" />
       <WaveformVoiceOrb
         aria-label={`Voice orb: ${state}`}
-        dots={120}
-        dotScale={5}
-        gain={0.31}
-        history={0.6}
+        dots={520}
+        dotScale={2.8}
+        gain={0.9}
+        history={1}
         signal={analysis}
-        spin={0.08}
-        style={{ width: size, height: size }}
+        spin={0.12}
+        style={{ width: '100%', height: '100%', position: 'relative' }}
         tint={tint}
         transport={transport}
         turning={!paused && !reducedMotion}

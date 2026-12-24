@@ -2,7 +2,7 @@ import { Form, redirect } from 'react-router';
 
 import { DetailSection, PageHeader } from '~/components/design';
 import { FormActions, TextAreaInput, TextInput } from '~/components/design/forms';
-import { NarrowColumn } from '~/components/design/page-frame';
+import { PageContainer } from '~/components/design/page-container';
 import { formText } from '~/modules/career/lib/route-utils';
 import { createCareerServerClient } from '~/modules/career/lib/server-client';
 
@@ -32,7 +32,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function NewTestimonialRoute({ actionData }: Route.ComponentProps) {
   return (
-    <NarrowColumn>
+    <PageContainer width="prose">
       <PageHeader title="Add testimonial" />
       <DetailSection title="Testimonial">
         <Form method="post" className="flex flex-col gap-4">
@@ -51,6 +51,6 @@ export default function NewTestimonialRoute({ actionData }: Route.ComponentProps
           <FormActions submitLabel="Add testimonial" />
         </Form>
       </DetailSection>
-    </NarrowColumn>
+    </PageContainer>
   );
 }

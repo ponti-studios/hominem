@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "bench:compiler": "node bench/react-compiler.mjs",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "lint": "oxlint --deny-warnings app",
@@ -20,6 +21,7 @@
     "typecheck": "react-router typegen && rm -rf .cache && tsrs --noEmit"
   },
   "dependencies": {
+    "@assistant-ui/generative-ui": "0.0.18",
     "@assistant-ui/react": "^0.15.45",
     "@assistant-ui/react-markdown": "^0.14.29",
     "@base-ui/react": "catalog:",
@@ -73,6 +75,7 @@
     "jsdom": "catalog:",
     "msw": "^2.15.0",
     "msw-storybook-addon": "^3.0.3",
+    "oxc-transform-react": "0.164.0",
     "react-doctor": "catalog:",
     "rollup-plugin-visualizer": "6.0.5",
     "storybook": "^10.6.3",

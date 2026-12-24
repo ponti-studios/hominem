@@ -93,12 +93,17 @@ describe('design system boundary', () => {
     expect(css).not.toMatch(/--(?:background|primary|border-default):\s*#/);
   });
 
-  // One page column and one page title. The app layout owns the frame, and
-  // PageHeader owns the h1; pages only fill them.
+  // One page shell and one page title. AppShell owns the document/workspace
+  // scroll model and outer gutter; PageContainer owns optional content widths;
+  // PageHeader owns the h1. Pages only fill them.
   const PAGE_SHELL: [string, RegExp, string[]][] = [
     ['a hand-rolled page title', /<h1\b|<SectionIntro\b/, ['app/routes/$.tsx']],
-    ['its own <main>', /<(?:m\.|motion\.)?main\b/, ['app/root.tsx', 'app/routes/layout.tsx']],
-    ['its own page frame', /<PageFrame\b/, ['app/routes/layout.tsx', 'app/routes/p.$slug.tsx']],
+    [
+      'its own <main>',
+      /<(?:m\.|motion\.)?main\b/,
+      ['app/root.tsx', 'app/components/shell/app-shell.tsx', 'app/routes/public-layout.tsx'],
+    ],
+    ['a retired page frame', /<PageFrame\b|<NarrowColumn\b/, []],
     ['its own page width', /\bmx-auto\b[^"'`]*\bmax-w-(?:[2-7]xl|screen)/, []],
   ];
 

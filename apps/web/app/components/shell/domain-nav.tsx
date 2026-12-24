@@ -33,9 +33,9 @@ export function DomainNav({ domainId }: { domainId: Domain['id'] }) {
   return (
     <nav
       aria-label={domain.label}
-      className="sticky top-0 z-10 -mx-4 border-b border-border bg-background/85 px-4 backdrop-blur sm:-mx-6 sm:px-6"
+      className="sticky top-[var(--safe-top)] z-30 border-b border-border bg-background/85 backdrop-blur md:hidden"
     >
-      <ul className="flex items-center gap-1 overflow-x-auto" ref={list}>
+      <ul className="flex items-center gap-1 overflow-x-auto px-[var(--page-gutter)]" ref={list}>
         {domain.subNav.map((item) => (
           <li key={item.path}>
             <NavLink

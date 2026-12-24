@@ -342,6 +342,48 @@ body [data-slot='sheet-content'][data-filters-sheet] {
 
   --motion-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --motion-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Shell geometry shared by the layout, dock, selection bar, and page chrome. */
+  --page-gutter: 1rem;
+  --page-top: 1.5rem;
+  --page-max: 1440px;
+  --dock-height: 3.875rem;
+  --dock-inset: 0.5rem;
+  --dock-gap: 0.75rem;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --dock-bottom: max(var(--dock-inset), var(--safe-bottom));
+  --dock-clearance: calc(var(--dock-height) + var(--dock-gap) + var(--dock-bottom));
+}
+
+@media (min-width: 640px) {
+  :root,
+  :root.light {
+    --page-gutter: 1.5rem;
+    --page-top: 2rem;
+  }
+}
+
+@media (min-width: 768px) {
+  :root,
+  :root.light {
+    --dock-clearance: 1rem;
+  }
+}
+
+/* Document-scrolled page shell. The workspace shell owns its own height and
+ * panes, so only it opts into a nested scroll model. */
+.app-page {
+  padding-inline: max(var(--page-gutter), calc((100% - var(--page-max)) / 2));
+  padding-block: var(--page-top) var(--dock-clearance);
+}
+
+.workspace-page {
+  padding-block-end: var(--dock-clearance);
+}
+
+.conversation-scroll {
+  scrollbar-gutter: stable;
 }
 
 html {
@@ -612,5 +654,30 @@ body {
 @media (max-width: 639px) {
   body:has([data-slot='selection-bar']) nav[aria-label='Main navigation'] {
     display: none;
+  }
+}
+/* The orb is an audio meter: its halo responds to real signal, while thinking is deliberately quiet. */
+.voice-orb-halo {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, #78b7a0 30%, transparent) 0%,
+    transparent 72%
+  );
+  transition: transform 100ms var(--motion-ease-out);
+  will-change: transform;
+}
+
+.voice-orb-core {
+  background: radial-gradient(
+    circle at 35% 28%,
+    color-mix(in srgb, #d9f0e4 65%, transparent),
+    color-mix(in srgb, #579c83 18%, transparent) 58%,
+    transparent 75%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-orb-halo {
+    transition: none;
   }
 }

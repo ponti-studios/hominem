@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { DetailSection, PageHeader } from '~/components/design';
-import { NarrowColumn } from '~/components/design/page-frame';
+import { PageContainer } from '~/components/design/page-container';
 import { UploadResumeForm } from '~/modules/career/components/UploadResumeForm';
 import type { UploadResumeApiResponse } from '~/modules/career/lib/api-contracts';
 
@@ -30,7 +30,7 @@ export default function Onboarding() {
   };
 
   return (
-    <NarrowColumn>
+    <PageContainer width="prose">
       <PageHeader title="Fill your profile from a resume" />
 
       <DetailSection title="Resume PDF">
@@ -56,6 +56,6 @@ export default function Onboarding() {
           <Link to="/career/work">Skip for now</Link>
         </Button>
       </div>
-    </NarrowColumn>
+    </PageContainer>
   );
 }

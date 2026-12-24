@@ -2,10 +2,52 @@ import path from 'node:path';
 
 import { reactRouter } from '@react-router/dev/vite';
 import tailwindcss from '@tailwindcss/vite';
+import { transform } from 'oxc-transform-react';
 import { visualizer } from 'rollup-plugin-visualizer';
-import type { ConfigEnv, UserConfig } from 'vite';
+import type { ConfigEnv, Plugin, UserConfig } from 'vite';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+const APP_DIR = path.resolve(import.meta.dirname, './app');
+const COMPILER_CANDIDATE = /forwardRef|memo|\b(?:[A-Z]|use[A-Z0-9])/;
+
+function reactCompiler(): Plugin {
+  let sourcemap = true;
+
+  return {
+    name: 'hominem:oxc-react-compiler',
+    enforce: 'pre',
+    configResolved(config) {
+      sourcemap = config.command !== 'build' || Boolean(config.build.sourcemap);
+    },
+    async transform(code, id) {
+      // Match Vite's official React plugin: compile client output only.
+      if (this.environment?.config.consumer !== 'client') return null;
+
+      const filepath = id.split('?')[0]!;
+      if (!filepath.startsWith(`${APP_DIR}${path.sep}`)) return null;
+      if (!/\.[jt]sx?$/.test(filepath) || filepath.endsWith('.d.ts')) return null;
+      if (!COMPILER_CANDIDATE.test(code)) return null;
+
+      const result = await transform(filepath, code, {
+        // Let React Router's Vite configuration own the JSX transform and
+        // development flag; the compiler only needs to see JSX first.
+        jsx: 'preserve',
+        sourcemap,
+        reactCompiler: { target: '19' },
+      });
+
+      if (result.fatal) {
+        const diagnostics = result.errors
+          .map((error) => `${error.message}${error.codeframe ? `\n${error.codeframe}` : ''}`)
+          .join('\n\n');
+        this.error(diagnostics || `Oxc React Compiler failed for ${filepath}`);
+      }
+
+      return { code: result.code, map: result.map };
+    },
+  };
+}
 
 export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
   const isProd = mode === 'production';
@@ -14,6 +56,7 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
 
   return {
     plugins: [
+      reactCompiler(),
       tailwindcss(),
       reactRouter(),
       VitePWA({
@@ -122,6 +165,7 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
         'radix-ui',
         'react-hook-form',
         'react-image-crop',
+        'react/compiler-runtime',
         'recharts',
         'simple-icons',
       ],

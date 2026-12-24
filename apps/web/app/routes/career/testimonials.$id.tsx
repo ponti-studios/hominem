@@ -2,7 +2,7 @@ import { Form, redirect } from 'react-router';
 
 import { DeleteButton, DetailSection, PageHeader } from '~/components/design';
 import { FormActions, TextAreaInput, TextInput } from '~/components/design/forms';
-import { NarrowColumn } from '~/components/design/page-frame';
+import { PageContainer } from '~/components/design/page-container';
 import { formText } from '~/modules/career/lib/route-utils';
 import { createCareerServerClient } from '~/modules/career/lib/server-client';
 
@@ -57,7 +57,7 @@ export default function TestimonialDetailRoute({ loaderData, actionData }: Route
   const { testimonial } = loaderData;
 
   return (
-    <NarrowColumn>
+    <PageContainer width="prose">
       <PageHeader
         title={testimonial.name}
         description={
@@ -92,6 +92,6 @@ export default function TestimonialDetailRoute({ loaderData, actionData }: Route
           <FormActions submitLabel="Save changes" />
         </Form>
       </DetailSection>
-    </NarrowColumn>
+    </PageContainer>
   );
 }

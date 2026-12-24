@@ -16,7 +16,7 @@ export { ScrollArea } from '@ponti-studios/ui/layout';
 export { Toast } from '@ponti-studios/ui/feedback';
 export { Meter } from './meter';
 export { BlockSkeleton, ListSkeleton } from './skeleton';
-export { NarrowColumn } from './page-frame';
+export { PageContainer } from './page-container';
 export { DetailField, DetailSection } from './detail';
 export { DeleteButton } from './delete-button';
 export { Chip } from './chip';

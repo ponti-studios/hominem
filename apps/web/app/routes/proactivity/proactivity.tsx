@@ -3,9 +3,5 @@ import { ProactivityDashboard } from '~/components/proactivity/proactivity-dashb
 export const meta = () => [{ title: 'Proactivity' }];
 
 export default function ProactivityRoute() {
-  return (
-    <div className="h-full overflow-auto">
-      <ProactivityDashboard />
-    </div>
-  );
+  return <ProactivityDashboard />;
 }

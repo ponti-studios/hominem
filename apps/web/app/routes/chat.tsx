@@ -7,6 +7,7 @@ import {
   MessagePartPrimitive,
   ThreadPrimitive,
   useLocalRuntime,
+  type ThreadMessage,
   type ThreadMessageLike,
   type ToolCallMessagePartProps,
 } from '@assistant-ui/react';
@@ -16,7 +17,7 @@ import {
   chatMessageToolCallsSchema,
   toolResultSchema,
 } from '@hominem/chat';
-import { ArrowUp, Menu, Plus, Square } from 'lucide-react';
+import { ArrowUp, Menu, Square } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouteLoaderData } from 'react-router';
 import rehypeHighlight from 'rehype-highlight';
@@ -24,18 +25,26 @@ import remarkGfm from 'remark-gfm';
 import { z } from 'zod';
 
 import { ToolCall } from '~/components/assistant-ui/elements/tool-call';
-import { ChatConversationLoading, ChatLoadError, ChatStateArt } from '~/components/chat/chat-state';
+import { ChatConversationList } from '~/components/chat/chat-conversation-list';
+import { useChatShell } from '~/components/chat/chat-shell-context';
+import { ChatConversationLoading, ChatLoadError } from '~/components/chat/chat-state';
 import { CodeHeader } from '~/components/chat/code-header';
+import { ReplyBlocks } from '~/components/chat/reply-blocks';
 import { useSpokenReply } from '~/components/chat/spoken-reply';
 import { useSpeechInput } from '~/components/chat/use-speech-input';
 import { VoiceDock, VoiceListeningPanel, VoiceMicButton } from '~/components/chat/voice-ui';
+import { PageContainer } from '~/components/design/page-container';
 import { createChatAdapter } from '~/lib/chat-spike';
 import type { loader as rootLoader } from '~/root';
 
 const markdownPlugins = [remarkGfm];
 const htmlPlugins = [rehypeHighlight];
 const markdownComponents = { CodeHeader };
-
+const EMPTY_PROMPTS = [
+  'How did this month go?',
+  'What did I spend on groceries?',
+  'What needs doing today?',
+] as const;
 function ToolCallView({ toolName, argsText, result, status, isError }: ToolCallMessagePartProps) {
   const [open, setOpen] = useState(false);
   const running = status.type === 'running';
@@ -59,10 +68,6 @@ function ToolCallView({ toolName, argsText, result, status, isError }: ToolCallM
   );
 }
 
-const historyPageSchema = z.object({
-  items: z.array(z.object({ id: z.string(), title: z.string() })),
-  nextCursor: z.string().nullable(),
-});
 const messagesSchema = z.array(
   z.object({
     id: z.string(),
@@ -71,8 +76,45 @@ const messagesSchema = z.array(
     files: chatMessageFilesSchema.optional(),
     toolCalls: chatMessageToolCallsSchema.optional(),
     toolResults: z.array(toolResultSchema).optional(),
+    blocks: z.array(z.unknown()).optional(),
   }),
 );
+
+type ChatMessageRecord = z.infer<typeof messagesSchema>[number];
+
+type ReplyBlocksIndex = {
+  byMessageId: Record<string, unknown[]>;
+  byToolCallId: Record<string, unknown[]>;
+};
+
+const EMPTY_REPLY_BLOCKS: ReplyBlocksIndex = { byMessageId: {}, byToolCallId: {} };
+
+function indexReplyBlocks(messages: readonly ChatMessageRecord[]): ReplyBlocksIndex {
+  const byMessageId: Record<string, unknown[]> = {};
+  const byToolCallId: Record<string, unknown[]> = {};
+  for (const message of messages) {
+    const blocks = message.blocks;
+    if (!blocks?.length) continue;
+    byMessageId[message.id] = blocks;
+    for (const block of blocks) {
+      const parsed = z
+        .object({ source: z.object({ toolCallId: z.string().min(1) }).optional() })
+        .safeParse(block);
+      const toolCallId = parsed.success ? parsed.data.source?.toolCallId : undefined;
+      if (toolCallId) (byToolCallId[toolCallId] ??= []).push(block);
+    }
+  }
+  return { byMessageId, byToolCallId };
+}
+
+function blocksForMessage(message: ThreadMessage, index: ReplyBlocksIndex): unknown[] {
+  const own = index.byMessageId[message.id];
+  if (own?.length) return own;
+  const toolCallIds = message.content.flatMap((part) =>
+    part.type === 'tool-call' ? [part.toolCallId] : [],
+  );
+  return toolCallIds.flatMap((toolCallId) => index.byToolCallId[toolCallId] ?? []);
+}
 
 async function readJson(url: string): Promise<unknown> {
   const response = await fetch(url, { credentials: 'include' });
@@ -80,52 +122,94 @@ async function readJson(url: string): Promise<unknown> {
   return response.json();
 }
 
+async function loadChatMessages(baseUrl: string, chatId: string): Promise<ChatMessageRecord[]> {
+  let offset = 0;
+  let all: ChatMessageRecord[] = [];
+  while (true) {
+    const page = messagesSchema.parse(
+      await readJson(
+        `${baseUrl}/api/chats/${encodeURIComponent(chatId)}/messages?limit=100&offset=${offset}`,
+      ),
+    );
+    all = [...page, ...all];
+    if (page.length < 100) break;
+    offset += 100;
+  }
+  return all;
+}
+
+function toThreadMessages(all: readonly ChatMessageRecord[], baseUrl: string): ThreadMessageLike[] {
+  return all.flatMap<ThreadMessageLike>((message) => {
+    if (message.role === 'tool' || message.role === 'system') return [];
+    const files = (message.files ?? []).map((file) => {
+      let url: URL | undefined;
+      try {
+        if (file.url) url = new URL(file.url, baseUrl || window.location.origin);
+      } catch {}
+      if (!url || !['https:', 'http:'].includes(url.protocol)) {
+        return {
+          type: 'text' as const,
+          text: `Attachment unavailable: ${file.filename ?? 'file'}`,
+        };
+      }
+      return {
+        type: 'file' as const,
+        data: url.href,
+        sourceType: 'url' as const,
+        filename:
+          file.filename ??
+          (file.type === 'image' ? 'Image' : file.type === 'audio' ? 'Audio' : 'File'),
+        mimeType:
+          file.mimeType ??
+          (file.type === 'image'
+            ? 'image/unknown'
+            : file.type === 'audio'
+              ? 'audio/unknown'
+              : 'application/octet-stream'),
+      };
+    });
+    if (message.role === 'user')
+      return [
+        {
+          id: message.id,
+          role: 'user',
+          content: [
+            ...(message.content ? [{ type: 'text' as const, text: message.content }] : []),
+            ...files,
+          ],
+        },
+      ];
+    return [
+      {
+        id: message.id,
+        role: 'assistant',
+        content: [
+          ...(message.toolCalls ?? []).map((call) => {
+            const result = message.toolResults?.find((item) => item.callId === call.toolCallId);
+            return {
+              ...call,
+              argsText: JSON.stringify(call.args),
+              providerExecuted: true,
+              ...(result ? { result: result.content, isError: result.error } : {}),
+            };
+          }),
+          ...(message.content ? [{ type: 'text' as const, text: message.content }] : []),
+          ...files,
+        ],
+      },
+    ];
+  });
+}
+
 export default function ChatSpike() {
   const root = useRouteLoaderData<typeof rootLoader>('root');
   const baseUrl = root?.apiBaseUrl ?? '';
-  const [selected, setSelected] = useState<string>();
-  const [createdId, setCreatedId] = useState<string>();
-  const [revision, setRevision] = useState(0);
-  const [list, setList] = useState<z.infer<typeof historyPageSchema>['items']>([]);
-  const [listError, setListError] = useState(false);
-  const [loadingList, setLoadingList] = useState(true);
+  const shell = useChatShell();
   const [open, setOpen] = useState(false);
-  const [newKey, setNewKey] = useState(0);
-  const onAccepted = useCallback((id: string) => {
-    setCreatedId(id);
-    setRevision((value) => value + 1);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      setLoadingList(true);
-      setListError(false);
-      try {
-        const items: z.infer<typeof historyPageSchema>['items'] = [];
-        let cursor: string | null = null;
-        do {
-          const query = new URLSearchParams({ limit: '100' });
-          if (cursor) query.set('cursor', cursor);
-          const page = historyPageSchema.parse(await readJson(`${baseUrl}/api/chats?${query}`));
-          items.push(...page.items);
-          cursor = page.nextCursor;
-        } while (cursor);
-        if (!cancelled) setList(items);
-      } catch {
-        if (!cancelled) setListError(true);
-      } finally {
-        if (!cancelled) setLoadingList(false);
-      }
-    }
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [baseUrl, revision]);
+  if (!shell) throw new Error('ChatSpike must render inside ChatShellProvider');
 
   return (
-    <section className="flex h-[calc(100svh-7.5rem)] w-full flex-col sm:h-[calc(100svh-8rem)]">
+    <section className="workspace-page flex min-h-0 w-full flex-1 flex-col">
       <div className="relative flex min-h-0 flex-1 gap-5">
         {open && (
           <button
@@ -138,61 +222,9 @@ export default function ChatSpike() {
         {open && (
           <aside
             aria-label="Conversations"
-            className="absolute inset-y-0 left-0 z-20 flex w-64 flex-col border-r border-border bg-background pr-4 pt-2 shadow-lg md:static md:z-auto md:w-60 md:shrink-0 md:bg-transparent md:shadow-none"
+            className="absolute inset-y-0 left-0 z-20 flex w-72 flex-col overflow-hidden border-r border-border bg-background p-4 shadow-lg md:hidden"
           >
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold">Conversations</h2>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelected(undefined);
-                  setCreatedId(undefined);
-                  setNewKey((value) => value + 1);
-                  setOpen(false);
-                }}
-                className="flex items-center gap-1 rounded-lg px-2 py-1 text-sm hover:bg-muted"
-              >
-                <Plus className="size-4" /> New
-              </button>
-            </div>
-            <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-              {loadingList && (
-                <div className="chat-state-enter flex items-center gap-1 px-2 text-sm text-muted-foreground">
-                  <ChatStateArt compact state="loading" />
-                  Loading conversations…
-                </div>
-              )}
-              {listError && (
-                <div className="px-2 text-sm" role="alert">
-                  Could not load conversations.{' '}
-                  <button
-                    type="button"
-                    className="underline"
-                    onClick={() => setRevision((value) => value + 1)}
-                  >
-                    Retry
-                  </button>
-                </div>
-              )}
-              {!loadingList && !listError && list.length === 0 && (
-                <p className="px-2 text-sm text-muted-foreground">No conversations yet.</p>
-              )}
-              {list.map((chat) => (
-                <button
-                  key={chat.id}
-                  type="button"
-                  aria-current={(selected ?? createdId) === chat.id ? 'page' : undefined}
-                  onClick={() => {
-                    setSelected(chat.id);
-                    setCreatedId(undefined);
-                    setOpen(false);
-                  }}
-                  className={`w-full truncate rounded-lg px-3 py-2 text-left text-sm hover:bg-muted ${(selected ?? createdId) === chat.id ? 'bg-muted font-medium' : ''}`}
-                >
-                  {chat.title}
-                </button>
-              ))}
-            </div>
+            <ChatConversationList onNavigate={() => setOpen(false)} />
           </aside>
         )}
         <div className="relative flex min-w-0 flex-1 flex-col">
@@ -201,15 +233,15 @@ export default function ChatSpike() {
             aria-label={open ? 'Hide conversations' : 'Show conversations'}
             aria-expanded={open}
             onClick={() => setOpen(!open)}
-            className="absolute left-0 top-0 z-30 flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+            className="absolute left-0 top-0 z-30 flex size-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground md:hidden"
           >
             <Menu className="size-5" />
           </button>
           <ChatSession
-            key={selected ?? `new-${newKey}`}
+            key={shell.selected ?? `new-${shell.newKey}`}
             baseUrl={baseUrl}
-            chatId={selected}
-            onAccepted={onAccepted}
+            chatId={shell.selected}
+            onAccepted={shell.onAccepted}
           />
         </div>
       </div>
@@ -226,9 +258,9 @@ function ChatSession({
   chatId?: string;
   onAccepted: (id: string) => void;
 }) {
-  const [messages, setMessages] = useState<ThreadMessageLike[] | undefined>(
-    chatId ? undefined : [],
-  );
+  const [data, setData] = useState<
+    { messages: ThreadMessageLike[]; blocks: ReplyBlocksIndex } | undefined
+  >(chatId ? undefined : { messages: [], blocks: EMPTY_REPLY_BLOCKS });
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -237,81 +269,10 @@ function ChatSession({
     async function load() {
       setError(false);
       try {
-        let offset = 0;
-        let all: z.infer<typeof messagesSchema> = [];
-        while (true) {
-          const page = messagesSchema.parse(
-            await readJson(
-              `${baseUrl}/api/chats/${encodeURIComponent(chatId!)}/messages?limit=100&offset=${offset}`,
-            ),
-          );
-          all = [...page, ...all];
-          if (page.length < 100) break;
-          offset += 100;
+        const all = await loadChatMessages(baseUrl, chatId!);
+        if (!cancelled) {
+          setData({ messages: toThreadMessages(all, baseUrl), blocks: indexReplyBlocks(all) });
         }
-        const initial = all.flatMap<ThreadMessageLike>((message) => {
-          if (message.role === 'tool' || message.role === 'system') return [];
-          const files = (message.files ?? []).map((file) => {
-            let url: URL | undefined;
-            try {
-              if (file.url) url = new URL(file.url, baseUrl || window.location.origin);
-            } catch {}
-            if (!url || !['https:', 'http:'].includes(url.protocol)) {
-              return {
-                type: 'text' as const,
-                text: `Attachment unavailable: ${file.filename ?? 'file'}`,
-              };
-            }
-            return {
-              type: 'file' as const,
-              data: url.href,
-              sourceType: 'url' as const,
-              filename:
-                file.filename ??
-                (file.type === 'image' ? 'Image' : file.type === 'audio' ? 'Audio' : 'File'),
-              mimeType:
-                file.mimeType ??
-                (file.type === 'image'
-                  ? 'image/unknown'
-                  : file.type === 'audio'
-                    ? 'audio/unknown'
-                    : 'application/octet-stream'),
-            };
-          });
-          if (message.role === 'user')
-            return [
-              {
-                id: message.id,
-                role: 'user',
-                content: [
-                  ...(message.content ? [{ type: 'text' as const, text: message.content }] : []),
-                  ...files,
-                ],
-              },
-            ];
-          return [
-            {
-              id: message.id,
-              role: 'assistant',
-              content: [
-                ...(message.toolCalls ?? []).map((call) => {
-                  const result = message.toolResults?.find(
-                    (item) => item.callId === call.toolCallId,
-                  );
-                  return {
-                    ...call,
-                    argsText: JSON.stringify(call.args),
-                    providerExecuted: true,
-                    ...(result ? { result: result.content, isError: result.error } : {}),
-                  };
-                }),
-                ...(message.content ? [{ type: 'text' as const, text: message.content }] : []),
-                ...files,
-              ],
-            },
-          ];
-        });
-        if (!cancelled) setMessages(initial);
       } catch {
         if (!cancelled) setError(true);
       }
@@ -330,32 +291,86 @@ function ChatSession({
         }}
       />
     );
-  if (!messages) return <ChatConversationLoading />;
+  if (!data) return <ChatConversationLoading />;
   return (
     <ChatThread
       baseUrl={baseUrl}
       chatId={chatId}
-      initialMessages={messages}
+      initialMessages={data.messages}
+      initialBlocks={data.blocks}
       onAccepted={onAccepted}
     />
   );
+}
+
+function useReplyBlocks(
+  baseUrl: string,
+  chatId: string | undefined,
+  initialBlocks: ReplyBlocksIndex,
+) {
+  const activeChatId = useRef(chatId);
+  const refreshSequence = useRef(0);
+  const [replyBlocks, setReplyBlocks] = useState(initialBlocks);
+  const setChatId = useCallback((id: string) => {
+    activeChatId.current = id;
+  }, []);
+  const refresh = useCallback(() => {
+    const id = activeChatId.current;
+    if (!id) return;
+    const sequence = ++refreshSequence.current;
+    void loadChatMessages(baseUrl, id)
+      .then((messages) => {
+        if (sequence === refreshSequence.current) {
+          setReplyBlocks(indexReplyBlocks(messages));
+        }
+      })
+      .catch(() => undefined);
+  }, [baseUrl]);
+  useEffect(
+    () => () => {
+      refreshSequence.current += 1;
+    },
+    [],
+  );
+  return { replyBlocks, setChatId, refresh };
 }
 
 function ChatThread({
   baseUrl,
   chatId,
   initialMessages,
+  initialBlocks,
   onAccepted,
 }: {
   baseUrl: string;
   chatId?: string;
   initialMessages: ThreadMessageLike[];
+  initialBlocks: ReplyBlocksIndex;
   onAccepted: (id: string) => void;
 }) {
   const voiceTurn = useRef(false);
   const [generationActive, setGenerationActive] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);
+  const {
+    replyBlocks,
+    setChatId,
+    refresh: refreshReplyBlocks,
+  } = useReplyBlocks(baseUrl, chatId, initialBlocks);
   const spoken = useSpokenReply(baseUrl);
+  const handleAccepted = useCallback(
+    (id: string) => {
+      setChatId(id);
+      onAccepted(id);
+    },
+    [onAccepted, setChatId],
+  );
+  const handleRunChange = useCallback(
+    (running: boolean) => {
+      setGenerationActive(running);
+      if (!running) refreshReplyBlocks();
+    },
+    [refreshReplyBlocks],
+  );
   const speech = useMemo(
     () => ({
       isVoiceTurn: () => {
@@ -373,8 +388,8 @@ function ChatThread({
     [spoken.onEvent, spoken.cancel, spoken.stop],
   );
   const adapter = useMemo(
-    () => createChatAdapter(baseUrl, chatId, onAccepted, speech, setGenerationActive),
-    [baseUrl, chatId, onAccepted, speech],
+    () => createChatAdapter(baseUrl, chatId, handleAccepted, speech, handleRunChange),
+    [baseUrl, chatId, handleAccepted, handleRunChange, speech],
   );
   const runtime = useLocalRuntime(adapter, { initialMessages });
   const voice = useSpeechInput({
@@ -406,6 +421,7 @@ function ChatThread({
       setVoiceMode(false);
     }
   }, [voiceMode, voice.listening, generationActive, spoken.active]);
+
   const startVoice = () => {
     if (generationActive) runtime.thread.composer.cancel();
     if (voice.start()) setVoiceMode(true);
@@ -416,9 +432,12 @@ function ChatThread({
   };
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <div className="chat-state-enter flex min-w-0 flex-1 flex-col">
+      <PageContainer
+        width="column"
+        className="chat-state-enter mx-auto flex min-h-0 flex-1 flex-col px-4 sm:px-6"
+      >
         <ThreadPrimitive.Root className="flex min-h-0 flex-1 flex-col">
-          <ThreadPrimitive.Viewport className="flex flex-1 flex-col gap-4 overflow-y-auto pb-6 pt-12">
+          <ThreadPrimitive.Viewport className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-6 pt-12">
             <AuiIf condition={(state) => state.thread.isEmpty}>
               <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
                 <svg
@@ -461,82 +480,100 @@ function ChatThread({
                   <circle cx="100" cy="101" r="2.5" fill="currentColor" />
                   <circle cx="114" cy="101" r="2.5" fill="currentColor" />
                 </svg>
-                <p className="text-sm text-muted-foreground">
-                  Send a message to start a conversation.
-                </p>
+                <p className="text-base font-medium text-foreground">What should we look at?</p>
+                <div className="flex max-w-lg flex-wrap justify-center gap-2">
+                  {EMPTY_PROMPTS.map((prompt) => (
+                    <button
+                      className="rounded-full border border-border bg-card px-4 py-2 text-sm text-foreground transition-colors hover:bg-muted"
+                      key={prompt}
+                      onClick={() => {
+                        runtime.thread.composer.setText(prompt);
+                        runtime.thread.composer.send();
+                      }}
+                      type="button"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
               </div>
             </AuiIf>
             <ThreadPrimitive.Messages>
-              {({ message }) => (
-                <MessagePrimitive.Root
-                  className={
-                    message.role === 'user'
-                      ? 'ml-auto max-w-full rounded-xl bg-muted p-3'
-                      : 'mr-auto max-w-full min-w-0 p-3'
-                  }
-                >
-                  <span className="mb-1 block text-xs font-semibold">
-                    {message.role === 'user' ? 'You' : 'Assistant'}
-                  </span>
-                  <MessagePrimitive.Parts>
-                    {({ part }) => {
-                      if (part.type === 'text') {
-                        return message.role === 'assistant' ? (
-                          <MarkdownTextPrimitive
-                            className="chat-markdown"
-                            components={markdownComponents}
-                            rehypePlugins={htmlPlugins}
-                            remarkPlugins={markdownPlugins}
-                            smooth={false}
-                          />
-                        ) : (
-                          <MessagePartPrimitive.Text />
-                        );
-                      }
-                      if (part.type === 'tool-call')
-                        return part.toolUI ?? <ToolCallView {...part} />;
-                      if (part.type === 'file') {
-                        const label = part.filename ?? 'Attachment';
-                        if (part.mimeType.startsWith('image/'))
+              {({ message }) => {
+                const blocks =
+                  message.role === 'assistant' ? blocksForMessage(message, replyBlocks) : [];
+                return (
+                  <MessagePrimitive.Root
+                    className={
+                      message.role === 'user'
+                        ? 'ml-auto max-w-full rounded-xl bg-muted p-3'
+                        : 'mr-auto max-w-full min-w-0 p-3'
+                    }
+                  >
+                    <span className="mb-1 block text-xs font-semibold">
+                      {message.role === 'user' ? 'You' : 'Assistant'}
+                    </span>
+                    <MessagePrimitive.Parts>
+                      {({ part }) => {
+                        if (part.type === 'text') {
+                          return message.role === 'assistant' ? (
+                            <MarkdownTextPrimitive
+                              className="chat-markdown"
+                              components={markdownComponents}
+                              rehypePlugins={htmlPlugins}
+                              remarkPlugins={markdownPlugins}
+                              smooth={false}
+                            />
+                          ) : (
+                            <MessagePartPrimitive.Text />
+                          );
+                        }
+                        if (part.type === 'tool-call')
+                          return part.toolUI ?? <ToolCallView {...part} />;
+                        if (part.type === 'file') {
+                          const label = part.filename ?? 'Attachment';
+                          if (part.mimeType.startsWith('image/'))
+                            return (
+                              <a href={part.data} target="_blank" rel="noreferrer">
+                                <img
+                                  src={part.data}
+                                  alt={label}
+                                  className="my-2 max-h-80 max-w-full rounded-xl object-contain"
+                                />
+                              </a>
+                            );
+                          if (part.mimeType.startsWith('audio/'))
+                            return (
+                              <div className="my-2">
+                                <span className="block text-sm">{label}</span>
+                                <audio controls preload="none" src={part.data}>
+                                  Your browser does not support audio playback.
+                                </audio>
+                              </div>
+                            );
                           return (
-                            <a href={part.data} target="_blank" rel="noreferrer">
-                              <img
-                                src={part.data}
-                                alt={label}
-                                className="my-2 max-h-80 max-w-full rounded-xl object-contain"
-                              />
+                            <a
+                              className="my-2 block break-all text-sm underline"
+                              href={part.data}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {label}
                             </a>
                           );
-                        if (part.mimeType.startsWith('audio/'))
-                          return (
-                            <div className="my-2">
-                              <span className="block text-sm">{label}</span>
-                              <audio controls preload="none" src={part.data}>
-                                Your browser does not support audio playback.
-                              </audio>
-                            </div>
-                          );
-                        return (
-                          <a
-                            className="my-2 block break-all text-sm underline"
-                            href={part.data}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {label}
-                          </a>
-                        );
-                      }
-                      return null;
-                    }}
-                  </MessagePrimitive.Parts>
-                  <MessagePrimitive.Error>
-                    <ErrorPrimitive.Root role="alert">
-                      <ErrorPrimitive.Message />
-                    </ErrorPrimitive.Root>
-                  </MessagePrimitive.Error>
-                </MessagePrimitive.Root>
-              )}
+                        }
+                        return null;
+                      }}
+                    </MessagePrimitive.Parts>
+                    {blocks.length > 0 ? <ReplyBlocks blocks={blocks} /> : null}
+                    <MessagePrimitive.Error>
+                      <ErrorPrimitive.Root role="alert">
+                        <ErrorPrimitive.Message />
+                      </ErrorPrimitive.Root>
+                    </MessagePrimitive.Error>
+                  </MessagePrimitive.Root>
+                );
+              }}
             </ThreadPrimitive.Messages>
           </ThreadPrimitive.Viewport>
           {spoken.controls}
@@ -553,6 +590,7 @@ function ChatThread({
               <>
                 {showVoiceMode && (
                   <VoiceDock
+                    audioRef={spoken.audioRef}
                     generationActive={generationActive}
                     onStop={stopVoiceResponse}
                     state={voiceState === 'speaking' ? 'speaking' : 'thinking'}
@@ -598,7 +636,7 @@ function ChatThread({
             Voice input may use your browser’s speech provider.
           </p>
         </ThreadPrimitive.Root>
-      </div>
+      </PageContainer>
     </AssistantRuntimeProvider>
   );
 }

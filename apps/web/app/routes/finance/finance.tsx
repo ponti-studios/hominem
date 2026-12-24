@@ -54,26 +54,23 @@ export default function TransactionsPage({ loaderData }: Route.ComponentProps) {
   const { accountsMap } = useFinanceAccounts({ initialData: initialAccounts });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader title="Finance" />
-      <FinanceOverview
-        accounts={[...accountsMap.values()]}
-        archivedAccountIds={archivedAccountIds}
-      />
-
-      <TransactionsCard
-        title="Transactions"
-        headerAction={
-          <Button asChild size="sm" variant="outline">
-            <Link to="/finance/transactions" viewTransition>
-              All transactions
-            </Link>
-          </Button>
-        }
-        index={3}
-        initialAccounts={initialAccounts}
-        initialTransactions={initialTransactions}
-      />
+      <FinanceOverview accounts={[...accountsMap.values()]} archivedAccountIds={archivedAccountIds}>
+        <TransactionsCard
+          title="Transactions"
+          headerAction={
+            <Button asChild size="sm" variant="outline">
+              <Link to="/finance/transactions" viewTransition>
+                All transactions
+              </Link>
+            </Button>
+          }
+          index={3}
+          initialAccounts={initialAccounts}
+          initialTransactions={initialTransactions}
+        />
+      </FinanceOverview>
     </div>
   );
 }

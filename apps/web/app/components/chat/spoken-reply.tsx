@@ -191,5 +191,5 @@ export function useSpokenReply(baseUrl: string) {
       )}
     </div>
   );
-  return { onEvent, controls, stop, cancel, active: visible };
+  return { onEvent, controls, stop, cancel, active: visible, audioRef: audio };
 }

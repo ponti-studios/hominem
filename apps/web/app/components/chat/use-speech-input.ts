@@ -28,7 +28,7 @@ function speechErrorMessage(error: string): string {
     case 'no-speech':
       return 'No speech was recognized.';
     case 'network':
-      return 'Voice input needs a network connection.';
+      return 'Your browser’s speech recognition service could not connect. Try voice input in Chrome.';
     default:
       return `Voice input failed: ${error}.`;
   }

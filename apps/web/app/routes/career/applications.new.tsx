@@ -13,7 +13,7 @@ import { Form, redirect } from 'react-router';
 
 import { DetailSection, PageHeader } from '~/components/design';
 import { FormActions, FormGrid, TextAreaInput, TextInput } from '~/components/design/forms';
-import { NarrowColumn } from '~/components/design/page-frame';
+import { PageContainer } from '~/components/design/page-container';
 import { formText } from '~/modules/career/lib/route-utils';
 import { createCareerServerClient } from '~/modules/career/lib/server-client';
 import { isJobApplicationStatus, JobApplicationStatus } from '~/modules/career/lib/types/career';
@@ -63,7 +63,7 @@ export async function action({ request }: ActionFunctionArgs) {
 
 export default function CreateJobApplication() {
   return (
-    <NarrowColumn>
+    <PageContainer width="prose">
       <PageHeader title="New application" />
       <DetailSection title="Application">
         <Form method="post" className="flex flex-col gap-4">
@@ -157,6 +157,6 @@ export default function CreateJobApplication() {
           <FormActions submitLabel="Create Application" />
         </Form>
       </DetailSection>
-    </NarrowColumn>
+    </PageContainer>
   );
 }

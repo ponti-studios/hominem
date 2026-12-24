@@ -432,7 +432,7 @@ function CollectionMembersCard({
 
 export function CollectionDetailPage({ collectionId }: { collectionId: string }) {
   const navigate = useNavigate();
-  const layoutData = useRouteLoaderData<{ user: User | null }>('routes/layout');
+  const layoutData = useRouteLoaderData<{ user: User | null }>('routes/_authenticated');
   const currentUserId = layoutData?.user?.id;
   const currentUserEmail = layoutData?.user?.email;
   const { data, error, isPending, refetch } = useCollectionDetail(collectionId);

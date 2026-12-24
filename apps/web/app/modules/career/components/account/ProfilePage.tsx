@@ -5,7 +5,7 @@ import { FormProvider, useForm, type SubmitHandler } from 'react-hook-form';
 import { useRevalidator } from 'react-router';
 
 import { DetailSection, PageHeader, PanelState } from '~/components/design';
-import { NarrowColumn } from '~/components/design/page-frame';
+import { PageContainer } from '~/components/design/page-container';
 import { Button } from '~/components/ui/button';
 import { BasicInfoForm } from '~/modules/career/components/account/BasicInfoForm';
 import { CertificationsSection } from '~/modules/career/components/account/CertificationsSection';
@@ -73,7 +73,7 @@ export function ProfilePage({ loaderData }: { loaderData: ProfileLoaderData }) {
     saveDetails(values, Object.keys(dirtyFields), resetDetails);
 
   return (
-    <NarrowColumn>
+    <PageContainer width="prose">
       <PageHeader
         title="Profile"
         description={isPublic ? undefined : 'Make your profile public to generate a PDF.'}
@@ -142,6 +142,6 @@ export function ProfilePage({ loaderData }: { loaderData: ProfileLoaderData }) {
           onDelete={handleDeleteCertification}
         />
       </div>
-    </NarrowColumn>
+    </PageContainer>
   );
 }

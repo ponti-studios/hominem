@@ -25,10 +25,10 @@ export function NetWorth({ accounts }: { accounts: AccountListOutput['accounts']
   const groups = groupAccounts(included);
 
   return (
-    <SectionCard className="flex flex-col gap-5 p-5 sm:p-7">
+    <SectionCard className="flex flex-col gap-5 p-6 sm:p-8">
       <h2 className="text-[13px] font-medium text-muted-foreground">Net worth</h2>
       <p
-        className={`text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl ${lead.cents < 0 ? 'text-destructive-text' : 'text-foreground'}`}
+        className={`text-4xl font-semibold tracking-tight tabular-nums xl:text-5xl ${lead.cents < 0 ? 'text-destructive-text' : 'text-foreground'}`}
       >
         {formatCurrency(lead.cents / 100, lead.currencyCode)}
       </p>

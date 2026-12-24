@@ -1,9 +1,12 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import groceries from '@hominem/chat/fixtures/blocks/groceries.json';
+import spendingChart from '@hominem/chat/fixtures/blocks/spending-chart.json';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { ChatShellProvider } from '~/components/chat/chat-shell-context';
 import { CodeHeader } from '~/components/chat/code-header';
 
 import ChatSpike from './chat';
@@ -40,6 +43,7 @@ vi.mock('react-router', async (importOriginal) => ({
 const requests: { path: string; message: string }[] = [];
 const server = setupServer(
   http.get('https://api.test/api/chats', () => HttpResponse.json({ items: [], nextCursor: null })),
+  http.get('https://api.test/api/chats/:chatId/messages', () => HttpResponse.json([])),
   http.post('https://api.test/api/chats/start-stream', async ({ request }) => {
     const body = z
       .object({ generationId: z.string(), message: z.string() })
@@ -146,13 +150,21 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
+function renderChat() {
+  return render(
+    <ChatShellProvider>
+      <ChatSpike />
+    </ChatShellProvider>,
+  );
+}
+
 function openConversations() {
   fireEvent.click(screen.getByRole('button', { name: 'Show conversations' }));
 }
 
 describe('chat spike', () => {
   it('removes the Chat page heading and keeps conversations collapsed by default', () => {
-    render(<ChatSpike />);
+    renderChat();
     expect(screen.queryByRole('heading', { name: 'Chat' })).toBeNull();
     expect(screen.queryByRole('complementary', { name: 'Conversations' })).toBeNull();
     expect(
@@ -166,7 +178,7 @@ describe('chat spike', () => {
   it('shows an error when speech recognition is unavailable', () => {
     vi.stubGlobal('SpeechRecognition', undefined);
     vi.stubGlobal('webkitSpeechRecognition', undefined);
-    render(<ChatSpike />);
+    renderChat();
     fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }));
     expect(screen.getByRole('alert').textContent).toContain('Voice input is unavailable');
     expect(requests).toEqual([]);
@@ -255,7 +267,7 @@ describe('chat spike', () => {
       ),
     );
     try {
-      render(<ChatSpike />);
+      renderChat();
       fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }));
       expect(screen.getByRole('button', { name: 'Stop recording and send' })).toBeDefined();
       FakeRecognition.instances
@@ -281,7 +293,7 @@ describe('chat spike', () => {
 
   it('shows listening state, live transcript, and orb; cancel discards the recording', async () => {
     const Recognition = installRecognition();
-    render(<ChatSpike />);
+    renderChat();
     fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }));
     expect(screen.getByLabelText('Voice orb: listening')).toBeDefined();
     expect(screen.getByText('Listening')).toBeDefined();
@@ -370,7 +382,7 @@ describe('chat spike', () => {
       ),
     );
     try {
-      render(<ChatSpike />);
+      renderChat();
       fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }));
       Recognition.instances.at(-1)?.onresult?.({
         results: [{ 0: { transcript: 'Hello' }, isFinal: true }],
@@ -435,7 +447,7 @@ describe('chat spike', () => {
     }
     vi.stubGlobal('AudioContext', FakeAudioContext);
     try {
-      render(<ChatSpike />);
+      renderChat();
       fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }));
       await waitFor(() => expect(getUserMedia).toHaveBeenCalledWith({ audio: true }));
       fireEvent.click(screen.getByRole('button', { name: 'Cancel recording' }));
@@ -449,7 +461,7 @@ describe('chat spike', () => {
 
   it('reports denied microphone permission and no speech without sending', async () => {
     const Recognition = installRecognition();
-    render(<ChatSpike />);
+    renderChat();
     fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }));
     Recognition.instances.at(-1)?.onerror?.({ error: 'not-allowed' });
     Recognition.instances.at(-1)?.onend?.();
@@ -459,7 +471,7 @@ describe('chat spike', () => {
 
     cleanup();
     installRecognition();
-    render(<ChatSpike />);
+    renderChat();
     fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }));
     fireEvent.click(screen.getByRole('button', { name: 'Stop recording and send' }));
     expect((await screen.findByRole('alert')).textContent).toContain('No speech was recognized');
@@ -468,14 +480,14 @@ describe('chat spike', () => {
 
   it('shows an error when speech recognition cannot be constructed or started', async () => {
     installRecognition({ failConstruct: true });
-    render(<ChatSpike />);
+    renderChat();
     fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }));
     expect((await screen.findByRole('alert')).textContent).toContain('unavailable');
     expect(requests).toEqual([]);
 
     cleanup();
     installRecognition({ failStart: true });
-    render(<ChatSpike />);
+    renderChat();
     fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Could not start');
     expect(
@@ -549,7 +561,7 @@ describe('chat spike', () => {
       ),
     );
     try {
-      render(<ChatSpike />);
+      renderChat();
       fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }));
       Recognition.instances
         .at(-1)
@@ -623,7 +635,7 @@ describe('chat spike', () => {
       ),
     );
     try {
-      render(<ChatSpike />);
+      renderChat();
       fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }));
       Recognition.instances
         .at(-1)
@@ -697,7 +709,7 @@ describe('chat spike', () => {
       ),
     );
     try {
-      render(<ChatSpike />);
+      renderChat();
       fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }));
       Recognition.instances
         .at(-1)
@@ -793,7 +805,7 @@ describe('chat spike', () => {
         ]),
       ),
     );
-    render(<ChatSpike />);
+    renderChat();
     openConversations();
     fireEvent.click(await screen.findByRole('button', { name: 'Saved media' }));
     expect((await screen.findByRole('img', { name: 'Photo' })).getAttribute('src')).toBe(
@@ -810,6 +822,135 @@ describe('chat spike', () => {
     expect(await screen.findByText('Found result')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: /Tool failed.*failed_lookup/ }));
     expect(await screen.findByText('Service unavailable')).toBeDefined();
+  });
+
+  it('renders saved reply cards under the assistant message', async () => {
+    server.use(
+      http.get('https://api.test/api/chats', () =>
+        HttpResponse.json({ items: [{ id: 'chat-1', title: 'Money chat' }], nextCursor: null }),
+      ),
+      http.get('https://api.test/api/chats/chat-1/messages', () =>
+        HttpResponse.json([
+          { id: 'm1', role: 'user', content: 'What did I spend?', toolCalls: null },
+          {
+            id: 'm2',
+            role: 'assistant',
+            content: 'Here is your spending snapshot.',
+            toolCalls: null,
+            blocks: [groceries, spendingChart],
+          },
+        ]),
+      ),
+    );
+    renderChat();
+    openConversations();
+    fireEvent.click(await screen.findByRole('button', { name: 'Money chat' }));
+    expect(await screen.findByRole('heading', { name: 'Groceries' })).toBeDefined();
+    expect(
+      within(screen.getByRole('region', { name: 'Groceries' })).getByText('$412.08'),
+    ).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Spending by category' })).toBeDefined();
+    expect(screen.getByText('$1,450.00')).toBeDefined();
+  });
+
+  it('refreshes reply cards after a live reply with tool calls', async () => {
+    let messageReads = 0;
+    server.use(
+      http.post('https://api.test/api/chats/start-stream', async ({ request }) => {
+        const { generationId } = z.object({ generationId: z.string() }).parse(await request.json());
+        const events = [
+          {
+            version: 1,
+            generationId,
+            sequence: 1,
+            type: 'generation.accepted',
+            payload: { type: 'generation.accepted', chatId: 'chat-1' },
+          },
+          {
+            version: 1,
+            generationId,
+            sequence: 2,
+            type: 'tool.requested',
+            payload: {
+              type: 'tool.requested',
+              call: {
+                id: 'call-spending',
+                name: 'finance_spending_by_category',
+                arguments: '{}',
+                iteration: 0,
+                turnId: 'turn-1',
+              },
+            },
+          },
+          {
+            version: 1,
+            generationId,
+            sequence: 3,
+            type: 'tool.completed',
+            payload: {
+              type: 'tool.completed',
+              result: {
+                callId: 'call-spending',
+                toolName: 'finance_spending_by_category',
+                content: '{"shownToUser":"card"}',
+                error: false,
+              },
+            },
+          },
+          {
+            version: 1,
+            generationId,
+            sequence: null,
+            type: 'text-delta',
+            payload: { type: 'text-delta', text: 'Here is your spending.' },
+          },
+          {
+            version: 1,
+            generationId,
+            sequence: 4,
+            type: 'generation.committed',
+            payload: {
+              type: 'generation.committed',
+              message: { content: 'Here is your spending.', reasoning: null },
+            },
+          },
+        ];
+        return new HttpResponse(
+          events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''),
+          { headers: { 'content-type': 'text/event-stream' } },
+        );
+      }),
+      http.get('https://api.test/api/chats/chat-1/messages', () => {
+        messageReads += 1;
+        return HttpResponse.json([
+          { id: 'm1', role: 'user', content: 'Groceries?', toolCalls: null },
+          {
+            id: 'm2',
+            role: 'assistant',
+            content: 'Here is your spending.',
+            toolCalls: [
+              {
+                type: 'tool-call',
+                toolCallId: 'call-spending',
+                toolName: 'finance_spending_by_category',
+                args: {},
+                executionStatus: 'completed',
+              },
+            ],
+            blocks: [{ ...groceries, source: { toolCallId: 'call-spending' } }],
+          },
+        ]);
+      }),
+    );
+    renderChat();
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Groceries?' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('Here is your spending.')).toBeDefined();
+    await waitFor(() => expect(messageReads).toBeGreaterThan(0));
+    expect(await screen.findByRole('heading', { name: 'Groceries' })).toBeDefined();
+    expect(
+      within(screen.getByRole('region', { name: 'Groceries' })).getByText('$412.08'),
+    ).toBeDefined();
   });
 
   it('shows a designed loading state that animates into the error state, then retries', async () => {
@@ -833,7 +974,7 @@ describe('chat spike', () => {
         ]);
       }),
     );
-    render(<ChatSpike />);
+    renderChat();
     openConversations();
     fireEvent.click(await screen.findByRole('button', { name: 'Broken chat' }));
     const loading = await screen.findByRole('status');
@@ -866,7 +1007,7 @@ describe('chat spike', () => {
         });
       }),
     );
-    render(<ChatSpike />);
+    renderChat();
     openConversations();
     const loading = await screen.findByText('Loading conversations…');
     expect(loading.parentElement?.querySelector('.chat-state-orbit')).not.toBeNull();
@@ -886,7 +1027,7 @@ describe('chat spike', () => {
         ]),
       ),
     );
-    render(<ChatSpike />);
+    renderChat();
     openConversations();
     fireEvent.click(await screen.findByRole('button', { name: 'Earlier chat' }));
     expect(await screen.findByText('Previous question')).toBeDefined();
@@ -901,7 +1042,7 @@ describe('chat spike', () => {
   });
 
   it('streams a reply and sends a follow-up to the same conversation', async () => {
-    render(<ChatSpike />);
+    renderChat();
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await screen.findByText('First answer');
@@ -948,7 +1089,7 @@ describe('chat spike', () => {
     );
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
-    render(<ChatSpike />);
+    renderChat();
     fireEvent.change(screen.getByLabelText('Message'), {
       target: { value: '**my literal text**' },
     });
@@ -1049,7 +1190,7 @@ describe('chat spike', () => {
         );
       }),
     );
-    render(<ChatSpike />);
+    renderChat();
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Groceries?' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await screen.findByText('Here is the total');
@@ -1124,7 +1265,7 @@ describe('chat spike', () => {
         );
       }),
     );
-    render(<ChatSpike />);
+    renderChat();
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Look up spending' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await screen.findByRole('button', { name: /Running tool.*finance_lookup/ });
@@ -1141,9 +1282,26 @@ describe('chat spike', () => {
         () => new HttpResponse(null, { status: 503 }),
       ),
     );
-    render(<ChatSpike />);
+    renderChat();
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect((await screen.findByRole('alert')).textContent).toContain('503');
+  });
+
+  it('shows a safe explanation when the account usage limit is reached', async () => {
+    server.use(
+      http.post('https://api.test/api/chats/start-stream', () =>
+        HttpResponse.json(
+          { code: 'CHAT_USAGE_LIMIT', error: 'Your monthly chat message limit has been reached.' },
+          { status: 403 },
+        ),
+      ),
+    );
+    renderChat();
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Your monthly chat message limit has been reached.',
+    );
   });
 });

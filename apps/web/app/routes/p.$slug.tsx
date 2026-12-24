@@ -1,4 +1,3 @@
-import { PageFrame } from '~/components/design/page-frame';
 import { PageHeader } from '~/components/design/page-header';
 import { createCareerServerClient } from '~/modules/career/lib/server-client';
 
@@ -19,7 +18,7 @@ export default function PublicProfilePage({ loaderData }: Route.ComponentProps) 
   const { profile, positions, projects, skills } = loaderData;
 
   return (
-    <PageFrame className="max-w-2xl py-12">
+    <article>
       <PageHeader
         title={`${profile.firstName} ${profile.lastName}`}
         description={[profile.headline, profile.location].filter(Boolean).join(' · ') || undefined}
@@ -96,7 +95,7 @@ export default function PublicProfilePage({ loaderData }: Route.ComponentProps) 
           <p className="caption1 text-muted-foreground">{profile.copyright}</p>
         </footer>
       )}
-    </PageFrame>
+    </article>
   );
 }
 

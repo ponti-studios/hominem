@@ -76,6 +76,35 @@ function byNextMoment(left: Task, right: Task) {
   return priorityRank(left.priority) - priorityRank(right.priority);
 }
 
+type TaskGroupLabel = 'Overdue' | 'Today' | 'Upcoming' | 'No date';
+const TASK_GROUP_ORDER: readonly TaskGroupLabel[] = ['Overdue', 'Today', 'Upcoming', 'No date'];
+
+function dayStart(value: Date) {
+  return new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+}
+
+function groupOpenTasks(
+  tasks: Task[],
+  now = new Date(),
+): { label: TaskGroupLabel; tasks: Task[] }[] {
+  const groups = new Map<TaskGroupLabel, Task[]>();
+  for (const task of tasks) {
+    const schedule = scheduleFor(task);
+    const label: TaskGroupLabel = !schedule
+      ? 'No date'
+      : schedule.overdue
+        ? 'Overdue'
+        : dayStart(schedule.at) === dayStart(now)
+          ? 'Today'
+          : 'Upcoming';
+    groups.set(label, [...(groups.get(label) ?? []), task]);
+  }
+  return TASK_GROUP_ORDER.flatMap((label) => {
+    const grouped = groups.get(label);
+    return grouped?.length ? [{ label, tasks: grouped }] : [];
+  });
+}
+
 function TaskRow({ task, index, fresh }: { task: Task; index: number; fresh: boolean }) {
   const completeTask = useCompleteTask(task.id);
   const schedule = scheduleFor(task);
@@ -146,7 +175,7 @@ function TaskRow({ task, index, fresh }: { task: Task; index: number; fresh: boo
         {task.priority || task.childCount > 0 ? (
           <div className="mt-1.5 flex items-center gap-3">
             {task.priority ? (
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground capitalize">
                 <span
                   aria-hidden
                   className={cn(
@@ -199,6 +228,13 @@ export function TasksPage({ view }: { view: View }) {
     void refetch();
   }
 
+  const groups =
+    view === 'open' && !found
+      ? groupOpenTasks(filtered)
+      : filtered.length > 0
+        ? [{ label: null, tasks: filtered }]
+        : [];
+
   return (
     <div className="flex flex-1 flex-col">
       <PageHeader
@@ -236,7 +272,7 @@ export function TasksPage({ view }: { view: View }) {
         </Button>
       ) : null}
 
-      {!isPending && !error && !found && filtered.length === 0 ? (
+      {!isPending && !error && filtered.length === 0 ? (
         <EmptyState
           description={empty.description}
           icon={<Inbox className="size-6" />}
@@ -245,14 +281,45 @@ export function TasksPage({ view }: { view: View }) {
         />
       ) : null}
 
-      {!isPending && !error && filtered.length > 0 ? (
-        <SurfacePanel className="overflow-hidden p-0">
-          <ul aria-label="Tasks" className="divide-y divide-border">
-            {filtered.map((task, index) => (
-              <TaskRow fresh={freshIds.has(task.id)} index={index} key={task.id} task={task} />
-            ))}
-          </ul>
-        </SurfacePanel>
+      {!isPending && !error && groups.length > 0 ? (
+        <div className="flex flex-col gap-5">
+          {groups.map((group) => (
+            <section
+              aria-label={group.label ?? title}
+              className="flex flex-col"
+              key={group.label ?? 'all'}
+            >
+              {group.label ? (
+                <h2
+                  className={cn(
+                    'mb-2 flex items-center gap-2 px-1 font-mono text-[11px] tracking-[0.14em] uppercase',
+                    group.label === 'Overdue' ? 'text-destructive-text' : 'text-muted-foreground',
+                  )}
+                >
+                  {group.label}
+                  <span className="font-sans text-[11px] tracking-normal text-muted-foreground normal-case tabular-nums">
+                    {group.tasks.length}
+                  </span>
+                </h2>
+              ) : null}
+              <SurfacePanel className="overflow-hidden p-0">
+                <ul
+                  aria-label={group.label ? `${group.label} tasks` : 'Tasks'}
+                  className="divide-y divide-border"
+                >
+                  {group.tasks.map((task, index) => (
+                    <TaskRow
+                      fresh={freshIds.has(task.id)}
+                      index={index}
+                      key={task.id}
+                      task={task}
+                    />
+                  ))}
+                </ul>
+              </SurfacePanel>
+            </section>
+          ))}
+        </div>
       ) : null}
 
       <TaskComposer

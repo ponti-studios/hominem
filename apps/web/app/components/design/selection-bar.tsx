@@ -34,7 +34,7 @@ export function SelectionBar({ open, label, children }: SelectionBarProps) {
         <m.section
           aria-label={label}
           animate={{ opacity: 1, transform: 'translateY(0px)' }}
-          className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-2xl flex-col gap-1 rounded-3xl border border-foreground/10 bg-foreground p-2 text-background shadow-2xl sm:inset-x-3 sm:bottom-[calc(env(safe-area-inset-bottom,0px)+5rem)]"
+          className="fixed inset-x-2 bottom-[var(--dock-bottom)] z-40 mx-auto flex max-w-2xl flex-col gap-1 rounded-3xl border border-foreground/10 bg-foreground p-2 text-background shadow-2xl sm:inset-x-3"
           data-slot="selection-bar"
           exit={{ opacity: 0, transform: reduceMotion ? 'none' : 'translateY(8px)' }}
           initial={{ opacity: 0, transform: reduceMotion ? 'none' : 'translateY(12px)' }}

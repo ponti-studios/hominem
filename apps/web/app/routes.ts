@@ -10,7 +10,6 @@ export default [
   layout('routes/_authenticated.tsx', [
     layout('routes/layout.tsx', [
       index('routes/home.tsx'),
-      route('chat', 'routes/chat.tsx'),
       route('collections', 'routes/collections/collections.tsx'),
       route('collections/shared', 'routes/collections/collections.shared.tsx'),
       route('collections/:collectionId', 'routes/collections/collections.$collectionId.tsx'),
@@ -62,13 +61,14 @@ export default [
         ]),
       ]),
     ]),
+    layout('routes/chat/layout.tsx', [route('chat', 'routes/chat.tsx')]),
     // Redirect-only shims to the API-hosted settings pages — no web layout needed.
     route('settings', 'routes/settings.tsx'),
     route('usage', 'routes/usage.tsx'),
   ]),
 
   // Public portfolio (stays at /p/:slug, see app/domains.tsx)
-  route('p/:slug', 'routes/p.$slug.tsx'),
+  layout('routes/public-layout.tsx', [route('p/:slug', 'routes/p.$slug.tsx')]),
 
   // Catch-all 404 route
   route('*', 'routes/$.tsx'),

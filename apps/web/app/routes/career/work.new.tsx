@@ -1,7 +1,7 @@
 import { redirect } from 'react-router';
 
 import { DetailSection, PageHeader } from '~/components/design';
-import { NarrowColumn } from '~/components/design/page-frame';
+import { PageContainer } from '~/components/design/page-container';
 import { PositionEditor } from '~/modules/career/components/career/work/PositionEditor';
 import { ENGAGEMENT_KINDS } from '~/modules/career/lib/career-options';
 import { formChoice, formText } from '~/modules/career/lib/route-utils';
@@ -55,11 +55,11 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function NewPositionPage() {
   return (
-    <NarrowColumn>
+    <PageContainer width="prose">
       <PageHeader title="New engagement" />
       <DetailSection title="Engagement">
         <PositionEditor submitLabel="Create engagement" />
       </DetailSection>
-    </NarrowColumn>
+    </PageContainer>
   );
 }

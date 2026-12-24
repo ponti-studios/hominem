@@ -30,7 +30,7 @@ export function AppDock({ activeDomainId, pathname, user, onSearch }: AppDockPro
   return (
     <nav
       aria-label="Main navigation"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-[max(var(--spacing-scale-2),env(safe-area-inset-bottom))]"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-[var(--page-gutter)] pb-[var(--dock-bottom)] md:hidden"
     >
       <div
         data-dock
