@@ -26,6 +26,9 @@ function getConversationActionIcon(kind: string, type?: string): ChatActionsItem
   if (kind === 'sources') {
     return 'doc.text.magnifyingglass';
   }
+  if (kind === 'cost') {
+    return 'dollarsign.circle';
+  }
   if (kind === 'archive') {
     return 'archivebox';
   }
@@ -98,6 +101,8 @@ export function useChatActionsMenu({
           return { ...base, opens: 'settings', onPress: () => {} };
         case 'sources':
           return { ...base, opens: 'sources', onPress: () => {} };
+        case 'cost':
+          return { ...base, opens: 'cost', onPress: () => {} };
         case 'transform':
           return {
             ...base,

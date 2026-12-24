@@ -1,5 +1,6 @@
 import {
   AIUsageEventRepository,
+  type AIUsageConversationBreakdownRecord,
   type AIUsageEventStatus,
   type AIUsageFeature,
   type AIUsageFeatureBreakdownRecord,
@@ -12,6 +13,7 @@ import {
   type AIUsageOperationBreakdownRecord,
 } from '@hominem/db/ai';
 import type { AIUsageTimeseriesRecord } from '@hominem/db/ai';
+import { ChatRepository } from '@hominem/db/chats';
 import { db } from '@hominem/db/core';
 import { ForbiddenError } from '@hominem/db/errors';
 import type { JsonObject } from '@hominem/db/types';
@@ -292,6 +294,14 @@ function monthsAgo(months: number, now = new Date()): Date {
   const date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   date.setUTCMonth(date.getUTCMonth() - months);
   return date;
+}
+
+export async function getChatAIUsageBreakdown(
+  userId: string,
+  chatId: string,
+): Promise<AIUsageConversationBreakdownRecord> {
+  await ChatRepository.getOwnedOrThrow(db, chatId, userId);
+  return AIUsageEventRepository.getConversationBreakdown(db, { userId, chatId });
 }
 
 export async function getAIUsagePageReport(userId: string): Promise<AIUsagePageReport> {

@@ -50,6 +50,9 @@ export type ChatsSearchMessagesOutput = InferResponseType<_ChatsSearchMessagesEn
 type _ChatsStreamEndpoint = HonoClient['api']['chats'][':id']['stream']['$post'];
 export type ChatsSendInput = InferRequestType<_ChatsStreamEndpoint>['json'];
 
+type _ChatsUsageEndpoint = HonoClient['api']['chats'][':id']['usage']['$get'];
+export type ChatsUsageOutput = InferResponseType<_ChatsUsageEndpoint, 200>;
+
 type _ChatsListSourcesEndpoint = HonoClient['api']['chats'][':id']['sources']['$get'];
 export type ChatsListSourcesOutput = InferResponseType<_ChatsListSourcesEndpoint, 200>;
 export type ChatSourceDto = ChatsListSourcesOutput[number];

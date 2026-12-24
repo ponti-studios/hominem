@@ -48,9 +48,18 @@ vi.mock('~/components/theme', () => ({
 }));
 vi.mock('~/components/ui/icon', () => ({ default: () => null }));
 vi.mock('~/translations', () => ({
-  default: { chat: { settings: { title: 'Chat settings' }, sources: { title: 'Sources' } } },
+  default: {
+    chat: {
+      settings: { title: 'Chat settings' },
+      sources: { title: 'Sources' },
+      cost: { title: 'Conversation cost' },
+    },
+  },
 }));
 vi.mock('~/components/chat/chat-reply-prefs-section', () => ({}));
+vi.mock('~/components/chat/chat-cost-breakdown', () => ({
+  ChatCostBreakdown: () => <div>Cost page</div>,
+}));
 vi.mock('~/components/chat/chat-sheet-pages', () => ({
   ChatSheetHeader: ({ title, onBack }: { title: string; onBack: () => void }) => (
     <button onClick={onBack}>Back from {title}</button>
@@ -117,4 +126,32 @@ it('opens a page inside the same sheet and goes back, without dismissing', () =>
   fireEvent.click(getByRole('button', { name: 'Back from Sources' }));
   expect(getByRole('button', { name: 'Sources row' })).toBeTruthy();
   expect(action).not.toHaveBeenCalled();
+});
+
+it('opens the conversation cost page inside the sheet and goes back', () => {
+  const { getByRole, getByText, queryByText } = render(
+    <ChatActionsSheet
+      ref={createRef()}
+      chatId="chat-1"
+      sections={[
+        {
+          key: 'test',
+          items: [
+            {
+              key: 'cost',
+              label: 'Conversation cost row',
+              icon: 'dollarsign.circle',
+              opens: 'cost',
+              onPress: vi.fn(),
+            },
+          ],
+        },
+      ]}
+    />,
+  );
+  fireEvent.click(getByRole('button', { name: 'Conversation cost row' }));
+  expect(getByText('Cost page')).toBeTruthy();
+  expect(queryByText('Conversation cost row')).toBeNull();
+  fireEvent.click(getByRole('button', { name: 'Back from Conversation cost' }));
+  expect(getByRole('button', { name: 'Conversation cost row' })).toBeTruthy();
 });

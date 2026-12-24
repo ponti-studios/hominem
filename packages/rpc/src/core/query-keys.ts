@@ -21,6 +21,7 @@ export const queryKeys = {
     messages: (chatId: string, limit = 50) => ['chats', 'messages', { chatId, limit }] as const,
     messageSearch: (chatId: string, query: string) =>
       ['chats', 'messages', 'search', { chatId, query }] as const,
+    usage: (chatId: string) => ['chats', 'usage', chatId] as const,
     sessions: ['chats', 'sessions'] as const,
     archived: ['chats', 'archived'] as const,
   },

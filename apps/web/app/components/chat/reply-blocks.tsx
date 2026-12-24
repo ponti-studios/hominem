@@ -1,5 +1,6 @@
 import { renderGenerativeUI, type GenerativeUILibrary } from '@assistant-ui/generative-ui/react';
 import {
+  captureBlockDataSchema,
   chartBlockDataSchema,
   listBlockDataSchema,
   parseBlock,
@@ -16,6 +17,8 @@ import { z } from 'zod';
 import { ChartCard } from '~/components/design/chart-card';
 import { ListItems, ListRow } from '~/components/design/lists';
 import { Stat } from '~/components/design/surfaces';
+
+import { CaptureProposalCard } from './capture-proposal-card';
 
 const COLLAPSED_ROWS = 5;
 const dayFormat = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short' });
@@ -298,6 +301,12 @@ const ledgerGenerativeUILibrary = {
       <LedgerTimelineCard title={title} subtitle={subtitle} items={items} totalItems={totalItems} />
     ),
   },
+  CaptureProposal: {
+    description:
+      'A brain dump proposal of tasks and notes with inline selection and save controls.',
+    properties: captureBlockDataSchema,
+    render: (props) => <CaptureProposalCard {...props} />,
+  },
 } satisfies GenerativeUILibrary;
 
 function blockNode(block: Block) {
@@ -310,6 +319,8 @@ function blockNode(block: Block) {
       return { $type: 'LedgerChart', ...block.data };
     case 'timeline':
       return { $type: 'LedgerTimeline', ...block.data };
+    case 'capture':
+      return { $type: 'CaptureProposal', ...block.data };
   }
 }
 

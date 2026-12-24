@@ -184,6 +184,29 @@ export interface AIUsageConversationRecord {
   lastUsedAt: string;
 }
 
+export interface AIUsageConversationModelRecord {
+  model: string | null;
+  requestCount: number;
+  promptTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  totalCostUsd: number;
+}
+
+export interface AIUsageConversationBreakdownRecord {
+  chatId: string;
+  requestCount: number;
+  succeededCount: number;
+  failedCount: number;
+  usageAvailableCount: number;
+  promptTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  totalCostUsd: number;
+  lastUsedAt: string | null;
+  byModel: AIUsageConversationModelRecord[];
+}
+
 export interface AIUsageExtremeRecord {
   costUsd: number;
   feature: AIUsageFeature;
@@ -599,6 +622,68 @@ export const AIUsageEventRepository = {
       totalCostUsd: toRequiredNumber(row.totalCostUsd),
       lastUsedAt: new Date(row.lastUsedAt).toISOString(),
     }));
+  },
+
+  async getConversationBreakdown(
+    handle: DbHandle,
+    input: { userId: string; chatId: string },
+  ): Promise<AIUsageConversationBreakdownRecord> {
+    const matchesChat = sql<SqlBool>`metadata ->> 'chatId' = ${input.chatId}`;
+    const summary = await handle
+      .selectFrom('app.aiUsageEvents')
+      .select([
+        sql<number>`count(*)`.as('requestCount'),
+        sql<number>`count(*) FILTER (WHERE status = 'succeeded')`.as('succeededCount'),
+        sql<number>`count(*) FILTER (WHERE status = 'failed')`.as('failedCount'),
+        sql<number>`count(*) FILTER (WHERE usage_available)`.as('usageAvailableCount'),
+        sql<number>`coalesce(sum(input_tokens), 0)`.as('promptTokens'),
+        sql<number>`coalesce(sum(output_tokens), 0)`.as('outputTokens'),
+        sql<number>`coalesce(sum(total_tokens), 0)`.as('totalTokens'),
+        sql<Numeric>`coalesce(sum(cost_usd), 0)`.as('totalCostUsd'),
+        sql<Date | string | null>`max(createdat)`.as('lastUsedAt'),
+      ])
+      .where('ownerUserid', '=', input.userId)
+      .where(matchesChat)
+      .executeTakeFirstOrThrow();
+
+    const modelRows = await handle
+      .selectFrom('app.aiUsageEvents')
+      .select([
+        'model',
+        sql<number>`count(*)`.as('requestCount'),
+        sql<number>`coalesce(sum(input_tokens), 0)`.as('promptTokens'),
+        sql<number>`coalesce(sum(output_tokens), 0)`.as('outputTokens'),
+        sql<number>`coalesce(sum(total_tokens), 0)`.as('totalTokens'),
+        sql<Numeric>`coalesce(sum(cost_usd), 0)`.as('totalCostUsd'),
+      ])
+      .where('ownerUserid', '=', input.userId)
+      .where(matchesChat)
+      .groupBy('model')
+      .orderBy(sql`coalesce(sum(cost_usd), 0)`, 'desc')
+      .orderBy(sql`coalesce(sum(total_tokens), 0)`, 'desc')
+      .orderBy('model', 'asc')
+      .execute();
+
+    return {
+      chatId: input.chatId,
+      requestCount: Number(summary.requestCount ?? 0),
+      succeededCount: Number(summary.succeededCount ?? 0),
+      failedCount: Number(summary.failedCount ?? 0),
+      usageAvailableCount: Number(summary.usageAvailableCount ?? 0),
+      promptTokens: Number(summary.promptTokens ?? 0),
+      outputTokens: Number(summary.outputTokens ?? 0),
+      totalTokens: Number(summary.totalTokens ?? 0),
+      totalCostUsd: toRequiredNumber(summary.totalCostUsd),
+      lastUsedAt: summary.lastUsedAt ? new Date(summary.lastUsedAt).toISOString() : null,
+      byModel: modelRows.map((row) => ({
+        model: row.model ?? null,
+        requestCount: Number(row.requestCount ?? 0),
+        promptTokens: Number(row.promptTokens ?? 0),
+        outputTokens: Number(row.outputTokens ?? 0),
+        totalTokens: Number(row.totalTokens ?? 0),
+        totalCostUsd: toRequiredNumber(row.totalCostUsd),
+      })),
+    };
   },
 
   async getExtremes(

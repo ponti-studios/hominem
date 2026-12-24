@@ -67,6 +67,7 @@ export {
   assertUnderMonthlyUsageBudget,
   getAIUsageTimeseries,
   getAIUsagePageReport,
+  getChatAIUsageBreakdown,
   getMonthlyAIUsageReport,
   getMonthlyUsageStatus,
   recordAIUsageEvent,

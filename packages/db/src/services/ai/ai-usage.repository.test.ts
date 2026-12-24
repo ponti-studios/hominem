@@ -423,4 +423,132 @@ describe('AIUsageEventRepository', () => {
     await db.deleteFrom('app.aiUsageEvents').where('ownerUserid', '=', userId).execute();
     await db.deleteFrom('app.chats').where('id', '=', chatId).execute();
   });
+
+  it('breaks one conversation down by model without including other chats or users', async () => {
+    const userId = await createUser();
+    const otherUserId = await createUser();
+    const chatId = randomUUID();
+    const otherChatId = randomUUID();
+    await db
+      .insertInto('app.chats')
+      .values([
+        { id: chatId, ownerUserid: userId, title: 'Research trip' },
+        { id: otherChatId, ownerUserid: userId, title: 'Other chat' },
+      ])
+      .execute();
+
+    const events = [
+      {
+        userId,
+        model: 'model-a',
+        chatId,
+        promptTokens: 200,
+        outputTokens: 100,
+        costUsd: 0.4,
+        status: 'succeeded' as const,
+        usageAvailable: true,
+      },
+      {
+        userId,
+        model: 'model-a',
+        chatId,
+        promptTokens: 100,
+        outputTokens: 50,
+        costUsd: 0.2,
+        status: 'succeeded' as const,
+        usageAvailable: true,
+      },
+      {
+        userId,
+        model: 'model-b',
+        chatId,
+        promptTokens: 60,
+        outputTokens: 40,
+        costUsd: 0.1,
+        status: 'succeeded' as const,
+        usageAvailable: true,
+      },
+      {
+        userId,
+        model: 'model-b',
+        chatId,
+        promptTokens: 0,
+        outputTokens: 0,
+        costUsd: null,
+        status: 'failed' as const,
+        usageAvailable: false,
+      },
+      {
+        userId,
+        model: 'model-c',
+        chatId: otherChatId,
+        promptTokens: 500,
+        outputTokens: 500,
+        costUsd: 5,
+        status: 'succeeded' as const,
+        usageAvailable: true,
+      },
+      {
+        userId: otherUserId,
+        model: 'model-d',
+        chatId,
+        promptTokens: 500,
+        outputTokens: 500,
+        costUsd: 9,
+        status: 'succeeded' as const,
+        usageAvailable: true,
+      },
+    ];
+
+    for (const event of events) {
+      await AIUsageEventRepository.createIfAbsent(db, {
+        id: randomUUID(),
+        userId: event.userId,
+        provider: 'openrouter',
+        feature: 'chat_stream',
+        operation: 'chat_completion',
+        model: event.model,
+        promptTokens: event.promptTokens,
+        outputTokens: event.outputTokens,
+        totalTokens: event.promptTokens + event.outputTokens,
+        costUsd: event.costUsd,
+        status: event.status,
+        usageAvailable: event.usageAvailable,
+        metadata: { chatId: event.chatId },
+      });
+    }
+
+    await expect(
+      AIUsageEventRepository.getConversationBreakdown(db, { userId, chatId }),
+    ).resolves.toEqual({
+      chatId,
+      requestCount: 4,
+      succeededCount: 3,
+      failedCount: 1,
+      usageAvailableCount: 3,
+      promptTokens: 360,
+      outputTokens: 190,
+      totalTokens: 550,
+      totalCostUsd: 0.7,
+      lastUsedAt: expect.any(String),
+      byModel: [
+        {
+          model: 'model-a',
+          requestCount: 2,
+          promptTokens: 300,
+          outputTokens: 150,
+          totalTokens: 450,
+          totalCostUsd: 0.6,
+        },
+        {
+          model: 'model-b',
+          requestCount: 2,
+          promptTokens: 60,
+          outputTokens: 40,
+          totalTokens: 100,
+          totalCostUsd: 0.1,
+        },
+      ],
+    });
+  });
 });

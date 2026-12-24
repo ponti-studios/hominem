@@ -96,7 +96,7 @@ export const CreateTaskBatchSchema = z
     message: 'At least one task or group is required',
   });
 
-const TaskRecordSchema = z.object({
+export const TaskRecordSchema = z.object({
   id: z.uuid(),
   ownerUserId: z.uuid(),
   title: z.string(),

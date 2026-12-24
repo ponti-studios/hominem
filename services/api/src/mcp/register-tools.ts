@@ -26,6 +26,9 @@ async function registerAll(): Promise<void> {
   if (isEnabled('collections:read', 'collections:write')) {
     imports.push(import('./tools/collections'));
   }
+  if (isEnabled('task:read', 'task:write', 'notes:read', 'notes:write')) {
+    imports.push(import('./tools/capture'));
+  }
   if (isEnabled('finance:read', 'finance:write')) imports.push(import('./tools/finance'));
   if (isEnabled('health:read')) imports.push(import('./tools/health'));
   if (isEnabled('media:read')) imports.push(import('./tools/media'));

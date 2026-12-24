@@ -476,6 +476,9 @@ importers:
       '@hominem/rpc':
         specifier: workspace:*
         version: file:packages/rpc(@types/react@19.2.18)(date-fns@4.4.0)(ioredis@6.0.0(supports-color@8.1.1))(react-native@0.88.0(patch_hash=878953bbdfd95ae36c2290dc8a6621d255280891f6d56e57ca80d2bdd40203d4)(@babel/core@7.29.7(supports-color@8.1.1))(@react-native/metro-config@0.88.0(@babel/core@7.29.7(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.2.18)(react@19.2.8)(supports-color@8.1.1))(react@19.2.8)(redis@5.12.1(@opentelemetry/api@1.10.0))(supports-color@8.1.1)(tailwindcss@4.3.3)(vitest@5.0.5)
+      '@hominem/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
       '@hominem/utils':
         specifier: workspace:*
         version: link:../../packages/utils

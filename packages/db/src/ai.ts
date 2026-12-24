@@ -7,6 +7,8 @@ export type {
   AIUsageModelBreakdownRecord,
   AIUsageOperation,
   AIUsageConversationRecord,
+  AIUsageConversationBreakdownRecord,
+  AIUsageConversationModelRecord,
   AIUsageExtremeRecord,
   AIUsageOperationBreakdownRecord,
   AIUsageSummaryRecord,

@@ -32,7 +32,7 @@ import {
 import { useInboxStreamItems } from '~/services/inbox/use-inbox-stream-items';
 import t from '~/translations';
 
-export type ChatSheetPage = 'settings' | 'sources';
+export type ChatSheetPage = 'settings' | 'sources' | 'cost';
 
 type Choice = { id: string; name: string; note?: string; value?: string };
 

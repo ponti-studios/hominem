@@ -16,6 +16,10 @@
       "types": "./build/career.d.ts",
       "default": "./src/career.ts"
     },
+    "./capture": {
+      "types": "./build/capture.d.ts",
+      "default": "./src/capture.ts"
+    },
     "./chats": {
       "types": "./build/chats.d.ts",
       "default": "./src/chats.ts"

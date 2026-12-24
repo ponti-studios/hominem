@@ -6,6 +6,7 @@ import {
   ErrorPrimitive,
   MessagePartPrimitive,
   ThreadPrimitive,
+  useAuiState,
   useLocalRuntime,
   type ThreadMessage,
   type ThreadMessageLike,
@@ -17,7 +18,7 @@ import {
   chatMessageToolCallsSchema,
   toolResultSchema,
 } from '@hominem/chat';
-import { ArrowUp, Menu, Square } from 'lucide-react';
+import { ArrowUp, Brain, Menu, Square } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouteLoaderData } from 'react-router';
 import rehypeHighlight from 'rehype-highlight';
@@ -25,7 +26,14 @@ import remarkGfm from 'remark-gfm';
 import { z } from 'zod';
 
 import { ToolCall } from '~/components/assistant-ui/elements/tool-call';
+import { BrainDumpDialog } from '~/components/chat/brain-dump-dialog';
+import {
+  ComposerAddImageButton,
+  ComposerAttachmentPreviews,
+  MessageAttachments,
+} from '~/components/chat/chat-attachments';
 import { ChatConversationList } from '~/components/chat/chat-conversation-list';
+import { ChatConversationMenu } from '~/components/chat/chat-conversation-menu';
 import { useChatShell } from '~/components/chat/chat-shell-context';
 import { ChatConversationLoading, ChatLoadError } from '~/components/chat/chat-state';
 import { CodeHeader } from '~/components/chat/code-header';
@@ -34,6 +42,7 @@ import { useSpokenReply } from '~/components/chat/spoken-reply';
 import { useSpeechInput } from '~/components/chat/use-speech-input';
 import { VoiceDock, VoiceListeningPanel, VoiceMicButton } from '~/components/chat/voice-ui';
 import { PageContainer } from '~/components/design/page-container';
+import { createChatAttachmentAdapter } from '~/lib/chat-attachments';
 import { createChatAdapter } from '~/lib/chat-spike';
 import type { loader as rootLoader } from '~/root';
 
@@ -335,6 +344,25 @@ function useReplyBlocks(
   return { replyBlocks, setChatId, refresh };
 }
 
+function ComposerSendButton() {
+  const hasFailedAttachment = useAuiState((state) =>
+    state.composer.attachments.some(
+      (attachment) =>
+        attachment.status.type === 'incomplete' && attachment.status.reason === 'error',
+    ),
+  );
+  return (
+    <ComposerPrimitive.Send
+      aria-label="Send"
+      disabled={hasFailedAttachment}
+      title={hasFailedAttachment ? 'Remove failed images before sending' : undefined}
+      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:bg-muted disabled:text-muted-foreground disabled:opacity-60"
+    >
+      <ArrowUp aria-hidden="true" className="size-5" strokeWidth={2.5} />
+    </ComposerPrimitive.Send>
+  );
+}
+
 function ChatThread({
   baseUrl,
   chatId,
@@ -349,8 +377,12 @@ function ChatThread({
   onAccepted: (id: string) => void;
 }) {
   const voiceTurn = useRef(false);
+  const [brainDumpOpen, setBrainDumpOpen] = useState(false);
   const [generationActive, setGenerationActive] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);
+  const [acceptedChatId, setAcceptedChatId] = useState<string>();
+  const [usageRevision, setUsageRevision] = useState(0);
+  const usageChatId = chatId ?? acceptedChatId;
   const {
     replyBlocks,
     setChatId,
@@ -360,6 +392,7 @@ function ChatThread({
   const handleAccepted = useCallback(
     (id: string) => {
       setChatId(id);
+      setAcceptedChatId(id);
       onAccepted(id);
     },
     [onAccepted, setChatId],
@@ -367,7 +400,10 @@ function ChatThread({
   const handleRunChange = useCallback(
     (running: boolean) => {
       setGenerationActive(running);
-      if (!running) refreshReplyBlocks();
+      if (!running) {
+        refreshReplyBlocks();
+        setUsageRevision((value) => value + 1);
+      }
     },
     [refreshReplyBlocks],
   );
@@ -391,7 +427,11 @@ function ChatThread({
     () => createChatAdapter(baseUrl, chatId, handleAccepted, speech, handleRunChange),
     [baseUrl, chatId, handleAccepted, handleRunChange, speech],
   );
-  const runtime = useLocalRuntime(adapter, { initialMessages });
+  const attachmentAdapter = useMemo(() => createChatAttachmentAdapter({ baseUrl }), [baseUrl]);
+  const runtime = useLocalRuntime(adapter, {
+    initialMessages,
+    adapters: { attachments: attachmentAdapter },
+  });
   const voice = useSpeechInput({
     getText: () => runtime.thread.composer.getState().text,
     setText: (text) => runtime.thread.composer.setText(text),
@@ -436,8 +476,11 @@ function ChatThread({
         width="column"
         className="chat-state-enter mx-auto flex min-h-0 flex-1 flex-col px-4 sm:px-6"
       >
+        <div className="flex shrink-0 justify-end px-1 pt-3">
+          <ChatConversationMenu chatId={usageChatId} revision={usageRevision} />
+        </div>
         <ThreadPrimitive.Root className="flex min-h-0 flex-1 flex-col">
-          <ThreadPrimitive.Viewport className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-6 pt-12">
+          <ThreadPrimitive.Viewport className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pb-6 pt-3">
             <AuiIf condition={(state) => state.thread.isEmpty}>
               <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
                 <svg
@@ -482,6 +525,14 @@ function ChatThread({
                 </svg>
                 <p className="text-base font-medium text-foreground">What should we look at?</p>
                 <div className="flex max-w-lg flex-wrap justify-center gap-2">
+                  <button
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+                    onClick={() => setBrainDumpOpen(true)}
+                    type="button"
+                  >
+                    <Brain aria-hidden="true" className="size-4" />
+                    Brain dump
+                  </button>
                   {EMPTY_PROMPTS.map((prompt) => (
                     <button
                       className="rounded-full border border-border bg-card px-4 py-2 text-sm text-foreground transition-colors hover:bg-muted"
@@ -513,6 +564,7 @@ function ChatThread({
                     <span className="mb-1 block text-xs font-semibold">
                       {message.role === 'user' ? 'You' : 'Assistant'}
                     </span>
+                    {message.role === 'user' ? <MessageAttachments /> : null}
                     <MessagePrimitive.Parts>
                       {({ part }) => {
                         if (part.type === 'text') {
@@ -577,53 +629,61 @@ function ChatThread({
             </ThreadPrimitive.Messages>
           </ThreadPrimitive.Viewport>
           {spoken.controls}
-          <ComposerPrimitive.Root className="flex flex-col gap-2 rounded-[28px] border border-border bg-card p-2 shadow-sm transition-colors focus-within:border-foreground/30 focus-within:shadow-md">
-            {showVoiceMode && voiceState === 'listening' ? (
-              <VoiceListeningPanel
-                elapsed={voice.elapsed}
-                onCancel={voice.cancel}
-                onStop={voice.stop}
-                stopping={voice.stopping}
-                transcript={voice.transcript}
-              />
-            ) : (
-              <>
-                {showVoiceMode && (
-                  <VoiceDock
-                    audioRef={spoken.audioRef}
-                    generationActive={generationActive}
-                    onStop={stopVoiceResponse}
-                    state={voiceState === 'speaking' ? 'speaking' : 'thinking'}
-                  />
-                )}
-                <div className="flex w-full items-end gap-2">
-                  <VoiceMicButton onClick={startVoice} />
-                  <ComposerPrimitive.Input
-                    aria-label="Message"
-                    placeholder="Ask anything"
-                    rows={1}
-                    className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-3 py-2.5 text-base leading-5 outline-none placeholder:text-muted-foreground"
-                  />
-                  <AuiIf condition={(state) => !state.thread.isRunning}>
-                    <ComposerPrimitive.Send
-                      aria-label="Send"
-                      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:bg-muted disabled:text-muted-foreground disabled:opacity-60"
+          <ComposerPrimitive.AttachmentDropzone asChild>
+            <ComposerPrimitive.Root className="flex flex-col gap-2 rounded-[28px] border border-border bg-card p-2 shadow-sm transition-colors focus-within:border-foreground/30 focus-within:shadow-md data-[dragging=true]:border-foreground/40 data-[dragging=true]:bg-muted/30">
+              {showVoiceMode && voiceState === 'listening' ? (
+                <VoiceListeningPanel
+                  elapsed={voice.elapsed}
+                  onCancel={voice.cancel}
+                  onStop={voice.stop}
+                  stopping={voice.stopping}
+                  transcript={voice.transcript}
+                />
+              ) : (
+                <>
+                  {showVoiceMode && (
+                    <VoiceDock
+                      audioRef={spoken.audioRef}
+                      generationActive={generationActive}
+                      onStop={stopVoiceResponse}
+                      state={voiceState === 'speaking' ? 'speaking' : 'thinking'}
+                    />
+                  )}
+                  <ComposerAttachmentPreviews />
+                  <div className="flex w-full items-end gap-2">
+                    <button
+                      type="button"
+                      aria-label="Brain dump"
+                      title="Brain dump"
+                      onClick={() => setBrainDumpOpen(true)}
+                      className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
                     >
-                      <ArrowUp aria-hidden="true" className="size-5" strokeWidth={2.5} />
-                    </ComposerPrimitive.Send>
-                  </AuiIf>
-                  <AuiIf condition={(state) => state.thread.isRunning && !showVoiceMode}>
-                    <ComposerPrimitive.Cancel
-                      aria-label="Stop"
-                      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-                    >
-                      <Square aria-hidden="true" className="size-3.5 fill-current" />
-                    </ComposerPrimitive.Cancel>
-                  </AuiIf>
-                </div>
-              </>
-            )}
-          </ComposerPrimitive.Root>
+                      <Brain aria-hidden="true" className="size-5" />
+                    </button>
+                    <ComposerAddImageButton />
+                    <VoiceMicButton onClick={startVoice} />
+                    <ComposerPrimitive.Input
+                      aria-label="Message"
+                      placeholder="Ask anything"
+                      rows={1}
+                      className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-3 py-2.5 text-base leading-5 outline-none placeholder:text-muted-foreground"
+                    />
+                    <AuiIf condition={(state) => !state.thread.isRunning}>
+                      <ComposerSendButton />
+                    </AuiIf>
+                    <AuiIf condition={(state) => state.thread.isRunning && !showVoiceMode}>
+                      <ComposerPrimitive.Cancel
+                        aria-label="Stop"
+                        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                      >
+                        <Square aria-hidden="true" className="size-3.5 fill-current" />
+                      </ComposerPrimitive.Cancel>
+                    </AuiIf>
+                  </div>
+                </>
+              )}
+            </ComposerPrimitive.Root>
+          </ComposerPrimitive.AttachmentDropzone>
           {voice.error && (
             <div
               role="alert"
@@ -636,6 +696,7 @@ function ChatThread({
             Voice input may use your browser’s speech provider.
           </p>
         </ThreadPrimitive.Root>
+        <BrainDumpDialog open={brainDumpOpen} onOpenChange={setBrainDumpOpen} />
       </PageContainer>
     </AssistantRuntimeProvider>
   );

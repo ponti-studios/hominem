@@ -21,6 +21,7 @@ import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import CircleAlert from 'lucide-react-native/icons/circle-alert';
 import CircleArrowUp from 'lucide-react-native/icons/circle-arrow-up';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
+import CircleDollarSign from 'lucide-react-native/icons/circle-dollar-sign';
 import CircleEllipsis from 'lucide-react-native/icons/circle-ellipsis';
 import CircleHelp from 'lucide-react-native/icons/circle-help';
 import CirclePlus from 'lucide-react-native/icons/circle-plus';
@@ -112,6 +113,7 @@ export const iconMap = {
   camera: Camera,
   'camera.rotate': SwitchCamera,
   'chart.bar': ChartColumn,
+  'dollarsign.circle': CircleDollarSign,
   checklist: ListChecks,
   checkmark: Check,
   'checkmark.circle': CircleCheck,

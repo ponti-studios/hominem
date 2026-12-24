@@ -1,4 +1,9 @@
-import type { ChatModelAdapter, TextMessagePart, ToolCallMessagePart } from '@assistant-ui/react';
+import type {
+  ChatModelAdapter,
+  TextMessagePart,
+  ThreadMessage,
+  ToolCallMessagePart,
+} from '@assistant-ui/react';
 import {
   ChatClient,
   type GenerationClientInputEvent,
@@ -25,6 +30,23 @@ const clientErrorSchema = z.object({
   code: z.enum(['CHAT_USAGE_LIMIT', 'UNSUPPORTED_CAPABILITY']),
   error: z.string(),
 });
+
+const uploadedFileMetadataSchema = z.object({
+  hominem: z.object({ fileId: z.uuid() }),
+});
+
+function uploadedFileIds(message: ThreadMessage | undefined): string[] {
+  if (!message || message.role !== 'user') return [];
+  const fileIds = new Set<string>();
+  for (const attachment of message.attachments) {
+    for (const part of attachment.content) {
+      if (part.type !== 'file') continue;
+      const parsed = uploadedFileMetadataSchema.safeParse(part.providerMetadata);
+      if (parsed.success) fileIds.add(parsed.data.hominem.fileId);
+    }
+  }
+  return [...fileIds];
+}
 
 export function createChatAdapter(
   baseUrl: string,
@@ -66,19 +88,27 @@ export function createChatAdapter(
   return {
     async *run({ messages, abortSignal }) {
       const last = messages.at(-1);
-      const message = last?.content
-        .filter((part) => part.type === 'text')
-        .map((part) => part.text)
-        .join('\n')
-        .trim();
-      if (!message) throw new Error('A message is required.');
+      const message =
+        last?.content
+          .filter((part) => part.type === 'text')
+          .map((part) => part.text)
+          .join('\n')
+          .trim() ?? '';
+      const fileIds = uploadedFileIds(last);
+      if (!message && fileIds.length === 0) throw new Error('A message or image is required.');
       onRunChange?.(true);
       const isVoiceTurn = speech?.isVoiceTurn() ?? false;
       speech?.onTurnStart?.(isVoiceTurn);
       const responseModality = isVoiceTurn ? 'audio' : 'text';
+      const files = fileIds.length > 0 ? { fileIds } : {};
       const generation = chatId
-        ? client.send({ chatId, message, responseModality })
-        : client.start({ title: message.slice(0, 120), message, responseModality });
+        ? client.send({ chatId, message, ...files, responseModality })
+        : client.start({
+            title: message.slice(0, 120) || 'Image chat',
+            message,
+            ...files,
+            responseModality,
+          });
       const tools = new Map<string, ToolCallMessagePart>();
       const updates: { state: GenerationClientState; tools: ToolCallMessagePart[] }[] = [];
       let wake: (() => void) | undefined;

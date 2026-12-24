@@ -123,6 +123,16 @@ export interface AppBillingUsageEvents {
   userId: string;
 }
 
+export interface AppCaptureProposals {
+  createdat: Generated<ColumnType<string, Date | string, Date | string>>;
+  id: Generated<string>;
+  ownerUserid: string;
+  proposal: Json;
+  result: Json | null;
+  savedat: ColumnType<string, Date | string, Date | string> | null;
+  status: Generated<string>;
+}
+
 export interface AppCareerApplicationFiles {
   applicationId: string;
   createdAt: Generated<ColumnType<string, Date | string, Date | string>>;
@@ -1966,6 +1976,7 @@ export interface DB {
   'app.billingMemberships': AppBillingMemberships;
   'app.billingSubscriptions': AppBillingSubscriptions;
   'app.billingUsageEvents': AppBillingUsageEvents;
+  'app.captureProposals': AppCaptureProposals;
   'app.careerApplicationFiles': AppCareerApplicationFiles;
   'app.careerApplicationNotes': AppCareerApplicationNotes;
   'app.careerApplications': AppCareerApplications;

@@ -12,4 +12,20 @@ describe('MCP tool registration', () => {
       requiresConfirmation: true,
     });
   });
+
+  it('registers both brain dump capture tools', async () => {
+    await ensureMcpToolsRegistered();
+
+    expect(getToolDefinition('brain_dump_extract')).toMatchObject({
+      name: 'brain_dump_extract',
+      readOnly: true,
+      scopes: ['task:read', 'notes:read'],
+    });
+    expect(getToolDefinition('brain_dump_commit')).toMatchObject({
+      name: 'brain_dump_commit',
+      readOnly: false,
+      requiresConfirmation: true,
+      scopes: ['task:write', 'notes:write'],
+    });
+  });
 });

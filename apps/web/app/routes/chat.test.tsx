@@ -1,6 +1,8 @@
 import groceries from '@hominem/chat/fixtures/blocks/groceries.json';
 import spendingChart from '@hominem/chat/fixtures/blocks/spending-chart.json';
+import { HonoProvider } from '@hominem/rpc/react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -40,22 +42,56 @@ vi.mock('react-router', async (importOriginal) => ({
   useRouteLoaderData: () => ({ apiBaseUrl: 'https://api.test' }),
 }));
 
-const requests: { path: string; message: string }[] = [];
+const requests: { path: string; message: string; fileIds?: string[] }[] = [];
 const server = setupServer(
   http.get('https://api.test/api/chats', () => HttpResponse.json({ items: [], nextCursor: null })),
+  http.get('https://api.test/api/inbox/sidebar', () =>
+    HttpResponse.json({ pinned: [], chats: [], notes: [] }),
+  ),
   http.get('https://api.test/api/chats/:chatId/messages', () => HttpResponse.json([])),
+  http.get('https://api.test/api/chats/:chatId/usage', ({ params }) =>
+    HttpResponse.json({
+      chatId: String(params.chatId),
+      requestCount: 0,
+      succeededCount: 0,
+      failedCount: 0,
+      usageAvailableCount: 0,
+      promptTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      totalCostUsd: 0,
+      lastUsedAt: null,
+      byModel: [],
+    }),
+  ),
   http.post('https://api.test/api/chats/start-stream', async ({ request }) => {
     const body = z
-      .object({ generationId: z.string(), message: z.string() })
+      .object({
+        generationId: z.string(),
+        message: z.string(),
+        fileIds: z.array(z.string()).optional(),
+      })
       .parse(await request.json());
-    requests.push({ path: 'start', message: body.message });
+    requests.push({
+      path: 'start',
+      message: body.message,
+      ...(body.fileIds ? { fileIds: body.fileIds } : {}),
+    });
     return stream(body.generationId, true);
   }),
   http.post('https://api.test/api/chats/chat-1/stream', async ({ request }) => {
     const body = z
-      .object({ generationId: z.string(), message: z.string() })
+      .object({
+        generationId: z.string(),
+        message: z.string(),
+        fileIds: z.array(z.string()).optional(),
+      })
       .parse(await request.json());
-    requests.push({ path: 'follow-up', message: body.message });
+    requests.push({
+      path: 'follow-up',
+      message: body.message,
+      ...(body.fileIds ? { fileIds: body.fileIds } : {}),
+    });
     return stream(body.generationId, false);
   }),
 );
@@ -150,11 +186,83 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
+const TEST_IMAGE_ID = '11111111-1111-4111-8111-111111111111';
+
+function imageFile(name = 'photo.png', type = 'image/png', bytes = [137, 80, 78, 71]) {
+  return new File([new Uint8Array(bytes)], name, { type });
+}
+
+function chooseImage(file: File) {
+  fireEvent.click(screen.getByRole('button', { name: 'Add images' }));
+  const input = document.querySelector('input[type="file"]');
+  if (!(input instanceof HTMLInputElement)) throw new Error('File picker input was not created');
+  expect(input.accept).toBe('image/jpeg,image/png,image/gif,image/webp');
+  Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+  fireEvent.change(input);
+}
+
+function mockImageUpload(file: File, fileId = TEST_IMAGE_ID) {
+  const calls = { intents: 0, puts: 0, completes: 0 };
+  server.use(
+    http.post('https://api.test/api/files/uploads', async ({ request }) => {
+      calls.intents += 1;
+      const body = z
+        .object({
+          originalName: z.string(),
+          mimetype: z.string(),
+          size: z.number(),
+        })
+        .parse(await request.json());
+      expect(body).toEqual({ originalName: file.name, mimetype: file.type, size: file.size });
+      return HttpResponse.json({
+        id: fileId,
+        method: 'PUT',
+        uploadUrl: `https://storage.test/upload/${fileId}`,
+        headers: { 'content-type': file.type },
+        expiresAt: new Date(Date.now() + 600_000).toISOString(),
+      });
+    }),
+    http.put('https://storage.test/upload/:fileId', async ({ request, params }) => {
+      calls.puts += 1;
+      expect(params.fileId).toBe(fileId);
+      expect(request.headers.get('content-type')).toBe(file.type);
+      expect((await request.arrayBuffer()).byteLength).toBe(file.size);
+      return new HttpResponse(null, { status: 200 });
+    }),
+    http.post('https://api.test/api/files/uploads/:fileId/complete', ({ params }) => {
+      calls.completes += 1;
+      expect(params.fileId).toBe(fileId);
+      return HttpResponse.json({
+        success: true,
+        file: {
+          id: fileId,
+          originalName: file.name,
+          type: 'image',
+          mimetype: file.type,
+          size: file.size,
+          url: 'https://files.test/photo.png',
+          uploadedAt: new Date().toISOString(),
+          vectorIds: [],
+        },
+      });
+    }),
+  );
+  return calls;
+}
+
+function sendButton() {
+  const button = screen.getByRole('button', { name: 'Send' });
+  if (!(button instanceof HTMLButtonElement)) throw new Error('Send button not found');
+  return button;
+}
+
 function renderChat() {
   return render(
-    <ChatShellProvider>
-      <ChatSpike />
-    </ChatShellProvider>,
+    <HonoProvider config={{ baseUrl: 'https://api.test' }}>
+      <ChatShellProvider>
+        <ChatSpike />
+      </ChatShellProvider>
+    </HonoProvider>,
   );
 }
 
@@ -173,6 +281,25 @@ describe('chat spike', () => {
     openConversations();
     expect(screen.getByRole('complementary', { name: 'Conversations' })).toBeDefined();
     expect(screen.getByRole('button', { name: 'Hide conversations' })).toBeDefined();
+  });
+
+  it('shows the conversation actions menu on a new chat with actions disabled', async () => {
+    const user = userEvent.setup();
+    renderChat();
+    await user.click(screen.getByRole('button', { name: 'Conversation actions' }));
+    expect(
+      (await screen.findByRole('menuitem', { name: 'Cost' })).getAttribute('aria-disabled'),
+    ).toBe('true');
+    expect(screen.getByRole('menuitem', { name: 'Delete' }).getAttribute('aria-disabled')).toBe(
+      'true',
+    );
+  });
+
+  it('opens the brain dump capture from the composer', () => {
+    renderChat();
+    fireEvent.click(screen.getByTitle('Brain dump'));
+    expect(screen.getByRole('dialog', { name: 'Brain dump' })).toBeDefined();
+    expect(screen.getByLabelText("What's on your mind?")).toBeDefined();
   });
 
   it('shows an error when speech recognition is unavailable', () => {
@@ -1015,6 +1142,69 @@ describe('chat spike', () => {
     expect(await screen.findByRole('button', { name: 'Loaded chat' })).toBeDefined();
   });
 
+  it('shows pinned conversations and lets them be unpinned and pinned from the sidebar', async () => {
+    const pinRequests: unknown[] = [];
+    let pinned = true;
+    server.use(
+      http.get('https://api.test/api/chats', () =>
+        HttpResponse.json({
+          items: [
+            { id: 'chat-pinned', title: 'Pinned chat', updatedAt: '2026-01-01T00:00:00.000Z' },
+            { id: 'chat-other', title: 'Other chat', updatedAt: '2026-01-01T00:00:00.000Z' },
+          ],
+          nextCursor: null,
+        }),
+      ),
+      http.get('https://api.test/api/inbox/sidebar', () =>
+        HttpResponse.json({
+          pinned: pinned
+            ? [
+                {
+                  kind: 'chat',
+                  id: 'chat-pinned',
+                  title: 'Pinned chat',
+                  updatedAt: '2026-01-01T00:00:00.000Z',
+                },
+              ]
+            : [],
+          chats: [],
+          notes: [],
+        }),
+      ),
+      http.post('https://api.test/api/inbox/pin', async ({ request }) => {
+        const body = z
+          .object({ kind: z.literal('chat'), id: z.string(), pinned: z.boolean() })
+          .parse(await request.json());
+        pinRequests.push(body);
+        pinned = body.pinned;
+        return HttpResponse.json(body);
+      }),
+    );
+    renderChat();
+    openConversations();
+
+    expect(await screen.findByRole('button', { name: 'Unpin Pinned chat' })).toBeDefined();
+    expect(screen.getAllByRole('button', { name: 'Pinned chat' })).toHaveLength(1);
+    expect(screen.getByText('Pinned')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unpin Pinned chat' }));
+    await waitFor(() =>
+      expect(pinRequests).toEqual([{ kind: 'chat', id: 'chat-pinned', pinned: false }]),
+    );
+    expect(await screen.findByRole('button', { name: 'Pin Pinned chat' })).toBeDefined();
+    await waitFor(() => expect(screen.queryByText('Pinned')).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pin Pinned chat' }));
+    await waitFor(() =>
+      expect(pinRequests).toEqual([
+        { kind: 'chat', id: 'chat-pinned', pinned: false },
+        { kind: 'chat', id: 'chat-pinned', pinned: true },
+      ]),
+    );
+    expect(await screen.findByRole('button', { name: 'Unpin Pinned chat' })).toBeDefined();
+    expect(screen.getByText('Pinned')).toBeDefined();
+  });
+
   it('reopens a saved conversation and sends its follow-up to the same chat', async () => {
     server.use(
       http.get('https://api.test/api/chats', () =>
@@ -1303,5 +1493,261 @@ describe('chat spike', () => {
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Your monthly chat message limit has been reached.',
     );
+  });
+
+  it('uploads an image from the composer and sends its file id with the message', async () => {
+    const file = imageFile('photo.png', 'image/png');
+    const uploadCalls = mockImageUpload(file);
+    server.use(
+      http.post('https://api.test/api/chats/start-stream', async ({ request }) => {
+        const body = z
+          .object({
+            generationId: z.string(),
+            message: z.string(),
+            fileIds: z.array(z.string()).optional(),
+          })
+          .parse(await request.json());
+        requests.push({
+          path: 'start',
+          message: body.message,
+          ...(body.fileIds ? { fileIds: body.fileIds } : {}),
+        });
+        return stream(body.generationId, true);
+      }),
+    );
+    renderChat();
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'What is this?' } });
+    chooseImage(file);
+
+    const preview = await screen.findByRole('img', { name: 'photo.png' });
+    expect(preview.getAttribute('src')).toBe('https://files.test/photo.png');
+    expect(screen.getByText('photo.png')).toBeDefined();
+    expect(uploadCalls).toEqual({ intents: 1, puts: 1, completes: 1 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('First answer')).toBeDefined();
+    expect(requests).toEqual([
+      { path: 'start', message: 'What is this?', fileIds: [TEST_IMAGE_ID] },
+    ]);
+    await waitFor(() => expect(screen.getAllByRole('img', { name: 'photo.png' })).toHaveLength(1));
+  });
+
+  it('sends an image-only message as a new chat', async () => {
+    const file = imageFile('chart.webp', 'image/webp');
+    mockImageUpload(file);
+    server.use(
+      http.post('https://api.test/api/chats/start-stream', async ({ request }) => {
+        const body = z
+          .object({
+            generationId: z.string(),
+            title: z.string(),
+            message: z.string(),
+            fileIds: z.array(z.string()).optional(),
+          })
+          .parse(await request.json());
+        expect(body.title).toBe('Image chat');
+        requests.push({
+          path: 'start',
+          message: body.message,
+          ...(body.fileIds ? { fileIds: body.fileIds } : {}),
+        });
+        return stream(body.generationId, true);
+      }),
+    );
+    renderChat();
+    chooseImage(file);
+    await screen.findByRole('img', { name: 'chart.webp' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('First answer')).toBeDefined();
+    expect(requests).toEqual([{ path: 'start', message: '', fileIds: [TEST_IMAGE_ID] }]);
+  });
+
+  it('removes a staged image and deletes its upload without sending', async () => {
+    const file = imageFile('photo.png', 'image/png');
+    mockImageUpload(file);
+    const deleted: string[] = [];
+    server.use(
+      http.delete('https://api.test/api/files/:fileId', ({ params }) => {
+        deleted.push(String(params.fileId));
+        return HttpResponse.json({ success: true });
+      }),
+    );
+    renderChat();
+    chooseImage(file);
+    await screen.findByRole('img', { name: 'photo.png' });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove photo.png' }));
+    await waitFor(() => expect(screen.queryByRole('img', { name: 'photo.png' })).toBeNull());
+    expect(screen.queryByText('photo.png')).toBeNull();
+    await waitFor(() => expect(deleted).toEqual([TEST_IMAGE_ID]));
+    expect(sendButton().disabled).toBe(true);
+    expect(requests).toEqual([]);
+  });
+
+  it('shows an upload error and refuses to send until the image is removed', async () => {
+    const file = imageFile('photo.png', 'image/png');
+    server.use(
+      http.post('https://api.test/api/files/uploads', () =>
+        HttpResponse.json({
+          id: TEST_IMAGE_ID,
+          method: 'PUT',
+          uploadUrl: `https://storage.test/upload/${TEST_IMAGE_ID}`,
+          headers: { 'content-type': 'image/png' },
+          expiresAt: new Date(Date.now() + 600_000).toISOString(),
+        }),
+      ),
+      http.put(
+        `https://storage.test/upload/${TEST_IMAGE_ID}`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    renderChat();
+    chooseImage(file);
+    expect(await screen.findByText('Upload failed (500)')).toBeDefined();
+    expect(sendButton().disabled).toBe(true);
+    expect(requests).toEqual([]);
+  });
+
+  it('shows the conversation cost from the chat menu and refreshes it after a reply completes', async () => {
+    const user = userEvent.setup();
+    let totalCostUsd = 0.0042;
+    let requestCount = 1;
+    server.use(
+      http.get('https://api.test/api/chats/chat-1/usage', () =>
+        HttpResponse.json({
+          chatId: 'chat-1',
+          requestCount,
+          succeededCount: requestCount,
+          failedCount: 0,
+          usageAvailableCount: requestCount,
+          promptTokens: 100 * requestCount,
+          outputTokens: 50 * requestCount,
+          totalTokens: 150 * requestCount,
+          totalCostUsd,
+          lastUsedAt: '2026-12-24T18:00:00.000Z',
+          byModel: [
+            {
+              model: 'openai/gpt-6-luna',
+              requestCount,
+              promptTokens: 100 * requestCount,
+              outputTokens: 50 * requestCount,
+              totalTokens: 150 * requestCount,
+              totalCostUsd,
+            },
+          ],
+        }),
+      ),
+      http.post('https://api.test/api/chats/start-stream', async ({ request }) => {
+        const body = z
+          .object({
+            generationId: z.string(),
+            message: z.string(),
+          })
+          .parse(await request.json());
+        requests.push({ path: 'start', message: body.message });
+        totalCostUsd = 0.0042;
+        return stream(body.generationId, true);
+      }),
+      http.post('https://api.test/api/chats/chat-1/stream', async ({ request }) => {
+        const body = z
+          .object({
+            generationId: z.string(),
+            message: z.string(),
+          })
+          .parse(await request.json());
+        requests.push({ path: 'follow-up', message: body.message });
+        totalCostUsd = 0.0084;
+        requestCount = 2;
+        return stream(body.generationId, false);
+      }),
+    );
+    renderChat();
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('First answer')).toBeDefined();
+
+    await user.click(await screen.findByRole('button', { name: 'Conversation actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Cost' }));
+    const firstDialog = await screen.findByRole('dialog', { name: 'Conversation cost' });
+    await waitFor(() =>
+      expect(within(firstDialog).getAllByText('$0.0042').length).toBeGreaterThan(0),
+    );
+    await user.click(within(firstDialog).getByRole('button', { name: 'Close' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Conversation cost' })).toBeNull(),
+    );
+
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Again' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('Second answer')).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: 'Conversation actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Cost' }));
+    const secondDialog = await screen.findByRole('dialog', { name: 'Conversation cost' });
+    await waitFor(() =>
+      expect(within(secondDialog).getAllByText('$0.0084').length).toBeGreaterThan(0),
+    );
+    expect(within(secondDialog).getByText('openai/gpt-6-luna')).toBeDefined();
+  });
+
+  it('deletes the active conversation from the chat menu', async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const archived: { id: string; body: unknown }[] = [];
+    server.use(
+      http.get('https://api.test/api/chats', () =>
+        HttpResponse.json({
+          items: [
+            { id: 'chat-1', title: 'Old conversation', updatedAt: '2026-01-01T00:00:00.000Z' },
+          ],
+          nextCursor: null,
+        }),
+      ),
+      http.get('https://api.test/api/chats/chat-1/messages', () =>
+        HttpResponse.json([{ id: 'm1', role: 'user', content: 'Old message', toolCalls: null }]),
+      ),
+      http.post('https://api.test/api/chats/chat-1/archive', async ({ request }) => {
+        archived.push({ id: 'chat-1', body: await request.json().catch(() => null) });
+        return HttpResponse.json({
+          id: 'chat-1',
+          userId: 'user-1',
+          title: 'Old conversation',
+          archivedAt: new Date().toISOString(),
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        });
+      }),
+    );
+    renderChat();
+    openConversations();
+    await user.click(await screen.findByRole('button', { name: 'Old conversation' }));
+    expect(await screen.findByText('Old message')).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: 'Conversation actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+
+    expect(confirm).toHaveBeenCalledWith('Delete this conversation?');
+    await waitFor(() => expect(archived).toHaveLength(1));
+    expect(archived[0]?.id).toBe('chat-1');
+    expect(await screen.findByText('What should we look at?')).toBeDefined();
+    openConversations();
+    expect(screen.queryByRole('button', { name: 'Old conversation' })).toBeNull();
+    confirm.mockRestore();
+  });
+
+  it('rejects an oversized image before uploading', async () => {
+    const file = imageFile('huge.png', 'image/png');
+    Object.defineProperty(file, 'size', { configurable: true, value: 10 * 1024 * 1024 + 1 });
+    let intentCalls = 0;
+    server.use(
+      http.post('https://api.test/api/files/uploads', () => {
+        intentCalls += 1;
+        return HttpResponse.json({});
+      }),
+    );
+    renderChat();
+    chooseImage(file);
+    expect(await screen.findByText('Image must be 10 MB or smaller.')).toBeDefined();
+    expect(intentCalls).toBe(0);
+    expect(sendButton().disabled).toBe(true);
   });
 });

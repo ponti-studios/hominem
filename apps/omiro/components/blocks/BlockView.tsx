@@ -8,8 +8,10 @@ import { ListBlockView } from './ListBlockView';
 import { StatsBlockView } from './StatsBlockView';
 import { TimelineBlockView } from './TimelineBlockView';
 
+type DrawableBlock = Exclude<Block, { type: 'capture' }>;
+
 // Adding a type to the catalog fails typecheck here until it can be drawn.
-function renderBlock(block: Block): React.ReactNode {
+function renderBlock(block: DrawableBlock): React.ReactNode {
   switch (block.type) {
     case 'chart':
       return <ChartBlockView block={block} />;
@@ -40,6 +42,15 @@ export function BlockView({ input }: { input: unknown }) {
     return (
       <Text style={styles.fallback} testID="block-fallback">
         {parsed.fallback}
+      </Text>
+    );
+  }
+  // Capture proposals are reviewed on the web; the phone reads the server fallback until it
+  // has its own review flow.
+  if (parsed.block.type === 'capture') {
+    return (
+      <Text style={styles.fallback} testID="block-fallback">
+        {parsed.block.fallback}
       </Text>
     );
   }

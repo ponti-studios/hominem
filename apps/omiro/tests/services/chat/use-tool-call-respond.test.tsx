@@ -170,6 +170,9 @@ describe('useToolCallRespond', () => {
     });
 
     expect(result.current.isResponding).toBe(false);
-    expect(invalidateQueries).toHaveBeenCalledTimes(3);
+    expect(invalidateQueries).toHaveBeenCalledTimes(4);
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ['chats', 'usage', 'chat-1'],
+    });
   });
 });

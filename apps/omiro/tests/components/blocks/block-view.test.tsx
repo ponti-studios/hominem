@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import capture from '@hominem/chat/fixtures/blocks/capture.json';
 import empty from '@hominem/chat/fixtures/blocks/empty.json';
 import groceries from '@hominem/chat/fixtures/blocks/groceries.json';
 import longLabels from '@hominem/chat/fixtures/blocks/long-labels.json';
@@ -137,6 +138,12 @@ describe('BlockView', () => {
     render(<BlockView input={unknownType} />);
 
     expect(screen.getByTestId('block-fallback').textContent).toBe(unknownType.fallback);
+  });
+
+  it('shows the server fallback for a capture proposal it cannot review yet', () => {
+    render(<BlockView input={capture} />);
+
+    expect(screen.getByTestId('block-fallback').textContent).toBe(capture.fallback);
   });
 
   it('draws nothing for something that is not a block', () => {

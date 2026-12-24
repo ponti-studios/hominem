@@ -105,3 +105,26 @@ export const ChatsSearchMessagesQuerySchema = z.object({
 export const ChatsAddSourceSchema = z.object({
   noteId: z.uuid(),
 });
+
+export const ChatUsageModelBreakdownSchema = z.object({
+  model: z.string().nullable(),
+  requestCount: z.number().int().nonnegative(),
+  promptTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  totalTokens: z.number().int().nonnegative(),
+  totalCostUsd: z.number().nonnegative(),
+});
+
+export const ChatUsageBreakdownSchema = z.object({
+  chatId: z.uuid(),
+  requestCount: z.number().int().nonnegative(),
+  succeededCount: z.number().int().nonnegative(),
+  failedCount: z.number().int().nonnegative(),
+  usageAvailableCount: z.number().int().nonnegative(),
+  promptTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  totalTokens: z.number().int().nonnegative(),
+  totalCostUsd: z.number().nonnegative(),
+  lastUsedAt: z.string().nullable(),
+  byModel: z.array(ChatUsageModelBreakdownSchema),
+});

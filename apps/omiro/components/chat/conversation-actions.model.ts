@@ -10,6 +10,7 @@ type ConversationActionKind =
   | 'export'
   | 'settings'
   | 'sources'
+  | 'cost'
   | 'transform'
   | 'archive';
 
@@ -51,6 +52,7 @@ export function buildConversationActionsModel(
         { kind: 'export', label: t.chat.actions.exportChat },
         { kind: 'settings', label: t.chat.actions.chatSettings },
         { kind: 'sources', label: t.chat.actions.sources },
+        { kind: 'cost', label: t.chat.actions.conversationCost },
       ],
     },
   ];

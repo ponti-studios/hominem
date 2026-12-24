@@ -3,6 +3,7 @@ import { useCallback, useImperativeHandle, useRef, useState, type Ref } from 're
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ChatCostBreakdown } from '~/components/chat/chat-cost-breakdown';
 import type { ChatReplyPickerKind } from '~/components/chat/chat-reply-prefs-section';
 import {
   ChatPickerPage,
@@ -119,6 +120,12 @@ export function ChatActionsSheet({
           <>
             <ChatSheetHeader title={t.chat.sources.title} onBack={() => setPage('menu')} />
             <ChatSourcesPage chatId={chatId} />
+          </>
+        ) : null}
+        {page === 'cost' ? (
+          <>
+            <ChatSheetHeader title={t.chat.cost.title} onBack={() => setPage('menu')} />
+            <ChatCostBreakdown chatId={chatId} />
           </>
         ) : null}
         {page === 'menu' &&

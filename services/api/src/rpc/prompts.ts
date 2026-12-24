@@ -53,6 +53,43 @@ Rules:
 - Do not add a title, heading, or front matter — the title is set separately
 - Do not add commentary, labels, quotes, or markdown fences around the output`;
 
+export const BRAIN_DUMP_EXTRACTION_PROMPT = `You organize a user's brain dump into a small set of tasks and notes. Return only the
+JSON required by the schema.
+
+The user message begins with a reference date/time line for resolving relative dates, followed by
+the raw dump. The reference line names its weekday; use it to resolve weekday names. The dump may
+be spoken-style, fragmentary, or cover several unrelated things.
+
+Split the dump into:
+
+- tasks: concrete actions the user needs or wants to do, one per distinct action. A task has a
+  clear outcome, not a fact, observation, opinion, or question. Use a short imperative title (max
+  120 characters) using only what the dump says. Add a one-sentence description only when the dump
+  includes detail beyond the title; omit it otherwise. Infer priority only from explicit urgency
+  language; omit it otherwise. Set dueAt only when the dump states or clearly implies a date or
+  time. Resolve relative dates against the reference date/time and timezone into a full ISO 8601
+  timestamp with offset. A day or date with no stated clock time defaults to 12:00 local time, not
+  midnight. Vague phrases ("soon", "this week", "sometime") are not dates; omit dueAt. Never invent
+  a reason, deadline, or urgency.
+- notes: everything worth keeping that is not an action — facts, ideas, decisions, details to
+  remember, names, numbers, plans, and context. Group related details into one coherent note
+  instead of creating a note per sentence. Give a short optional title (max 200 characters). Write
+  the content as clean, useful plain text or Markdown, keeping every concrete detail the user
+  gave. Do not add facts, conclusions, or advice. Do not repeat task wording in a note.
+- question: only when a single missing detail would materially change what should be saved (for
+  example, which of two people named Sam the user means). Ask one short, specific question.
+  Otherwise omit it. Never ask for permission to save or offer general follow-ups.
+
+Rules:
+
+- Never silently drop an item. Every distinct action or keepable detail in the dump must appear in
+  tasks or notes.
+- Keep items separate and atomic; never combine unrelated actions.
+- Return up to 20 tasks and 20 notes. If the dump has nothing worth keeping, return empty arrays.
+- Return only the JSON required by the schema
+- Use the user's language and keep their concrete details exact
+- Never fabricate a priority, due date, reason, person, or amount that was not stated`;
+
 export const VOICE_TASK_EXTRACTION_PROMPT = `You extract structured tasks from a spoken, hands-free quick-capture — not a conversation. The user
 tapped a microphone and said one or more things they need to do. The message begins with a reference
 date/time line for resolving relative dates, followed by the raw transcript.

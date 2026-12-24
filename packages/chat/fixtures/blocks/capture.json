@@ -1,0 +1,22 @@
+{
+  "id": "block-capture",
+  "type": "capture",
+  "version": 1,
+  "source": { "toolCallId": "call-capture" },
+  "fallback": "Brain dump: 2 tasks and 1 note ready to review.",
+  "data": {
+    "captureId": "00000000-0000-4000-8000-000000000010",
+    "title": "Brain dump",
+    "tasks": [
+      {
+        "id": "task-1",
+        "title": "Call the dentist",
+        "description": "Book a check-up",
+        "priority": "high",
+        "dueAt": "2026-12-25T20:00:00.000Z"
+      },
+      { "id": "task-2", "title": "Email Sam" }
+    ],
+    "notes": [{ "id": "note-1", "title": "Parking", "content": "Level 3, bay 14" }]
+  }
+}

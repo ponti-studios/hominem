@@ -11,6 +11,7 @@ import { chatResourceRoutes } from './chats.$chatId';
 import { chatGenerationRoutes, chatStartGenerationRoute } from './chats.$chatId.generation';
 import { chatMessageRoutes } from './chats.$chatId.message';
 import { chatSourceRoutes } from './chats.$chatId.source';
+import { chatUsageRoutes } from './chats.$chatId.usage';
 import { toChatDto } from './chats.mapper';
 
 const chatCollectionRoutes = new Hono<AppContext>()
@@ -36,6 +37,7 @@ const chatByIdRoutes = new Hono<AppContext>()
   .route('/', chatResourceRoutes)
   .route('/', chatMessageRoutes)
   .route('/', chatSourceRoutes)
+  .route('/', chatUsageRoutes)
   .route('/', chatGenerationRoutes);
 
 export const chatsRoutes = new Hono<AppContext>()

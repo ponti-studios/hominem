@@ -5,6 +5,7 @@ import { assertBillingUsage, billingState } from './billing.service';
 
 export {
   getAIUsagePageReport,
+  getChatAIUsageBreakdown,
   getMonthlyAIUsageReport,
   getMonthlyUsageStatus,
   recordAIUsageEvent,

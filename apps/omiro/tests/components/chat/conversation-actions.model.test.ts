@@ -29,6 +29,7 @@ describe('conversation actions model', () => {
       'export',
       'settings',
       'sources',
+      'cost',
       'archive',
     ]);
   });

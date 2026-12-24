@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import capture from '../fixtures/blocks/capture.json';
 import empty from '../fixtures/blocks/empty.json';
 import groceries from '../fixtures/blocks/groceries.json';
 import longLabels from '../fixtures/blocks/long-labels.json';
@@ -8,9 +9,12 @@ import unknownType from '../fixtures/blocks/unknown-type.json';
 import { MAX_LIST_ROWS, parseBlock } from './blocks';
 
 describe('parseBlock', () => {
-  it.each([groceries, longLabels, empty, spendingChart])('accepts the $id example', (fixture) => {
-    expect(parseBlock(fixture).status).toBe('ready');
-  });
+  it.each([capture, groceries, longLabels, empty, spendingChart])(
+    'accepts the $id example',
+    (fixture) => {
+      expect(parseBlock(fixture).status).toBe('ready');
+    },
+  );
 
   it.each([
     ['a mark it cannot draw', { mark: 'donut' }],

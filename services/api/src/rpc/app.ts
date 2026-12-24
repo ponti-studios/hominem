@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import type { AppContext } from './middleware/auth';
 import { apiErrorHandler } from './middleware/error';
 import { validationErrorMiddleware } from './middleware/validation';
+import { captureRoutes } from './routes/capture';
 import { careerRoutes } from './routes/career';
 import { chatsRoutes } from './routes/chats';
 import { collectionsRoutes } from './routes/collections';
@@ -25,6 +26,7 @@ import { usageRoutes } from './routes/usage';
 import { voiceRoutes } from './routes/voice';
 
 export const rpcRoutes = new Hono<AppContext>()
+  .route('/capture', captureRoutes)
   .route('/career', careerRoutes)
   .route('/chats', chatsRoutes)
   .route('/collections', collectionsRoutes)

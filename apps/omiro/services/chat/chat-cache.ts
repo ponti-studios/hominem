@@ -30,6 +30,7 @@ export function invalidateChatQueries(queryClient: QueryClient, chatId: string) 
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: chatKeys.activeChat(chatId) }),
     queryClient.invalidateQueries({ queryKey: chatKeys.messages(chatId) }),
+    queryClient.invalidateQueries({ queryKey: chatKeys.cost(chatId) }),
     queryClient.invalidateQueries({ queryKey: chatKeys.list }),
   ]);
 }

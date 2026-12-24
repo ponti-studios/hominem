@@ -22,4 +22,5 @@ export const chatKeys = {
   activeChat: (chatId: string | null) =>
     chatId === null ? (['chats', 'detail', null] as const) : queryKeys.chats.detail(chatId),
   sources: (chatId: string) => ['chats', 'sources', chatId] as const,
+  cost: (chatId: string) => queryKeys.chats.usage(chatId),
 } as const;

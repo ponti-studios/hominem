@@ -9,6 +9,8 @@ export const MAX_LIST_ROWS = 50;
 export const MAX_CHART_POINTS = 12;
 export const MAX_STATS_FACTS = 4;
 export const MAX_TIMELINE_ITEMS = 12;
+export const MAX_CAPTURE_TASKS = 20;
+export const MAX_CAPTURE_NOTES = 20;
 
 export const blockValueSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -89,6 +91,29 @@ export const timelineBlockDataSchema = z.object({
   totalItems: z.number().int().nonnegative().optional(),
 });
 
+/** A task or note from a brain dump proposal, awaiting the user's review and save. */
+export const captureTaskSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  description: z.string().min(1).optional(),
+  priority: z.enum(['low', 'medium', 'high']).optional(),
+  dueAt: z.string().min(1).optional(),
+});
+
+export const captureNoteSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1).optional(),
+  content: z.string().min(1),
+});
+
+export const captureBlockDataSchema = z.object({
+  captureId: z.string().min(1),
+  title: z.string().min(1),
+  question: z.string().min(1).optional(),
+  tasks: z.array(captureTaskSchema).max(MAX_CAPTURE_TASKS),
+  notes: z.array(captureNoteSchema).max(MAX_CAPTURE_NOTES),
+});
+
 const blockEnvelope = {
   id: z.string().min(1),
   source: z.object({ toolCallId: z.string().min(1) }).optional(),
@@ -123,11 +148,19 @@ export const timelineBlockSchema = z.object({
   data: timelineBlockDataSchema,
 });
 
+export const captureBlockSchema = z.object({
+  ...blockEnvelope,
+  type: z.literal('capture'),
+  version: z.literal(1),
+  data: captureBlockDataSchema,
+});
+
 export const blockSchema = z.discriminatedUnion('type', [
   listBlockSchema,
   chartBlockSchema,
   statsBlockSchema,
   timelineBlockSchema,
+  captureBlockSchema,
 ]);
 
 export type BlockValue = z.infer<typeof blockValueSchema>;
@@ -137,6 +170,7 @@ export type ChartUnit = z.infer<typeof chartUnitSchema>;
 export type ChartBlock = z.infer<typeof chartBlockSchema>;
 export type StatsBlock = z.infer<typeof statsBlockSchema>;
 export type TimelineBlock = z.infer<typeof timelineBlockSchema>;
+export type CaptureBlock = z.infer<typeof captureBlockSchema>;
 export type Block = z.infer<typeof blockSchema>;
 /** A block before it is tied to the tool call that produced it. */
 export type BlockDraft = Block extends infer B
