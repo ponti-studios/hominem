@@ -25,6 +25,11 @@ describe('withLengthReminder', () => {
     expect(messages.at(-1)).toEqual({ role: 'user', content: 'Hello' });
   });
 
+  it('adds nothing to the message at the standard length, which has no word target', () => {
+    expect(withLengthReminder(messages, 'standard')).toBe(messages);
+    expect(REPLY_LENGTHS.standard.guidance).not.toMatch(/\bwords\b|hundred/);
+  });
+
   it('leaves the conversation alone with no length or no trailing user turn', () => {
     expect(withLengthReminder(messages, undefined)).toBe(messages);
     const endsOnAssistant: ChatMessages[] = [...messages, { role: 'assistant', content: 'Hi' }];
