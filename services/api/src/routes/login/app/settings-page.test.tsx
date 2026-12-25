@@ -39,6 +39,7 @@ describe('SettingsPage profile', () => {
     expect(html).toContain('AI usage');
     expect(html).toContain('Connected assistants');
     expect(html).toContain('Your data');
+    expect(html).not.toContain('AI usage ·');
   });
 
   it('links Connected assistants to the connections route instead of a sheet', () => {

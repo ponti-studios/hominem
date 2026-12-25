@@ -822,51 +822,19 @@ function CreditHero({ creditUrl, creditPence }: { creditUrl: string; creditPence
   );
 }
 
-function UsageHero({ usage, percent }: { usage: MonthlyUsage | undefined; percent: number }) {
-  const limitCopy = usage
-    ? usage.unlimited
-      ? 'Unlimited admin access'
-      : `of ${formatTokens(usage.limitTokens ?? 0)} tokens this month`
-    : '\u00a0';
-  return (
-    <>
-      <div>
-        <p className={styles.heroLabel}>AI usage · {formatUsagePeriod()}</p>
-        <p className={styles.bigAmount}>
-          {usage ? `${formatTokens(usage.totalTokens)} tokens` : '—'}
-        </p>
-        <p className={styles.heroNote}>{limitCopy}</p>
-      </div>
-      {!usage?.unlimited ? (
-        <div aria-hidden="true" className={styles.usageBar}>
-          <div className={styles.usageBarFill} style={{ width: `${percent}%` }} />
-        </div>
-      ) : null}
-    </>
-  );
-}
-
 function AccountHero({
   profile,
   creditUrl,
   creditPence,
-  usage,
-  percent,
 }: {
   profile: ReactNode;
   creditUrl: string | null;
   creditPence: number | null;
-  usage: MonthlyUsage | undefined;
-  percent: number;
 }) {
   return (
     <section className={styles.hero}>
       {profile}
-      {creditUrl ? (
-        <CreditHero creditPence={creditPence} creditUrl={creditUrl} />
-      ) : (
-        <UsageHero percent={percent} usage={usage} />
-      )}
+      {creditUrl ? <CreditHero creditPence={creditPence} creditUrl={creditUrl} /> : null}
     </section>
   );
 }
@@ -875,8 +843,6 @@ function SettingsHome({
   profile,
   creditUrl,
   creditPence,
-  usage,
-  percent,
   rows,
   embedded,
   loginNextUrl,
@@ -885,8 +851,6 @@ function SettingsHome({
   profile: ReactNode;
   creditUrl: string | null;
   creditPence: number | null;
-  usage: MonthlyUsage | undefined;
-  percent: number;
   rows: { icon: PanelName; label: string; value: string }[];
   embedded: boolean;
   loginNextUrl: string;
@@ -894,13 +858,7 @@ function SettingsHome({
 }) {
   return (
     <>
-      <AccountHero
-        creditPence={creditPence}
-        creditUrl={creditUrl}
-        percent={percent}
-        profile={profile}
-        usage={usage}
-      />
+      <AccountHero creditPence={creditPence} creditUrl={creditUrl} profile={profile} />
       <div className={styles.card}>
         {rows.map((row, index) => (
           <NavRow
@@ -1305,10 +1263,8 @@ export function SettingsPage({
               embedded={embedded}
               loginNextUrl={loginNextUrl}
               onOpenSheet={setSheet}
-              percent={percent}
               profile={profilePanel}
               rows={rows}
-              usage={usage}
             />
             {sheet ? (
               <Sheet title={sheetTitle(sheet, creditUrl)} onClose={() => setSheet(null)}>
