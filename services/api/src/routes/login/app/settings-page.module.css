@@ -387,7 +387,7 @@
   display: grid;
   gap: 24px;
   width: 100%;
-  max-width: none;
+  max-width: 640px;
   margin: 0 auto;
 }
 @media (prefers-color-scheme: dark) {
