@@ -583,8 +583,10 @@ function ConnectedClientsSection({
 }) {
   if (!clients?.length) return null;
   return (
-    <section className={`${styles.section} w-full`}>
-      <p className={styles.sectionLabel}>Connected apps</p>
+    <section aria-labelledby="connected-apps-title" className={`${styles.section} ${styles.panel}`}>
+      <p className={styles.sectionLabel} id="connected-apps-title">
+        Connected apps
+      </p>
       <p className={styles.mcpCopy}>
         Apps you signed in to with Hominem. Revoking cuts off access right away; an app may keep
         working for up to an hour on what it already has.
@@ -809,7 +811,13 @@ function TokensPanel({
         onConfirmRevoke={onConfirmClientRevoke}
         revokePending={revokeClientPending}
       />
-      <section className={`${styles.section} w-full`}>
+      <section
+        aria-labelledby="personal-tokens-title"
+        className={`${styles.section} ${styles.panel}`}
+      >
+        <p className={styles.sectionLabel} id="personal-tokens-title">
+          Personal tokens
+        </p>
         <p className={styles.mcpCopy}>
           Let Muse, Claude or ChatGPT reach your data with a personal token. A token is shown once,
           when you make it.
@@ -1362,9 +1370,15 @@ export function SettingsPage({
         </h1>
 
         {sectionSheet ? (
-          <div className={styles.card} data-account-section={section}>
-            {sheetBodies[sectionSheet]}
-          </div>
+          sectionSheet === 'tokens' ? (
+            <div className={styles.panelStack} data-account-section={section}>
+              {sheetBodies[sectionSheet]}
+            </div>
+          ) : (
+            <div className={styles.card} data-account-section={section}>
+              {sheetBodies[sectionSheet]}
+            </div>
+          )
         ) : (
           <>
             <SettingsHome

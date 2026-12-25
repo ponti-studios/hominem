@@ -95,6 +95,9 @@ describe('SettingsPage permissions', () => {
       </QueryClientProvider>,
     );
 
+    expect(html).toContain('aria-labelledby="connected-apps-title"');
+    expect(html).toContain('aria-labelledby="personal-tokens-title"');
+    expect(html).toContain('>Personal tokens<');
     expect(html).toContain('>Offline access<');
     expect(html).toContain('>Career<');
     expect(html).toContain('>Finance<');
