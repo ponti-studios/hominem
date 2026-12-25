@@ -28,6 +28,7 @@ import type {
   GenerationEngineResult,
 } from './chat-generation-types';
 import { createReplyLimit } from './chat-reply-limit';
+import { withLocationRuntime } from './location-tool';
 import { createToolGate } from './tool-gate';
 
 // Re-exported from @hominem/chat so existing callers (and tests) keep working.
@@ -183,7 +184,10 @@ export async function executeGenerationTurn(
     if (hasCardNote(result)) promiseCard(result.callId);
   };
   input.initialState?.completedToolResults.forEach(countCard);
-  const runtime = input.toolRuntime ?? { callTool, getToolDefinition };
+  const runtime = withLocationRuntime(
+    input.toolRuntime ?? { callTool, getToolDefinition },
+    input.deviceLocation,
+  );
   const gate = createToolGate({
     getToolDefinition: runtime.getToolDefinition,
     toolPlan: input.toolPlan,

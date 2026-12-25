@@ -1,6 +1,6 @@
 import { CHAT_MODEL, type ChatMessages } from '@hominem/ai';
 import { getMaxOutputTokens } from '@hominem/ai/reply-profile';
-import type { ChatSnapshot, GenerationEvent } from '@hominem/chat';
+import { LOCATION_TOOL_NAME, type ChatSnapshot, type GenerationEvent } from '@hominem/chat';
 import { restoreGenerationState } from '@hominem/chat/server';
 import { ChatGenerationRepository, ChatRepository } from '@hominem/db/chats';
 import { db } from '@hominem/db/core';
@@ -32,6 +32,7 @@ import type {
 } from './chat-generation-types';
 import { buildChatSystemPrompt } from './chat-prompts';
 import { toModelHistory, toolExchangeMessages, toToolExchanges } from './chat-transcript';
+import { locationTool, withLocationTool } from './location-tool';
 import { startSpeculativeReply, type SpeculativeReply } from './speculative-reply';
 
 const TERMINAL_STATUSES = new Set(['committed', 'cancelled', 'failed']);
@@ -83,12 +84,16 @@ async function planTurn(
     files: Parameters<typeof attachImagesToLastUserMessage>[1];
     userId: string;
     model: string;
+    canShareLocation?: boolean;
   },
 ) {
-  const planning = planTools(dependencies, input.textMessages);
+  const planning = planTools(dependencies, input.textMessages).then((plan) =>
+    input.canShareLocation ? withLocationTool(plan) : plan,
+  );
   const attaching = attachImagesToLastUserMessage(input.textMessages, input.files, input.userId);
   const speculating: Promise<SpeculativeReply | null> = dependencies.speculativeReply
-    ? Promise.all([attaching, everydayChatTools()]).then(([messages, tools]) => {
+    ? Promise.all([attaching, everydayChatTools()]).then(([messages, everyday]) => {
+        const tools = input.canShareLocation ? [...everyday, locationTool] : everyday;
         const reasoning = getReasoningConfig(input.model);
         return startSpeculativeReply(
           {
@@ -187,6 +192,7 @@ export async function regenerate(
         responseLength: input.responseLength,
         replyStyle: input.replyStyle,
         replyModel: input.replyModel,
+        canShareLocation: input.canShareLocation,
       });
     }
     if (!target.parentMessageId) {
@@ -210,6 +216,7 @@ export async function regenerate(
       responseLength: input.responseLength,
       replyStyle: input.replyStyle,
       replyModel: input.replyModel,
+      canShareLocation: input.canShareLocation,
     });
   }
 
@@ -236,6 +243,7 @@ export async function regenerate(
     responseLength: input.responseLength,
     replyStyle: input.replyStyle,
     replyModel: input.replyModel,
+    canShareLocation: input.canShareLocation,
   });
 }
 
@@ -275,6 +283,7 @@ export async function startMessage(
     files,
     userId: input.userId,
     model: input.replyModel ?? CHAT_MODEL,
+    canShareLocation: input.canShareLocation,
   }).then(async ({ toolPlan, messages, dependencies: turnDependencies }) => {
     const created = await runInTransaction(async (trx) => {
       const chat = await ChatRepository.create(trx, { userId: input.userId, title: input.title });
@@ -354,6 +363,7 @@ export async function sendMessage(
     files,
     userId: input.userId,
     model: input.replyModel ?? CHAT_MODEL,
+    canShareLocation: input.canShareLocation,
   }).then(async ({ toolPlan, messages, dependencies: turnDependencies }) => {
     const userMessageId = await runInTransaction(async (trx): Promise<string> => {
       const userMessage = await ChatRepository.insertMessage(trx, {
@@ -410,6 +420,7 @@ async function redoGeneration(
     responseLength?: 'brief' | 'standard' | 'deep';
     replyStyle?: 'partner' | 'friend' | 'straight';
     replyModel?: string;
+    canShareLocation?: boolean;
   },
 ): Promise<AsyncIterable<GenerationEvent>> {
   await assertChatAllowed(input.userId);
@@ -439,6 +450,7 @@ async function redoGeneration(
     files: userMessage.files ?? [],
     userId: input.userId,
     model: input.replyModel ?? CHAT_MODEL,
+    canShareLocation: input.canShareLocation,
   });
   await ChatRepository.createGenerationRun(db, {
     id: input.generationId,
@@ -528,7 +540,11 @@ export async function respondToConfirmation(
           },
         ]),
   ];
-  const toolPlan = await planTools(dependencies, messages);
+  const planned = await planTools(dependencies, messages);
+  const toolPlan =
+    input.canShareLocation || pendingCall.toolName === LOCATION_TOOL_NAME
+      ? withLocationTool(planned)
+      : planned;
   const initialState = {
     ...restoreGenerationState(run.id, events.map(toHistoryEvent)),
     // The checkpoint contains the approval prompt. A resumed generation
@@ -555,6 +571,9 @@ export async function respondToConfirmation(
     targetAssistantMessageId: input.messageId,
     kind: 'send',
     resume: true,
+    deviceLocation: input.location,
+    // A spoken question stays spoken after the pause for the phone's location.
+    responseModality: pendingCall.preview?.['responseModality'] === 'audio' ? 'audio' : undefined,
     initialState,
     initialInput: input.approved
       ? { type: 'confirmation-approved', callId: input.toolCallId }

@@ -13,6 +13,8 @@ import { normalizeChatTitle } from '../chat-title';
 export type ChatTurnTarget = { kind: 'chat'; chatId: string } | { kind: 'new-chat' };
 
 interface ChatTurnRequest {
+  /** False where nothing can answer a location request, such as a turn from the watch. */
+  canShareLocation?: false;
   target: ChatTurnTarget;
   generationId: string;
   message: string;
@@ -40,6 +42,7 @@ interface ChatTurnPreferences {
   responseLength: ReturnType<typeof getChatResponseLength>;
   replyStyle: ReturnType<typeof getChatReplyPrefs>['replyStyle'];
   replyModel: string;
+  canShareLocation?: boolean;
 }
 
 export interface ChatTurnController {
@@ -59,6 +62,7 @@ export interface ChatTurnStartInput {
   replyStyle?: ChatTurnPreferences['replyStyle'];
   replyModel?: string;
   responseModality?: 'text' | 'audio';
+  canShareLocation?: boolean;
 }
 
 export interface ChatTurnSendInput {
@@ -70,6 +74,7 @@ export interface ChatTurnSendInput {
   replyStyle?: ChatTurnPreferences['replyStyle'];
   replyModel?: string;
   responseModality?: 'text' | 'audio';
+  canShareLocation?: boolean;
 }
 
 export interface ChatTurnClient {
@@ -143,6 +148,7 @@ export function createChatTurnAdapter(options: ChatTurnAdapterOptions): ChatTurn
       ? { responseModality: input.responseModality }
       : {};
     const fileIds = input.fileIds ? { fileIds: input.fileIds } : {};
+    const noLocation = input.canShareLocation === false ? { canShareLocation: false } : {};
     const controller =
       input.target.kind === 'chat'
         ? client.send({
@@ -152,6 +158,7 @@ export function createChatTurnAdapter(options: ChatTurnAdapterOptions): ChatTurn
             ...fileIds,
             ...responseModality,
             ...preferences,
+            ...noLocation,
           })
         : client.start({
             generationId: input.generationId,
@@ -160,6 +167,7 @@ export function createChatTurnAdapter(options: ChatTurnAdapterOptions): ChatTurn
             ...fileIds,
             ...responseModality,
             ...preferences,
+            ...noLocation,
           });
 
     return new Promise<ChatTurnAcceptance>((resolve, reject) => {

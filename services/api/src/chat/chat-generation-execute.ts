@@ -7,7 +7,7 @@ import type {
   GenerationHistoryEventPayload,
   GenerationStartContext,
 } from '@hominem/chat';
-import { chatMessageJsonObjectSchema } from '@hominem/chat';
+import { chatMessageJsonObjectSchema, LOCATION_TOOL_NAME } from '@hominem/chat';
 import type { ChatGenerationEffectRecord, ChatGenerationEventRecord } from '@hominem/db/chats';
 import {
   ChatGenerationEffectsRepository,
@@ -183,6 +183,7 @@ async function executeGenerationRun(
       requiresWebSearch: input.requiresWebSearch,
       initialState: input.initialState,
       initialInput: input.initialInput,
+      deviceLocation: input.deviceLocation,
       streamChat: dependencies.streamChat,
       toolRuntime: dependencies.toolRuntime,
       maxTokens: input.maxTokens,
@@ -395,9 +396,19 @@ async function commitGeneration(
   events: ChatGenerationEventRecord[];
   effects: ChatGenerationEffectRecord[];
 }> {
+  const asksLocation = result.pendingToolCall?.toolName === LOCATION_TOOL_NAME;
+  // Kept on the pending call so the answer after it comes back in the same voice or text.
+  if (asksLocation && result.responseModality === 'audio') {
+    const preview = { responseModality: 'audio' };
+    for (const call of [result.pendingToolCall, ...result.toolCallRecords]) {
+      if (call?.toolName === LOCATION_TOOL_NAME) call.preview = preview;
+    }
+  }
   const content = result.assistantText.trim()
     ? result.assistantText
-    : `I'd like to run "${result.pendingToolCall?.toolName ?? 'a tool'}", which needs your approval first.`;
+    : asksLocation
+      ? 'Checking where you are.'
+      : `I'd like to run "${result.pendingToolCall?.toolName ?? 'a tool'}", which needs your approval first.`;
   // Audio that was spoken live is not stored yet: only the phone knows whether it was heard.
   const audio =
     result.responseModality === 'audio' && result.assistantText.trim()

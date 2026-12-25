@@ -1,3 +1,4 @@
+import { LOCATION_TOOL_NAME } from '@hominem/chat';
 import { deriveSessionSource } from '@hominem/chat/ui';
 import { useApiClient } from '@hominem/rpc/react';
 import { isObject } from '@hominem/utils';
@@ -30,6 +31,8 @@ import type { ChatGenerationState } from '~/services/chat/chat-generation';
 import { fetchAllChatMessages } from '~/services/chat/use-chat-messages';
 import { useChatScreenGeneration } from '~/services/chat/use-chat-screen-generation';
 import { useIsPinned, usePin } from '~/services/inbox/use-sidebar';
+import { getCurrentCity } from '~/services/location/current-city';
+import { useAnswerLocationRequest } from '~/services/location/use-answer-location-request';
 import {
   clearLastThread,
   clearResumeTarget,
@@ -158,12 +161,19 @@ export function ChatScreen({ id }: { id: string }) {
     if (!pendingToolCall) {
       return;
     }
+    const asksLocation = pendingToolCall.toolCall.toolName === LOCATION_TOOL_NAME;
+    const location = approved && asksLocation ? await getCurrentCity() : null;
     await respondToolCall({
       messageId: pendingToolCall.messageId,
       toolCallId: pendingToolCall.toolCall.toolCallId,
-      approved,
+      // No city means the reply should ask for one instead.
+      approved: asksLocation ? location !== null : approved,
+      ...(location ? { location } : {}),
     });
   };
+  // iOS asks the permission question itself, so a location request is answered without a tap.
+  // The card stays as the way to try again if this fails.
+  useAnswerLocationRequest(pendingToolCall?.toolCall, () => respondToToolCall(true));
   const toolApproval = {
     toolCallId: pendingToolCall?.toolCall.toolCallId,
     disabled: isRespondingToToolCall,

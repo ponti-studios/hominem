@@ -16,7 +16,12 @@ export function useToolCallRespond({
 
   const { respondToToolCall } = generation;
   const respond = useCallback(
-    async (input: { messageId: string; toolCallId: string; approved: boolean }) => {
+    async (input: {
+      messageId: string;
+      toolCallId: string;
+      approved: boolean;
+      location?: string;
+    }) => {
       setIsResponding(true);
       let receivedCompletion = false;
       try {
@@ -24,6 +29,7 @@ export function useToolCallRespond({
           messageId: input.messageId,
           toolCallId: input.toolCallId,
           approved: input.approved,
+          ...(input.location ? { location: input.location } : {}),
         });
         const completed = await controller.done;
         receivedCompletion = true;

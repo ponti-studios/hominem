@@ -30,6 +30,8 @@ export type ChatGenerationFailureHooks = {
 };
 
 export interface GenerationEngineInput {
+  /** The city the phone sent, for the location tool. */
+  deviceLocation?: string;
   userId: string;
   isAdmin?: boolean;
   model: string;
@@ -115,6 +117,7 @@ export type GenerationStartInput = Omit<PreparedGeneration, 'kind'> & {
   resume?: boolean;
   initialState?: GenerationState;
   initialInput?: GenerationInput;
+  deviceLocation?: string;
   confirmation?: {
     messageId: string;
     toolCallId: string;
@@ -151,6 +154,9 @@ export type ConfirmationMessageInput = {
   messageId: string;
   toolCallId: string;
   approved: boolean;
+  /** The city the phone sent for a location request. */
+  location?: string;
+  canShareLocation?: boolean;
   responseLength?: 'brief' | 'standard' | 'deep';
   replyStyle?: 'partner' | 'friend' | 'straight';
   replyModel?: string;
@@ -167,6 +173,7 @@ export type SendMessageInput = {
   replyStyle?: 'partner' | 'friend' | 'straight';
   replyModel?: string;
   responseModality?: 'text' | 'audio';
+  canShareLocation?: boolean;
 };
 
 export type StartMessageInput = Omit<SendMessageInput, 'chatId'> & { title: string };
@@ -183,6 +190,7 @@ type RegenerateInputBase = {
   responseLength?: 'brief' | 'standard' | 'deep';
   replyStyle?: 'partner' | 'friend' | 'straight';
   replyModel?: string;
+  canShareLocation?: boolean;
 };
 
 export type RegenerateInput =
