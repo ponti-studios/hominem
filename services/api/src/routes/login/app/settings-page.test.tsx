@@ -40,4 +40,13 @@ describe('SettingsPage profile', () => {
     expect(html).toContain('Connected assistants');
     expect(html).toContain('Your data');
   });
+
+  it('links Connected assistants to the connections route instead of a sheet', () => {
+    const html = renderAccount();
+
+    expect(html).toMatch(
+      /<a[^>]*aria-label="Connected assistants[^"]*"[^>]*href="\/account\/connections"/,
+    );
+    expect(html).not.toMatch(/<button[^>]*aria-label="Connected assistants/);
+  });
 });

@@ -121,10 +121,11 @@ async function copyToClipboard(text: string): Promise<boolean> {
   return copyTextLegacy(text);
 }
 
-type SheetName = 'credit' | 'tokens' | 'data';
+type PanelName = 'credit' | 'tokens' | 'data';
+type SheetName = 'credit' | 'data';
 type SaveStatus = { message: string; error?: boolean };
 
-const ICONS: Record<SheetName, string> = {
+const ICONS: Record<PanelName, string> = {
   credit: 'M3 7h18v10H3zM3 11h18M7 15h3',
   tokens: 'M15 7a4 4 0 1 1-3.5 6L4 20.5V17h3v-3h3l1.5-1.5A4 4 0 0 1 15 7Z',
   data: 'M12 4v10m0 0-4-4m4 4 4-4M5 19h14',
@@ -142,7 +143,7 @@ function settingsTitle(section: SettingsInit['section']): string {
   return 'Account';
 }
 
-function embeddedSectionSheet(section: SettingsInit['section']): SheetName | null {
+function embeddedSectionSheet(section: SettingsInit['section']): PanelName | null {
   if (section === 'connections') return 'tokens';
   if (section === 'data') return 'data';
   return null;
@@ -150,7 +151,6 @@ function embeddedSectionSheet(section: SettingsInit['section']): SheetName | nul
 
 function sheetTitle(sheet: SheetName, creditUrl: string | null): string {
   if (sheet === 'credit') return creditUrl ? 'Credit' : 'AI usage';
-  if (sheet === 'tokens') return 'Connected assistants';
   return 'Your data';
 }
 
@@ -159,7 +159,7 @@ function buildSettingsRows(input: {
   creditPence: number | null;
   usage: MonthlyUsage | undefined;
   tokenCount: number;
-}): { icon: SheetName; label: string; value: string }[] {
+}): { icon: PanelName; label: string; value: string }[] {
   const creditValue = input.creditPence === null ? '' : formatPounds(input.creditPence);
   const usageValue = input.usage ? `${formatTokens(input.usage.totalTokens)} tokens` : '';
   return [
@@ -185,7 +185,7 @@ function NavRow({
   onOpen,
   href,
 }: {
-  icon: SheetName;
+  icon: PanelName;
   label: string;
   value: string;
   last?: boolean;
@@ -887,7 +887,7 @@ function SettingsHome({
   creditPence: number | null;
   usage: MonthlyUsage | undefined;
   percent: number;
-  rows: { icon: SheetName; label: string; value: string }[];
+  rows: { icon: PanelName; label: string; value: string }[];
   embedded: boolean;
   loginNextUrl: string;
   onOpenSheet: (sheet: SheetName) => void;
@@ -904,12 +904,20 @@ function SettingsHome({
       <div className={styles.card}>
         {rows.map((row, index) => (
           <NavRow
-            href={row.icon === 'credit' && !creditUrl ? '/account/usage/ai' : undefined}
+            href={
+              row.icon === 'tokens'
+                ? '/account/connections'
+                : row.icon === 'credit' && !creditUrl
+                  ? '/account/usage/ai'
+                  : undefined
+            }
             icon={row.icon}
             key={row.icon}
             label={row.label}
             last={index === rows.length - 1}
-            onOpen={() => onOpenSheet(row.icon)}
+            onOpen={() => {
+              if (row.icon !== 'tokens') onOpenSheet(row.icon);
+            }}
             value={row.value}
           />
         ))}
@@ -1212,7 +1220,7 @@ export function SettingsPage({
       saveStatus={saveStatus}
     />
   );
-  const sheetBodies: Record<SheetName, ReactNode> = {
+  const sheetBodies: Record<PanelName, ReactNode> = {
     credit: (
       <CreditPanel
         creditPence={creditPence}
