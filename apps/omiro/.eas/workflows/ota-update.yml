@@ -27,6 +27,8 @@ jobs:
   validate_source:
     name: Validate production OTA source
     runs_on: linux-medium
+    # Where NODE_AUTH_TOKEN lives. @ponti-studios packages can't be installed without it.
+    environment: production
     env:
       APP_ENV: production
       NODE_ENV: production
@@ -53,7 +55,10 @@ jobs:
           pnpm run export:embed:ios
     hooks:
       before_install_node_modules:
-        - run: corepack enable pnpm && corepack prepare pnpm@11.23.0 --activate
+        - run: |
+            test -n "${NODE_AUTH_TOKEN:-}" || { echo "Add NODE_AUTH_TOKEN (GitHub read:packages) to the EAS production environment." >&2; exit 1; }
+            echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" >> ~/.npmrc
+            corepack enable pnpm && corepack prepare pnpm@11.23.0 --activate
 
   approve:
     name: Approve production OTA update
@@ -82,4 +87,7 @@ jobs:
       # runner and `prepare --activate` alone doesn't intercept `pnpm`
       # calls without it.
       before_install_node_modules:
-        - run: corepack enable pnpm && corepack prepare pnpm@11.23.0 --activate
+        - run: |
+            test -n "${NODE_AUTH_TOKEN:-}" || { echo "Add NODE_AUTH_TOKEN (GitHub read:packages) to the EAS production environment." >&2; exit 1; }
+            echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" >> ~/.npmrc
+            corepack enable pnpm && corepack prepare pnpm@11.23.0 --activate
