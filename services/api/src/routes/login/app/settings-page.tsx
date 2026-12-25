@@ -141,6 +141,52 @@ function scopeLevel(level: string): 'read' | 'write' | 'other' {
   return 'other';
 }
 
+function ScopeLevelBadge({ level }: { level: string }) {
+  const kind = scopeLevel(level);
+  const label = kind === 'read' ? 'Read' : kind === 'write' ? 'Write' : humanizeScope(level);
+  return (
+    <span
+      aria-label={label}
+      className={styles.scopeLevel}
+      data-level={kind}
+      role="img"
+      title={label}
+    >
+      {kind === 'read' ? (
+        <svg aria-hidden="true" className={styles.scopeIcon} fill="none" viewBox="0 0 24 24">
+          <path
+            d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+          />
+          <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
+        </svg>
+      ) : kind === 'write' ? (
+        <svg aria-hidden="true" className={styles.scopeIcon} fill="none" viewBox="0 0 24 24">
+          <path
+            d="M12 20h9"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+          />
+          <path
+            d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+          />
+        </svg>
+      ) : (
+        label
+      )}
+    </span>
+  );
+}
+
 function PermissionGroups({ scopes, emptyLabel }: { scopes: string[]; emptyLabel?: string }) {
   const groups = permissionGroups(scopes);
   if (groups.length === 0) {
@@ -152,9 +198,7 @@ function PermissionGroups({ scopes, emptyLabel }: { scopes: string[]; emptyLabel
         <li className={styles.scopeItem} key={group.label}>
           <span className={styles.scopeName}>{group.label}</span>
           {group.levels.map((level) => (
-            <span className={styles.scopeLevel} data-level={scopeLevel(level)} key={level}>
-              {level}
-            </span>
+            <ScopeLevelBadge key={level} level={level} />
           ))}
         </li>
       ))}

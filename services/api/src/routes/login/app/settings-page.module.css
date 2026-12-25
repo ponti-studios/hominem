@@ -213,13 +213,22 @@
   white-space: nowrap;
 }
 .scopeLevel {
-  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
   border-radius: 999px;
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  line-height: 1.2;
+  line-height: 1;
   text-transform: uppercase;
+}
+.scopeIcon {
+  display: block;
+  width: 11px;
+  height: 11px;
 }
 .scopeLevel[data-level='read'] {
   background: color-mix(in srgb, var(--primary) 16%, transparent);
@@ -230,6 +239,9 @@
   color: var(--destructive-text);
 }
 .scopeLevel[data-level='other'] {
+  width: auto;
+  height: auto;
+  padding: 2px 6px;
   background: color-mix(in srgb, var(--text-secondary) 14%, transparent);
   color: var(--text-secondary);
 }

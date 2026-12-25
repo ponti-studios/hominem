@@ -98,8 +98,10 @@ describe('SettingsPage permissions', () => {
     expect(html).toContain('>Offline access<');
     expect(html).toContain('>Career<');
     expect(html).toContain('>Finance<');
-    expect(html).toContain('>read<');
-    expect(html).toContain('>write<');
+    expect(html).toContain('aria-label="Read"');
+    expect(html).toContain('aria-label="Write"');
+    expect(html).not.toContain('>read<');
+    expect(html).not.toContain('>write<');
     expect(html).not.toContain('career:read');
     expect(html).not.toContain('["');
   });
