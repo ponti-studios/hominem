@@ -1,10 +1,3 @@
-import {
-  fetchGooglePlaceDetails,
-  fetchGooglePlaceSuggestions,
-  googleMapsSearchUrl,
-  googleMapsStaticMapUrl,
-  type GooglePlaceSuggestion,
-} from '@hominem/utils/google-maps';
 import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { useEffect, useRef, useState } from 'react';
@@ -13,42 +6,55 @@ import { Pressable, Text, View, type TextInputInstance } from 'react-native';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { TextField } from '~/components/ui';
 import AppIcon from '~/components/ui/icon';
-import { env } from '~/env';
+import {
+  appleMapsSearchUrl,
+  lookupAppleMapPlace,
+  renderAppleMapSnapshot,
+  searchAppleMapPlaces,
+  type AppleMapPlace,
+} from '~/services/location/apple-maps';
 
-function newSessionToken() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
+type MapSnapshot = {
+  uri: string;
+  location: string;
+  latitude: number;
+  longitude: number;
+};
 
 export function TaskLocationField({
   value,
   onSave,
   onError,
-  apiKey = env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY,
 }: {
   value: string;
   onSave: (value: string) => Promise<boolean>;
   onError?: (message: string) => void;
-  apiKey?: string;
 }) {
   const { foreground, mutedForeground } = useAppTheme().colors;
+  const savedLocation = value.trim();
+  const [syncedLocation, setSyncedLocation] = useState(savedLocation);
   const [draft, setDraft] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
-  const [suggestions, setSuggestions] = useState<GooglePlaceSuggestion[]>([]);
-  const [previewLocation, setPreviewLocation] = useState(value.trim());
+  const [suggestions, setSuggestions] = useState<AppleMapPlace[]>([]);
+  const [previewOverride, setPreviewOverride] = useState<string | null>(null);
   const [previewCoords, setPreviewCoords] = useState<{
+    location: string;
     latitude: number;
     longitude: number;
   } | null>(null);
-  const [lookupPending, setLookupPending] = useState(false);
+  const [mapSnapshot, setMapSnapshot] = useState<MapSnapshot | null>(null);
   const input = useRef<TextInputInstance>(null);
   const selecting = useRef(false);
-  const [sessionToken] = useState(newSessionToken);
+  const saving = useRef(false);
+  if (savedLocation !== syncedLocation) {
+    setSyncedLocation(savedLocation);
+    setPreviewOverride(null);
+  }
+  const previewLocation = previewOverride ?? savedLocation;
+  const currentCoords = previewCoords?.location === previewLocation ? previewCoords : null;
   const shown = draft ?? value;
   const query = shown.trim();
-  const visibleSuggestions = apiKey && focused && query.length >= 3 ? suggestions : [];
+  const visibleSuggestions = focused && query.length >= 3 ? suggestions : [];
   const styles = useStyles((theme) => ({
     stack: { gap: 8 },
     label: {
@@ -102,93 +108,112 @@ export function TaskLocationField({
   }));
 
   useEffect(() => {
-    if (!apiKey || !focused || query.length < 3) {
+    if (!focused || query.length < 3) {
       return;
     }
-    const controller = new AbortController();
+    let cancelled = false;
     const timer = setTimeout(() => {
-      void fetchGooglePlaceSuggestions({
-        apiKey,
-        query,
-        sessionToken,
-        signal: controller.signal,
-      })
-        .then((next) => {
-          if (!controller.signal.aborted) {
-            setSuggestions(next.slice(0, 5));
-          }
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) {
-            setSuggestions([]);
-          }
-        });
+      void searchAppleMapPlaces(query).then((next) => {
+        if (!cancelled) {
+          setSuggestions(next.slice(0, 5));
+        }
+      });
     }, 250);
     return () => {
+      cancelled = true;
       clearTimeout(timer);
-      controller.abort();
     };
-  }, [apiKey, focused, query, sessionToken]);
+  }, [focused, query]);
+
+  useEffect(() => {
+    if (!previewLocation || currentCoords) {
+      return;
+    }
+    let cancelled = false;
+    const location = previewLocation;
+    const timer = setTimeout(() => {
+      void lookupAppleMapPlace(location).then((place) => {
+        if (!cancelled && place) {
+          setPreviewCoords({
+            location,
+            latitude: place.latitude,
+            longitude: place.longitude,
+          });
+        }
+      });
+    }, 150);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [currentCoords, previewLocation]);
+
+  useEffect(() => {
+    if (!previewLocation || !currentCoords) {
+      return;
+    }
+    let cancelled = false;
+    const { latitude, longitude, location } = currentCoords;
+    void renderAppleMapSnapshot(latitude, longitude).then((uri) => {
+      if (!cancelled && uri) {
+        setMapSnapshot({ uri, location, latitude, longitude });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [currentCoords, previewLocation]);
+
+  const mapUri =
+    mapSnapshot &&
+    currentCoords &&
+    mapSnapshot.location === previewLocation &&
+    mapSnapshot.latitude === currentCoords.latitude &&
+    mapSnapshot.longitude === currentCoords.longitude
+      ? mapSnapshot.uri
+      : null;
 
   async function commit() {
+    if (saving.current) {
+      return;
+    }
     const next = (draft ?? value).trim();
-    if (next === value) {
+    if (next === savedLocation) {
+      setPreviewOverride(null);
       setDraft(null);
       return;
     }
-    const saved = await onSave(next);
-    if (saved) {
-      setPreviewLocation(next);
-      setPreviewCoords(null);
-      setDraft(null);
-    } else {
-      onError?.('Unable to save location.');
+    saving.current = true;
+    try {
+      const saved = await onSave(next);
+      if (saved) {
+        setPreviewOverride(next);
+        setDraft(null);
+      } else {
+        onError?.('Unable to save location.');
+      }
+    } finally {
+      saving.current = false;
     }
   }
 
-  async function chooseSuggestion(suggestion: GooglePlaceSuggestion) {
+  async function chooseSuggestion(place: AppleMapPlace) {
     selecting.current = true;
     input.current?.blur();
     setSuggestions([]);
     setFocused(false);
-    setDraft(suggestion.label);
-    setPreviewLocation(suggestion.label);
-    setLookupPending(true);
-    let label = suggestion.label;
-    try {
-      const details = await fetchGooglePlaceDetails({
-        apiKey,
-        placeId: suggestion.placeId,
-        sessionToken,
-      });
-      if (details.label) {
-        label = details.label;
-      }
-      setPreviewCoords({ latitude: details.latitude, longitude: details.longitude });
-    } catch {
-      // Keep the prediction text if place details are unavailable.
-      setPreviewCoords(null);
-    } finally {
-      setLookupPending(false);
-    }
+    const label = place.address || place.title;
     setDraft(label);
-    setPreviewLocation(label);
+    setPreviewOverride(label);
+    setPreviewCoords({ location: label, latitude: place.latitude, longitude: place.longitude });
     const saved = await onSave(label);
     if (saved) {
       setDraft(null);
     } else {
+      setPreviewOverride(null);
       onError?.('Unable to save location.');
     }
   }
-
-  const mapUrl = googleMapsStaticMapUrl({
-    apiKey,
-    location: previewLocation,
-    latitude: previewCoords?.latitude,
-    longitude: previewCoords?.longitude,
-    width: 600,
-    height: 240,
-  });
 
   return (
     <View style={styles.stack}>
@@ -198,7 +223,7 @@ export function TaskLocationField({
         blurOnSubmit
         onChangeText={(next) => {
           setDraft(next);
-          setPreviewCoords(null);
+          setSuggestions([]);
         }}
         onBlur={() => {
           setFocused(false);
@@ -209,7 +234,10 @@ export function TaskLocationField({
           }
           void commit();
         }}
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          setFocused(true);
+          setSuggestions([]);
+        }}
         onSubmitEditing={() => {
           void commit();
         }}
@@ -222,25 +250,28 @@ export function TaskLocationField({
       />
       {visibleSuggestions.length > 0 ? (
         <View style={styles.suggestions} testID="task-location-suggestions">
-          {visibleSuggestions.map((suggestion, index) => (
+          {visibleSuggestions.map((place, index) => (
             <Pressable
-              accessibilityLabel={`${suggestion.mainText}${suggestion.secondaryText ? `, ${suggestion.secondaryText}` : ''}`}
+              accessibilityLabel={`${place.title}${place.subtitle ? `, ${place.subtitle}` : ''}`}
               accessibilityRole="button"
-              key={suggestion.placeId}
+              key={place.id}
               onPress={() => {
-                void chooseSuggestion(suggestion);
+                void chooseSuggestion(place);
               }}
-              style={[styles.suggestion, index === suggestions.length - 1 && styles.suggestionLast]}
+              style={[
+                styles.suggestion,
+                index === visibleSuggestions.length - 1 && styles.suggestionLast,
+              ]}
               testID={`task-location-suggestion-${index}`}
             >
               <AppIcon name="mappin.and.ellipse" size={16} tintColor={mutedForeground} />
               <View style={styles.suggestionText}>
                 <Text numberOfLines={1} style={styles.suggestionMain}>
-                  {suggestion.mainText}
+                  {place.title}
                 </Text>
-                {suggestion.secondaryText ? (
+                {place.subtitle ? (
                   <Text numberOfLines={1} style={styles.suggestionSecondary}>
-                    {suggestion.secondaryText}
+                    {place.subtitle}
                   </Text>
                 ) : null}
               </View>
@@ -248,28 +279,27 @@ export function TaskLocationField({
           ))}
         </View>
       ) : null}
-      {lookupPending ? <Text style={styles.suggestionSecondary}>Looking up address…</Text> : null}
       {previewLocation ? (
         <Pressable
           accessibilityLabel={`Open map for ${previewLocation}`}
           accessibilityRole="button"
           onPress={() => {
-            void Linking.openURL(googleMapsSearchUrl(previewLocation));
+            void Linking.openURL(appleMapsSearchUrl(previewLocation));
           }}
           style={styles.mapButton}
           testID="task-location-map"
         >
-          {mapUrl ? (
+          {mapUri ? (
             <Image
               accessibilityLabel={`Map preview for ${previewLocation}`}
               contentFit="cover"
-              source={{ uri: mapUrl }}
+              source={{ uri: mapUri }}
               style={styles.mapImage}
             />
           ) : (
             <View style={styles.mapFallback}>
               <AppIcon name="mappin.and.ellipse" size={20} tintColor={foreground} />
-              <Text style={styles.mapFallbackText}>View on Google Maps</Text>
+              <Text style={styles.mapFallbackText}>Open in Apple Maps</Text>
             </View>
           )}
         </Pressable>

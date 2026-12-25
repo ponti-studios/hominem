@@ -2,8 +2,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+const appleMaps = vi.hoisted(() => ({
+  searchAppleMapPlaces: vi.fn(),
+  lookupAppleMapPlace: vi.fn(),
+  renderAppleMapSnapshot: vi.fn(),
+  appleMapsSearchUrl: (location: string) =>
+    `https://maps.apple.com/?q=${encodeURIComponent(location.trim())}`,
+}));
 const openUrl = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
-const fetchMock = vi.hoisted(() => vi.fn());
 
 vi.mock('expo-linking', () => ({ openURL: openUrl }));
 vi.mock('expo-image', () => ({
@@ -83,24 +89,31 @@ vi.mock('~/components/ui', async () => {
   };
 });
 vi.mock('~/components/ui/icon', () => ({ default: () => null }));
-vi.mock('~/env', () => ({ env: { EXPO_PUBLIC_GOOGLE_MAPS_API_KEY: '' } }));
-vi.mock('@hominem/utils/google-maps', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@hominem/utils/google-maps')>()),
-}));
-vi.stubGlobal('fetch', fetchMock);
+vi.mock('~/services/location/apple-maps', () => appleMaps);
 
 const { TaskLocationField } = await import('~/components/tasks/TaskLocationField');
 
 afterEach(() => {
   cleanup();
   openUrl.mockClear();
-  fetchMock.mockReset();
+  appleMaps.searchAppleMapPlaces.mockReset();
+  appleMaps.lookupAppleMapPlace.mockReset();
+  appleMaps.renderAppleMapSnapshot.mockReset();
 });
 
 describe('TaskLocationField', () => {
-  it('saves manual text and opens the Google Maps fallback preview', async () => {
+  it('saves manual text and renders an Apple Maps preview', async () => {
+    appleMaps.lookupAppleMapPlace.mockResolvedValue({
+      id: 'london',
+      title: 'London',
+      subtitle: '',
+      address: 'London, UK',
+      latitude: 51.5074,
+      longitude: -0.1278,
+    });
+    appleMaps.renderAppleMapSnapshot.mockResolvedValue('file:///tmp/london-map.png');
     const onSave = vi.fn().mockResolvedValue(true);
-    render(<TaskLocationField apiKey="" onSave={onSave} value="" />);
+    render(<TaskLocationField onSave={onSave} value="" />);
 
     const input = screen.getByLabelText('Location');
     fireEvent.focus(input);
@@ -108,65 +121,92 @@ describe('TaskLocationField', () => {
     fireEvent.blur(input);
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith('London, UK'));
-    const map = await screen.findByTestId('task-location-map');
-    expect(map).toBeDefined();
-    expect(map.textContent).toContain('View on Google Maps');
-    fireEvent.click(map);
-    expect(openUrl).toHaveBeenCalledWith(
-      'https://www.google.com/maps/search/?api=1&query=London%2C%20UK',
-    );
+    const image = await screen.findByAltText('Map preview for London, UK');
+    expect(image.getAttribute('src')).toBe('file:///tmp/london-map.png');
+    expect(appleMaps.lookupAppleMapPlace).toHaveBeenCalledWith('London, UK');
+    expect(appleMaps.renderAppleMapSnapshot).toHaveBeenCalledWith(51.5074, -0.1278);
+
+    fireEvent.click(screen.getByTestId('task-location-map'));
+    expect(openUrl).toHaveBeenCalledWith('https://maps.apple.com/?q=London%2C%20UK');
   });
 
-  it('suggests places, saves the formatted address, and shows the static map', async () => {
+  it('shows Apple Maps search suggestions and saves the chosen place', async () => {
+    appleMaps.searchAppleMapPlaces.mockResolvedValue([
+      {
+        id: 'downing',
+        title: '10 Downing Street',
+        subtitle: 'London, UK',
+        address: '10 Downing Street, London SW1A 2AA, UK',
+        latitude: 51.5034,
+        longitude: -0.1276,
+      },
+    ]);
+    appleMaps.renderAppleMapSnapshot.mockResolvedValue('file:///tmp/downing-map.png');
     const onSave = vi.fn().mockResolvedValue(true);
-    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
-      const url = String(input);
-      if (url.includes('places:autocomplete')) {
-        return new Response(
-          JSON.stringify({
-            suggestions: [
-              {
-                placePrediction: {
-                  placeId: 'place-1',
-                  text: { text: '10 Downing Street, London, UK' },
-                  structuredFormat: {
-                    mainText: { text: '10 Downing Street' },
-                    secondaryText: { text: 'London, UK' },
-                  },
-                },
-              },
-            ],
-          }),
-          { status: 200 },
-        );
-      }
-      if (url.includes('/places/place-1')) {
-        return new Response(
-          JSON.stringify({
-            formattedAddress: '10 Downing Street, London SW1A 2AA, UK',
-            location: { latitude: 51.5034, longitude: -0.1276 },
-          }),
-          { status: 200 },
-        );
-      }
-      return new Response(null, { status: 404 });
-    });
+    render(<TaskLocationField onSave={onSave} value="" />);
 
-    render(<TaskLocationField apiKey="test-key" onSave={onSave} value="" />);
     const input = screen.getByLabelText('Location');
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: '10 Downing' } });
 
-    const suggestion = await screen.findByRole('button', { name: '10 Downing Street, London, UK' });
+    const suggestion = await screen.findByRole('button', {
+      name: '10 Downing Street, London, UK',
+    });
     fireEvent.click(suggestion);
 
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith('10 Downing Street, London SW1A 2AA, UK'),
     );
+    expect(appleMaps.searchAppleMapPlaces).toHaveBeenCalledWith('10 Downing');
     const image = await screen.findByAltText(
       'Map preview for 10 Downing Street, London SW1A 2AA, UK',
     );
-    expect(image.getAttribute('src')).toContain('maps.googleapis.com/maps/api/staticmap');
-    expect(image.getAttribute('src')).toContain('center=51.5034%2C-0.1276');
+    expect(image.getAttribute('src')).toBe('file:///tmp/downing-map.png');
+    expect(appleMaps.renderAppleMapSnapshot).toHaveBeenCalledWith(51.5034, -0.1276);
+  });
+
+  it('offers an Apple Maps fallback when a snapshot is unavailable', async () => {
+    appleMaps.lookupAppleMapPlace.mockResolvedValue(null);
+    appleMaps.renderAppleMapSnapshot.mockResolvedValue(null);
+    render(<TaskLocationField onSave={vi.fn().mockResolvedValue(true)} value="Paris, France" />);
+
+    expect(await screen.findByText('Open in Apple Maps')).toBeDefined();
+  });
+
+  it('updates the map preview when the saved location changes', async () => {
+    appleMaps.lookupAppleMapPlace.mockImplementation(async (query: string) =>
+      query.startsWith('London')
+        ? {
+            id: 'london',
+            title: 'London',
+            subtitle: '',
+            address: 'London, UK',
+            latitude: 51.5074,
+            longitude: -0.1278,
+          }
+        : {
+            id: 'paris',
+            title: 'Paris',
+            subtitle: '',
+            address: 'Paris, France',
+            latitude: 48.8566,
+            longitude: 2.3522,
+          },
+    );
+    appleMaps.renderAppleMapSnapshot.mockImplementation(
+      async (latitude: number, longitude: number) => `file:///tmp/map-${latitude}-${longitude}.png`,
+    );
+    const { rerender } = render(
+      <TaskLocationField onSave={vi.fn().mockResolvedValue(true)} value="London, UK" />,
+    );
+
+    const london = await screen.findByAltText('Map preview for London, UK');
+    expect(london.getAttribute('src')).toBe('file:///tmp/map-51.5074--0.1278.png');
+
+    rerender(<TaskLocationField onSave={vi.fn().mockResolvedValue(true)} value="Paris, France" />);
+
+    const paris = await screen.findByAltText('Map preview for Paris, France');
+    expect(paris.getAttribute('src')).toBe('file:///tmp/map-48.8566-2.3522.png');
+    expect(appleMaps.lookupAppleMapPlace).toHaveBeenLastCalledWith('Paris, France');
   });
 });

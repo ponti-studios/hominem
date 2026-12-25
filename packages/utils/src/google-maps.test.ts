@@ -5,7 +5,6 @@ import {
   fetchGooglePlaceSuggestions,
   googleMapsEmbedUrl,
   googleMapsSearchUrl,
-  googleMapsStaticMapUrl,
 } from './google-maps';
 
 afterEach(() => {
@@ -96,22 +95,12 @@ describe('google maps helpers', () => {
     );
   });
 
-  it('builds map embed, search and static preview URLs', () => {
+  it('builds map embed and search URLs', () => {
     expect(googleMapsEmbedUrl('London, UK')).toBe(
       'https://www.google.com/maps?q=London%2C%20UK&output=embed',
     );
     expect(googleMapsSearchUrl('London, UK')).toBe(
       'https://www.google.com/maps/search/?api=1&query=London%2C%20UK',
     );
-    expect(
-      googleMapsStaticMapUrl({
-        apiKey: 'key',
-        location: 'London',
-        latitude: 51.5,
-        longitude: -0.12,
-      }),
-    ).toContain('center=51.5%2C-0.12');
-    expect(googleMapsStaticMapUrl({ apiKey: '', location: 'London' })).toBeNull();
-    expect(googleMapsStaticMapUrl({ apiKey: 'key', location: '  ' })).toBeNull();
   });
 });

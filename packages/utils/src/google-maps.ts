@@ -121,36 +121,3 @@ export function googleMapsEmbedUrl(location: string): string {
 export function googleMapsSearchUrl(location: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.trim())}`;
 }
-
-export function googleMapsStaticMapUrl(input: {
-  apiKey: string;
-  location: string;
-  latitude?: number;
-  longitude?: number;
-  width?: number;
-  height?: number;
-  zoom?: number;
-}): string | null {
-  const location = input.location.trim();
-  if (!input.apiKey || !location) return null;
-  const width = input.width ?? 600;
-  const height = input.height ?? 220;
-  const zoom = input.zoom ?? 15;
-  const hasCoordinates =
-    typeof input.latitude === 'number' &&
-    Number.isFinite(input.latitude) &&
-    typeof input.longitude === 'number' &&
-    Number.isFinite(input.longitude);
-  const center = hasCoordinates ? `${input.latitude},${input.longitude}` : location;
-  const params = new URLSearchParams({
-    center,
-    zoom: String(zoom),
-    size: `${width}x${height}`,
-    scale: '2',
-    key: input.apiKey,
-  });
-  if (hasCoordinates) {
-    params.set('markers', `color:0x2f5d50|${input.latitude},${input.longitude}`);
-  }
-  return `https://maps.googleapis.com/maps/api/staticmap?${params.toString()}`;
-}
