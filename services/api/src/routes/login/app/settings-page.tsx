@@ -121,11 +121,10 @@ async function copyToClipboard(text: string): Promise<boolean> {
   return copyTextLegacy(text);
 }
 
-type SheetName = 'profile' | 'credit' | 'tokens' | 'data';
+type SheetName = 'credit' | 'tokens' | 'data';
 type SaveStatus = { message: string; error?: boolean };
 
 const ICONS: Record<SheetName, string> = {
-  profile: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0',
   credit: 'M3 7h18v10H3zM3 11h18M7 15h3',
   tokens: 'M15 7a4 4 0 1 1-3.5 6L4 20.5V17h3v-3h3l1.5-1.5A4 4 0 0 1 15 7Z',
   data: 'M12 4v10m0 0-4-4m4 4 4-4M5 19h14',
@@ -150,15 +149,12 @@ function embeddedSectionSheet(section: SettingsInit['section']): SheetName | nul
 }
 
 function sheetTitle(sheet: SheetName, creditUrl: string | null): string {
-  if (sheet === 'profile') return 'Profile';
   if (sheet === 'credit') return creditUrl ? 'Credit' : 'AI usage';
   if (sheet === 'tokens') return 'Connected assistants';
   return 'Your data';
 }
 
 function buildSettingsRows(input: {
-  name: string;
-  email: string;
   creditUrl: string | null;
   creditPence: number | null;
   usage: MonthlyUsage | undefined;
@@ -167,7 +163,6 @@ function buildSettingsRows(input: {
   const creditValue = input.creditPence === null ? '' : formatPounds(input.creditPence);
   const usageValue = input.usage ? `${formatTokens(input.usage.totalTokens)} tokens` : '';
   return [
-    { icon: 'profile', label: 'Profile', value: input.name || input.email },
     {
       icon: 'credit',
       label: input.creditUrl ? 'Credit' : 'AI usage',
@@ -308,7 +303,7 @@ function ProfilePanel({
   onSave: () => void;
 }) {
   return (
-    <section className={`${styles.section} w-full`}>
+    <section aria-label="Profile" className={`${styles.section} ${styles.profile}`}>
       <div className={styles.identityRow}>
         <span aria-hidden="true" className={styles.avatar}>
           {initials}
@@ -812,28 +807,6 @@ function DataPanel({
   );
 }
 
-function AccountIdentity({
-  initials,
-  name,
-  email,
-}: {
-  initials: string;
-  name: string;
-  email: string;
-}) {
-  return (
-    <div className={styles.identityRow}>
-      <span aria-hidden="true" className={styles.avatar}>
-        {initials}
-      </span>
-      <span className={styles.who}>
-        <span className={styles.whoName}>{name || email}</span>
-        {name ? <span className={styles.whoEmail}>{email}</span> : null}
-      </span>
-    </div>
-  );
-}
-
 function CreditHero({ creditUrl, creditPence }: { creditUrl: string; creditPence: number | null }) {
   return (
     <>
@@ -874,17 +847,13 @@ function UsageHero({ usage, percent }: { usage: MonthlyUsage | undefined; percen
 }
 
 function AccountHero({
-  initials,
-  name,
-  email,
+  profile,
   creditUrl,
   creditPence,
   usage,
   percent,
 }: {
-  initials: string;
-  name: string;
-  email: string;
+  profile: ReactNode;
   creditUrl: string | null;
   creditPence: number | null;
   usage: MonthlyUsage | undefined;
@@ -892,7 +861,7 @@ function AccountHero({
 }) {
   return (
     <section className={styles.hero}>
-      <AccountIdentity email={email} initials={initials} name={name} />
+      {profile}
       {creditUrl ? (
         <CreditHero creditPence={creditPence} creditUrl={creditUrl} />
       ) : (
@@ -903,9 +872,7 @@ function AccountHero({
 }
 
 function SettingsHome({
-  initials,
-  name,
-  email,
+  profile,
   creditUrl,
   creditPence,
   usage,
@@ -915,9 +882,7 @@ function SettingsHome({
   loginNextUrl,
   onOpenSheet,
 }: {
-  initials: string;
-  name: string;
-  email: string;
+  profile: ReactNode;
   creditUrl: string | null;
   creditPence: number | null;
   usage: MonthlyUsage | undefined;
@@ -932,10 +897,8 @@ function SettingsHome({
       <AccountHero
         creditPence={creditPence}
         creditUrl={creditUrl}
-        email={email}
-        initials={initials}
-        name={name}
         percent={percent}
+        profile={profile}
         usage={usage}
       />
       <div className={styles.card}>
@@ -1230,28 +1193,26 @@ export function SettingsPage({
     (tokensQuery.data?.tokens.filter((token) => !token.revokedAt).length ?? 0) +
     (clientsQuery.data?.clients.length ?? 0);
   const rows = buildSettingsRows({
-    name,
-    email,
     creditUrl,
     creditPence,
     usage,
     tokenCount,
   });
+  const profilePanel = (
+    <ProfilePanel
+      email={email}
+      initials={initials}
+      nameChanged={nameChanged}
+      nameInput={nameInput}
+      onNameChange={(value) => {
+        setNameInput(value);
+        setSaveStatus(null);
+      }}
+      onSave={() => saveName.mutate()}
+      saveStatus={saveStatus}
+    />
+  );
   const sheetBodies: Record<SheetName, ReactNode> = {
-    profile: (
-      <ProfilePanel
-        email={email}
-        initials={initials}
-        nameChanged={nameChanged}
-        nameInput={nameInput}
-        onNameChange={(value) => {
-          setNameInput(value);
-          setSaveStatus(null);
-        }}
-        onSave={() => saveName.mutate()}
-        saveStatus={saveStatus}
-      />
-    ),
     credit: (
       <CreditPanel
         creditPence={creditPence}
@@ -1333,13 +1294,11 @@ export function SettingsPage({
             <SettingsHome
               creditPence={creditPence}
               creditUrl={creditUrl}
-              email={email}
               embedded={embedded}
-              initials={initials}
               loginNextUrl={loginNextUrl}
-              name={name}
               onOpenSheet={setSheet}
               percent={percent}
+              profile={profilePanel}
               rows={rows}
               usage={usage}
             />

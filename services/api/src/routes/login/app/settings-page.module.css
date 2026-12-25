@@ -366,8 +366,8 @@
   border-radius: 8px;
 }
 
-/* The account home mirrors the Thames settings screen: a hero card, one
-   rounded list of rows, and a sheet that rises over it for each row. */
+/* The account home: a hero card with the editable profile and usage or
+   credit, one rounded list of rows, and sheets for the remaining rows. */
 .page {
   --acc: var(--primary);
   --acc-ink: var(--primary-foreground);
@@ -407,24 +407,10 @@
   background: var(--card);
   text-align: left;
 }
-.who {
-  display: grid;
+.profile {
+  flex: 1 1 280px;
   min-width: 0;
-}
-.whoName {
-  overflow: hidden;
-  color: var(--text-primary);
-  font-size: 16px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.whoEmail {
-  overflow: hidden;
-  color: var(--text-secondary);
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 460px;
 }
 .heroLabel {
   margin: 0 0 4px;
