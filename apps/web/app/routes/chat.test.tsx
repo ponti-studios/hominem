@@ -302,6 +302,24 @@ describe('chat spike', () => {
     expect(screen.getByLabelText("What's on your mind?")).toBeDefined();
   });
 
+  it('shows voice in the send slot until typing swaps it for send', async () => {
+    renderChat();
+    const input = screen.getByLabelText('Message');
+    const voice = screen.getByRole('button', { name: 'Start voice input' });
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    expect(input.compareDocumentPosition(voice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.change(input, { target: { value: 'Hello' } });
+    expect(await screen.findByRole('button', { name: 'Send' })).toBeDefined();
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Start voice input' })).toBeNull(),
+    );
+
+    fireEvent.change(input, { target: { value: '' } });
+    expect(await screen.findByRole('button', { name: 'Start voice input' })).toBeDefined();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Send' })).toBeNull());
+  });
+
   it('shows an error when speech recognition is unavailable', () => {
     vi.stubGlobal('SpeechRecognition', undefined);
     vi.stubGlobal('webkitSpeechRecognition', undefined);
@@ -1236,7 +1254,9 @@ describe('chat spike', () => {
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await screen.findByText('First answer');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Send' })).toBeDefined());
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Start voice input' })).toBeDefined(),
+    );
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Again' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await screen.findByText('Second answer');
@@ -1595,7 +1615,8 @@ describe('chat spike', () => {
     await waitFor(() => expect(screen.queryByRole('img', { name: 'photo.png' })).toBeNull());
     expect(screen.queryByText('photo.png')).toBeNull();
     await waitFor(() => expect(deleted).toEqual([TEST_IMAGE_ID]));
-    expect(sendButton().disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Start voice input' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
     expect(requests).toEqual([]);
   });
 

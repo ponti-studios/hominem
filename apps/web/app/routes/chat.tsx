@@ -19,6 +19,7 @@ import {
   toolResultSchema,
 } from '@hominem/chat';
 import { ArrowUp, Brain, Menu, Square } from 'lucide-react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouteLoaderData } from 'react-router';
 import rehypeHighlight from 'rehype-highlight';
@@ -364,6 +365,47 @@ function ComposerSendButton() {
   );
 }
 
+function ComposerTrailingAction({ onVoice }: { onVoice: () => void }) {
+  const isEmpty = useAuiState((state) => state.composer.isEmpty);
+  const reduceMotion = useReducedMotion();
+  const transition = {
+    duration: reduceMotion ? 0.08 : 0.16,
+    ease: [0.23, 1, 0.32, 1] as const,
+  };
+  const hidden = reduceMotion ? 'none' : 'scale(0.65) rotate(-35deg)';
+  const visible = reduceMotion ? 'none' : 'scale(1) rotate(0deg)';
+  const exit = reduceMotion ? 'none' : 'scale(0.65) rotate(35deg)';
+  return (
+    <div className="relative size-10 shrink-0">
+      <AnimatePresence initial={false}>
+        {isEmpty ? (
+          <m.div
+            animate={{ opacity: 1, transform: visible }}
+            className="absolute inset-0"
+            exit={{ opacity: 0, transform: exit }}
+            initial={{ opacity: 0, transform: hidden }}
+            key="voice"
+            transition={transition}
+          >
+            <VoiceMicButton onClick={onVoice} />
+          </m.div>
+        ) : (
+          <m.div
+            animate={{ opacity: 1, transform: visible }}
+            className="absolute inset-0"
+            exit={{ opacity: 0, transform: exit }}
+            initial={{ opacity: 0, transform: hidden }}
+            key="send"
+            transition={transition}
+          >
+            <ComposerSendButton />
+          </m.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 function ChatThread({
   baseUrl,
   chatId,
@@ -669,7 +711,6 @@ function ChatThread({
                       <Brain aria-hidden="true" className="size-5" />
                     </button>
                     <ComposerAddImageButton />
-                    <VoiceMicButton onClick={startVoice} />
                     <ComposerPrimitive.Input
                       aria-label="Message"
                       placeholder="Ask anything"
@@ -677,7 +718,7 @@ function ChatThread({
                       className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-3 py-2.5 text-base leading-5 outline-none placeholder:text-muted-foreground"
                     />
                     <AuiIf condition={(state) => !state.thread.isRunning}>
-                      <ComposerSendButton />
+                      <ComposerTrailingAction onVoice={startVoice} />
                     </AuiIf>
                     <AuiIf condition={(state) => state.thread.isRunning && !showVoiceMode}>
                       <ComposerPrimitive.Cancel
