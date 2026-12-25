@@ -47,4 +47,4 @@ maestro *flows:
 # Runs apps/omiro/.eas/workflows/ota-update.yml to publish a JS-only update
 # to the production EAS Update channel after validation and approval.
 update message:
-    cd apps/omiro && APP_ENV=production pnpm exec eas workflow:run .eas/workflows/ota-update.yml -F message="{{ message }}"
+    cd "{{ justfile_directory() }}/apps/omiro" && APP_ENV=production pnpm exec eas workflow:run .eas/workflows/ota-update.yml -F message="{{ message }}"
