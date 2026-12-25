@@ -110,6 +110,13 @@ describe('POST /api/credentials', () => {
     expect(await response.json()).toEqual({ error: kind });
   });
 
+  it('is unavailable, not an error, when OpenRouter fails', async () => {
+    mocks.mintCredential.mockRejectedValue(new mocks.OpenRouterKeysError('create key failed'));
+    const response = await postJson(app, '/api/credentials', { deviceId: DEVICE });
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'unavailable' });
+  });
+
   it('is unavailable, not an error, when the management key is not set', async () => {
     mocks.managementKey.value = undefined;
     const response = await postJson(app, '/api/credentials', { deviceId: DEVICE });

@@ -8,7 +8,9 @@
  *   the live keys never add up to more than the cap;
  * - a blocked person can never mint; the allow-list gates minting only (sign-in stays open
  *   for the other apps);
- * - the server keeps only a key's hash, never the key.
+ * - the server keeps only a key's hash, never the key;
+ * - a key the provider no longer has (404) is retired here, and its whole limit counts as spent
+ *   that month: what it really spent can't be read, so losing a key never refills a budget.
  *
  * Everything here talks to the outside through two small ports, so the rules are tested
  * without a database or OpenRouter.
@@ -21,6 +23,7 @@ import {
   reconcileLimits,
   type CreditDeps,
 } from './credit';
+import { OpenRouterKeysError } from './openrouter-keys';
 
 export const DEVICE_LIMIT = 3;
 export const MINTS_PER_HOUR = 5;
@@ -106,6 +109,17 @@ export async function mintCredential(
     return { kind: 'rate_limited' };
   }
 
+  // Read before picking which keys are live: a key found to be gone must not hold a device slot.
+  // Credit mode counts lifetime spend against the balance instead, and reads it further down.
+  const usage = deps.credit
+    ? new Map<string, number>()
+    : new Map(
+        await Promise.all(
+          keysCountingThisMonth(rows, now).map(
+            async (row) => [row.keyHash, await monthlyUsage(deps, row, now)] as const,
+          ),
+        ),
+      );
   const live = rows.filter((row) => row.revokedAt === null);
   const replaced = live.filter((row) => row.deviceId === input.deviceId);
   const others = live
@@ -126,12 +140,6 @@ export async function mintCredential(
   } else {
     // Spend counts every key of this month, revoked or not. Unspent allowance on the keys that
     // stay is already promised, so it comes off what is left.
-    const thisMonth = keysCountingThisMonth(rows, now);
-    const usage = new Map(
-      await Promise.all(
-        thisMonth.map(async (row) => [row.keyHash, await keys.usageMonthly(row.keyHash)] as const),
-      ),
-    );
     const spent = [...usage.values()].reduce((sum, value) => sum + value, 0);
     const promised = kept
       .filter((row) => row.period === period)
@@ -217,8 +225,35 @@ function keysCountingThisMonth(rows: CredentialRow[], now: Date): CredentialRow[
   );
 }
 
+/** The provider has no key with this hash, so it can never be used or spend again. */
+function isGone(error: unknown): boolean {
+  return error instanceof OpenRouterKeysError && error.status === 404;
+}
+
+/**
+ * What one key counts for this month. A gone key is retired (the row is updated in place too) and
+ * counts its whole limit.
+ */
+async function monthlyUsage(deps: CredentialDeps, row: CredentialRow, now: Date): Promise<number> {
+  try {
+    return await deps.keys.usageMonthly(row.keyHash);
+  } catch (error) {
+    if (!isGone(error)) throw error;
+    deps.log?.('credential_key_gone', { hash: row.keyHash });
+    if (row.revokedAt === null) {
+      await deps.store.markRevoked(row.keyHash, now);
+      row.revokedAt = now;
+    }
+    if (row.disabledAt === null) {
+      await deps.store.markDisabled(row.keyHash, now);
+      row.disabledAt = now;
+    }
+    return row.limitUsd;
+  }
+}
+
 /** Reads each key's usage, a few at a time, and gives up as a whole after the deadline. */
-async function usageOf(deps: CredentialDeps, hashes: string[]): Promise<number> {
+async function usageOf(deps: CredentialDeps, rows: CredentialRow[], now: Date): Promise<number> {
   let expired = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
@@ -230,15 +265,15 @@ async function usageOf(deps: CredentialDeps, hashes: string[]): Promise<number> 
   let next = 0;
   let total = 0;
   const worker = async () => {
-    while (!expired && next < hashes.length) {
-      const hash = hashes[next++]!;
+    while (!expired && next < rows.length) {
+      const row = rows[next++]!;
       // Read the answer first: `total += await …` would use a total from before other workers added theirs.
-      const used = await deps.keys.usageMonthly(hash);
+      const used = await monthlyUsage(deps, row, now);
       total += used;
     }
   };
   const work = Promise.all(
-    Array.from({ length: Math.min(USAGE_CONCURRENCY, hashes.length) }, worker),
+    Array.from({ length: Math.min(USAGE_CONCURRENCY, rows.length) }, worker),
   );
   try {
     await Promise.race([work, deadline]);
@@ -274,10 +309,7 @@ function round4(value: number): number {
 export async function budgetFor(deps: CredentialDeps, userId: string): Promise<Budget> {
   const now = (deps.now ?? (() => new Date()))();
   const rows = keysCountingThisMonth(await deps.store.rows(userId), now);
-  const spent = await usageOf(
-    deps,
-    rows.map((row) => row.keyHash),
-  );
+  const spent = await usageOf(deps, rows, now);
   return {
     capUsd: deps.capUsd,
     spentUsd: round4(spent),
@@ -330,7 +362,10 @@ async function disableAll(deps: CredentialDeps, hashes: string[]): Promise<void>
   await Promise.all(
     hashes.map(async (hash) => {
       try {
-        await deps.keys.disable(hash);
+        // A gone key is as disabled as a key gets, so there is nothing left to retry.
+        await deps.keys.disable(hash).catch((error: unknown) => {
+          if (!isGone(error)) throw error;
+        });
         await deps.store.markDisabled(hash, at);
       } catch (error) {
         // The row stays revoked-but-not-disabled; the reaper tries again.
