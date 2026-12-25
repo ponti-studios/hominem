@@ -165,64 +165,65 @@
   outline-offset: 4px;
 }
 
-/* Titanium (free) */
-.titaniumPlan {
-  border-color: #8495a6;
+/* Vanadium (free) — V 23, silvery-grey with a blue sheen */
+.vanadiumPlan {
+  border-color: #7a8a9e;
   background:
-    repeating-linear-gradient(112deg, #ffffff3d 0 1px, #1423340b 1px 5px),
-    radial-gradient(ellipse at 84% 14%, #f8fcffe6 0%, #d1e0ed00 38%),
-    linear-gradient(134deg, #8194a7 0%, #dbe5ee 28%, #91a4b6 52%, #e8eff5 75%, #75899d 100%);
-  color: #12202d;
+    repeating-linear-gradient(108deg, #ffffff2e 0 1px, #1a25350a 1px 4px, #ffffff18 5px 6px),
+    radial-gradient(ellipse at 78% 10%, #f0f4f8e0 0%, #b8c8d800 42%),
+    linear-gradient(138deg, #6b7d90 0%, #b4c2cf 22%, #7e8fa0 48%, #d0dae4 72%, #5a6a7c 100%);
+  color: #1a2530;
 }
-.titaniumPlan::after {
+.vanadiumPlan::after {
   position: absolute;
-  top: -84px;
-  right: -78px;
-  width: 244px;
-  height: 244px;
-  border: 1px solid #33485b38;
+  top: -90px;
+  right: -70px;
+  width: 250px;
+  height: 250px;
+  border: 1px solid #2a3a4a30;
   border-radius: 50%;
   box-shadow:
-    0 0 0 14px #ffffff42,
-    0 0 0 32px #2c405312,
-    0 0 0 56px #ffffff30;
+    0 0 0 12px #ffffff38,
+    0 0 0 26px #1a253510,
+    0 0 0 44px #ffffff28,
+    0 0 0 68px #1a253508;
   content: '';
   pointer-events: none;
 }
-.titaniumPlan .price,
-.titaniumPlan .pricePeriod {
-  color: #12202d;
+.vanadiumPlan .price,
+.vanadiumPlan .pricePeriod {
+  color: #1a2530;
 }
-.titaniumPlan .meta {
-  color: #334657;
+.vanadiumPlan .meta {
+  color: #3a4a58;
 }
-.titaniumPlan .inline button {
-  border-color: #1a2c3d;
-  background: #1a2c3d;
-  color: #eff5fa;
+.vanadiumPlan .inline button {
+  border-color: #1a2530;
+  background: #1a2530;
+  color: #e8eef4;
 }
-.titaniumPlan .inline button:hover {
-  background: #243b50;
+.vanadiumPlan .inline button:hover {
+  background: #2a3a48;
   opacity: 1;
 }
-.titaniumPlan .inline button:focus-visible {
-  outline-color: #1a2c3d;
+.vanadiumPlan .inline button:focus-visible {
+  outline-color: #1a2530;
 }
-.titaniumPlan .primaryLink {
-  border-color: #1a2c3d;
-  background: #1a2c3d;
-  color: #eff5fa;
+.vanadiumPlan .primaryLink {
+  border-color: #1a2530;
+  background: #1a2530;
+  color: #e8eef4;
 }
-.titaniumPlan .primaryLink:hover {
-  background: #243b50;
+.vanadiumPlan .primaryLink:hover {
+  background: #2a3a48;
   opacity: 1;
 }
-.titaniumPlan .primaryLink:focus-visible {
-  outline-color: #1a2c3d;
+.vanadiumPlan .primaryLink:focus-visible {
+  outline-color: #1a2530;
 }
-.titaniumPlan .tag {
-  background: #1a2c3d;
-  color: #eff5fa;
+.vanadiumPlan .tag {
+  background: #1a2530;
+  color: #e8eef4;
 }
 
 /* Core (shared by Core and Founding Core) */
@@ -446,18 +447,20 @@
   font-weight: 500;
   line-height: 1;
 }
-.titaniumSeal {
-  border-color: #9fb0c433;
+.vanadiumSeal {
+  border-color: #8a9ab040;
   background: linear-gradient(
     145deg,
-    #f8fbfd 0%,
-    #c1ceda 28%,
-    #8d9daf 48%,
-    #e6eef5 72%,
-    #9aabbc 100%
+    #e8ecf2 0%,
+    #9aa8b8 24%,
+    #6a7a8c 46%,
+    #c8d2dc 70%,
+    #7a8a9c 100%
   );
-  box-shadow: inset 0 0 0 1px #ffffff55;
-  color: #152534;
+  box-shadow:
+    inset 0 0 0 1px #ffffff60,
+    0 2px 6px #1a253520;
+  color: #1a2530;
 }
 .osmiumSeal {
   background: linear-gradient(145deg, #e1e4e9, #777e88 46%, #d6d9de);

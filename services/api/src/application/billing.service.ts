@@ -66,7 +66,7 @@ export interface BillingState {
 }
 
 const PLAN_LABELS: Record<Plan, string> = {
-  taster: 'Titanium',
+  taster: 'Vanadium',
   core: 'Core',
   ai: 'AI',
   founding_core: 'Founding Core',

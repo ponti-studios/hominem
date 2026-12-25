@@ -6,7 +6,7 @@ import styles from './account-billing-page.module.css';
 
 const VARIANT_CLASS: Record<NonNullable<AccountBillingCard['variant']>, string> = {
   osmium: styles.osmiumPlan,
-  titanium: styles.titaniumPlan,
+  vanadium: styles.vanadiumPlan,
   core: styles.corePlan,
   rhodium: styles.rhodiumPlan,
   iridium: styles.iridiumPlan,
@@ -14,7 +14,7 @@ const VARIANT_CLASS: Record<NonNullable<AccountBillingCard['variant']>, string> 
 
 const SEAL_CLASS: Record<NonNullable<AccountBillingCard['variant']>, string> = {
   osmium: styles.osmiumSeal,
-  titanium: styles.titaniumSeal,
+  vanadium: styles.vanadiumSeal,
   core: styles.coreSeal,
   rhodium: styles.rhodiumSeal,
   iridium: styles.iridiumSeal,

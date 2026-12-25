@@ -54,7 +54,7 @@ const accountBillingCardSchema = z.object({
   meta: z.string(),
   current: z.boolean(),
   tag: z.string().optional(),
-  variant: z.enum(['osmium', 'titanium', 'core', 'rhodium', 'iridium']).optional(),
+  variant: z.enum(['osmium', 'vanadium', 'core', 'rhodium', 'iridium']).optional(),
   seal: z.object({ number: z.string(), symbol: z.string() }).optional(),
   action: accountBillingActionSchema,
 });

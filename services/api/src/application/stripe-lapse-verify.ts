@@ -64,9 +64,9 @@ export function verifyStripeLapseOutcome(
       fix: 'The billing page must show the cancelled state and offer no un-cancel action — the app flow has no resume route, so reversal can only happen in the Stripe dashboard.',
     },
     {
-      ok: lapsedPlan === 'taster' && facts.afterLapse.billingHtml.includes('Titanium'),
+      ok: lapsedPlan === 'taster' && facts.afterLapse.billingHtml.includes('Vanadium'),
       label: 'Lapsed to Taster',
-      fix: `Once the period lapsed the account must be on Taster — the stored record still grants ${lapsedPlan} and the billing page ${facts.afterLapse.billingHtml.includes('Titanium') ? 'does' : 'does not'} show the Titanium card.`,
+      fix: `Once the period lapsed the account must be on Taster — the stored record still grants ${lapsedPlan} and the billing page ${facts.afterLapse.billingHtml.includes('Vanadium') ? 'does' : 'does not'} show the Vanadium card.`,
     },
     {
       ok: facts.afterLapse.reportedAiTokens === limitsFor('taster', config).aiTokensPerMonth,

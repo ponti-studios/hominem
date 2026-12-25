@@ -40,15 +40,15 @@ function billingState(
 }
 
 describe('accountBillingModel', () => {
-  it('keeps Titanium as the free current card and offers the paid tiers', () => {
+  it('keeps Vanadium as the free current card and offers the paid tiers', () => {
     const model = accountBillingModel(billingState('taster'), 'Dana');
 
     expect(model.currentCard).toMatchObject({
       key: 'taster',
-      name: 'Titanium',
+      name: 'Vanadium',
       price: '£0',
-      variant: 'titanium',
-      seal: { number: '22', symbol: 'Ti' },
+      variant: 'vanadium',
+      seal: { number: '23', symbol: 'V' },
       current: true,
       action: { kind: 'note', text: 'Your current plan.' },
     });
