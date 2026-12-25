@@ -50,6 +50,19 @@ exceptions view for JavaScript errors. Dashboards cover latency, failure,
 usage, and reconciliation. HTTP request metrics are unsampled; trace-based
 feature diagnostics inherit the 10% parent sampling ratio.
 
+## API memory
+
+Fly charts whole-machine memory at <https://fly-metrics.net> (**Fly Instance** dashboard). The
+Node process reports `process.memory.usage` (RSS), `nodejs.memory.heap_used`,
+`nodejs.memory.heap_total` and `nodejs.memory.external`, in bytes, to New Relic:
+
+```sql
+FROM Metric
+SELECT max(process.memory.usage), max(nodejs.memory.heap_used)
+WHERE service.name = 'api' AND deployment.environment.name = 'production'
+TIMESERIES SINCE 24 hours ago
+```
+
 ## New Relic logs
 
 The account is in New Relic's **EU region**: NerdGraph is `https://api.eu.newrelic.com/graphql`
