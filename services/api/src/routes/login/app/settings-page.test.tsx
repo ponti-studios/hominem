@@ -98,6 +98,8 @@ describe('SettingsPage permissions', () => {
       </QueryClientProvider>,
     );
 
+    expect(html).not.toContain('id="settings-title"');
+    expect(html).not.toContain('Connected apps and tokens');
     expect(html).toContain('aria-labelledby="connected-apps-title"');
     expect(html).toContain('aria-labelledby="personal-tokens-title"');
     expect(html).toContain('>Connected apps</h2>');

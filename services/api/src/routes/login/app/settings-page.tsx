@@ -250,7 +250,6 @@ function accountSectionPath(section: SettingsInit['section']): string {
 }
 
 function settingsTitle(section: SettingsInit['section']): string {
-  if (section === 'connections') return 'Connected apps and tokens';
   if (section === 'data') return 'Your data';
   return 'Account';
 }
@@ -1371,9 +1370,11 @@ export function SettingsPage({
   return (
     <AccountShell active={accountSectionPath(section)}>
       <div className={styles.page}>
-        <h1 className={styles.pageTitle} id="settings-title">
-          {settingsTitle(section)}
-        </h1>
+        {section === 'connections' ? null : (
+          <h1 className={styles.pageTitle} id="settings-title">
+            {settingsTitle(section)}
+          </h1>
+        )}
 
         {sectionSheet ? (
           sectionSheet === 'tokens' ? (
