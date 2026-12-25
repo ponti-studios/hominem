@@ -2,7 +2,7 @@
 import { TIER_PRICES_PENCE, type Plan } from '../../application/billing';
 import type { BillingState } from '../../application/billing.service';
 
-export type AccountBillingCardModel = {
+type AccountBillingCardModel = {
   key: string;
   name: string;
   price: string;
@@ -23,7 +23,7 @@ export type AccountBillingCardModel = {
     | { kind: 'note'; text: string };
 };
 
-export type AccountBillingPageModel = {
+type AccountBillingPageModel = {
   currentCard: AccountBillingCardModel;
   upgradeCards: AccountBillingCardModel[];
   note: string;
