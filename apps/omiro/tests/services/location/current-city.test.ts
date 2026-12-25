@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getCurrentCity } from './current-city';
+import { getCurrentCity } from '~/services/location/current-city';
 
 const location = vi.hoisted(() => ({
   Accuracy: { Low: 2 },
