@@ -261,13 +261,20 @@ describe('GET /account/billing', () => {
     const init = readInit(page);
     expect(init.title).toBe('Your plan');
     expect(init.cards.map((card) => card.name)).toEqual(['Taster', 'Core', 'Rhodium', 'Iridium']);
-    expect(init.cards[0]).toMatchObject({ key: 'taster', price: '£0', current: true });
+    expect(init.cards[0]).toMatchObject({
+      key: 'taster',
+      price: '£0',
+      current: true,
+      meta: expect.stringMatching(/^Up to /),
+    });
+    expect(init.cards[0]?.meta).not.toContain('Try every skill');
     expect(init.cards[1]).toMatchObject({
       key: 'core',
       price: '£9.99',
       period: '/mo',
       current: false,
       variant: 'core',
+      meta: '3.9M AI tokens each month.',
       action: { kind: 'checkout', tier: 'core', label: 'Subscribe' },
     });
     expect(init.cards[2]).toMatchObject({

@@ -288,7 +288,7 @@ function accountBillingInit(state: BillingState, name: string) {
       key: 'taster',
       name: 'Taster',
       price: '£0',
-      meta: `Try every skill, up to ${state.limits.aiTokensPerMonth ? formatTokens(state.limits.aiTokensPerMonth) : 'unlimited'} AI tokens, ${state.limits.chatMessagesPerMonth?.toLocaleString('en-GB') ?? 'unlimited'} messages and ${state.limits.skillCallsPerMonth?.toLocaleString('en-GB') ?? 'unlimited'} MCP tool calls a month.`,
+      meta: `Up to ${state.limits.aiTokensPerMonth ? formatTokens(state.limits.aiTokensPerMonth) : 'unlimited'} AI tokens, ${state.limits.chatMessagesPerMonth?.toLocaleString('en-GB') ?? 'unlimited'} messages and ${state.limits.skillCallsPerMonth?.toLocaleString('en-GB') ?? 'unlimited'} MCP tool calls a month.`,
       current: plan === 'taster',
       action: { kind: 'note', text: 'Your current plan.' },
     });
@@ -341,7 +341,7 @@ function accountBillingInit(state: BillingState, name: string) {
         name,
         price: pounds(pricePence),
         period: '/mo',
-        meta: `All skills, with ${formatTokens(budget)} AI tokens each month.`,
+        meta: `${formatTokens(budget)} AI tokens each month.`,
         current: false,
         variant: tier === 'core' ? 'core' : tier,
         ...(tier === 'rhodium'
