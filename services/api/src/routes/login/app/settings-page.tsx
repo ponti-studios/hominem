@@ -233,7 +233,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
 
 type PanelName = 'credit' | 'tokens' | 'data';
 type RowIcon = PanelName | 'billing';
-type SheetName = 'credit' | 'data';
+type SheetName = 'credit';
 type SaveStatus = { message: string; error?: boolean };
 
 const ICONS: Record<RowIcon, string> = {
@@ -261,9 +261,8 @@ function embeddedSectionSheet(section: SettingsInit['section']): PanelName | nul
   return null;
 }
 
-function sheetTitle(sheet: SheetName, creditUrl: string | null): string {
-  if (sheet === 'credit') return creditUrl ? 'Credit' : 'AI usage';
-  return 'Your data';
+function sheetTitle(creditUrl: string | null): string {
+  return creditUrl ? 'Credit' : 'AI usage';
 }
 
 function buildSettingsRows(input: {
@@ -988,16 +987,18 @@ function SettingsHome({
                 ? '/account/connections'
                 : row.icon === 'billing'
                   ? '/account/billing'
-                  : row.icon === 'credit' && !creditUrl
-                    ? '/account/usage/ai'
-                    : undefined
+                  : row.icon === 'data'
+                    ? '/account/data'
+                    : row.icon === 'credit' && !creditUrl
+                      ? '/account/usage/ai'
+                      : undefined
             }
             icon={row.icon}
             key={row.icon}
             label={row.label}
             last={index === rows.length - 1}
             onOpen={() => {
-              if (row.icon !== 'tokens' && row.icon !== 'billing') onOpenSheet(row.icon);
+              if (row.icon === 'credit') onOpenSheet(row.icon);
             }}
             value={row.value}
           />
@@ -1396,7 +1397,7 @@ export function SettingsPage({
               rows={rows}
             />
             {sheet ? (
-              <Sheet title={sheetTitle(sheet, creditUrl)} onClose={() => setSheet(null)}>
+              <Sheet title={sheetTitle(creditUrl)} onClose={() => setSheet(null)}>
                 {sheetBodies[sheet]}
               </Sheet>
             ) : null}

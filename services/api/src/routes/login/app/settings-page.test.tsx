@@ -41,6 +41,8 @@ describe('SettingsPage profile', () => {
     expect(html).toContain('Your data');
     expect(html).not.toContain('AI usage ·');
     expect(html).toMatch(/<a[^>]*aria-label="Billing"[^>]*href="\/account\/billing"/);
+    expect(html).toMatch(/<a[^>]*aria-label="Your data"[^>]*href="\/account\/data"/);
+    expect(html).not.toMatch(/<button[^>]*aria-label="Your data"/);
   });
 
   it('links Connected assistants to the connections route instead of a sheet', () => {
