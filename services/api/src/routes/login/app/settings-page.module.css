@@ -14,51 +14,6 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.identityRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.avatar {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: var(--radius-xl);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: 17px;
-  font-weight: 700;
-}
-.nameInput {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius-lg);
-  outline: none;
-  color: var(--text-primary);
-  background: var(--secondary);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: -0.2px;
-}
-.nameInput:focus {
-  border-color: var(--primary);
-  background: var(--card);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
-}
-.email {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-.saveRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 .saveButton {
   margin: 0;
   padding: 6px 14px;
@@ -424,8 +379,8 @@
   border-radius: 8px;
 }
 
-/* The account home: a hero card with the editable profile and usage or
-   credit, one rounded list of rows, and sheets for the remaining rows. */
+/* The account home: one rounded list starting with the editable profile
+   rows, a credit hero when credit is on, and sheets for the remaining rows. */
 .page {
   --acc: var(--primary);
   --acc-ink: var(--primary-foreground);
@@ -464,11 +419,6 @@
   border-radius: var(--radius-xl);
   background: var(--card);
   text-align: left;
-}
-.profile {
-  flex: 1 1 280px;
-  min-width: 0;
-  max-width: 460px;
 }
 .heroLabel {
   margin: 0 0 4px;
@@ -585,6 +535,49 @@
   font-size: 22px;
   line-height: 1;
   opacity: 0.7;
+}
+.staticRow {
+  cursor: default;
+}
+.staticRow:hover,
+.staticRow:active {
+  background: transparent;
+}
+.profileRow {
+  flex-wrap: wrap;
+}
+.rowNameInput {
+  flex: 0 1 260px;
+  min-width: 120px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  text-align: right;
+}
+.rowNameInput::placeholder {
+  color: var(--text-secondary);
+}
+.rowNameInput:hover {
+  border-color: var(--control-border);
+}
+.rowNameInput:focus {
+  border-color: var(--primary);
+  background: var(--secondary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.profileRow .saveButton {
+  flex-shrink: 0;
+}
+.profileRow .saveStatus {
+  flex-shrink: 0;
+}
+.emailRow .navValue {
+  max-width: 68%;
 }
 .signOut {
   display: block;

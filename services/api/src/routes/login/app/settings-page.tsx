@@ -85,14 +85,6 @@ function clientLabel(client: OAuthClient): string {
   }
 }
 
-function getInitials(name: string, fallback: string): string {
-  const source = name.trim() || fallback;
-  const parts = source.split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
 const SIGN_IN_SCOPES = new Set(['openid', 'profile', 'email']);
 const SCOPE_LABELS: Record<string, string> = {
   career: 'Career',
@@ -234,15 +226,34 @@ async function copyToClipboard(text: string): Promise<boolean> {
 
 type PanelName = 'credit' | 'tokens' | 'data';
 type RowIcon = PanelName | 'plans';
+type GlyphName = RowIcon | 'name' | 'email';
 type SheetName = 'credit';
 type SaveStatus = { message: string; error?: boolean };
 
-const ICONS: Record<RowIcon, string> = {
+const ICONS: Record<GlyphName, string> = {
+  name: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0',
+  email: 'M4 6h16v12H4zM4 7l8 6 8-6',
   credit: 'M3 7h18v10H3zM3 11h18M7 15h3',
   plans: 'M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21V3ZM9 8h6M9 12h6M9 16h3',
   tokens: 'M15 7a4 4 0 1 1-3.5 6L4 20.5V17h3v-3h3l1.5-1.5A4 4 0 0 1 15 7Z',
   data: 'M12 4v10m0 0-4-4m4 4 4-4M5 19h14',
 };
+
+function RowIconTile({ icon }: { icon: GlyphName }) {
+  return (
+    <span aria-hidden="true" className={styles.iconTile}>
+      <svg fill="none" height="18" viewBox="0 0 24 24" width="18">
+        <path
+          d={ICONS[icon]}
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.8"
+        />
+      </svg>
+    </span>
+  );
+}
 
 function accountSectionPath(section: SettingsInit['section']): string {
   if (section === 'connections') return '/account/connections';
@@ -306,17 +317,7 @@ function NavRow({
 }) {
   const content = (
     <>
-      <span aria-hidden="true" className={styles.iconTile}>
-        <svg fill="none" height="18" viewBox="0 0 24 24" width="18">
-          <path
-            d={ICONS[icon]}
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="1.8"
-          />
-        </svg>
-      </span>
+      <RowIconTile icon={icon} />
       <span className={styles.navLabel}>{label}</span>
       <span className={styles.navValue}>{value}</span>
       <span aria-hidden="true" className={styles.chevron}>
@@ -397,9 +398,8 @@ function Sheet({
   );
 }
 
-function ProfilePanel({
+function ProfileRows({
   email,
-  initials,
   nameInput,
   nameChanged,
   saveStatus,
@@ -407,7 +407,6 @@ function ProfilePanel({
   onSave,
 }: {
   email: string;
-  initials: string;
   nameInput: string;
   nameChanged: boolean;
   saveStatus: SaveStatus | null;
@@ -415,35 +414,42 @@ function ProfilePanel({
   onSave: () => void;
 }) {
   return (
-    <section aria-label="Profile" className={`${styles.section} ${styles.profile}`}>
-      <div className={styles.identityRow}>
-        <span aria-hidden="true" className={styles.avatar}>
-          {initials}
-        </span>
+    <>
+      <div className={`${styles.navRow} ${styles.staticRow} ${styles.profileRow}`}>
+        <RowIconTile icon="name" />
+        <label className={styles.navLabel} htmlFor="account-name">
+          Name
+        </label>
         <input
           aria-label="Name"
-          className={styles.nameInput}
-          placeholder="Your name"
+          className={styles.rowNameInput}
+          id="account-name"
+          placeholder="Add your name"
           spellCheck={false}
           type="text"
           value={nameInput}
           onChange={(event) => onNameChange(event.target.value)}
         />
+        {nameChanged ? (
+          <button className={styles.saveButton} onClick={onSave} type="button">
+            Save
+          </button>
+        ) : null}
+        {saveStatus ? (
+          <p className={styles.saveStatus} data-error={saveStatus.error ? true : undefined}>
+            {saveStatus.message}
+          </p>
+        ) : null}
       </div>
-      <p className={styles.email}>{email || 'Not available'}</p>
-      <div className={styles.saveRow}>
-        <button className={styles.saveButton} hidden={!nameChanged} onClick={onSave} type="button">
-          Save
-        </button>
-        <p
-          className={styles.saveStatus}
-          data-error={saveStatus?.error ? true : undefined}
-          hidden={!saveStatus && !nameChanged}
-        >
-          {saveStatus?.message ?? ''}
-        </p>
+      <div
+        className={`${styles.navRow} ${styles.staticRow} ${styles.emailRow}`}
+        aria-label={`Email: ${email}`}
+      >
+        <RowIconTile icon="email" />
+        <span className={styles.navLabel}>Email</span>
+        <span className={styles.navValue}>{email || 'Not available'}</span>
       </div>
-    </section>
+    </>
   );
 }
 
@@ -942,25 +948,8 @@ function CreditHero({ creditUrl, creditPence }: { creditUrl: string; creditPence
   );
 }
 
-function AccountHero({
-  profile,
-  creditUrl,
-  creditPence,
-}: {
-  profile: ReactNode;
-  creditUrl: string | null;
-  creditPence: number | null;
-}) {
-  return (
-    <section className={styles.hero}>
-      {profile}
-      {creditUrl ? <CreditHero creditPence={creditPence} creditUrl={creditUrl} /> : null}
-    </section>
-  );
-}
-
 function SettingsHome({
-  profile,
+  profileRows,
   currentPlan,
   creditUrl,
   creditPence,
@@ -969,7 +958,7 @@ function SettingsHome({
   loginNextUrl,
   onOpenSheet,
 }: {
-  profile: ReactNode;
+  profileRows: ReactNode;
   currentPlan: AccountBillingCard | null;
   creditUrl: string | null;
   creditPence: number | null;
@@ -987,11 +976,16 @@ function SettingsHome({
       : undefined;
   return (
     <>
-      <AccountHero creditPence={creditPence} creditUrl={creditUrl} profile={profile} />
+      {creditUrl ? (
+        <section className={styles.hero}>
+          <CreditHero creditPence={creditPence} creditUrl={creditUrl} />
+        </section>
+      ) : null}
       {currentPlan ? (
         <PlanCard card={currentPlan} standalone {...(planLink ? { planLink } : {})} />
       ) : null}
       <div className={styles.card}>
+        {profileRows}
         {rows.map((row, index) => (
           <NavRow
             href={
@@ -1232,7 +1226,6 @@ export function SettingsPage({
 }: SettingsInit) {
   const name = user.name ?? '';
   const email = user.email ?? '';
-  const initials = getInitials(name, email);
   const {
     nameInput,
     setNameInput,
@@ -1303,10 +1296,9 @@ export function SettingsPage({
     usage,
     tokenCount,
   }).filter((row) => !(hidePlans && row.icon === 'plans'));
-  const profilePanel = (
-    <ProfilePanel
+  const profileRows = (
+    <ProfileRows
       email={email}
-      initials={initials}
       nameChanged={nameChanged}
       nameInput={nameInput}
       onNameChange={(value) => {
@@ -1411,7 +1403,7 @@ export function SettingsPage({
               embedded={embedded}
               loginNextUrl={loginNextUrl}
               onOpenSheet={setSheet}
-              profile={profilePanel}
+              profileRows={profileRows}
               rows={rows}
             />
             {sheet ? (

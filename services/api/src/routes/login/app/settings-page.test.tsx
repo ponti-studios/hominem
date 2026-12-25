@@ -60,14 +60,15 @@ const osmiumPlan: AccountBillingCard = {
 };
 
 describe('SettingsPage profile', () => {
-  it('renders the profile form directly on the account page', () => {
+  it('renders Name and Email rows above AI usage in the account list', () => {
     const html = renderAccount();
 
-    expect(html).toContain('aria-label="Profile"');
     expect(html).toContain('aria-label="Name"');
     expect(html).toContain('value="Ada Lovelace"');
-    expect(html).toContain('ada@example.com');
-    expect(html).not.toContain('aria-label="Profile: Ada Lovelace"');
+    expect(html).toMatch(/<div[^>]*aria-label="Email: ada@example.com"/);
+    expect(html.indexOf('>Name<')).toBeLessThan(html.indexOf('>Email<'));
+    expect(html.indexOf('>Email<')).toBeLessThan(html.indexOf('>AI usage<'));
+    expect(html).not.toContain('aria-label="Profile"');
     expect(html).not.toContain('<dialog');
   });
 
