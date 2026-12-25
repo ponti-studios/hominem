@@ -117,7 +117,7 @@ export function accountBillingModel(state: BillingState, name: string): AccountB
       period: '/mo',
       meta: subscription?.cancelAtPeriodEnd
         ? `Cancelled — access ends ${renews}. ${pounds(pricePence)} per month · ${aiAllowance} · ${mcpAllowance}.`
-        : `Renews ${renews}. ${pounds(pricePence)} per month${subscription?.founding ? ' · founding price locked' : ''} · ${aiAllowance} · ${mcpAllowance}.`,
+        : `Renews ${renews}. ${pounds(pricePence)} per month${plan === 'founding_core' ? ' · founding price locked' : ''} · ${aiAllowance} · ${mcpAllowance}.`,
       current: true,
       variant,
       ...(seal ? { seal } : {}),
@@ -129,7 +129,11 @@ export function accountBillingModel(state: BillingState, name: string): AccountB
 
   if (!osmium) {
     for (const tier of ['core', 'rhodium', 'iridium'] as const) {
-      const current = plan === tier || (tier === 'core' && plan === 'founding_core');
+      // Legacy AI matches Rhodium's price and allowance, so switching to Rhodium is not an offer.
+      const current =
+        plan === tier ||
+        (tier === 'core' && plan === 'founding_core') ||
+        (tier === 'rhodium' && plan === 'ai');
       if (current) continue;
       const pricePence = TIER_PRICES_PENCE[tier];
       const budget = publicTokenBudgets[tier];

@@ -112,6 +112,42 @@ describe('accountBillingModel', () => {
     expect(model.upgradeCards.map((card) => card.key)).toEqual(['rhodium', 'iridium']);
   });
 
+  it('does not label another tier as founding price locked after a Founding Core switch', () => {
+    const model = accountBillingModel(
+      billingState('rhodium', subscription({ tier: 'rhodium', pricePence: 1999, founding: true })),
+      'Dana',
+    );
+
+    expect(model.currentCard).toMatchObject({
+      key: 'rhodium',
+      name: 'Rhodium',
+      price: '£19.99',
+      variant: 'rhodium',
+      seal: { number: '45', symbol: 'Rh' },
+    });
+    expect(model.currentCard.meta).not.toContain('founding price locked');
+    expect(model.upgradeCards.map((card) => card.key)).toEqual(['core', 'iridium']);
+  });
+
+  it('treats legacy AI as Rhodium-equivalent and hides the duplicate Rhodium switch', () => {
+    const model = accountBillingModel(
+      billingState('ai', subscription({ tier: 'ai', pricePence: 1999 })),
+      'Dana',
+    );
+
+    expect(model.currentCard).toMatchObject({
+      key: 'ai',
+      name: 'AI',
+      price: '£19.99',
+      variant: 'core',
+      current: true,
+      action: { kind: 'cancel', label: 'Cancel' },
+    });
+    expect(model.currentCard.meta).toContain('8.5M AI tokens/month');
+    expect(model.currentCard.meta).not.toContain('founding price locked');
+    expect(model.upgradeCards.map((card) => card.key)).toEqual(['core', 'iridium']);
+  });
+
   it('uses the metallic surface and seal for active Rhodium and Iridium plans', () => {
     const rhodium = accountBillingModel(
       billingState('rhodium', subscription({ tier: 'rhodium', pricePence: 1999 })),

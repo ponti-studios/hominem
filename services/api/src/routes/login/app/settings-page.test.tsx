@@ -77,7 +77,8 @@ describe('SettingsPage profile', () => {
     expect(html).toContain('Connected assistants');
     expect(html).toContain('Your data');
     expect(html).not.toContain('AI usage ·');
-    expect(html).toMatch(/<a[^>]*aria-label="Billing"[^>]*href="\/account\/upgrade"/);
+    expect(html).toMatch(/<a[^>]*aria-label="Plans"[^>]*href="\/account\/upgrade"/);
+    expect(html).not.toContain('>Billing<');
     expect(html).toMatch(/<a[^>]*aria-label="Your data"[^>]*href="\/account\/data"/);
     expect(html).not.toMatch(/<button[^>]*aria-label="Your data"/);
   });
@@ -173,6 +174,7 @@ describe('SettingsPage current plan', () => {
     expect(html).toContain('action="/billing/cancel"');
     expect(html).toContain('>Cancel</button>');
     expect(html).toContain('href="/account/upgrade">Change plan</a>');
+    expect(html.indexOf('>Change plan</a>')).toBeLessThan(html.indexOf('>Cancel</button>'));
   });
 
   it('renders the Osmium membership without upgrade or cancel actions', () => {

@@ -200,14 +200,14 @@ function billingChangeErrorPage(): string {
   return page(
     'Plan change unavailable | Hominem',
     `<section class="billing-error" aria-labelledby="billing-error-title">
-       <header class="billing-error__header"><span class="billing-error__wordmark">Hominem</span><span class="billing-error__meta">Account / Billing</span></header>
+       <header class="billing-error__header"><span class="billing-error__wordmark">Hominem</span><span class="billing-error__meta">Account / Plans</span></header>
        <div class="billing-error__content" role="alert">
-         <p class="billing-error__eyebrow"><span class="billing-error__mark" aria-hidden="true">!</span> Billing / Update</p>
+         <p class="billing-error__eyebrow"><span class="billing-error__mark" aria-hidden="true">!</span> Plans / Update</p>
          <h1 id="billing-error-title">Could not change the plan.</h1>
-         <p class="billing-error__copy">The plan change didn’t complete. You can return to billing and try again.</p>
+         <p class="billing-error__copy">The plan change didn’t complete. You can return to plans and try again.</p>
          <a class="billing-error__button" href="/account/upgrade">Back to plans <span aria-hidden="true">↗</span></a>
        </div>
-       <footer class="billing-error__footer"><span>Hominem</span><span aria-hidden="true">/</span><span>Billing</span></footer>
+       <footer class="billing-error__footer"><span>Hominem</span><span aria-hidden="true">/</span><span>Plans</span></footer>
      </section>`,
     BRAND_FONTS,
   );
@@ -321,17 +321,18 @@ billingRoutes.get('/account/upgrade', async (c) => {
       if ('response' in deps) return deps.response;
     }
     const model = accountBillingModel(state, who.name);
-    const hasUpgrades = model.upgradeCards.length > 0;
     c.header('Cache-Control', 'no-store');
+    if (model.upgradeCards.length === 0) return c.redirect('/account', 303);
+    const isFree = model.currentCard.key === 'taster';
     return c.html(
       renderAuthShell({
         entry: 'account-billing',
         init: {
-          title: hasUpgrades ? 'Upgrade your plan' : 'Your plan',
+          title: isFree ? 'Upgrade your plan' : 'Change your plan',
           cards: model.upgradeCards,
           note: model.note,
         },
-        title: hasUpgrades ? 'Upgrade | Hominem' : 'Plan | Hominem',
+        title: isFree ? 'Upgrade | Hominem' : 'Change plan | Hominem',
       }),
     );
   } catch (error) {

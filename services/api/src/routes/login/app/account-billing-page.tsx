@@ -18,14 +18,22 @@ const SEAL_CLASS: Record<NonNullable<AccountBillingCard['variant']>, string> = {
   iridium: styles.iridiumSeal,
 };
 
-function PlanAction({ action }: { action: AccountBillingCard['action'] }) {
+function PlanAction({
+  action,
+  quiet = false,
+}: {
+  action: AccountBillingCard['action'];
+  quiet?: boolean;
+}) {
   if (action.kind === 'note') {
     return <p className={styles.meta}>{action.text}</p>;
   }
   if (action.kind === 'cancel') {
     return (
       <form action="/billing/cancel" className={styles.inline} method="post">
-        <button type="submit">{action.label}</button>
+        <button className={quiet ? styles.quietButton : undefined} type="submit">
+          {action.label}
+        </button>
       </form>
     );
   }
@@ -46,11 +54,11 @@ function PlanAction({ action }: { action: AccountBillingCard['action'] }) {
 export function PlanCard({
   card,
   standalone = false,
-  secondaryLink,
+  planLink,
 }: {
   card: AccountBillingCard;
   standalone?: boolean;
-  secondaryLink?: { href: string; label: string };
+  planLink?: { href: string; label: string };
 }) {
   const className = [
     styles.card,
@@ -80,12 +88,25 @@ export function PlanCard({
       </p>
       <p className={styles.meta}>{card.meta}</p>
       <div className={styles.planActions}>
-        <PlanAction action={card.action} />
-        {secondaryLink ? (
-          <a className={styles.secondaryLink} href={secondaryLink.href}>
-            {secondaryLink.label}
-          </a>
-        ) : null}
+        {card.action.kind === 'cancel' ? (
+          <>
+            {planLink ? (
+              <a className={styles.primaryLink} href={planLink.href}>
+                {planLink.label}
+              </a>
+            ) : null}
+            <PlanAction action={card.action} quiet={Boolean(planLink)} />
+          </>
+        ) : (
+          <>
+            <PlanAction action={card.action} />
+            {planLink ? (
+              <a className={styles.primaryLink} href={planLink.href}>
+                {planLink.label}
+              </a>
+            ) : null}
+          </>
+        )}
       </div>
     </section>
   );

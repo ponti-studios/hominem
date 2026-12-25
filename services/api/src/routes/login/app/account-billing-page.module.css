@@ -138,28 +138,30 @@
   display: grid;
   gap: 10px;
 }
-.secondaryLink {
+.primaryLink {
   display: inline-flex;
+  min-width: 160px;
   min-height: 44px;
   align-items: center;
   justify-content: center;
   padding: 0 16px;
-  border: 1px solid currentColor;
+  border: 1px solid var(--primary);
   border-radius: var(--radius-lg);
-  color: inherit;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.08em;
   text-decoration: none;
   text-transform: uppercase;
-  transition: background-color 0.15s ease;
+  transition: opacity 0.15s ease;
 }
-.secondaryLink:hover {
-  background: color-mix(in srgb, currentColor 12%, transparent);
+.primaryLink:hover {
+  opacity: 0.88;
 }
-.secondaryLink:focus-visible {
-  outline: 2px solid currentColor;
+.primaryLink:focus-visible {
+  outline: 2px solid var(--primary);
   outline-offset: 4px;
 }
 
@@ -200,6 +202,15 @@
   color: #171213;
 }
 .corePlan .inline button:hover {
+  background: #fff;
+  opacity: 1;
+}
+.corePlan .primaryLink {
+  border-color: #f1e7df;
+  background: #f1e7df;
+  color: #171213;
+}
+.corePlan .primaryLink:hover {
   background: #fff;
   opacity: 1;
 }
@@ -319,6 +330,30 @@
 }
 .iridiumPlan .inline button:focus-visible {
   outline-color: #f5f6f8;
+}
+.iridiumPlan .primaryLink {
+  border-color: #d9dde3;
+  background: #d9dde3;
+  color: #11151b;
+}
+.iridiumPlan .primaryLink:hover {
+  background: #f2f3f5;
+  opacity: 1;
+}
+.iridiumPlan .primaryLink:focus-visible {
+  outline-color: #f5f6f8;
+}
+.card .inline button.quietButton {
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+  background: transparent;
+  color: inherit;
+}
+.card .inline button.quietButton:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  opacity: 1;
+}
+.card .inline button.quietButton:focus-visible {
+  outline-color: currentColor;
 }
 .iridiumPlan .tag {
   background: #d9dde3;

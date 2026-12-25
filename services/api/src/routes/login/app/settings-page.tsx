@@ -233,13 +233,13 @@ async function copyToClipboard(text: string): Promise<boolean> {
 }
 
 type PanelName = 'credit' | 'tokens' | 'data';
-type RowIcon = PanelName | 'billing';
+type RowIcon = PanelName | 'plans';
 type SheetName = 'credit';
 type SaveStatus = { message: string; error?: boolean };
 
 const ICONS: Record<RowIcon, string> = {
   credit: 'M3 7h18v10H3zM3 11h18M7 15h3',
-  billing: 'M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21V3ZM9 8h6M9 12h6M9 16h3',
+  plans: 'M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21V3ZM9 8h6M9 12h6M9 16h3',
   tokens: 'M15 7a4 4 0 1 1-3.5 6L4 20.5V17h3v-3h3l1.5-1.5A4 4 0 0 1 15 7Z',
   data: 'M12 4v10m0 0-4-4m4 4 4-4M5 19h14',
 };
@@ -279,7 +279,7 @@ function buildSettingsRows(input: {
       label: input.creditUrl ? 'Credit' : 'AI usage',
       value: input.creditUrl ? creditValue : usageValue,
     },
-    { icon: 'billing', label: 'Billing', value: '' },
+    { icon: 'plans', label: 'Plans', value: '' },
     {
       icon: 'tokens',
       label: 'Connected assistants',
@@ -989,11 +989,7 @@ function SettingsHome({
     <>
       <AccountHero creditPence={creditPence} creditUrl={creditUrl} profile={profile} />
       {currentPlan ? (
-        <PlanCard
-          card={currentPlan}
-          standalone
-          {...(planLink ? { secondaryLink: planLink } : {})}
-        />
+        <PlanCard card={currentPlan} standalone {...(planLink ? { planLink } : {})} />
       ) : null}
       <div className={styles.card}>
         {rows.map((row, index) => (
@@ -1001,7 +997,7 @@ function SettingsHome({
             href={
               row.icon === 'tokens'
                 ? '/account/connections'
-                : row.icon === 'billing'
+                : row.icon === 'plans'
                   ? '/account/upgrade'
                   : row.icon === 'data'
                     ? '/account/data'
