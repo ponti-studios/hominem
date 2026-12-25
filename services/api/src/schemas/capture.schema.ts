@@ -14,9 +14,6 @@ const brainDumpNoteDraftSchema = z.object({
   content: z.string().trim().min(1).max(50000),
 });
 
-export const BrainDumpTaskDraftSchema = brainDumpTaskDraftSchema;
-export const BrainDumpNoteDraftSchema = brainDumpNoteDraftSchema;
-
 export const BrainDumpProposalSchema = z.object({
   tasks: z.array(brainDumpTaskDraftSchema).max(20),
   notes: z.array(brainDumpNoteDraftSchema).max(20),
@@ -60,10 +57,3 @@ export const BrainDumpCommitOutputSchema = z.object({
 });
 
 export const BrainDumpCaptureParamSchema = z.object({ captureId: z.uuid() });
-
-export const BrainDumpCaptureStateSchema = z.object({
-  captureId: z.uuid(),
-  status: z.enum(['draft', 'saved']),
-  proposal: BrainDumpProposalSchema,
-  result: BrainDumpCommitOutputSchema.nullable(),
-});

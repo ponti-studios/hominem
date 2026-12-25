@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { throwIfFailed } from './use-tasks';
 
-export const chatCostKey = (chatId: string, revision: number) =>
+const chatCostKey = (chatId: string, revision: number) =>
   ['chats', 'usage', chatId, revision] as const;
 
 export function useChatCost(chatId: string | undefined, revision = 0) {
