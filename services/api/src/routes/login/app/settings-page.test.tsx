@@ -50,4 +50,57 @@ describe('SettingsPage profile', () => {
     );
     expect(html).not.toMatch(/<button[^>]*aria-label="Connected assistants/);
   });
+
+  it('uses the Omiro logo without the account header meta label', () => {
+    const html = renderAccount();
+
+    expect(html).toMatch(/<a[^>]*aria-label="Omiro"[^>]*href="\/account"/);
+    expect(html).toMatch(/<img[^>]*src="[^"]*omiro-logo[^"]*"/);
+    expect(html).not.toMatch(/<span[^>]*>Account<\/span>/);
+  });
+});
+
+describe('SettingsPage permissions', () => {
+  it('renders connected-app permissions as readable groups instead of JSON', () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(['oauth-clients'], {
+      clients: [
+        {
+          clientId: 'muse',
+          name: 'Muse',
+          uri: null,
+          icon: null,
+          scopes: [
+            'offline_access',
+            'openid',
+            'career:read',
+            'career:write',
+            'finance:read',
+            'finance:read',
+          ],
+          authorizedAt: '2026-12-17T00:00:00.000Z',
+        },
+      ],
+    });
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={queryClient}>
+        <SettingsPage
+          creditPence={null}
+          creditUrl={null}
+          embedded={false}
+          loginNextUrl="/account/connections"
+          section="connections"
+          user={{ id: 'u1', name: 'Ada Lovelace', email: 'ada@example.com' }}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(html).toContain('>Offline access<');
+    expect(html).toContain('>Career<');
+    expect(html).toContain('>Finance<');
+    expect(html).toContain('>read<');
+    expect(html).toContain('>write<');
+    expect(html).not.toContain('career:read');
+    expect(html).not.toContain('["');
+  });
 });

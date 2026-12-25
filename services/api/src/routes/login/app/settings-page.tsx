@@ -92,8 +92,74 @@ function getInitials(name: string, fallback: string): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
-function scopeLabel(token: McpToken): string {
-  return token.scopes.length === 0 ? 'All scopes' : token.scopes.join(', ');
+const SIGN_IN_SCOPES = new Set(['openid', 'profile', 'email']);
+const SCOPE_LABELS: Record<string, string> = {
+  career: 'Career',
+  collections: 'Collections',
+  finance: 'Finance',
+  health: 'Health',
+  mcp: 'MCP',
+  media: 'Media',
+  memory: 'Memory',
+  notes: 'Notes',
+  offline_access: 'Offline access',
+  people: 'People',
+  places: 'Places',
+  possessions: 'Possessions',
+  social: 'Social',
+  tags: 'Tags',
+  task: 'Tasks',
+  travel: 'Travel',
+};
+
+type PermissionGroup = { label: string; levels: string[] };
+
+function humanizeScope(value: string): string {
+  return value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function permissionGroups(scopes: string[]): PermissionGroup[] {
+  const groups = new Map<string, PermissionGroup>();
+  for (const raw of scopes) {
+    const scope = raw.trim();
+    if (!scope || SIGN_IN_SCOPES.has(scope)) continue;
+    const [domain, action] = scope.split(':');
+    const key = domain || scope;
+    const group = groups.get(key) ?? {
+      label: SCOPE_LABELS[key] ?? humanizeScope(key),
+      levels: [],
+    };
+    if (action && !group.levels.includes(action)) group.levels.push(action);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}
+
+function scopeLevel(level: string): 'read' | 'write' | 'other' {
+  if (level === 'read') return 'read';
+  if (level === 'write') return 'write';
+  return 'other';
+}
+
+function PermissionGroups({ scopes, emptyLabel }: { scopes: string[]; emptyLabel?: string }) {
+  const groups = permissionGroups(scopes);
+  if (groups.length === 0) {
+    return emptyLabel ? <span className={styles.tokenMeta}>{emptyLabel}</span> : null;
+  }
+  return (
+    <ul aria-label="Permissions" className={styles.scopeList}>
+      {groups.map((group) => (
+        <li className={styles.scopeItem} key={group.label}>
+          <span className={styles.scopeName}>{group.label}</span>
+          {group.levels.map((level) => (
+            <span className={styles.scopeLevel} data-level={scopeLevel(level)} key={level}>
+              {level}
+            </span>
+          ))}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function copyTextLegacy(text: string): boolean {
@@ -484,10 +550,8 @@ function ConnectedClientsSection({
           <li className={styles.tokenItem} key={client.clientId}>
             <div className={styles.tokenIdentity}>
               <span className={styles.tokenName}>{clientLabel(client)}</span>
-              <span className={styles.tokenMeta}>
-                {client.scopes.length ? client.scopes.join(', ') : 'No scopes'} · connected{' '}
-                {formatDay(client.authorizedAt)}
-              </span>
+              <span className={styles.tokenMeta}>Connected {formatDay(client.authorizedAt)}</span>
+              <PermissionGroups emptyLabel="No data permissions" scopes={client.scopes} />
             </div>
             {clientRevokeAsk === client.clientId ? (
               <button
@@ -535,8 +599,10 @@ function TokensListSection({
           <div className={styles.tokenIdentity}>
             <span className={styles.tokenName}>{token.name}</span>
             <span className={styles.tokenMeta}>
-              {token.tokenPrefix}… · {scopeLabel(token)} · {usedLabel(token.lastUsedAt)}
+              {token.tokenPrefix}… · {token.scopes.length === 0 ? 'All scopes' : 'Scoped access'} ·{' '}
+              {usedLabel(token.lastUsedAt)}
             </span>
+            {token.scopes.length > 0 ? <PermissionGroups scopes={token.scopes} /> : null}
           </div>
           {revokeAsk === token.id ? (
             <button

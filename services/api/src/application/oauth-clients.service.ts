@@ -27,6 +27,24 @@ type ClientQueryRow = {
   authorizedAt: Date | string;
 };
 
+function parseScopes(raw: string | null): string[] {
+  const value = raw?.trim();
+  if (!value) return [];
+  if (value.startsWith('[')) {
+    try {
+      const parsed: unknown = JSON.parse(value);
+      if (Array.isArray(parsed)) {
+        return parsed.filter(
+          (scope): scope is string => typeof scope === 'string' && scope.length > 0,
+        );
+      }
+    } catch {
+      // Fall through to whitespace-separated scopes.
+    }
+  }
+  return value.split(/\s+/).filter(Boolean);
+}
+
 export async function listOAuthClients(input: { userId: string }): Promise<OAuthClientRow[]> {
   const { rows } = await sql<ClientQueryRow>`
     with granted as (
@@ -61,7 +79,7 @@ export async function listOAuthClients(input: { userId: string }): Promise<OAuth
     name: row.name,
     uri: row.uri,
     icon: row.icon,
-    scopes: row.scopes?.split(' ').filter(Boolean) ?? [],
+    scopes: parseScopes(row.scopes),
     authorizedAt: new Date(row.authorizedAt).toISOString(),
   }));
 }

@@ -1,6 +1,8 @@
 // @jsxImportSource react
 import type { ReactNode } from 'react';
 
+import logo from './omiro-logo.png';
+
 import styles from './account-shell.module.css';
 
 const links = [
@@ -15,10 +17,9 @@ export function AccountShell({ active, children }: { active: string; children: R
   return (
     <div className={styles.root}>
       <header className={styles.header}>
-        <a className={styles.wordmark} href="/account">
-          Hominem
+        <a aria-label="Omiro" className={styles.wordmark} href="/account">
+          <img alt="" aria-hidden="true" className={styles.logo} src={logo} />
         </a>
-        <span className={styles.meta}>Account</span>
       </header>
       <nav aria-label="Account" className={styles.nav}>
         {links.map((link) => (

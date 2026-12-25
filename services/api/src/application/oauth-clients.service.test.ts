@@ -56,7 +56,7 @@ afterAll(async () => {
 describe('oauth clients service', () => {
   it('lists clients granted through consent or a live refresh token, scoped to the user', async () => {
     await pool.query(
-      `INSERT INTO "oauthConsent" (id, "clientId", "userId", scopes) VALUES ($1, $2, $3, 'openid mcp:read')`,
+      `INSERT INTO "oauthConsent" (id, "clientId", "userId", scopes) VALUES ($1, $2, $3, '["openid","mcp:read"]')`,
       [randomUUID(), clientA, userId],
     );
     await addRefresh(userId, clientB);
@@ -67,6 +67,9 @@ describe('oauth clients service', () => {
     expect(clients.find((c) => c.clientId === clientA)).toMatchObject({
       name: 'Client A',
       scopes: ['openid', 'mcp:read'],
+    });
+    expect(clients.find((c) => c.clientId === clientB)).toMatchObject({
+      scopes: ['openid', 'offline_access'],
     });
 
     const others = await listOAuthClients({ userId: otherId });
