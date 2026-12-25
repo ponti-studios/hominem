@@ -1,5 +1,5 @@
 // Keep telemetry privacy-safe: never put OTLP/New Relic credentials in web/mobile bundles or log prompts, messages, emails, user IDs or provider bodies.
-import { context, metrics, propagation, trace } from '@opentelemetry/api';
+import { context, metrics, propagation, trace, type Meter } from '@opentelemetry/api';
 import { logs, type LogAttributes } from '@opentelemetry/api-logs';
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import { W3CTraceContextPropagator } from '@opentelemetry/core';
@@ -116,6 +116,22 @@ function safeLogValue(key: string, value: string | number | boolean) {
     .replace(/\/\d{4,}(?=\/|$)/g, '/:id');
 }
 
+// Fly only charts whole-machine memory, so these show what the Node process itself is holding.
+function observeProcessMemory(meter: Meter) {
+  const gauges = [
+    ['process.memory.usage', 'rss'],
+    ['nodejs.memory.heap_used', 'heapUsed'],
+    ['nodejs.memory.heap_total', 'heapTotal'],
+    ['nodejs.memory.external', 'external'],
+  ] as const;
+
+  for (const [name, field] of gauges) {
+    meter
+      .createObservableGauge(name, { unit: 'By' })
+      .addCallback((result) => result.observe(process.memoryUsage()[field]));
+  }
+}
+
 let exportFailureGuardInstalled = false;
 
 function installExportFailureGuard() {
@@ -192,7 +208,10 @@ export function initTelemetry(config: TelemetryConfig) {
         ],
       })
     : null;
-  if (meterProvider) metrics.setGlobalMeterProvider(meterProvider);
+  if (meterProvider) {
+    metrics.setGlobalMeterProvider(meterProvider);
+    observeProcessMemory(meterProvider.getMeter(config.serviceName, config.serviceVersion));
+  }
 
   const loggerProvider = logsEndpoint
     ? new LoggerProvider({
