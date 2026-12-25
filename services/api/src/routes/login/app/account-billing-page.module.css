@@ -165,6 +165,66 @@
   outline-offset: 4px;
 }
 
+/* Titanium (free) */
+.titaniumPlan {
+  border-color: #8495a6;
+  background:
+    repeating-linear-gradient(112deg, #ffffff3d 0 1px, #1423340b 1px 5px),
+    radial-gradient(ellipse at 84% 14%, #f8fcffe6 0%, #d1e0ed00 38%),
+    linear-gradient(134deg, #8194a7 0%, #dbe5ee 28%, #91a4b6 52%, #e8eff5 75%, #75899d 100%);
+  color: #12202d;
+}
+.titaniumPlan::after {
+  position: absolute;
+  top: -84px;
+  right: -78px;
+  width: 244px;
+  height: 244px;
+  border: 1px solid #33485b38;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 14px #ffffff42,
+    0 0 0 32px #2c405312,
+    0 0 0 56px #ffffff30;
+  content: '';
+  pointer-events: none;
+}
+.titaniumPlan .price,
+.titaniumPlan .pricePeriod {
+  color: #12202d;
+}
+.titaniumPlan .meta {
+  color: #334657;
+}
+.titaniumPlan .inline button {
+  border-color: #1a2c3d;
+  background: #1a2c3d;
+  color: #eff5fa;
+}
+.titaniumPlan .inline button:hover {
+  background: #243b50;
+  opacity: 1;
+}
+.titaniumPlan .inline button:focus-visible {
+  outline-color: #1a2c3d;
+}
+.titaniumPlan .primaryLink {
+  border-color: #1a2c3d;
+  background: #1a2c3d;
+  color: #eff5fa;
+}
+.titaniumPlan .primaryLink:hover {
+  background: #243b50;
+  opacity: 1;
+}
+.titaniumPlan .primaryLink:focus-visible {
+  outline-color: #1a2c3d;
+}
+.titaniumPlan .tag {
+  background: #1a2c3d;
+  color: #eff5fa;
+}
+
 /* Core (shared by Core and Founding Core) */
 .corePlan {
   border-color: #7b3929;
@@ -385,6 +445,19 @@
   font-size: 28px;
   font-weight: 500;
   line-height: 1;
+}
+.titaniumSeal {
+  border-color: #9fb0c433;
+  background: linear-gradient(
+    145deg,
+    #f8fbfd 0%,
+    #c1ceda 28%,
+    #8d9daf 48%,
+    #e6eef5 72%,
+    #9aabbc 100%
+  );
+  box-shadow: inset 0 0 0 1px #ffffff55;
+  color: #152534;
 }
 .osmiumSeal {
   background: linear-gradient(145deg, #e1e4e9, #777e88 46%, #d6d9de);

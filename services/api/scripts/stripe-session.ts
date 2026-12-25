@@ -96,7 +96,7 @@ function userIdFromSignInResponse(body: unknown): string | null {
 }
 
 /** Reads the allowance the app itself renders for the signed-in account, or null. The paid
- * plan card shows "3.9M AI tokens/month"; the Taster card shows "up to 1M AI tokens, …".
+ * plan card shows "3.9M AI tokens/month"; the Titanium card shows "up to 1M AI tokens, …".
  * The subscribe-list cards say "AI tokens each month" and never match. */
 export async function readReportedAiTokens(origin: string, cookie: string): Promise<number | null> {
   const response = await fetch(`${origin}/account`, { headers: { cookie, origin } });

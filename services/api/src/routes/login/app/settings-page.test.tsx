@@ -26,10 +26,12 @@ function renderAccount(currentPlan: AccountBillingCard | null = null, unlimitedP
 
 const tasterPlan: AccountBillingCard = {
   key: 'taster',
-  name: 'Taster',
+  name: 'Titanium',
   price: '£0',
   meta: 'Up to 1M AI tokens, 50 messages and 500 MCP tool calls a month.',
   current: true,
+  variant: 'titanium',
+  seal: { number: '22', symbol: 'Ti' },
   action: { kind: 'note', text: 'Your current plan.' },
 };
 
@@ -160,10 +162,13 @@ describe('SettingsPage permissions', () => {
 });
 
 describe('SettingsPage current plan', () => {
-  it('renders the Taster card on the account home with an upgrade link', () => {
+  it('renders the Titanium card on the account home with an upgrade link', () => {
     const html = renderAccount(tasterPlan);
 
-    expect(html).toContain('aria-label="Taster plan"');
+    expect(html).toContain('aria-label="Titanium plan"');
+    expect(html).toContain('>Titanium</h2>');
+    expect(html).toContain('<small>22</small>');
+    expect(html).toContain('<strong>Ti</strong>');
     expect(html).toContain('Your current plan.');
     expect(html).toContain('href="/account/upgrade">Upgrade</a>');
     expect(html).not.toContain('action="/billing/checkout"');

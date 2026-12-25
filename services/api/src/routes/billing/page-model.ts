@@ -10,7 +10,7 @@ type AccountBillingCardModel = {
   meta: string;
   current: boolean;
   tag?: string;
-  variant?: 'osmium' | 'core' | 'rhodium' | 'iridium';
+  variant?: 'osmium' | 'titanium' | 'core' | 'rhodium' | 'iridium';
   seal?: { number: string; symbol: string };
   action:
     | {
@@ -32,7 +32,7 @@ type AccountBillingPageModel = {
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' });
 
 const PLAN_NAMES: Record<Plan, string> = {
-  taster: 'Taster',
+  taster: 'Titanium',
   core: 'Core',
   ai: 'AI',
   founding_core: 'Founding Core',
@@ -83,10 +83,12 @@ export function accountBillingModel(state: BillingState, name: string): AccountB
   } else if (!paid) {
     currentCard = {
       key: 'taster',
-      name: 'Taster',
+      name: 'Titanium',
       price: '£0',
       meta: `Up to ${state.limits.aiTokensPerMonth ? formatTokens(state.limits.aiTokensPerMonth) : 'unlimited'} AI tokens, ${state.limits.chatMessagesPerMonth?.toLocaleString('en-GB') ?? 'unlimited'} messages and ${state.limits.skillCallsPerMonth?.toLocaleString('en-GB') ?? 'unlimited'} MCP tool calls a month.`,
       current: plan === 'taster',
+      variant: 'titanium',
+      seal: { number: '22', symbol: 'Ti' },
       action: { kind: 'note', text: 'Your current plan.' },
     };
   } else {

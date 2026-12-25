@@ -28,7 +28,7 @@ const CANCELLED_HTML =
   'Your plan Cancelled — access ends 21 December. Your current plan. Subscribe Core £9.99/mo';
 
 /** The billing page once the period has lapsed: the Taster card, and no paid plan. */
-const TASTER_HTML = 'Your plan Taster Your current plan. Subscribe Core £9.99/mo';
+const TASTER_HTML = 'Your plan Titanium Your current plan. Subscribe Core £9.99/mo';
 
 function afterCreate(overrides: Partial<StripeTestObservation> = {}): StripeTestObservation {
   return { subscription: subscription(), reportedAiTokens: 3_900_000, ...overrides };

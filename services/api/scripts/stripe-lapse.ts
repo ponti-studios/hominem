@@ -2,7 +2,7 @@
  * One-command Test Clock lapse verification: seeds a disposable
  * account, starts a Core subscription under a Stripe Test Clock through the same metadata
  * contract a checkout produces, cancels through the real app, then advances the clock past
- * the period end and asserts the account falls back to Taster with access retained until
+ * the period end and asserts the account falls back to Titanium with access retained until
  * then. Judgement lives in the tested pure module; this script is the I/O relay.
  *
  * Usage: just billing stripe-lapse
@@ -258,7 +258,7 @@ async function main(): Promise<void> {
     },
   );
   console.log(
-    '\n✓ Test Clock lapse verified: cancel retains access, the lapse falls back to Taster.',
+    '\n✓ Test Clock lapse verified: cancel retains access, the lapse falls back to Titanium.',
   );
 }
 
