@@ -22,7 +22,7 @@ export interface StripeLapseObservation {
   subscription: BillingSubscriptionRecord | null;
   /** The AI-token allowance the app itself reports for the account, or null when unreadable. */
   reportedAiTokens: number | null;
-  /** The rendered /account/billing page, for the states only the page can show. */
+  /** The rendered /account page, for the states only the page can show. */
   billingHtml: string;
 }
 

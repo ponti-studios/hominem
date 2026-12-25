@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   handler: vi.fn<(request: Request) => Promise<Response>>(),
+  billingState: vi.fn(),
 }));
 
 vi.mock('../auth/trusted-origins', () => ({
@@ -29,6 +30,14 @@ vi.mock('../env', () => ({
   },
 }));
 
+vi.mock('../application/billing.runtime', () => ({
+  billingRules: () => ({}),
+}));
+
+vi.mock('../application/billing.service', () => ({
+  billingState: mocks.billingState,
+}));
+
 import { loginRoutes } from './login';
 
 const oauthQuery = new URLSearchParams({
@@ -42,11 +51,28 @@ function createApp() {
   return new Hono().route('/', loginRoutes);
 }
 
+function billingState(plan = 'taster') {
+  return {
+    plan,
+    subscription: null,
+    membership: null,
+    limits: {
+      aiTokensPerMonth: 1_000_000,
+      chatMessagesPerMonth: 50,
+      skillCallsPerMonth: 500,
+    },
+    usage: { chatMessages: 0, skillCalls: 0 },
+    periodStart: '2026-12-01T00:00:00.000Z',
+  };
+}
+
 describe('API login route', () => {
   beforeEach(() => {
     mocks.getSession.mockReset();
     mocks.handler.mockReset();
+    mocks.billingState.mockReset();
     mocks.getSession.mockResolvedValue(null);
+    mocks.billingState.mockResolvedValue(billingState());
   });
 
   it('renders the API-hosted OTP form for an OAuth authorization request', async () => {
@@ -288,7 +314,7 @@ describe('API login route', () => {
     expect(html).toContain('/src/routes/login/app/entries/login.tsx');
   });
 
-  it('renders the account page for a signed-in session', async () => {
+  it('renders the account page with the current plan card for a signed-in session', async () => {
     mocks.getSession.mockResolvedValue({
       user: { id: 'u1', name: 'Ada Lovelace', email: 'ada@example.com' },
     });
@@ -300,7 +326,47 @@ describe('API login route', () => {
     expect(html).toContain('<div id="root">');
     expect(html).toContain('"name":"Ada Lovelace"');
     expect(html).toContain('"email":"ada@example.com"');
+    expect(html).toContain('"currentPlan":');
+    expect(html).toContain('"key":"taster"');
+    expect(html).toContain('"action":{"kind":"note","text":"Your current plan."}');
     expect(html).toContain('/src/routes/login/app/entries/settings.tsx');
+    expect(mocks.billingState).toHaveBeenCalledOnce();
+  });
+
+  it('passes an active paid plan to the account page with its cancel action', async () => {
+    mocks.getSession.mockResolvedValue({
+      user: { id: 'u1', name: 'Ada Lovelace', email: 'ada@example.com' },
+    });
+    mocks.billingState.mockResolvedValue({
+      ...billingState('core'),
+      subscription: {
+        userId: 'u1',
+        tier: 'core',
+        status: 'active',
+        stripeCustomerId: 'cus_1',
+        stripeSubscriptionId: 'sub_1',
+        pricePence: 999,
+        founding: false,
+        currentPeriodEnd: '2027-01-14T00:00:00.000Z',
+        cancelAtPeriodEnd: false,
+        createdAt: '2026-12-01T00:00:00.000Z',
+        updatedAt: '2026-12-01T00:00:00.000Z',
+      },
+      limits: {
+        aiTokensPerMonth: 3_900_000,
+        chatMessagesPerMonth: null,
+        skillCallsPerMonth: null,
+      },
+    });
+
+    const response = await createApp().request('http://localhost/account');
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(html).toContain('"key":"core"');
+    expect(html).toContain('"variant":"core"');
+    expect(html).toContain('"action":{"kind":"cancel","label":"Cancel"}');
+    expect(html).toContain('Renews 14 January 2027.');
   });
 
   it('signs the app web view in with a one-time token, then lands on the account page', async () => {

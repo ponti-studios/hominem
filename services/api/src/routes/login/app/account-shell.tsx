@@ -8,7 +8,7 @@ import styles from './account-shell.module.css';
 const links = [
   { href: '/account', label: 'Account' },
   { href: '/account/usage', label: 'Usage' },
-  { href: '/account/billing', label: 'Billing' },
+  { href: '/account/upgrade', label: 'Billing' },
   { href: '/account/connections', label: 'Connections' },
   { href: '/account/data', label: 'Data' },
 ];

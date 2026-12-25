@@ -1,14 +1,13 @@
 /**
- * The pay surface and Stripe's subscription webhook. A person reaches /billing from the app; the
- * page offers Taster, Core, Rhodium, and Iridium, starts a Checkout, and lets subscribers change or
- * cancel. Stripe's webhook is the only writer of account state (see application/billing.ts).
+ * The pay surface and Stripe's subscription webhook. A person reaches /account/upgrade from the
+ * account page; that route offers the other plans, starts a Checkout, and lets subscribers change
+ * or cancel. Stripe's webhook is the only writer of account state (see application/billing.ts).
  */
 import { logger } from '@hominem/telemetry';
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 
 import { getMonthlyUsageStatus } from '../../application/ai-usage.service';
-import { TIER_PRICES_PENCE, type Plan } from '../../application/billing';
 import { billingDeps, billingRules, billingWebhookSecret } from '../../application/billing.runtime';
 import {
   billingState,
@@ -17,26 +16,14 @@ import {
   handleBillingEvent,
   startSubscriptionCheckout,
   type BillingDeps,
-  type BillingState,
 } from '../../application/billing.service';
 import { verifyStripeSignature } from '../../application/stripe';
 import { env } from '../../env';
 import type { AppEnv } from '../../server';
 import { renderAuthShell } from '../login/app-shell';
+import { accountBillingModel } from './page-model';
 
 export const billingRoutes = new Hono<AppEnv>();
-
-const DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' });
-
-const PLAN_NAMES: Record<Plan, string> = {
-  taster: 'Taster',
-  core: 'Core',
-  ai: 'AI',
-  founding_core: 'Founding Core',
-  rhodium: 'Rhodium',
-  iridium: 'Iridium',
-  osmium: 'Osmium',
-};
 
 function originFor(c: Context): string {
   const url = new URL(env.API_URL);
@@ -44,21 +31,6 @@ function originFor(c: Context): string {
   url.hostname = requestUrl.hostname;
   url.port = requestUrl.port;
   return url.origin;
-}
-
-function pounds(pence: number): string {
-  return `£${(pence / 100).toFixed(2)}`;
-}
-
-function formatTokens(tokens: number): string {
-  return tokens >= 1_000_000 ? `${tokens / 1_000_000}M` : tokens.toLocaleString('en-GB');
-}
-
-function dateLabel(iso: string | null | undefined): string {
-  if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return DATE_FORMATTER.format(date);
 }
 
 function escapeHtml(value: string): string {
@@ -233,7 +205,7 @@ function billingChangeErrorPage(): string {
          <p class="billing-error__eyebrow"><span class="billing-error__mark" aria-hidden="true">!</span> Billing / Update</p>
          <h1 id="billing-error-title">Could not change the plan.</h1>
          <p class="billing-error__copy">The plan change didn’t complete. You can return to billing and try again.</p>
-         <a class="billing-error__button" href="/account/billing">Back to billing <span aria-hidden="true">↗</span></a>
+         <a class="billing-error__button" href="/account/upgrade">Back to plans <span aria-hidden="true">↗</span></a>
        </div>
        <footer class="billing-error__footer"><span>Hominem</span><span aria-hidden="true">/</span><span>Billing</span></footer>
      </section>`,
@@ -241,133 +213,10 @@ function billingChangeErrorPage(): string {
   );
 }
 
-function accountBillingInit(state: BillingState, name: string) {
-  const plan = state.plan;
-  const osmium = plan === 'osmium';
-  const paid = plan !== 'taster' && !osmium;
-  const subscription = state.subscription;
-  type Card = {
-    key: string;
-    name: string;
-    price: string;
-    period?: string;
-    meta: string;
-    current: boolean;
-    tag?: string;
-    variant?: 'osmium' | 'core' | 'rhodium' | 'iridium';
-    seal?: { number: string; symbol: string };
-    action:
-      | {
-          kind: 'checkout' | 'change';
-          tier: 'core' | 'rhodium' | 'iridium';
-          label: string;
-          secondary?: boolean;
-        }
-      | { kind: 'cancel'; label: string }
-      | { kind: 'note'; text: string };
-  };
-  const cards: Card[] = [];
-  const publicTokenBudgets = { core: 3_900_000, rhodium: 8_500_000, iridium: 18_000_000 } as const;
-  if (osmium) {
-    cards.push({
-      key: 'osmium',
-      name: 'Osmium Membership',
-      price: 'Complimentary',
-      meta: 'Unlimited messages, MCP tools and AI usage. No recurring charge.',
-      current: true,
-      variant: 'osmium',
-      seal: { number: '76', symbol: 'Os' },
-      tag: 'Your membership',
-      action: {
-        kind: 'note',
-        text: 'A rare tier. Yours for as long as it’s assigned to your account.',
-      },
-    });
-  } else if (!paid) {
-    cards.push({
-      key: 'taster',
-      name: 'Taster',
-      price: '£0',
-      meta: `Up to ${state.limits.aiTokensPerMonth ? formatTokens(state.limits.aiTokensPerMonth) : 'unlimited'} AI tokens, ${state.limits.chatMessagesPerMonth?.toLocaleString('en-GB') ?? 'unlimited'} messages and ${state.limits.skillCallsPerMonth?.toLocaleString('en-GB') ?? 'unlimited'} MCP tool calls a month.`,
-      current: plan === 'taster',
-      action: { kind: 'note', text: 'Your current plan.' },
-    });
-  } else {
-    const renews = dateLabel(subscription?.currentPeriodEnd);
-    const pricePence = subscription?.pricePence ?? TIER_PRICES_PENCE.core;
-    const aiAllowance =
-      state.limits.aiTokensPerMonth === null
-        ? 'unlimited AI usage'
-        : `${formatTokens(state.limits.aiTokensPerMonth)} AI tokens/month`;
-    const mcpAllowance =
-      state.limits.skillCallsPerMonth === null
-        ? 'unlimited MCP calls'
-        : `${state.limits.skillCallsPerMonth.toLocaleString('en-GB')} MCP calls/month`;
-    const variant: 'core' | 'rhodium' | 'iridium' =
-      plan === 'rhodium' ? 'rhodium' : plan === 'iridium' ? 'iridium' : 'core';
-    const seal =
-      plan === 'founding_core'
-        ? { number: '26', symbol: 'Fe' }
-        : plan === 'rhodium'
-          ? { number: '45', symbol: 'Rh' }
-          : plan === 'iridium'
-            ? { number: '77', symbol: 'Ir' }
-            : undefined;
-    cards.push({
-      key: plan,
-      name: PLAN_NAMES[plan],
-      price: pounds(pricePence),
-      period: '/mo',
-      meta: subscription?.cancelAtPeriodEnd
-        ? `Cancelled — access ends ${renews}. ${pounds(pricePence)} per month · ${aiAllowance} · ${mcpAllowance}.`
-        : `Renews ${renews}. ${pounds(pricePence)} per month${subscription?.founding ? ' · founding price locked' : ''} · ${aiAllowance} · ${mcpAllowance}.`,
-      current: true,
-      variant,
-      ...(seal ? { seal } : {}),
-      action: subscription?.cancelAtPeriodEnd
-        ? { kind: 'note', text: 'Your current plan.' }
-        : { kind: 'cancel', label: 'Cancel' },
-    });
-  }
-  if (!osmium) {
-    for (const tier of ['core', 'rhodium', 'iridium'] as const) {
-      const current = plan === tier || (tier === 'core' && plan === 'founding_core');
-      if (current) continue;
-      const pricePence = TIER_PRICES_PENCE[tier];
-      const budget = publicTokenBudgets[tier];
-      const name = tier[0]!.toUpperCase() + tier.slice(1);
-      cards.push({
-        key: tier,
-        name,
-        price: pounds(pricePence),
-        period: '/mo',
-        meta: `${formatTokens(budget)} AI tokens each month.`,
-        current: false,
-        variant: tier === 'core' ? 'core' : tier,
-        ...(tier === 'rhodium'
-          ? { seal: { number: '45', symbol: 'Rh' } }
-          : tier === 'iridium'
-            ? { seal: { number: '77', symbol: 'Ir' } }
-            : {}),
-        action: paid
-          ? {
-              kind: 'change',
-              tier,
-              label: `Switch to ${name}`,
-              secondary: true,
-            }
-          : { kind: 'checkout', tier, label: 'Subscribe' },
-      });
-    }
-  }
-  const note = `${osmium ? 'Your Osmium membership is complimentary and unlimited.' : 'Payments and receipts are handled by Stripe. Prices are in pounds and renew monthly until you cancel.'}${name ? ` Signed in as ${name}.` : ''}`;
-  return { title: 'Your plan', cards, note };
-}
-
 function messagePage(title: string, heading: string, body: string): string {
   return page(
     title,
-    `<h1>${escapeHtml(heading)}</h1><p class="lede">${body}</p><p><a href="/account/billing">Back to plans</a></p>`,
+    `<h1>${escapeHtml(heading)}</h1><p class="lede">${body}</p><p><a href="/account/upgrade">Back to plans</a></p>`,
   );
 }
 
@@ -388,7 +237,7 @@ function requireDeps(c: Context): { deps: BillingDeps } | { response: Response }
 
 function authOrRedirect(
   c: Context,
-  resumePath = '/account/billing',
+  resumePath = '/account/upgrade',
 ): { userId: string; email: string; name: string } | { response: Response } {
   const auth = c.get('auth');
   if (!auth) {
@@ -406,7 +255,11 @@ function authOrRedirect(
 }
 
 billingRoutes.get('/billing', (c) =>
-  c.redirect(`/account/billing${new URL(c.req.url).search}`, 302),
+  c.redirect(`/account/upgrade${new URL(c.req.url).search}`, 302),
+);
+
+billingRoutes.get('/account/billing', (c) =>
+  c.redirect(`/account/upgrade${new URL(c.req.url).search}`, 302),
 );
 
 billingRoutes.get('/account/usage', async (c) => {
@@ -458,7 +311,7 @@ billingRoutes.get('/account/usage', async (c) => {
   }
 });
 
-billingRoutes.get('/account/billing', async (c) => {
+billingRoutes.get('/account/upgrade', async (c) => {
   const who = authOrRedirect(c);
   if ('response' in who) return who.response;
   try {
@@ -467,12 +320,18 @@ billingRoutes.get('/account/billing', async (c) => {
       const deps = requireDeps(c);
       if ('response' in deps) return deps.response;
     }
+    const model = accountBillingModel(state, who.name);
+    const hasUpgrades = model.upgradeCards.length > 0;
     c.header('Cache-Control', 'no-store');
     return c.html(
       renderAuthShell({
         entry: 'account-billing',
-        init: accountBillingInit(state, who.name),
-        title: 'Plan | Hominem',
+        init: {
+          title: hasUpgrades ? 'Upgrade your plan' : 'Your plan',
+          cards: model.upgradeCards,
+          note: model.note,
+        },
+        title: hasUpgrades ? 'Upgrade | Hominem' : 'Plan | Hominem',
       }),
     );
   } catch (error) {
@@ -551,7 +410,7 @@ billingRoutes.post('/billing/change', async (c) => {
     return c.text('Bad Request', 400);
   try {
     await changePlan(deps.deps, who.userId, tier);
-    return c.redirect('/account/billing', 303);
+    return c.redirect('/account', 303);
   } catch (error) {
     logger.error('billing_change_failed', {
       operation: 'billing.change',
@@ -572,7 +431,7 @@ billingRoutes.post('/billing/cancel', async (c) => {
   if ('response' in deps) return deps.response;
   try {
     await cancelPlan(deps.deps, who.userId);
-    return c.redirect('/account/billing', 303);
+    return c.redirect('/account', 303);
   } catch (error) {
     logger.error('billing_cancel_failed', {
       operation: 'billing.cancel',
@@ -597,7 +456,7 @@ billingRoutes.get('/billing/done', (c) => {
           <p class="billing-done__eyebrow"><span class="billing-done__mark" aria-hidden="true">✓</span> Checkout complete</p>
           <h1 id="billing-done-title">You’re all set.</h1>
           <p class="billing-done__copy">Checkout is complete. Your Hominem account is updating now, and Stripe will email your receipt.</p>
-          <a class="billing-done__button" href="/account/billing">Return to plans <span aria-hidden="true">↗</span></a>
+          <a class="billing-done__button" href="/account">Return to account <span aria-hidden="true">↗</span></a>
         </div>
         <footer class="billing-done__footer"><span>Hominem</span><span aria-hidden="true">/</span><span>Billing</span></footer>
       </section>`,

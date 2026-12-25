@@ -235,23 +235,29 @@ function readInit(page: string) {
   return accountBillingInitSchema.parse(JSON.parse(match[1]));
 }
 
-describe('GET /account/billing', () => {
-  it('redirects the former billing URL to the account route', async () => {
+describe('GET /account/upgrade', () => {
+  it('redirects the former billing URL to the upgrade route', async () => {
     const response = await app().request('/billing?from=old-link');
     expect(response.status).toBe(302);
-    expect(response.headers.get('location')).toBe('/account/billing?from=old-link');
+    expect(response.headers.get('location')).toBe('/account/upgrade?from=old-link');
+  });
+
+  it('redirects the account billing route to the upgrade route', async () => {
+    const response = await app().request('/account/billing?from=old-link');
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toBe('/account/upgrade?from=old-link');
   });
 
   it('sends a signed-out visitor through hosted login and back', async () => {
-    const response = await app(false).request('/account/billing');
+    const response = await app(false).request('/account/upgrade');
     expect(response.status).toBe(303);
     const location = response.headers.get('location') ?? '';
     expect(location).toContain('/login');
-    expect(decodeURIComponent(location)).toContain('/account/billing');
+    expect(decodeURIComponent(location)).toContain('/account/upgrade');
   });
 
-  it('renders Taster and one Core offer on the free tier through the account shell', async () => {
-    const response = await app().request('/account/billing');
+  it('offers the other paid plans and checkout actions on the free tier', async () => {
+    const response = await app().request('/account/upgrade');
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
     const page = await response.text();
@@ -259,16 +265,9 @@ describe('GET /account/billing', () => {
     expect(page).not.toContain('billing-page');
     expect(page).not.toContain('Usage this month');
     const init = readInit(page);
-    expect(init.title).toBe('Your plan');
-    expect(init.cards.map((card) => card.name)).toEqual(['Taster', 'Core', 'Rhodium', 'Iridium']);
+    expect(init.title).toBe('Upgrade your plan');
+    expect(init.cards.map((card) => card.name)).toEqual(['Core', 'Rhodium', 'Iridium']);
     expect(init.cards[0]).toMatchObject({
-      key: 'taster',
-      price: '£0',
-      current: true,
-      meta: expect.stringMatching(/^Up to /),
-    });
-    expect(init.cards[0]?.meta).not.toContain('Try every skill');
-    expect(init.cards[1]).toMatchObject({
       key: 'core',
       price: '£9.99',
       period: '/mo',
@@ -277,14 +276,14 @@ describe('GET /account/billing', () => {
       meta: '3.9M AI tokens each month.',
       action: { kind: 'checkout', tier: 'core', label: 'Subscribe' },
     });
-    expect(init.cards[2]).toMatchObject({
+    expect(init.cards[1]).toMatchObject({
       key: 'rhodium',
       price: '£19.99',
       variant: 'rhodium',
       seal: { number: '45', symbol: 'Rh' },
       action: { kind: 'checkout', tier: 'rhodium', label: 'Subscribe' },
     });
-    expect(init.cards[3]).toMatchObject({
+    expect(init.cards[2]).toMatchObject({
       key: 'iridium',
       price: '£39.99',
       variant: 'iridium',
@@ -295,91 +294,61 @@ describe('GET /account/billing', () => {
     expect(init.note).toContain('Signed in as Dana.');
   });
 
-  it('shows the distinctive complimentary Osmium membership', async () => {
+  it('shows the distinctive complimentary Osmium membership without upgrade cards', async () => {
     mocks.state.membership = {
       userId: USER.id,
       tier: 'osmium',
       grantedByUserId: 'admin-1',
       grantedAt: '2026-10-26T00:00:00.000Z',
     };
-    const response = await app().request('/account/billing');
+    const response = await app().request('/account/upgrade');
     const page = await response.text();
 
     expect(response.status).toBe(200);
     const init = readInit(page);
-    expect(init.cards).toHaveLength(1);
-    expect(init.cards[0]).toMatchObject({
-      key: 'osmium',
-      name: 'Osmium Membership',
-      price: 'Complimentary',
-      current: true,
-      variant: 'osmium',
-      seal: { number: '76', symbol: 'Os' },
-      tag: 'Your membership',
-      action: { kind: 'note' },
-    });
+    expect(init.title).toBe('Your plan');
+    expect(init.cards).toEqual([]);
     expect(init.note).toContain('Your Osmium membership is complimentary and unlimited.');
-    expect(init.cards.some((card) => card.action.label === 'Subscribe')).toBe(false);
+    expect(init.note).toContain('Signed in as Dana.');
+    expect(page).not.toContain('Subscribe');
+    expect(page).not.toContain('Your membership');
   });
 
-  it('shows the current plan, usage, and cancellation date for a subscriber', async () => {
+  it('omits the current paid plan and offers the other plans with switch actions', async () => {
     mocks.state.subscription = subscription({ cancelAtPeriodEnd: true });
-    const page = await (await app().request('/account/billing')).text();
+    const page = await (await app().request('/account/upgrade')).text();
     const init = readInit(page);
-    const current = init.cards.find((card) => card.key === 'core');
-    expect(current).toMatchObject({
-      current: true,
-      variant: 'core',
-      meta: expect.stringContaining('Cancelled — access ends'),
-      action: { kind: 'note', text: 'Your current plan.' },
+    expect(init.title).toBe('Upgrade your plan');
+    expect(init.cards.map((card) => card.key)).toEqual(['rhodium', 'iridium']);
+    expect(init.cards.every((card) => card.action.kind === 'change')).toBe(true);
+    expect(init.cards[0]?.action).toMatchObject({
+      kind: 'change',
+      tier: 'rhodium',
+      label: 'Switch to Rhodium',
     });
-    expect(current?.meta).toContain('£9.99 per month');
     expect(init.cards.some((card) => card.action.label === 'Cancel')).toBe(false);
+    expect(page).not.toContain('Cancelled — access ends');
   });
 
-  it('gives Founding Core its iron-core surface and seal', async () => {
+  it('omits Founding Core from the upgrade choices', async () => {
     mocks.state.subscription = subscription({ pricePence: 799, founding: true });
-    const page = await (await app().request('/account/billing')).text();
+    const page = await (await app().request('/account/upgrade')).text();
     const init = readInit(page);
-    expect(init.cards.find((card) => card.key === 'founding_core')).toMatchObject({
-      current: true,
-      variant: 'core',
-      seal: { number: '26', symbol: 'Fe' },
-      meta: expect.stringContaining('founding price locked'),
-    });
+    expect(init.cards.map((card) => card.key)).toEqual(['rhodium', 'iridium']);
   });
 
-  it('keeps cancellation controls for an active paid subscriber', async () => {
-    mocks.state.subscription = subscription();
-    const page = await (await app().request('/account/billing')).text();
-    const init = readInit(page);
-    expect(init.cards.find((card) => card.key === 'core')).toMatchObject({
-      current: true,
-      variant: 'core',
-      action: { kind: 'cancel', label: 'Cancel' },
-    });
-    expect(page).not.toContain('billing-manage');
-  });
-
-  it('uses the metallic surface and seal for active Rhodium and Iridium plans', async () => {
+  it('offers the other plans when Rhodium or Iridium is already active', async () => {
     mocks.state.subscription = subscription({ tier: 'rhodium', pricePence: 1999 });
-    let init = readInit(await (await app().request('/account/billing')).text());
-    expect(init.cards.find((card) => card.key === 'rhodium')).toMatchObject({
-      current: true,
-      variant: 'rhodium',
-      seal: { number: '45', symbol: 'Rh' },
-      action: { kind: 'cancel', label: 'Cancel' },
+    let init = readInit(await (await app().request('/account/upgrade')).text());
+    expect(init.cards.map((card) => card.key)).toEqual(['core', 'iridium']);
+    expect(init.cards.find((card) => card.key === 'core')?.action).toMatchObject({
+      kind: 'change',
+      label: 'Switch to Core',
     });
-    expect(init.cards.some((card) => card.key === 'core' && card.variant === 'core')).toBe(true);
 
     mocks.state.subscription = subscription({ tier: 'iridium', pricePence: 3999 });
-    init = readInit(await (await app().request('/account/billing')).text());
-    expect(init.cards.find((card) => card.key === 'iridium')).toMatchObject({
-      current: true,
-      variant: 'iridium',
-      seal: { number: '77', symbol: 'Ir' },
-      action: { kind: 'cancel', label: 'Cancel' },
-    });
+    init = readInit(await (await app().request('/account/upgrade')).text());
+    expect(init.cards.map((card) => card.key)).toEqual(['core', 'rhodium']);
   });
 });
 
@@ -484,6 +453,7 @@ describe('POST /billing/change and /billing/cancel', () => {
     mocks.state.subscription = subscription({ tier: 'ai', pricePence: 1999 });
     const response = await app().request('/billing/change', form({ tier: 'core' }));
     expect(response.status).toBe(303);
+    expect(response.headers.get('location')).toBe('/account');
     expect(mocks.stripe.updateSubscriptionPlan).toHaveBeenCalledWith('sub_1', 999, 'core', false);
     expect(mocks.state.subscription?.tier).toBe('core');
   });
@@ -499,13 +469,14 @@ describe('POST /billing/change and /billing/cancel', () => {
     expect(page).toContain('class="billing-error"');
     expect(page).toContain('Could not change the plan.');
     expect(page).toContain('The plan change didn’t complete.');
-    expect(page).toContain('href="/account/billing"');
+    expect(page).toContain('href="/account/upgrade"');
   });
 
   it('cancels at the end of the period', async () => {
     mocks.state.subscription = subscription();
     const response = await app().request('/billing/cancel', form({}));
     expect(response.status).toBe(303);
+    expect(response.headers.get('location')).toBe('/account');
     expect(mocks.stripe.cancelSubscriptionAtPeriodEnd).toHaveBeenCalledWith('sub_1');
     expect(mocks.state.subscription?.cancelAtPeriodEnd).toBe(true);
   });
@@ -527,7 +498,7 @@ describe('GET /billing/done', () => {
     expect(page).toContain("font-family: 'JetBrains Mono'");
     expect(page).toContain('Your Hominem account is updating now');
     expect(page).not.toContain('Your new plan is active now');
-    expect(page).toContain('href="/account/billing"');
+    expect(page).toContain('href="/account"');
   });
 });
 

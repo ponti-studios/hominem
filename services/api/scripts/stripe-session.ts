@@ -99,7 +99,7 @@ function userIdFromSignInResponse(body: unknown): string | null {
  * plan card shows "3.9M AI tokens/month"; the Taster card shows "up to 1M AI tokens, …".
  * The subscribe-list cards say "AI tokens each month" and never match. */
 export async function readReportedAiTokens(origin: string, cookie: string): Promise<number | null> {
-  const response = await fetch(`${origin}/account/billing`, { headers: { cookie, origin } });
+  const response = await fetch(`${origin}/account`, { headers: { cookie, origin } });
   const html = await response.text();
   const match = /([\d,.]+)\s*([KM])?\s*AI tokens(?:\/month|,)/.exec(html);
   if (!match) return null;
@@ -108,9 +108,9 @@ export async function readReportedAiTokens(origin: string, cookie: string): Prom
   return Number.isFinite(value) ? value * magnitude : null;
 }
 
-/** The billing page as the signed-in account sees it, for the states only the page can show. */
+/** The account page as the signed-in account sees it, for the states only it can show. */
 export async function readBillingPage(origin: string, cookie: string): Promise<string> {
-  const response = await fetch(`${origin}/account/billing`, { headers: { cookie, origin } });
+  const response = await fetch(`${origin}/account`, { headers: { cookie, origin } });
   return response.text();
 }
 

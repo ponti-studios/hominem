@@ -43,11 +43,20 @@ function PlanAction({ action }: { action: AccountBillingCard['action'] }) {
   );
 }
 
-function PlanCard({ card }: { card: AccountBillingCard }) {
+export function PlanCard({
+  card,
+  standalone = false,
+  secondaryLink,
+}: {
+  card: AccountBillingCard;
+  standalone?: boolean;
+  secondaryLink?: { href: string; label: string };
+}) {
   const className = [
     styles.card,
     card.current ? styles.currentPlan : '',
     card.variant ? VARIANT_CLASS[card.variant] : '',
+    standalone ? styles.standaloneCard : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -70,23 +79,32 @@ function PlanCard({ card }: { card: AccountBillingCard }) {
         {card.period ? <span className={styles.pricePeriod}>{card.period}</span> : null}
       </p>
       <p className={styles.meta}>{card.meta}</p>
-      <PlanAction action={card.action} />
+      <div className={styles.planActions}>
+        <PlanAction action={card.action} />
+        {secondaryLink ? (
+          <a className={styles.secondaryLink} href={secondaryLink.href}>
+            {secondaryLink.label}
+          </a>
+        ) : null}
+      </div>
     </section>
   );
 }
 
 export function AccountBillingPage({ title, cards, note }: AccountBillingInit) {
   return (
-    <AccountShell active="/account/billing">
+    <AccountShell active="/account/upgrade">
       <div className={styles.page}>
         <h1 className={styles.pageTitle} id="billing-title">
           {title}
         </h1>
-        <div className={styles.grid}>
-          {cards.map((card) => (
-            <PlanCard card={card} key={card.key} />
-          ))}
-        </div>
+        {cards.length > 0 ? (
+          <div className={styles.grid}>
+            {cards.map((card) => (
+              <PlanCard card={card} key={card.key} />
+            ))}
+          </div>
+        ) : null}
         <p className={styles.note}>{note}</p>
       </div>
     </AccountShell>

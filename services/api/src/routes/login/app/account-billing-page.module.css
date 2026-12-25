@@ -114,6 +114,54 @@
 .currentPlan {
   border-color: var(--text-primary);
 }
+.standaloneCard {
+  min-height: 0;
+  padding: 24px;
+}
+.standaloneCard .planActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.standaloneCard .planActions > p {
+  margin: 0;
+}
+.standaloneCard .inline {
+  flex: 0 0 auto;
+}
+.standaloneCard .inline button {
+  width: auto;
+  min-width: 160px;
+}
+.planActions {
+  display: grid;
+  gap: 10px;
+}
+.secondaryLink {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-lg);
+  color: inherit;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background-color 0.15s ease;
+}
+.secondaryLink:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.secondaryLink:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
 
 /* Core (shared by Core and Founding Core) */
 .corePlan {
@@ -345,5 +393,9 @@
   }
   .card {
     min-height: 200px;
+  }
+  .standaloneCard {
+    min-height: 0;
+    padding: 20px;
   }
 }

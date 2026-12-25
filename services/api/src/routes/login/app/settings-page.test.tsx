@@ -3,15 +3,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import type { AccountBillingCard } from './init';
 import { SettingsPage } from './settings-page';
 
-function renderAccount() {
+function renderAccount(currentPlan: AccountBillingCard | null = null) {
   const queryClient = new QueryClient();
   return renderToStaticMarkup(
     <QueryClientProvider client={queryClient}>
       <SettingsPage
         creditPence={null}
         creditUrl={null}
+        currentPlan={currentPlan}
         embedded={false}
         loginNextUrl="/account"
         section="account"
@@ -20,6 +22,41 @@ function renderAccount() {
     </QueryClientProvider>,
   );
 }
+
+const tasterPlan: AccountBillingCard = {
+  key: 'taster',
+  name: 'Taster',
+  price: '£0',
+  meta: 'Up to 1M AI tokens, 50 messages and 500 MCP tool calls a month.',
+  current: true,
+  action: { kind: 'note', text: 'Your current plan.' },
+};
+
+const corePlan: AccountBillingCard = {
+  key: 'core',
+  name: 'Core',
+  price: '£9.99',
+  period: '/mo',
+  meta: 'Renews 14 January 2027. £9.99 per month · 3.9M AI tokens/month · 500 MCP calls/month.',
+  current: true,
+  variant: 'core',
+  action: { kind: 'cancel', label: 'Cancel' },
+};
+
+const osmiumPlan: AccountBillingCard = {
+  key: 'osmium',
+  name: 'Osmium Membership',
+  price: 'Complimentary',
+  meta: 'Unlimited messages, MCP tools and AI usage. No recurring charge.',
+  current: true,
+  variant: 'osmium',
+  seal: { number: '76', symbol: 'Os' },
+  tag: 'Your membership',
+  action: {
+    kind: 'note',
+    text: 'A rare tier. Yours for as long as it’s assigned to your account.',
+  },
+};
 
 describe('SettingsPage profile', () => {
   it('renders the profile form directly on the account page', () => {
@@ -40,7 +77,7 @@ describe('SettingsPage profile', () => {
     expect(html).toContain('Connected assistants');
     expect(html).toContain('Your data');
     expect(html).not.toContain('AI usage ·');
-    expect(html).toMatch(/<a[^>]*aria-label="Billing"[^>]*href="\/account\/billing"/);
+    expect(html).toMatch(/<a[^>]*aria-label="Billing"[^>]*href="\/account\/upgrade"/);
     expect(html).toMatch(/<a[^>]*aria-label="Your data"[^>]*href="\/account\/data"/);
     expect(html).not.toMatch(/<button[^>]*aria-label="Your data"/);
   });
@@ -90,6 +127,7 @@ describe('SettingsPage permissions', () => {
         <SettingsPage
           creditPence={null}
           creditUrl={null}
+          currentPlan={null}
           embedded={false}
           loginNextUrl="/account/connections"
           section="connections"
@@ -113,5 +151,39 @@ describe('SettingsPage permissions', () => {
     expect(html).not.toContain('>write<');
     expect(html).not.toContain('career:read');
     expect(html).not.toContain('["');
+  });
+});
+
+describe('SettingsPage current plan', () => {
+  it('renders the Taster card on the account home with an upgrade link', () => {
+    const html = renderAccount(tasterPlan);
+
+    expect(html).toContain('aria-label="Taster plan"');
+    expect(html).toContain('Your current plan.');
+    expect(html).toContain('href="/account/upgrade">Upgrade</a>');
+    expect(html).not.toContain('action="/billing/checkout"');
+    expect(html).not.toContain('>Subscribe</button>');
+  });
+
+  it('keeps the cancel action and change-plan link on a paid current plan card', () => {
+    const html = renderAccount(corePlan);
+
+    expect(html).toContain('aria-label="Core plan"');
+    expect(html).toContain('Renews 14 January 2027.');
+    expect(html).toContain('action="/billing/cancel"');
+    expect(html).toContain('>Cancel</button>');
+    expect(html).toContain('href="/account/upgrade">Change plan</a>');
+  });
+
+  it('renders the Osmium membership without upgrade or cancel actions', () => {
+    const html = renderAccount(osmiumPlan);
+
+    expect(html).toContain('aria-label="Osmium Membership plan"');
+    expect(html).toContain('Complimentary');
+    expect(html).toContain('Your membership');
+    expect(html).toContain('A rare tier.');
+    expect(html).not.toContain('action="/billing/cancel"');
+    expect(html).not.toContain('>Upgrade</a>');
+    expect(html).not.toContain('>Change plan</a>');
   });
 });

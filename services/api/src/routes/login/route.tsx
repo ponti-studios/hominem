@@ -6,6 +6,8 @@ import { etag } from 'hono/etag';
 
 import { creditHistory, deleteAccount, exportAccount } from '../../application/account';
 import { deleteAccountDeps } from '../../application/account.runtime';
+import { billingRules } from '../../application/billing.runtime';
+import { billingState } from '../../application/billing.service';
 import { inCreditMode, parseTesters, signLinkToken } from '../../application/credit';
 import {
   createMcpToken,
@@ -31,6 +33,7 @@ import {
   revokeOAuthClientOutputSchema,
 } from '../../schemas/oauth-clients.schema';
 import type { AuthDependencies } from '../auth/shared';
+import { accountBillingModel } from '../billing/page-model';
 import { renderAuthShell } from './app-shell';
 import {
   emailSchema,
@@ -246,6 +249,10 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       if (session?.user) {
         const creditUrl = await creditUrlFor(session.user, origin);
         const creditPence = creditUrl ? await creditBalanceFor(session.user.id) : null;
+        const billing = accountBillingModel(
+          await billingState(billingRules(), session.user.id),
+          session.user.name ?? '',
+        );
         return c.html(
           renderAuthShell({
             entry: 'settings',
@@ -258,6 +265,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
               loginNextUrl: new URL('/account', origin).toString(),
               creditUrl,
               creditPence,
+              currentPlan: billing.currentCard,
               embedded: c.req.query('app') === '1',
             },
             title: 'Settings | Hominem',

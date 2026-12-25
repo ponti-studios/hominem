@@ -34,27 +34,6 @@ export const errorInitSchema = z.object({
   mode: resumeModeSchema.optional(),
 });
 
-export const settingsInitSchema = z.object({
-  user: z.object({ id: z.string(), name: z.string().nullable(), email: z.string().nullable() }),
-  loginNextUrl: z.string(),
-  /** The credit top-up page for a person in credit mode (docs/prd/top-up.md in Thames), else null. */
-  creditUrl: z.string().nullable().default(null),
-  /** What is left of their credit, in pence, or null when it could not be read. */
-  creditPence: z.number().nullable().default(null),
-  /** Opened inside the Thames app, which shares this session: no sign out here. */
-  embedded: z.boolean().default(false),
-  section: z.enum(['account', 'connections', 'data']).default('account'),
-});
-export type SettingsInit = z.infer<typeof settingsInitSchema>;
-
-export const accountUsageInitSchema = z.object({
-  periodStart: z.string(),
-  aiUsedPercent: z.number().nullable(),
-  aiRemainingPercent: z.number().nullable(),
-  mcpUsed: z.number(),
-  mcpLimit: z.number().nullable(),
-});
-
 const accountBillingTierSchema = z.enum(['core', 'rhodium', 'iridium']);
 const accountBillingActionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('checkout'), tier: accountBillingTierSchema, label: z.string() }),
@@ -87,6 +66,29 @@ export const accountBillingInitSchema = z.object({
 });
 export type AccountBillingInit = z.infer<typeof accountBillingInitSchema>;
 export type AccountBillingCard = z.infer<typeof accountBillingCardSchema>;
+
+export const settingsInitSchema = z.object({
+  user: z.object({ id: z.string(), name: z.string().nullable(), email: z.string().nullable() }),
+  loginNextUrl: z.string(),
+  /** The credit top-up page for a person in credit mode (docs/prd/top-up.md in Thames), else null. */
+  creditUrl: z.string().nullable().default(null),
+  /** What is left of their credit, in pence, or null when it could not be read. */
+  creditPence: z.number().nullable().default(null),
+  /** The signed-in account's current plan card, rendered on the account home. */
+  currentPlan: accountBillingCardSchema.nullable().default(null),
+  /** Opened inside the Thames app, which shares this session: no sign out here. */
+  embedded: z.boolean().default(false),
+  section: z.enum(['account', 'connections', 'data']).default('account'),
+});
+export type SettingsInit = z.infer<typeof settingsInitSchema>;
+
+export const accountUsageInitSchema = z.object({
+  periodStart: z.string(),
+  aiUsedPercent: z.number().nullable(),
+  aiRemainingPercent: z.number().nullable(),
+  mcpUsed: z.number(),
+  mcpLimit: z.number().nullable(),
+});
 
 declare global {
   interface Window {

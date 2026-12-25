@@ -2,10 +2,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 
+import { PlanCard } from './account-billing-page';
 import { AccountShell } from './account-shell';
 import { apiFetch } from './api';
 import { AuthContent, AuthShell } from './auth-shell';
-import type { SettingsInit } from './init';
+import type { AccountBillingCard, SettingsInit } from './init';
 
 import styles from './settings-page.module.css';
 
@@ -960,6 +961,7 @@ function AccountHero({
 
 function SettingsHome({
   profile,
+  currentPlan,
   creditUrl,
   creditPence,
   rows,
@@ -968,6 +970,7 @@ function SettingsHome({
   onOpenSheet,
 }: {
   profile: ReactNode;
+  currentPlan: AccountBillingCard | null;
   creditUrl: string | null;
   creditPence: number | null;
   rows: { icon: RowIcon; label: string; value: string }[];
@@ -975,9 +978,23 @@ function SettingsHome({
   loginNextUrl: string;
   onOpenSheet: (sheet: SheetName) => void;
 }) {
+  const planLink =
+    currentPlan && currentPlan.key !== 'osmium'
+      ? {
+          href: '/account/upgrade',
+          label: currentPlan.key === 'taster' ? 'Upgrade' : 'Change plan',
+        }
+      : undefined;
   return (
     <>
       <AccountHero creditPence={creditPence} creditUrl={creditUrl} profile={profile} />
+      {currentPlan ? (
+        <PlanCard
+          card={currentPlan}
+          standalone
+          {...(planLink ? { secondaryLink: planLink } : {})}
+        />
+      ) : null}
       <div className={styles.card}>
         {rows.map((row, index) => (
           <NavRow
@@ -985,7 +1002,7 @@ function SettingsHome({
               row.icon === 'tokens'
                 ? '/account/connections'
                 : row.icon === 'billing'
-                  ? '/account/billing'
+                  ? '/account/upgrade'
                   : row.icon === 'data'
                     ? '/account/data'
                     : row.icon === 'credit' && !creditUrl
@@ -1212,6 +1229,7 @@ export function SettingsPage({
   loginNextUrl,
   creditUrl,
   creditPence,
+  currentPlan,
   embedded,
   section,
 }: SettingsInit) {
@@ -1391,6 +1409,7 @@ export function SettingsPage({
             <SettingsHome
               creditPence={creditPence}
               creditUrl={creditUrl}
+              currentPlan={currentPlan}
               embedded={embedded}
               loginNextUrl={loginNextUrl}
               onOpenSheet={setSheet}
