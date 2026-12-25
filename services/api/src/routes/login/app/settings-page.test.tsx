@@ -40,6 +40,7 @@ describe('SettingsPage profile', () => {
     expect(html).toContain('Connected assistants');
     expect(html).toContain('Your data');
     expect(html).not.toContain('AI usage ·');
+    expect(html).toMatch(/<a[^>]*aria-label="Billing"[^>]*href="\/account\/billing"/);
   });
 
   it('links Connected assistants to the connections route instead of a sheet', () => {
@@ -97,7 +98,8 @@ describe('SettingsPage permissions', () => {
 
     expect(html).toContain('aria-labelledby="connected-apps-title"');
     expect(html).toContain('aria-labelledby="personal-tokens-title"');
-    expect(html).toContain('>Personal tokens<');
+    expect(html).toContain('>Connected apps</h2>');
+    expect(html).toContain('>Personal tokens</h2>');
     expect(html).toContain('>Offline access<');
     expect(html).toContain('>Career<');
     expect(html).toContain('>Finance<');

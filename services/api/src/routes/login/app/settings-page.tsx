@@ -232,11 +232,13 @@ async function copyToClipboard(text: string): Promise<boolean> {
 }
 
 type PanelName = 'credit' | 'tokens' | 'data';
+type RowIcon = PanelName | 'billing';
 type SheetName = 'credit' | 'data';
 type SaveStatus = { message: string; error?: boolean };
 
-const ICONS: Record<PanelName, string> = {
+const ICONS: Record<RowIcon, string> = {
   credit: 'M3 7h18v10H3zM3 11h18M7 15h3',
+  billing: 'M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21V3ZM9 8h6M9 12h6M9 16h3',
   tokens: 'M15 7a4 4 0 1 1-3.5 6L4 20.5V17h3v-3h3l1.5-1.5A4 4 0 0 1 15 7Z',
   data: 'M12 4v10m0 0-4-4m4 4 4-4M5 19h14',
 };
@@ -269,7 +271,7 @@ function buildSettingsRows(input: {
   creditPence: number | null;
   usage: MonthlyUsage | undefined;
   tokenCount: number;
-}): { icon: PanelName; label: string; value: string }[] {
+}): { icon: RowIcon; label: string; value: string }[] {
   const creditValue = input.creditPence === null ? '' : formatPounds(input.creditPence);
   const usageValue = input.usage ? `${formatTokens(input.usage.totalTokens)} tokens` : '';
   return [
@@ -278,6 +280,7 @@ function buildSettingsRows(input: {
       label: input.creditUrl ? 'Credit' : 'AI usage',
       value: input.creditUrl ? creditValue : usageValue,
     },
+    { icon: 'billing', label: 'Billing', value: '' },
     {
       icon: 'tokens',
       label: 'Connected assistants',
@@ -295,7 +298,7 @@ function NavRow({
   onOpen,
   href,
 }: {
-  icon: PanelName;
+  icon: RowIcon;
   label: string;
   value: string;
   last?: boolean;
@@ -584,9 +587,9 @@ function ConnectedClientsSection({
   if (!clients?.length) return null;
   return (
     <section aria-labelledby="connected-apps-title" className={`${styles.section} ${styles.panel}`}>
-      <p className={styles.sectionLabel} id="connected-apps-title">
+      <h2 className={styles.panelTitle} id="connected-apps-title">
         Connected apps
-      </p>
+      </h2>
       <p className={styles.mcpCopy}>
         Apps you signed in to with Hominem. Revoking cuts off access right away; an app may keep
         working for up to an hour on what it already has.
@@ -815,9 +818,9 @@ function TokensPanel({
         aria-labelledby="personal-tokens-title"
         className={`${styles.section} ${styles.panel}`}
       >
-        <p className={styles.sectionLabel} id="personal-tokens-title">
+        <h2 className={styles.panelTitle} id="personal-tokens-title">
           Personal tokens
-        </p>
+        </h2>
         <p className={styles.mcpCopy}>
           Let Muse, Claude or ChatGPT reach your data with a personal token. A token is shown once,
           when you make it.
@@ -969,7 +972,7 @@ function SettingsHome({
   profile: ReactNode;
   creditUrl: string | null;
   creditPence: number | null;
-  rows: { icon: PanelName; label: string; value: string }[];
+  rows: { icon: RowIcon; label: string; value: string }[];
   embedded: boolean;
   loginNextUrl: string;
   onOpenSheet: (sheet: SheetName) => void;
@@ -983,16 +986,18 @@ function SettingsHome({
             href={
               row.icon === 'tokens'
                 ? '/account/connections'
-                : row.icon === 'credit' && !creditUrl
-                  ? '/account/usage/ai'
-                  : undefined
+                : row.icon === 'billing'
+                  ? '/account/billing'
+                  : row.icon === 'credit' && !creditUrl
+                    ? '/account/usage/ai'
+                    : undefined
             }
             icon={row.icon}
             key={row.icon}
             label={row.label}
             last={index === rows.length - 1}
             onOpen={() => {
-              if (row.icon !== 'tokens') onOpenSheet(row.icon);
+              if (row.icon !== 'tokens' && row.icon !== 'billing') onOpenSheet(row.icon);
             }}
             value={row.value}
           />
