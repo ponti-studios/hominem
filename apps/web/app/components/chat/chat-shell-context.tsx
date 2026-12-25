@@ -31,6 +31,7 @@ type ChatShellValue = {
   selectChat: (id: string) => void;
   startNewChat: () => void;
   onAccepted: (id: string) => void;
+  onRenamed: (id: string, title: string) => void;
   onDeleted: (id: string) => void;
   retryList: () => void;
 };
@@ -100,6 +101,9 @@ export function ChatShellProvider({ children }: { children: ReactNode }) {
     setCreatedId(id);
     setRevision((value) => value + 1);
   }, []);
+  const onRenamed = useCallback((id: string, title: string) => {
+    setList((items) => items.map((chat) => (chat.id === id ? { ...chat, title } : chat)));
+  }, []);
   const onDeleted = useCallback((id: string) => {
     setList((items) => items.filter((chat) => chat.id !== id));
     setSelected((current) => (current === id ? undefined : current));
@@ -120,6 +124,7 @@ export function ChatShellProvider({ children }: { children: ReactNode }) {
       selectChat,
       startNewChat,
       onAccepted,
+      onRenamed,
       onDeleted,
       retryList,
     }),
@@ -134,6 +139,7 @@ export function ChatShellProvider({ children }: { children: ReactNode }) {
       selectChat,
       startNewChat,
       onAccepted,
+      onRenamed,
       onDeleted,
       retryList,
     ],

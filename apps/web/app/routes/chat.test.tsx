@@ -1310,6 +1310,22 @@ describe('chat spike', () => {
     expect(screen.getByText('**my literal text**')).toBeDefined();
   });
 
+  it('copies message text from a message action with feedback', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+    renderChat();
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText('First answer');
+
+    const copyButtons = await screen.findAllByRole('button', { name: 'Copy message' });
+    expect(copyButtons).toHaveLength(2);
+    fireEvent.click(copyButtons[1]!);
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('First answer'));
+    expect(await screen.findByText('Copied')).toBeDefined();
+  });
+
   it('reports clipboard failures', async () => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -1687,6 +1703,46 @@ describe('chat spike', () => {
       expect(within(secondDialog).getAllByText('$0.0084').length).toBeGreaterThan(0),
     );
     expect(within(secondDialog).getByText('openai/gpt-6-luna')).toBeDefined();
+  });
+
+  it('renames the active conversation from the chat menu', async () => {
+    const user = userEvent.setup();
+    const patches: unknown[] = [];
+    server.use(
+      http.get('https://api.test/api/chats', () =>
+        HttpResponse.json({
+          items: [{ id: 'chat-1', title: 'Old title', updatedAt: '2026-01-01T00:00:00.000Z' }],
+          nextCursor: null,
+        }),
+      ),
+      http.get('https://api.test/api/chats/chat-1/messages', () =>
+        HttpResponse.json([{ id: 'm1', role: 'user', content: 'Old message', toolCalls: null }]),
+      ),
+      http.patch('https://api.test/api/chats/chat-1', async ({ request }) => {
+        const body = z.object({ title: z.string() }).parse(await request.json());
+        patches.push(body);
+        return HttpResponse.json({ success: true });
+      }),
+    );
+    renderChat();
+    openConversations();
+    await user.click(await screen.findByRole('button', { name: 'Old title' }));
+    expect(await screen.findByText('Old message')).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: 'Conversation actions' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+    const input = await screen.findByLabelText('Conversation title');
+    expect(input instanceof HTMLInputElement && input.value).toBe('Old title');
+    fireEvent.change(input, { target: { value: '  New title  ' } });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(patches).toEqual([{ title: 'New title' }]));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Rename conversation' })).toBeNull(),
+    );
+    openConversations();
+    expect(await screen.findByRole('button', { name: 'New title' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Old title' })).toBeNull();
   });
 
   it('deletes the active conversation from the chat menu', async () => {

@@ -1,15 +1,24 @@
 import { queryKeys, useApiClient } from '@hominem/rpc/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CircleDollarSign, Ellipsis, LoaderCircle, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { CircleDollarSign, Ellipsis, LoaderCircle, Pencil, Trash2 } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
 
 import { Button } from '~/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
+import { Input } from '~/components/ui/input';
 import { throwIfFailed } from '~/hooks/use-tasks';
 
 import { ChatCostDialog } from './chat-cost-breakdown';
@@ -28,8 +37,38 @@ export function ChatConversationMenu({
   const [costOpen, setCostOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renameTitle, setRenameTitle] = useState('');
+  const [renameError, setRenameError] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(false);
 
   const hasConversation = Boolean(chatId);
+  const currentChat = shell?.list.find((chat) => chat.id === chatId);
+
+  const renameConversation = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!chatId) return;
+    const title = renameTitle.trim();
+    if (!title) {
+      setRenameError('Enter a conversation title.');
+      return;
+    }
+    setRenaming(true);
+    setRenameError(null);
+    try {
+      const response = await client.api.chats[':id'].$patch({
+        param: { id: chatId },
+        json: { title },
+      });
+      await throwIfFailed(response, 'Could not rename conversation.');
+      shell?.onRenamed(chatId, title);
+      setRenameOpen(false);
+    } catch (cause) {
+      setRenameError(cause instanceof Error ? cause.message : 'Could not rename conversation.');
+    } finally {
+      setRenaming(false);
+    }
+  };
 
   const deleteConversation = async () => {
     if (!chatId || !window.confirm('Delete this conversation?')) return;
@@ -76,6 +115,18 @@ export function ChatConversationMenu({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44" sideOffset={6}>
             <DropdownMenuItem
+              disabled={!currentChat}
+              onSelect={() => {
+                if (!currentChat) return;
+                setRenameTitle(currentChat.title);
+                setRenameError(null);
+                setRenameOpen(true);
+              }}
+            >
+              <Pencil aria-hidden="true" />
+              Rename
+            </DropdownMenuItem>
+            <DropdownMenuItem
               disabled={!hasConversation}
               onSelect={() => {
                 if (hasConversation) setCostOpen(true);
@@ -97,6 +148,51 @@ export function ChatConversationMenu({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+      <Dialog
+        onOpenChange={(open) => {
+          if (!renaming) setRenameOpen(open);
+        }}
+        open={renameOpen}
+      >
+        <DialogContent className="gap-4">
+          <form className="grid gap-4" onSubmit={renameConversation}>
+            <DialogHeader>
+              <DialogTitle>Rename conversation</DialogTitle>
+              <DialogDescription>Give this conversation a clearer title.</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-2">
+              <Input
+                aria-label="Conversation title"
+                autoFocus
+                maxLength={120}
+                onChange={(event) => {
+                  setRenameTitle(event.target.value);
+                  setRenameError(null);
+                }}
+                value={renameTitle}
+              />
+              {renameError ? (
+                <p className="text-xs text-destructive-text" role="alert">
+                  {renameError}
+                </p>
+              ) : null}
+            </div>
+            <DialogFooter>
+              <Button
+                disabled={renaming}
+                onClick={() => setRenameOpen(false)}
+                type="button"
+                variant="outline"
+              >
+                Cancel
+              </Button>
+              <Button disabled={renaming || !renameTitle.trim()} type="submit">
+                {renaming ? 'Saving…' : 'Save'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       {chatId ? (
         <ChatCostDialog
           chatId={chatId}

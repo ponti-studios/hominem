@@ -34,6 +34,7 @@ import {
 } from '~/components/chat/chat-attachments';
 import { ChatConversationList } from '~/components/chat/chat-conversation-list';
 import { ChatConversationMenu } from '~/components/chat/chat-conversation-menu';
+import { ChatMessageCopy } from '~/components/chat/chat-message-copy';
 import { useChatShell } from '~/components/chat/chat-shell-context';
 import { ChatConversationLoading, ChatLoadError } from '~/components/chat/chat-state';
 import { CodeHeader } from '~/components/chat/code-header';
@@ -553,17 +554,24 @@ function ChatThread({
               {({ message }) => {
                 const blocks =
                   message.role === 'assistant' ? blocksForMessage(message, replyBlocks) : [];
+                const text = message.content
+                  .flatMap((part) => (part.type === 'text' ? [part.text] : []))
+                  .join('\n')
+                  .trim();
                 return (
                   <MessagePrimitive.Root
                     className={
                       message.role === 'user'
-                        ? 'ml-auto max-w-full rounded-xl bg-muted p-3'
-                        : 'mr-auto max-w-full min-w-0 p-3'
+                        ? 'group ml-auto max-w-full rounded-xl bg-muted p-3'
+                        : 'group mr-auto max-w-full min-w-0 p-3'
                     }
                   >
-                    <span className="mb-1 block text-xs font-semibold">
-                      {message.role === 'user' ? 'You' : 'Assistant'}
-                    </span>
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <span className="block text-xs font-semibold">
+                        {message.role === 'user' ? 'You' : 'Assistant'}
+                      </span>
+                      <ChatMessageCopy text={text} />
+                    </div>
                     {message.role === 'user' ? <MessageAttachments /> : null}
                     <MessagePrimitive.Parts>
                       {({ part }) => {
