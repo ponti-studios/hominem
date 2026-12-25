@@ -260,11 +260,6 @@ function accountSectionPath(section: SettingsInit['section']): string {
   return '/account';
 }
 
-function settingsTitle(section: SettingsInit['section']): string {
-  if (section === 'data') return 'Your data';
-  return 'Account';
-}
-
 function embeddedSectionSheet(section: SettingsInit['section']): PanelName | null {
   if (section === 'connections') return 'tokens';
   if (section === 'data') return 'data';
@@ -1374,12 +1369,6 @@ export function SettingsPage({
   return (
     <AccountShell active={accountSectionPath(section)} hidePlans={hidePlans}>
       <div className={styles.page}>
-        {section === 'connections' ? null : (
-          <h1 className={styles.pageTitle} id="settings-title">
-            {settingsTitle(section)}
-          </h1>
-        )}
-
         {sectionSheet ? (
           sectionSheet === 'tokens' ? (
             <div className={styles.panelStack} data-account-section={section}>

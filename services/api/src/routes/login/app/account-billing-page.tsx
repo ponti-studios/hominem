@@ -114,13 +114,10 @@ export function PlanCard({
   );
 }
 
-export function AccountBillingPage({ title, cards, note }: AccountBillingInit) {
+export function AccountBillingPage({ cards, note }: AccountBillingInit) {
   return (
     <AccountShell active="/account/upgrade">
       <div className={styles.page}>
-        <h1 className={styles.pageTitle} id="billing-title">
-          {title}
-        </h1>
         {cards.length > 0 ? (
           <div className={styles.grid}>
             {cards.map((card) => (
