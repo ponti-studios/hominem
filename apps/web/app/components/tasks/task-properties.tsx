@@ -15,8 +15,8 @@ import { toLocalInputValue } from '~/hooks/use-task-form-draft';
 import { mapParsedBlockToDraftPatch, useTaskWhenParser } from '~/hooks/use-task-when-parser';
 import { cn } from '~/lib/utils';
 
-import { InlineText } from './inline-text';
 import { PriorityPicker } from './priority-picker';
+import { TaskLocationField } from './task-location-field';
 
 type Save = (patch: TasksUpdateInput) => Promise<boolean>;
 
@@ -396,13 +396,9 @@ export function TaskProperties({
           />
         </div>
       </Row>
-      <Row icon={<MapPin />} label="Location">
-        <InlineText
-          className="text-sm leading-7"
-          label="Location"
-          maxLength={500}
+      <Row icon={<MapPin />} label="Location" stack>
+        <TaskLocationField
           onSave={(location) => save({ location: location || null })}
-          placeholder="Add a location"
           value={task.location ?? ''}
         />
       </Row>

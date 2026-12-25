@@ -30,6 +30,10 @@
       "types": "./build/numbers.d.ts",
       "default": "./src/numbers.ts"
     },
+    "./google-maps": {
+      "types": "./build/google-maps.d.ts",
+      "default": "./src/google-maps.ts"
+    },
     "./email": {
       "types": "./build/email/index.d.ts",
       "default": "./src/email/index.ts"

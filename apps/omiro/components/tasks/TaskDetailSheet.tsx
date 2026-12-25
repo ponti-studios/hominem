@@ -9,10 +9,12 @@ import { IconButton } from '~/components/ui/icon-button';
 import { taskDurationMinutes, type TaskListItem } from '~/services/tasks/task-types';
 import { useTaskComplete } from '~/services/tasks/use-task-complete';
 import { useTaskDelete } from '~/services/tasks/use-task-delete';
+import { useTaskUpdate } from '~/services/tasks/use-task-update';
 
 import type { CommandReply } from './task-command-reply';
 import { taskTimeLabel } from './task-time';
 import { TaskCommandBox } from './TaskCommandBox';
+import { TaskLocationField } from './TaskLocationField';
 
 interface TaskDetailSheetProps {
   onClose: () => void;
@@ -30,7 +32,6 @@ function TaskMetaChips({ task }: { task: TaskListItem }) {
     <View style={styles.chips}>
       <Chip icon="calendar" label={timeLabel ?? 'No day yet'} />
       {minutes ? <Chip icon="clock" label={`${minutes} min`} /> : null}
-      {task.location ? <Chip icon="mappin.and.ellipse" label={task.location} /> : null}
       {task.listTitle ? <Chip icon="list.bullet" label={task.listTitle} /> : null}
     </View>
   );
@@ -108,6 +109,7 @@ function TaskDetailBody({
 }) {
   const complete = useTaskComplete();
   const remove = useTaskDelete();
+  const update = useTaskUpdate();
   const styles = useStyles((theme) => ({
     titleRow: { alignItems: 'center', flexDirection: 'row', gap: 14 },
     title: { ...theme.textVariants.title1, color: theme.colors.foreground, flex: 1 },
@@ -159,6 +161,19 @@ function TaskDetailBody({
         <Text style={styles.title}>{task.title}</Text>
       </View>
       <TaskMetaChips task={task} />
+      <TaskLocationField
+        key={task.id}
+        onError={onError}
+        onSave={async (location) => {
+          try {
+            await update.mutateAsync({ patch: { location: location || null }, taskId: task.id });
+            return true;
+          } catch {
+            return false;
+          }
+        }}
+        value={task.location ?? ''}
+      />
       {task.notes ? <Text style={styles.notes}>{task.notes}</Text> : null}
       <TaskDetailActions
         completed={completed}

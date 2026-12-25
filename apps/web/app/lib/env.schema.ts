@@ -13,4 +13,5 @@ export const webSchema = runtimeSchema.extend({
     blankAsUndefined,
     z.url().optional().default('https://us.i.posthog.com'),
   ),
+  VITE_GOOGLE_MAPS_API_KEY: z.preprocess(blankAsUndefined, z.string().optional()),
 });
