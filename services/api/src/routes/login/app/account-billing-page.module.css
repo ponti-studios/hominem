@@ -112,29 +112,11 @@
   opacity: 1;
 }
 .currentPlan {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-.currentPlan .price {
-  color: var(--primary-foreground);
-}
-.currentPlan .meta,
-.currentPlan .pricePeriod {
-  color: color-mix(in srgb, var(--primary-foreground) 72%, transparent);
-}
-.currentPlan .tag {
-  background: var(--primary-foreground);
-  color: var(--primary);
-}
-.currentPlan .inline button {
-  border-color: var(--primary-foreground);
-  background: var(--primary-foreground);
-  color: var(--primary);
+  border-color: var(--text-primary);
 }
 
-/* Founding Core */
-.foundingCorePlan {
+/* Core (shared by Core and Founding Core) */
+.corePlan {
   border-color: #7b3929;
   background:
     radial-gradient(ellipse at 86% 18%, #f17a3a 0%, #9f3927 13%, #401b1a 31%, transparent 52%),
@@ -142,7 +124,7 @@
     linear-gradient(135deg, #171213 0%, #261617 52%, #0a0a0a 100%);
   color: #fff;
 }
-.foundingCorePlan::after {
+.corePlan::after {
   position: absolute;
   top: -116px;
   right: -84px;
@@ -157,19 +139,19 @@
   content: '';
   pointer-events: none;
 }
-.foundingCorePlan .price {
+.corePlan .price {
   color: #fff;
 }
-.foundingCorePlan .meta,
-.foundingCorePlan .pricePeriod {
+.corePlan .meta,
+.corePlan .pricePeriod {
   color: #e0c2b4;
 }
-.foundingCorePlan .inline button {
+.corePlan .inline button {
   border-color: #f1e7df;
   background: #f1e7df;
   color: #171213;
 }
-.foundingCorePlan .inline button:hover {
+.corePlan .inline button:hover {
   background: #fff;
   opacity: 1;
 }
@@ -331,7 +313,7 @@
   border-color: #bec5d080;
   background: linear-gradient(145deg, #e0e3e8, #7a8390 44%, #c2c8d1);
 }
-.foundingCoreSeal {
+.coreSeal {
   width: 66px;
   height: 66px;
   border-color: #e59b6d;
@@ -348,7 +330,7 @@
     0 0 24px #f0783b55;
   color: #fff7ed;
 }
-.foundingCoreSeal strong {
+.coreSeal strong {
   font-size: 27px;
 }
 .note {

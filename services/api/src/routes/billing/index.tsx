@@ -254,7 +254,7 @@ function accountBillingInit(state: BillingState, name: string) {
     meta: string;
     current: boolean;
     tag?: string;
-    variant?: 'osmium' | 'founding-core' | 'rhodium' | 'iridium';
+    variant?: 'osmium' | 'core' | 'rhodium' | 'iridium';
     seal?: { number: string; symbol: string };
     action:
       | {
@@ -303,6 +303,16 @@ function accountBillingInit(state: BillingState, name: string) {
       state.limits.skillCallsPerMonth === null
         ? 'unlimited MCP calls'
         : `${state.limits.skillCallsPerMonth.toLocaleString('en-GB')} MCP calls/month`;
+    const variant: 'core' | 'rhodium' | 'iridium' =
+      plan === 'rhodium' ? 'rhodium' : plan === 'iridium' ? 'iridium' : 'core';
+    const seal =
+      plan === 'founding_core'
+        ? { number: '26', symbol: 'Fe' }
+        : plan === 'rhodium'
+          ? { number: '45', symbol: 'Rh' }
+          : plan === 'iridium'
+            ? { number: '77', symbol: 'Ir' }
+            : undefined;
     cards.push({
       key: plan,
       name: PLAN_NAMES[plan],
@@ -312,9 +322,8 @@ function accountBillingInit(state: BillingState, name: string) {
         ? `Cancelled — access ends ${renews}. ${pounds(pricePence)} per month · ${aiAllowance} · ${mcpAllowance}.`
         : `Renews ${renews}. ${pounds(pricePence)} per month${subscription?.founding ? ' · founding price locked' : ''} · ${aiAllowance} · ${mcpAllowance}.`,
       current: true,
-      ...(plan === 'founding_core'
-        ? { variant: 'founding-core' as const, seal: { number: '26', symbol: 'Fe' } }
-        : {}),
+      variant,
+      ...(seal ? { seal } : {}),
       action: subscription?.cancelAtPeriodEnd
         ? { kind: 'note', text: 'Your current plan.' }
         : { kind: 'cancel', label: 'Cancel' },
@@ -334,10 +343,11 @@ function accountBillingInit(state: BillingState, name: string) {
         period: '/mo',
         meta: `All skills, with ${formatTokens(budget)} AI tokens each month.`,
         current: false,
+        variant: tier === 'core' ? 'core' : tier,
         ...(tier === 'rhodium'
-          ? { variant: 'rhodium' as const, seal: { number: '45', symbol: 'Rh' } }
+          ? { seal: { number: '45', symbol: 'Rh' } }
           : tier === 'iridium'
-            ? { variant: 'iridium' as const, seal: { number: '77', symbol: 'Ir' } }
+            ? { seal: { number: '77', symbol: 'Ir' } }
             : {}),
         action: paid
           ? {

@@ -6,14 +6,14 @@ import styles from './account-billing-page.module.css';
 
 const VARIANT_CLASS: Record<NonNullable<AccountBillingCard['variant']>, string> = {
   osmium: styles.osmiumPlan,
-  'founding-core': styles.foundingCorePlan,
+  core: styles.corePlan,
   rhodium: styles.rhodiumPlan,
   iridium: styles.iridiumPlan,
 };
 
 const SEAL_CLASS: Record<NonNullable<AccountBillingCard['variant']>, string> = {
   osmium: styles.osmiumSeal,
-  'founding-core': styles.foundingCoreSeal,
+  core: styles.coreSeal,
   rhodium: styles.rhodiumSeal,
   iridium: styles.iridiumSeal,
 };

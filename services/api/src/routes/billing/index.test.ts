@@ -267,6 +267,7 @@ describe('GET /account/billing', () => {
       price: '£9.99',
       period: '/mo',
       current: false,
+      variant: 'core',
       action: { kind: 'checkout', tier: 'core', label: 'Subscribe' },
     });
     expect(init.cards[2]).toMatchObject({
@@ -321,6 +322,7 @@ describe('GET /account/billing', () => {
     const current = init.cards.find((card) => card.key === 'core');
     expect(current).toMatchObject({
       current: true,
+      variant: 'core',
       meta: expect.stringContaining('Cancelled — access ends'),
       action: { kind: 'note', text: 'Your current plan.' },
     });
@@ -334,7 +336,7 @@ describe('GET /account/billing', () => {
     const init = readInit(page);
     expect(init.cards.find((card) => card.key === 'founding_core')).toMatchObject({
       current: true,
-      variant: 'founding-core',
+      variant: 'core',
       seal: { number: '26', symbol: 'Fe' },
       meta: expect.stringContaining('founding price locked'),
     });
@@ -346,9 +348,31 @@ describe('GET /account/billing', () => {
     const init = readInit(page);
     expect(init.cards.find((card) => card.key === 'core')).toMatchObject({
       current: true,
+      variant: 'core',
       action: { kind: 'cancel', label: 'Cancel' },
     });
     expect(page).not.toContain('billing-manage');
+  });
+
+  it('uses the metallic surface and seal for active Rhodium and Iridium plans', async () => {
+    mocks.state.subscription = subscription({ tier: 'rhodium', pricePence: 1999 });
+    let init = readInit(await (await app().request('/account/billing')).text());
+    expect(init.cards.find((card) => card.key === 'rhodium')).toMatchObject({
+      current: true,
+      variant: 'rhodium',
+      seal: { number: '45', symbol: 'Rh' },
+      action: { kind: 'cancel', label: 'Cancel' },
+    });
+    expect(init.cards.some((card) => card.key === 'core' && card.variant === 'core')).toBe(true);
+
+    mocks.state.subscription = subscription({ tier: 'iridium', pricePence: 3999 });
+    init = readInit(await (await app().request('/account/billing')).text());
+    expect(init.cards.find((card) => card.key === 'iridium')).toMatchObject({
+      current: true,
+      variant: 'iridium',
+      seal: { number: '77', symbol: 'Ir' },
+      action: { kind: 'cancel', label: 'Cancel' },
+    });
   });
 });
 
