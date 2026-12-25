@@ -104,6 +104,7 @@ export function createWatchChatTurnPlugin(
             generationId: operation.payload.generationId,
             message: transcript,
             responseModality: 'audio',
+            canShareLocation: false,
           },
           ctx.signal,
         );
@@ -123,6 +124,7 @@ export function createWatchChatTurnPlugin(
           generationId: operation.payload.generationId,
           message: transcript,
           responseModality: 'audio',
+          canShareLocation: false,
         });
         if (result.status === 'accepted') {
           return { status: 'delivered', result: result.acceptance };

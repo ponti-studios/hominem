@@ -26,3 +26,4 @@ export type {
   ToolResult,
 } from './generation-machine';
 export * from './blocks';
+export * from './location';

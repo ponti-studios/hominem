@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { stopSpeechForGeneration } from '~/components/media/audio-playback.service';
 import { API_BASE_URL } from '~/constants';
+import { getChatReplyPrefs } from '~/hooks/use-chat-reply-prefs';
+import { getChatResponseLength } from '~/hooks/use-chat-response-length';
 
 import { toGenerationStage, type ChatGenerationState } from './chat-generation';
 import {
@@ -194,7 +196,7 @@ export function useChatGeneration({
   );
 
   const respondToToolCall = useCallback(
-    (input: { messageId: string; toolCallId: string; approved: boolean }) => {
+    (input: { messageId: string; toolCallId: string; approved: boolean; location?: string }) => {
       const current = generationRef.current;
       controllerRef.current?.cancel();
       const controller = client.respondToToolCall({
@@ -202,7 +204,12 @@ export function useChatGeneration({
         messageId: input.messageId,
         toolCallId: input.toolCallId,
         ...(current ? { generationId: current.id } : {}),
-        body: { approved: input.approved },
+        body: {
+          approved: input.approved,
+          ...(input.location ? { location: input.location } : {}),
+          responseLength: getChatResponseLength(),
+          ...getChatReplyPrefs(),
+        },
       });
       bindController(
         controller,

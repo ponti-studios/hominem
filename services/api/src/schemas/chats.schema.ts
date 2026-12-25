@@ -4,6 +4,7 @@ import {
   normalizeReplyLength,
   REPLY_LENGTH_IDS,
 } from '@hominem/ai/reply-profile';
+import { MAX_LOCATION_LENGTH } from '@hominem/chat';
 import { speechHeardReportSchema } from '@hominem/chat/schemas';
 import { z } from 'zod';
 
@@ -22,6 +23,7 @@ export const ChatsSendSchema = z
     responseLength: replyLengthSchema.optional(),
     replyStyle: z.enum(['partner', 'friend', 'straight']).optional(),
     replyModel: z.string().refine(isReplyModelId, 'Unknown reply model').optional(),
+    canShareLocation: z.boolean().optional(),
   })
   .superRefine((value, ctx) => {
     if (value.message.trim().length === 0 && (!value.fileIds || value.fileIds.length === 0)) {
@@ -51,6 +53,7 @@ export const ChatsStartStreamSchema = ChatsCreateSchema.extend({
   responseLength: replyLengthSchema.optional(),
   replyStyle: z.enum(['partner', 'friend', 'straight']).optional(),
   replyModel: z.string().refine(isReplyModelId, 'Unknown reply model').optional(),
+  canShareLocation: z.boolean().optional(),
 }).superRefine((value, ctx) => {
   if (value.message.trim().length === 0 && (!value.fileIds || value.fileIds.length === 0)) {
     ctx.addIssue({
@@ -74,6 +77,7 @@ export const ChatsRegenerateMessageSchema = z.object({
   responseLength: replyLengthSchema.optional(),
   replyStyle: z.enum(['partner', 'friend', 'straight']).optional(),
   replyModel: z.string().refine(isReplyModelId, 'Unknown reply model').optional(),
+  canShareLocation: z.boolean().optional(),
 });
 
 export const ChatsRetryGenerationSchema = z.object({
@@ -81,15 +85,18 @@ export const ChatsRetryGenerationSchema = z.object({
   responseLength: replyLengthSchema.optional(),
   replyStyle: z.enum(['partner', 'friend', 'straight']).optional(),
   replyModel: z.string().refine(isReplyModelId, 'Unknown reply model').optional(),
+  canShareLocation: z.boolean().optional(),
 });
 
 export const ChatsSpeechHeardSchema = speechHeardReportSchema;
 
 export const ChatsToolCallRespondSchema = z.strictObject({
   approved: z.boolean(),
+  location: z.string().trim().min(1).max(MAX_LOCATION_LENGTH).optional(),
   responseLength: replyLengthSchema.optional(),
   replyStyle: z.enum(['partner', 'friend', 'straight']).optional(),
   replyModel: z.string().refine(isReplyModelId, 'Unknown reply model').optional(),
+  canShareLocation: z.boolean().optional(),
 });
 
 export const ChatsMessagesQuerySchema = z.object({

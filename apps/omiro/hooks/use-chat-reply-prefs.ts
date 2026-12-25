@@ -4,7 +4,12 @@ import { useSyncExternalStore } from 'react';
 
 import { storage, subscribeToStorageKey } from '~/services/storage/mmkv';
 
-export type ChatReplyPrefs = { replyStyle: ReplyStyleId; replyModel: string };
+export type ChatReplyPrefs = {
+  replyStyle: ReplyStyleId;
+  replyModel: string;
+  /** This app can answer the model's request for the user's city. */
+  canShareLocation: true;
+};
 
 const REPLY_STYLE_KEY = 'chat_reply_style';
 const REPLY_MODEL_KEY = 'chat_reply_model';
@@ -34,7 +39,11 @@ export function setChatReplyModel(value: string) {
 }
 
 export function getChatReplyPrefs(): ChatReplyPrefs {
-  return { replyStyle: getChatReplyStyle(), replyModel: getChatReplyModel() };
+  return {
+    replyStyle: getChatReplyStyle(),
+    replyModel: getChatReplyModel(),
+    canShareLocation: true,
+  };
 }
 
 export function useChatReplyStyle() {

@@ -323,6 +323,7 @@ export type ChatGenerationInput = {
   replyStyle?: 'partner' | 'friend' | 'straight';
   replyModel?: string;
   responseModality?: 'text' | 'audio';
+  canShareLocation?: boolean;
 };
 
 function user(id: string): RpcUser {
@@ -443,6 +444,7 @@ export class ChatGenerationHarness {
         responseLength: input.responseLength,
         replyStyle: input.replyStyle,
         replyModel: input.replyModel,
+        canShareLocation: input.canShareLocation,
       }),
     send: (chatId: string, input: ChatGenerationInput) =>
       this.request(`/api/chats/${chatId}/stream`, {
@@ -471,11 +473,19 @@ export class ChatGenerationHarness {
       chatId: string,
       messageId: string,
       toolCallId: string,
-      input: { approved: boolean; responseLength?: 'brief' | 'standard' | 'deep' },
+      input: {
+        approved: boolean;
+        location?: string;
+        responseLength?: 'brief' | 'standard' | 'deep';
+      },
     ) =>
       this.request(
         `/api/chats/${chatId}/messages/${messageId}/tool-calls/${toolCallId}/respond`,
-        { approved: input.approved, responseLength: input.responseLength },
+        {
+          approved: input.approved,
+          location: input.location,
+          responseLength: input.responseLength,
+        },
         'POST',
         async () =>
           (
