@@ -8,7 +8,7 @@ export type ReplyLengthProfile = {
   name: string;
   note: string;
   guidance: string;
-  reminder: string;
+  reminder?: string;
   targetWords: { min: number; max: number };
 };
 
@@ -24,10 +24,9 @@ export const REPLY_LENGTHS: Record<ReplyLengthId, ReplyLengthProfile> = {
   },
   standard: {
     name: 'Standard',
-    note: 'A couple of minutes',
-    guidance: `Give substantial answers of roughly three hundred to four hundred words, about two to three minutes when spoken. ${NOT_SET_BY_EARLIER_REPLIES}`,
-    reminder: '(Answer in roughly 300 to 400 words.)',
-    targetWords: { min: 250, max: 450 },
+    note: 'Fits the question',
+    guidance: `Match the length to the question. A simple question gets one or two sentences. When you need something from the user before you can answer, such as their location, ask for it in one sentence and stop. Write more only when the question needs explaining or the user asks for detail, and never pad. ${NOT_SET_BY_EARLIER_REPLIES}`,
+    targetWords: { min: 1, max: 450 },
   },
   deep: {
     name: 'Deep dive',
@@ -55,13 +54,11 @@ export function withLengthReminder(
   messages: ChatMessages[],
   length: ReplyLengthId | undefined,
 ): ChatMessages[] {
-  if (!length) return messages;
+  const reminder = length && REPLY_LENGTHS[length].reminder;
+  if (!reminder) return messages;
   const last = messages[messages.length - 1];
   if (!last || last.role !== 'user' || typeof last.content !== 'string') return messages;
-  return [
-    ...messages.slice(0, -1),
-    { ...last, content: `${last.content}\n\n${REPLY_LENGTHS[length].reminder}` },
-  ];
+  return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n${reminder}` }];
 }
 
 export const DEFAULT_MAX_OUTPUT_TOKENS = 32_000;
