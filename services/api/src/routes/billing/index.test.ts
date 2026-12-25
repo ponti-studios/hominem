@@ -373,6 +373,7 @@ describe('GET /account/usage', () => {
     expect(page).toContain('"aiRemainingPercent":60');
     expect(page).toContain('"mcpUsed":0');
     expect(page).toContain('"mcpLimit":500');
+    expect(page).toContain('"unlimitedPlan":false');
     expect(page).not.toContain('billing-page__usage');
     expect(page).not.toContain('Messages');
     expect(page).not.toContain('AI spend');
@@ -393,6 +394,7 @@ describe('GET /account/usage', () => {
     expect(page).toContain('"aiUsedPercent":null');
     expect(page).toContain('"aiRemainingPercent":null');
     expect(page).toContain('"mcpLimit":null');
+    expect(page).toContain('"unlimitedPlan":true');
     expect(page).not.toContain('$4.00');
   });
 });

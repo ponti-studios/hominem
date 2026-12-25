@@ -346,7 +346,7 @@ function WasteAndEfficiency({ data }: { data: UsagePagePayload }) {
   );
 }
 
-export function AiUsagePage() {
+export function AiUsagePage({ unlimitedPlan }: { unlimitedPlan: boolean }) {
   const query = useQuery({
     queryKey: ['usage', 'ai'],
     queryFn: () => apiFetch<UsagePagePayload>('/api/usage/ai'),
@@ -354,7 +354,7 @@ export function AiUsagePage() {
   const data = query.data;
 
   return (
-    <AccountShell active="/account/usage/ai">
+    <AccountShell active="/account/usage/ai" hidePlans={unlimitedPlan}>
       <>
         <AuthContent wide>
           <AuthHeading>

@@ -329,8 +329,23 @@ describe('API login route', () => {
     expect(html).toContain('"currentPlan":');
     expect(html).toContain('"key":"taster"');
     expect(html).toContain('"action":{"kind":"note","text":"Your current plan."}');
+    expect(html).toContain('"unlimitedPlan":false');
     expect(html).toContain('/src/routes/login/app/entries/settings.tsx');
     expect(mocks.billingState).toHaveBeenCalledOnce();
+  });
+
+  it('marks Osmium accounts as unlimited so the account page hides Plans', async () => {
+    mocks.getSession.mockResolvedValue({
+      user: { id: 'u1', name: 'Ada Lovelace', email: 'ada@example.com' },
+    });
+    mocks.billingState.mockResolvedValue(billingState('osmium'));
+
+    const response = await createApp().request('http://localhost/account');
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(html).toContain('"key":"osmium"');
+    expect(html).toContain('"unlimitedPlan":true');
   });
 
   it('passes an active paid plan to the account page with its cancel action', async () => {
@@ -412,7 +427,26 @@ describe('API login route', () => {
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain('<div id="root">');
+    expect(html).toContain('"unlimitedPlan":false');
     expect(html).toContain('/src/routes/login/app/entries/settings-ai.tsx');
+  });
+
+  it('passes the unlimited plan flag to the AI usage and settings section pages', async () => {
+    mocks.getSession.mockResolvedValue({
+      user: { id: 'u1', name: 'Ada Lovelace', email: 'ada@example.com' },
+    });
+    mocks.billingState.mockResolvedValue(billingState('osmium'));
+
+    for (const path of [
+      '/account/usage/ai',
+      '/account/usage/ai/footprint',
+      '/account/connections',
+      '/account/data',
+    ]) {
+      const response = await createApp().request(`http://localhost${path}`);
+      expect(response.status).toBe(200);
+      expect(await response.text()).toContain('"unlimitedPlan":true');
+    }
   });
 
   it('redirects the legacy AI settings URL to account usage', async () => {

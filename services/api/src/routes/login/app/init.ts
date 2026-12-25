@@ -76,6 +76,8 @@ export const settingsInitSchema = z.object({
   creditPence: z.number().nullable().default(null),
   /** The signed-in account's current plan card, rendered on the account home. */
   currentPlan: accountBillingCardSchema.nullable().default(null),
+  /** Osmium has no other plans, so the account shell hides the Plans link. */
+  unlimitedPlan: z.boolean().default(false),
   /** Opened inside the Thames app, which shares this session: no sign out here. */
   embedded: z.boolean().default(false),
   section: z.enum(['account', 'connections', 'data']).default('account'),
@@ -88,6 +90,11 @@ export const accountUsageInitSchema = z.object({
   aiRemainingPercent: z.number().nullable(),
   mcpUsed: z.number(),
   mcpLimit: z.number().nullable(),
+  unlimitedPlan: z.boolean().default(false),
+});
+
+export const aiUsageInitSchema = z.object({
+  unlimitedPlan: z.boolean().default(false),
 });
 
 declare global {

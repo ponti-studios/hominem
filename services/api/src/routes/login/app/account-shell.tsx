@@ -13,7 +13,16 @@ const links = [
   { href: '/account/data', label: 'Data' },
 ];
 
-export function AccountShell({ active, children }: { active: string; children: ReactNode }) {
+export function AccountShell({
+  active,
+  hidePlans = false,
+  children,
+}: {
+  active: string;
+  hidePlans?: boolean;
+  children: ReactNode;
+}) {
+  const visibleLinks = hidePlans ? links.filter((link) => link.href !== '/account/upgrade') : links;
   return (
     <div className={styles.root}>
       <header className={styles.header}>
@@ -22,7 +31,7 @@ export function AccountShell({ active, children }: { active: string; children: R
         </a>
       </header>
       <nav aria-label="Account" className={styles.nav}>
-        {links.map((link) => (
+        {visibleLinks.map((link) => (
           <a
             aria-current={
               active === link.href ||

@@ -21,16 +21,18 @@ export function AccountUsagePage({
   aiRemainingPercent,
   mcpUsed,
   mcpLimit,
+  unlimitedPlan,
 }: {
   periodStart: string;
   aiUsedPercent: number | null;
   aiRemainingPercent: number | null;
   mcpUsed: number;
   mcpLimit: number | null;
+  unlimitedPlan: boolean;
 }) {
   const unlimited = aiUsedPercent === null;
   return (
-    <AccountShell active="/account/usage">
+    <AccountShell active="/account/usage" hidePlans={unlimitedPlan}>
       <div className={styles.page}>
         <h1 className={styles.pageTitle} id="usage-title">
           Usage

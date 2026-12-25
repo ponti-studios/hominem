@@ -292,6 +292,7 @@ billingRoutes.get('/account/usage', async (c) => {
           aiRemainingPercent,
           mcpUsed: state.usage.skillCalls,
           mcpLimit: state.limits.skillCallsPerMonth,
+          unlimitedPlan: aiUnlimited,
         },
         title: 'Usage | Hominem',
       }),

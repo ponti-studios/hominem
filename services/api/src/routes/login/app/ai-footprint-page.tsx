@@ -25,7 +25,7 @@ function formatElectricity(kilowattHours: number): string {
   return `${kilowattHours.toFixed(2)} kWh`;
 }
 
-export function AiFootprintPage() {
+export function AiFootprintPage({ unlimitedPlan }: { unlimitedPlan: boolean }) {
   const query = useQuery({
     queryKey: ['usage', 'ai'],
     queryFn: () => apiFetch<{ summary: FootprintSummary }>('/api/usage/ai'),
@@ -33,7 +33,7 @@ export function AiFootprintPage() {
   const requestCount = query.data?.summary.requestCount ?? null;
 
   return (
-    <AccountShell active="/account/usage/ai/footprint">
+    <AccountShell active="/account/usage/ai/footprint" hidePlans={unlimitedPlan}>
       <>
         <AuthContent wide>
           <AuthHeading>

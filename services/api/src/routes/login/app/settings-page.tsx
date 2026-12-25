@@ -1226,6 +1226,7 @@ export function SettingsPage({
   creditUrl,
   creditPence,
   currentPlan,
+  unlimitedPlan,
   embedded,
   section,
 }: SettingsInit) {
@@ -1295,12 +1296,13 @@ export function SettingsPage({
   const tokenCount =
     (tokensQuery.data?.tokens.filter((token) => !token.revokedAt).length ?? 0) +
     (clientsQuery.data?.clients.length ?? 0);
+  const hidePlans = unlimitedPlan || currentPlan?.key === 'osmium';
   const rows = buildSettingsRows({
     creditUrl,
     creditPence,
     usage,
     tokenCount,
-  });
+  }).filter((row) => !(hidePlans && row.icon === 'plans'));
   const profilePanel = (
     <ProfilePanel
       email={email}
@@ -1382,7 +1384,7 @@ export function SettingsPage({
 
   const sectionSheet = embeddedSectionSheet(section);
   return (
-    <AccountShell active={accountSectionPath(section)}>
+    <AccountShell active={accountSectionPath(section)} hidePlans={hidePlans}>
       <div className={styles.page}>
         {section === 'connections' ? null : (
           <h1 className={styles.pageTitle} id="settings-title">

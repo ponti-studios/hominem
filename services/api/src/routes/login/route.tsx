@@ -122,6 +122,11 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
     return new URL(`/credit?t=${token}`, origin).toString();
   };
   // What a person in credit mode has left, in pence; null when it cannot be read just now.
+  // Osmium has no other plans; the account shell hides its Plans link for these accounts.
+  const hasUnlimitedPlan = async (userId: string): Promise<boolean> => {
+    const state = await billingState(billingRules(), userId);
+    return state.plan === 'osmium';
+  };
   const creditBalanceFor = async (userId: string): Promise<number | null> => {
     try {
       const { creditDeps } = await import('../../application/credit.runtime');
@@ -249,10 +254,8 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       if (session?.user) {
         const creditUrl = await creditUrlFor(session.user, origin);
         const creditPence = creditUrl ? await creditBalanceFor(session.user.id) : null;
-        const billing = accountBillingModel(
-          await billingState(billingRules(), session.user.id),
-          session.user.name ?? '',
-        );
+        const billingStateForAccount = await billingState(billingRules(), session.user.id);
+        const billing = accountBillingModel(billingStateForAccount, session.user.name ?? '');
         return c.html(
           renderAuthShell({
             entry: 'settings',
@@ -266,6 +269,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
               creditUrl,
               creditPence,
               currentPlan: billing.currentCard,
+              unlimitedPlan: billingStateForAccount.plan === 'osmium',
               embedded: c.req.query('app') === '1',
             },
             title: 'Settings | Hominem',
@@ -287,7 +291,13 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       const session = await auth.api.getSession({ headers: c.req.raw.headers });
       const origin = requestOrigin(c);
       if (session?.user) {
-        return c.html(renderAuthShell({ entry: 'settings-ai', title: 'AI usage | Hominem' }));
+        return c.html(
+          renderAuthShell({
+            entry: 'settings-ai',
+            init: { unlimitedPlan: await hasUnlimitedPlan(session.user.id) },
+            title: 'AI usage | Hominem',
+          }),
+        );
       }
       const settingsAiUrl = new URL('/account/usage/ai', origin).toString();
       trackAuth('account_page', 'login_required');
@@ -304,7 +314,11 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       const origin = requestOrigin(c);
       if (session?.user) {
         return c.html(
-          renderAuthShell({ entry: 'settings-ai-footprint', title: 'AI footprint | Hominem' }),
+          renderAuthShell({
+            entry: 'settings-ai-footprint',
+            init: { unlimitedPlan: await hasUnlimitedPlan(session.user.id) },
+            title: 'AI footprint | Hominem',
+          }),
         );
       }
       const footprintUrl = new URL('/account/usage/ai/footprint', origin).toString();
@@ -333,6 +347,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       }
       const creditUrl = await creditUrlFor(session.user, origin);
       const creditPence = creditUrl ? await creditBalanceFor(session.user.id) : null;
+      const unlimitedPlan = await hasUnlimitedPlan(session.user.id);
       return c.html(
         renderAuthShell({
           entry: 'settings',
@@ -342,6 +357,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
             loginNextUrl: new URL('/account/connections', origin).toString(),
             creditUrl,
             creditPence,
+            unlimitedPlan,
             section: 'connections',
           },
         }),
@@ -363,6 +379,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       }
       const creditUrl = await creditUrlFor(session.user, origin);
       const creditPence = creditUrl ? await creditBalanceFor(session.user.id) : null;
+      const unlimitedPlan = await hasUnlimitedPlan(session.user.id);
       return c.html(
         renderAuthShell({
           entry: 'settings',
@@ -372,6 +389,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
             loginNextUrl: new URL('/account/data', origin).toString(),
             creditUrl,
             creditPence,
+            unlimitedPlan,
             section: 'data',
           },
         }),

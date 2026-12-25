@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { AccountBillingCard } from './init';
 import { SettingsPage } from './settings-page';
 
-function renderAccount(currentPlan: AccountBillingCard | null = null) {
+function renderAccount(currentPlan: AccountBillingCard | null = null, unlimitedPlan = false) {
   const queryClient = new QueryClient();
   return renderToStaticMarkup(
     <QueryClientProvider client={queryClient}>
@@ -14,6 +14,7 @@ function renderAccount(currentPlan: AccountBillingCard | null = null) {
         creditPence={null}
         creditUrl={null}
         currentPlan={currentPlan}
+        unlimitedPlan={unlimitedPlan}
         embedded={false}
         loginNextUrl="/account"
         section="account"
@@ -78,6 +79,7 @@ describe('SettingsPage profile', () => {
     expect(html).toContain('Your data');
     expect(html).not.toContain('AI usage ·');
     expect(html).toMatch(/<a[^>]*aria-label="Plans"[^>]*href="\/account\/upgrade"/);
+    expect(html).toContain('>Plans</a>');
     expect(html).not.toContain('>Billing<');
     expect(html).toMatch(/<a[^>]*aria-label="Your data"[^>]*href="\/account\/data"/);
     expect(html).not.toMatch(/<button[^>]*aria-label="Your data"/);
@@ -129,6 +131,7 @@ describe('SettingsPage permissions', () => {
           creditPence={null}
           creditUrl={null}
           currentPlan={null}
+          unlimitedPlan={false}
           embedded={false}
           loginNextUrl="/account/connections"
           section="connections"
@@ -177,8 +180,8 @@ describe('SettingsPage current plan', () => {
     expect(html.indexOf('>Change plan</a>')).toBeLessThan(html.indexOf('>Cancel</button>'));
   });
 
-  it('renders the Osmium membership without upgrade or cancel actions', () => {
-    const html = renderAccount(osmiumPlan);
+  it('renders the Osmium membership without upgrade, cancel, or Plans navigation', () => {
+    const html = renderAccount(osmiumPlan, true);
 
     expect(html).toContain('aria-label="Osmium Membership plan"');
     expect(html).toContain('Complimentary');
@@ -187,5 +190,9 @@ describe('SettingsPage current plan', () => {
     expect(html).not.toContain('action="/billing/cancel"');
     expect(html).not.toContain('>Upgrade</a>');
     expect(html).not.toContain('>Change plan</a>');
+    expect(html).not.toContain('>Plans</a>');
+    expect(html).not.toContain('aria-label="Plans"');
+    expect(html).toContain('>Account</a>');
+    expect(html).toContain('>Usage</a>');
   });
 });
