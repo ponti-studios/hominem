@@ -297,7 +297,7 @@ export function TaskComposer({
       </div>
 
       {showSuggestions ? (
-        <ScrollArea aria-label="Suggestions" role="group">
+        <ScrollArea aria-label="Suggestions" className="[&_[data-orientation]]:hidden" role="group">
           {suggestions.map((suggestion) => (
             <button
               className="focus-visible:outline-ring mr-2 min-h-11 shrink-0 rounded-full border border-border bg-card px-4 text-[13px] whitespace-nowrap text-muted-foreground focus-visible:-outline-offset-2 focus-visible:outline-2"

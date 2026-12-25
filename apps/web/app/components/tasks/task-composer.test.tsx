@@ -58,6 +58,9 @@ describe('TaskComposer', () => {
 
     fireEvent.focus(input);
     expect(suggestion()).not.toBeNull();
+    expect(screen.getByRole('group', { name: 'Suggestions' }).className).toContain(
+      '[&_[data-orientation]]:hidden',
+    );
     fireEvent.change(input, { target: { value: 'b' } });
     expect(suggestion()).toBeNull();
 
