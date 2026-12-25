@@ -26,12 +26,12 @@ function renderAccount(currentPlan: AccountBillingCard | null = null, unlimitedP
 
 const tasterPlan: AccountBillingCard = {
   key: 'taster',
-  name: 'Titanium',
+  name: 'Vanadium',
   price: '£0',
   meta: 'Up to 1M AI tokens, 50 messages and 500 MCP tool calls a month.',
   current: true,
-  variant: 'titanium',
-  seal: { number: '22', symbol: 'Ti' },
+  variant: 'vanadium',
+  seal: { number: '23', symbol: 'V' },
   action: { kind: 'note', text: 'Your current plan.' },
 };
 
@@ -81,8 +81,7 @@ describe('SettingsPage profile', () => {
     expect(html).toContain('Connected assistants');
     expect(html).toContain('Your data');
     expect(html).not.toContain('AI usage ·');
-    expect(html).toMatch(/<a[^>]*aria-label="Plans"[^>]*href="\/account\/upgrade"/);
-    expect(html).toContain('>Plans</a>');
+    expect(html).not.toContain('aria-label="Plans"');
     expect(html).not.toContain('>Billing<');
     expect(html).toMatch(/<a[^>]*aria-label="Your data"[^>]*href="\/account\/data"/);
     expect(html).not.toMatch(/<button[^>]*aria-label="Your data"/);
@@ -162,13 +161,13 @@ describe('SettingsPage permissions', () => {
 });
 
 describe('SettingsPage current plan', () => {
-  it('renders the Titanium card on the account home with an upgrade link', () => {
+  it('renders the Vanadium card on the account home with an upgrade link', () => {
     const html = renderAccount(tasterPlan);
 
-    expect(html).toContain('aria-label="Titanium plan"');
-    expect(html).toContain('>Titanium</h2>');
-    expect(html).toContain('<small>22</small>');
-    expect(html).toContain('<strong>Ti</strong>');
+    expect(html).toContain('aria-label="Vanadium plan"');
+    expect(html).toContain('>Vanadium</h2>');
+    expect(html).toContain('<small>23</small>');
+    expect(html).toContain('<strong>V</strong>');
     expect(html).toContain('Your current plan.');
     expect(html).toContain('href="/account/upgrade">Upgrade</a>');
     expect(html).not.toContain('action="/billing/checkout"');

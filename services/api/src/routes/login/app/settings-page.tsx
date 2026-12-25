@@ -225,7 +225,7 @@ async function copyToClipboard(text: string): Promise<boolean> {
 }
 
 type PanelName = 'credit' | 'tokens' | 'data';
-type RowIcon = PanelName | 'plans';
+type RowIcon = PanelName;
 type GlyphName = RowIcon | 'name' | 'email';
 type SheetName = 'credit';
 type SaveStatus = { message: string; error?: boolean };
@@ -234,7 +234,6 @@ const ICONS: Record<GlyphName, string> = {
   name: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0',
   email: 'M4 6h16v12H4zM4 7l8 6 8-6',
   credit: 'M3 7h18v10H3zM3 11h18M7 15h3',
-  plans: 'M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21V3ZM9 8h6M9 12h6M9 16h3',
   tokens: 'M15 7a4 4 0 1 1-3.5 6L4 20.5V17h3v-3h3l1.5-1.5A4 4 0 0 1 15 7Z',
   data: 'M12 4v10m0 0-4-4m4 4 4-4M5 19h14',
 };
@@ -290,7 +289,6 @@ function buildSettingsRows(input: {
       label: input.creditUrl ? 'Credit' : 'AI usage',
       value: input.creditUrl ? creditValue : usageValue,
     },
-    { icon: 'plans', label: 'Plans', value: '' },
     {
       icon: 'tokens',
       label: 'Connected assistants',
@@ -991,13 +989,11 @@ function SettingsHome({
             href={
               row.icon === 'tokens'
                 ? '/account/connections'
-                : row.icon === 'plans'
-                  ? '/account/upgrade'
-                  : row.icon === 'data'
-                    ? '/account/data'
-                    : row.icon === 'credit' && !creditUrl
-                      ? '/account/usage/ai'
-                      : undefined
+                : row.icon === 'data'
+                  ? '/account/data'
+                  : row.icon === 'credit' && !creditUrl
+                    ? '/account/usage/ai'
+                    : undefined
             }
             icon={row.icon}
             key={row.icon}
@@ -1295,7 +1291,7 @@ export function SettingsPage({
     creditPence,
     usage,
     tokenCount,
-  }).filter((row) => !(hidePlans && row.icon === 'plans'));
+  });
   const profileRows = (
     <ProfileRows
       email={email}
