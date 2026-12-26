@@ -187,6 +187,9 @@ export async function compareModels(options: { models?: string[]; trials: number
   for (const id of models) {
     console.log(`> ${id}`);
     const { result, replies } = await compareOne(id, suites, options.trials, dir);
+    if (result.tools.total + result.reply.total === 0) {
+      throw new Error(`No call to ${id} succeeded. Check OPENROUTER_API_KEY. Logs are in ${dir}`);
+    }
     results.push(result);
     answered.push({ id, replies });
   }
