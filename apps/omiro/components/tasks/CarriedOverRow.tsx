@@ -1,6 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { PressableScale } from '~/components/ui/pressable-scale';
 import type { TaskListItem } from '~/services/tasks/task-types';
 
 import { TaskRow } from './TaskList';
@@ -49,16 +50,16 @@ export function CarriedOverRow({
       <TaskRow divider={false} fresh={fresh} item={task} onOpen={onOpen} onToggle={onDone} />
       <View style={styles.actions}>
         {actions.map((action) => (
-          <Pressable
+          <PressableScale
             accessibilityLabel={`${action.label} ${task.title}`}
             accessibilityRole="button"
             key={action.key}
             onPress={() => action.run(task)}
-            style={({ pressed }) => [styles.button, action.button, pressed && { opacity: 0.7 }]}
+            style={[styles.button, action.button]}
             testID={`carried-${action.key}-${task.id}`}
           >
             <Text style={[styles.label, action.text]}>{action.label}</Text>
-          </Pressable>
+          </PressableScale>
         ))}
       </View>
     </View>

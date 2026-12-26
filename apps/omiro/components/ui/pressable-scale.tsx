@@ -6,15 +6,15 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { pressScale, spring } from '~/components/theme/motion';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 
+import { DISABLED_OPACITY } from './press-feedback';
+
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-const DISABLED_OPACITY = 0.45;
 const REDUCED_MOTION_PRESSED_OPACITY = 0.7;
 
 export interface PressableScaleProps extends Omit<PressableProps, 'children' | 'style'> {
   children?: ReactNode;
   haptic?: boolean;
-  scale?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -25,7 +25,6 @@ export function PressableScale({
   onPress,
   onPressIn,
   onPressOut,
-  scale = pressScale.control,
   style,
   ...props
 }: PressableScaleProps) {
@@ -34,7 +33,7 @@ export function PressableScale({
   const animatedStyle = useAnimatedStyle(() =>
     reducedMotion
       ? { opacity: 1 - pressed.value * (1 - REDUCED_MOTION_PRESSED_OPACITY) }
-      : { transform: [{ scale: 1 - pressed.value * (1 - scale) }] },
+      : { transform: [{ scale: 1 - pressed.value * (1 - pressScale) }] },
   );
 
   return (

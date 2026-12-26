@@ -3,7 +3,7 @@ import { Switch, Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import AppIcon, { type IconName } from '~/components/ui/icon';
-import { PressableScale } from '~/components/ui/pressable-scale';
+import { PressableRow } from '~/components/ui/pressable-row';
 
 function useSettingsRowStyles() {
   return useStyles((theme) => ({
@@ -93,9 +93,9 @@ export function SettingsRow({
   }
 
   return (
-    <PressableScale onPress={onPress} scale={0.98} style={styles.pressableRow} testID={testID}>
+    <PressableRow onPress={onPress} style={styles.pressableRow} testID={testID}>
       {content}
-    </PressableScale>
+    </PressableRow>
   );
 }
 

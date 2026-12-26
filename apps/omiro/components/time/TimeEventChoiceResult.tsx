@@ -1,6 +1,7 @@
-import { Pressable, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { PressableScale } from '~/components/ui/pressable-scale';
 
 import { formatDateTime } from './time-result-formatters';
 import type { TimeInteractionState } from './time-types';
@@ -36,17 +37,17 @@ export function TimeEventChoiceResult({
     <>
       <Text style={styles.heading}>Which event did you mean?</Text>
       {candidates.map((event) => (
-        <Pressable
+        <PressableScale
           accessibilityLabel={`${event.title}, ${new Date(event.startDate).toLocaleString()}`}
           accessibilityRole="button"
           key={`${event.id}:${event.startDate}`}
           onPress={() => onChooseEvent?.(event.id)}
-          style={({ pressed }) => [styles.choice, pressed && { opacity: 0.8 }]}
+          style={styles.choice}
           testID="time-event-choice"
         >
           <Text style={styles.title}>{event.title}</Text>
           <Text style={styles.time}>{formatDateTime(event.startDate)}</Text>
-        </Pressable>
+        </PressableScale>
       ))}
       <CancelRow onCancel={onCancel} testID="time-event-choice-cancel" />
     </>

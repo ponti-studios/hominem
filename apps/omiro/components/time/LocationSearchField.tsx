@@ -1,10 +1,11 @@
 import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
+import { PressableRow } from '~/components/ui/pressable-row';
 import { TextField } from '~/components/ui/text-field';
 
 const MIN_QUERY_LENGTH = 3;
@@ -112,16 +113,16 @@ export function LocationSearchField({
       {isQueryLongEnough && suggestions.length > 0 ? (
         <View style={styles.suggestions}>
           {suggestions.map((suggestion) => (
-            <Pressable
+            <PressableRow
               key={suggestion}
               accessibilityLabel={`Use location ${suggestion}`}
               onPress={() => onChange(suggestion)}
-              style={({ pressed }) => [styles.suggestion, pressed && { opacity: 0.7 }]}
+              style={styles.suggestion}
               testID="time-block-location-suggestion"
             >
               <AppIcon name="mappin.and.ellipse" size={16} />
               <Text style={styles.suggestionText}>{suggestion}</Text>
-            </Pressable>
+            </PressableRow>
           ))}
         </View>
       ) : null}

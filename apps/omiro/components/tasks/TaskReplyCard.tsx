@@ -38,7 +38,7 @@ function CardButton({ disabled, label, onPress, primary }: CardButtonProps) {
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
-      style={[styles.button, primary ? styles.primary : null, disabled ? { opacity: 0.5 } : null]}
+      style={[styles.button, primary ? styles.primary : null]}
       testID={`task-reply-${label}`}
     >
       <Text style={styles.label}>{label}</Text>

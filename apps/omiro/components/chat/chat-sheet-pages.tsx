@@ -2,7 +2,7 @@ import { REPLY_MODEL_PRICE_LABEL, replyModelPriceValue } from '@hominem/ai/reply
 import { REPLY_MODELS } from '@hominem/ai/reply-models';
 import { REPLY_LENGTHS, REPLY_STYLES } from '@hominem/ai/reply-profile';
 import { useMemo } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import {
   ChatReplyPrefsSection,
@@ -11,6 +11,7 @@ import {
 import { useAppTheme, useStyles } from '~/components/theme';
 import { IconButton, ListRow } from '~/components/ui';
 import AppIcon from '~/components/ui/icon';
+import { PressableRow } from '~/components/ui/pressable-row';
 import {
   CHAT_REPLY_STYLES,
   setChatReplyModel,
@@ -157,7 +158,6 @@ export function ChatPickerPage({
       gap: 12,
       paddingVertical: 8,
     },
-    pressed: { backgroundColor: theme.colors.secondary },
     text: { flex: 1, gap: 2 },
     name: { fontSize: 17, fontWeight: '600' },
     note: { ...theme.textVariants.footnote },
@@ -170,16 +170,15 @@ export function ChatPickerPage({
         <Text style={[styles.valueLabel, { color: mutedForeground }]}>{valueLabel}</Text>
       ) : null}
       {choices.map((choice) => (
-        <Pressable
+        <PressableRow
           accessibilityLabel={choice.name}
-          accessibilityRole="button"
           accessibilityState={{ selected: choice.id === selected }}
           key={choice.id}
           onPress={() => {
             onSelect(choice.id);
             onDone();
           }}
-          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+          style={styles.row}
           testID={`${testIDPrefix}-${choice.id}`}
         >
           <View style={styles.text}>
@@ -192,7 +191,7 @@ export function ChatPickerPage({
             <Text style={{ color: mutedForeground, fontSize: 15 }}>{choice.value}</Text>
           ) : null}
           {choice.id === selected ? <AppIcon name="checkmark" size={18} /> : null}
-        </Pressable>
+        </PressableRow>
       ))}
     </View>
   );

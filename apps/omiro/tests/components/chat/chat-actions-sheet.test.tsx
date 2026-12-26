@@ -39,6 +39,7 @@ vi.mock('react-native', () => ({
 }));
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 vi.mock('~/components/theme', () => ({
+  withAlpha: (color: string) => color,
   useAppTheme: () => ({ colors: { background: '', border: '', destructive: '' } }),
   useStyles: (factory: (theme: object) => unknown) =>
     factory({

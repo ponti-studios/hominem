@@ -1,8 +1,9 @@
 import { memo } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { Checkbox } from '~/components/ui';
+import { PressableRow } from '~/components/ui/pressable-row';
 import { taskDurationMinutes, type TaskListItem } from '~/services/tasks/task-types';
 
 import { taskTimeLabel } from './task-time';
@@ -43,11 +44,10 @@ export const TaskRow = memo(function TaskRow({
   const meta = [when, minutes ? `${minutes} min` : null].filter(Boolean).join(' · ');
   const completed = item.status === 'completed';
   return (
-    <Pressable
+    <PressableRow
       accessibilityLabel={item.title}
-      accessibilityRole="button"
       onPress={() => onOpen(item)}
-      style={({ pressed }) => [styles.row, fresh && styles.fresh, pressed && { opacity: 0.85 }]}
+      style={[styles.row, fresh && styles.fresh]}
       testID={`unscheduled-task-${item.id}`}
     >
       <Checkbox
@@ -64,6 +64,6 @@ export const TaskRow = memo(function TaskRow({
         </Text>
         {meta ? <Text style={styles.meta}>{meta}</Text> : null}
       </View>
-    </Pressable>
+    </PressableRow>
   );
 });

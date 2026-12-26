@@ -14,8 +14,9 @@ import Reanimated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
-import { pressScale, rowMotion, spring, timing } from '~/components/theme/motion';
+import { rowMotion, spring, timing } from '~/components/theme/motion';
 import AppIcon from '~/components/ui/icon';
+import { useRowHighlight } from '~/components/ui/pressable-row';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { useTimerSlot } from '~/hooks/use-timer-slot';
 import { useChatArchive } from '~/services/chat/use-chat-archive';
@@ -354,8 +355,9 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
 
   const leavingStyle = useAnimatedStyle(() => ({
     opacity: leaving.value,
-    transform: [{ scale: reducedMotion ? 1 : 1 - pressed.value * (1 - pressScale.row) }],
   }));
+  const highlight = useRowHighlight();
+  const highlightStyle = useAnimatedStyle(() => ({ opacity: pressed.value }));
   const dragStyle = useAnimatedStyle(() => {
     const radius = interpolate(
       dragX.value,
@@ -497,6 +499,10 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
               primaryText={primaryText}
               styles={styles}
               titleText={titleText}
+            />
+            <Reanimated.View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, highlight, highlightStyle]}
             />
             <Reanimated.View
               pointerEvents="none"

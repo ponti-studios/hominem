@@ -1,7 +1,8 @@
-import { ActivityIndicator, Pressable } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import AppIcon, { type IconName } from '~/components/ui/icon';
+import { PressableScale } from '~/components/ui/pressable-scale';
 
 interface ComposerSendButtonProps {
   accessibilityLabel: string;
@@ -33,24 +34,19 @@ export function ComposerSendButton({
   }));
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       disabled={disabled || isLoading}
       onPress={onPress}
       testID={testID}
-      style={({ pressed }) => [
-        styles.sendButton,
-        { width: size, height: size, backgroundColor: primary },
-        pressed && { opacity: 0.8 },
-        (disabled || isLoading) && { opacity: 0.4 },
-      ]}
+      style={[styles.sendButton, { width: size, height: size, backgroundColor: primary }]}
     >
       {isLoading ? (
         <ActivityIndicator color={primaryForeground} size="small" />
       ) : (
         <AppIcon name={icon} size={size * 0.5} tintColor={primaryForeground} />
       )}
-    </Pressable>
+    </PressableScale>
   );
 }

@@ -18,6 +18,7 @@ import {
 import { hairline, useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import { IconButton, TextField } from '~/components/ui';
 import AppIcon, { type IconName } from '~/components/ui/icon';
+import { PressableRow } from '~/components/ui/pressable-row';
 
 export type HealthTone = 'good' | 'warn' | 'bad';
 
@@ -178,7 +179,6 @@ export function HealthRow({
       paddingHorizontal: 14,
       paddingVertical: 8,
     },
-    pressed: { backgroundColor: theme.colors.muted },
     tile: {
       alignItems: 'center',
       backgroundColor: theme.colors.secondary,
@@ -228,15 +228,14 @@ export function HealthRow({
     );
   }
   return (
-    <Pressable
+    <PressableRow
       accessibilityLabel={accessibilityLabel ?? title}
-      accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={styles.row}
       testID={testID}
     >
       {content}
-    </Pressable>
+    </PressableRow>
   );
 }
 

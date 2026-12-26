@@ -38,7 +38,7 @@ export const spring = {
   screen: { damping: 18, mass: 0.8, stiffness: 200, overshootClamping: false },
 } satisfies Record<string, WithSpringConfig>;
 
-export const pressScale = { control: 0.96, row: 0.98 };
+export const pressScale = 0.96;
 
 export const transition = {
   fadeIn: FadeIn.duration(duration.quick),

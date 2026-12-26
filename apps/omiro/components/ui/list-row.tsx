@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import {
-  Pressable,
   Text,
   View,
   type AccessibilityActionEvent,
@@ -11,6 +10,7 @@ import {
 } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { PressableRow } from '~/components/ui/pressable-row';
 
 interface ListRowProps {
   accessibilityActions?: AccessibilityActionInfo[];
@@ -63,7 +63,6 @@ export function ListRow({
       paddingVertical: 8,
     } satisfies ViewStyle,
     rowFlat: { borderBottomWidth: 0 } satisfies ViewStyle,
-    pressed: { backgroundColor: currentTheme.colors.muted } satisfies ViewStyle,
     leading: { width: 24 } satisfies ViewStyle,
     alignTop: { alignSelf: 'flex-start' } satisfies ViewStyle,
     content: { flex: 1, gap: 2, minWidth: 0 } satisfies ViewStyle,
@@ -78,19 +77,13 @@ export function ListRow({
     trailing: { alignItems: 'center', justifyContent: 'center' } satisfies ViewStyle,
   }));
   return (
-    <Pressable
+    <PressableRow
       accessibilityActions={accessibilityActions}
       accessibilityLabel={accessibilityLabel}
-      accessibilityRole="button"
       onAccessibilityAction={onAccessibilityAction}
       onLongPress={onLongPress}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        !divider && styles.rowFlat,
-        style,
-        pressed && styles.pressed,
-      ]}
+      style={[styles.row, !divider && styles.rowFlat, style]}
       testID={testID ?? actionTestID}
     >
       {leading ? (
@@ -113,6 +106,6 @@ export function ListRow({
         ) : null}
       </View>
       {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
-    </Pressable>
+    </PressableRow>
   );
 }

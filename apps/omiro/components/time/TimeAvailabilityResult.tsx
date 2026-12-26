@@ -1,6 +1,7 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { PressableScale } from '~/components/ui/pressable-scale';
 import { formatClockTime } from '~/services/date/format-date';
 
 import { formatDateTime } from './time-result-formatters';
@@ -58,12 +59,12 @@ export function TimeAvailabilityResult({
         {shown.length === 1 ? 'One good time' : `${shown.length} good times`}
       </Text>
       {shown.map((opening) => (
-        <Pressable
+        <PressableScale
           accessibilityLabel={`Use ${new Date(opening.start).toLocaleString()}`}
           accessibilityRole="button"
           key={opening.start}
           onPress={() => onChooseOpening?.(opening)}
-          style={({ pressed }) => [styles.option, pressed && { opacity: 0.8 }]}
+          style={styles.option}
           testID="time-availability-opening"
         >
           <View style={styles.optionBody}>
@@ -76,7 +77,7 @@ export function TimeAvailabilityResult({
           <View style={styles.pick}>
             <Text style={styles.pickLabel}>Pick</Text>
           </View>
-        </Pressable>
+        </PressableScale>
       ))}
       <CancelRow onCancel={onCancel} testID="time-availability-cancel" />
     </>
