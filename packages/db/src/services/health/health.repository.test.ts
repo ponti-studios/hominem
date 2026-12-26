@@ -266,5 +266,13 @@ describe('HealthRepository kitchen', () => {
       request: { kind: 'count', item: itemId, amount: 900 },
     });
     expect(counted.stock[0]!.quantity).toBe(900);
+
+    await expect(
+      HealthRepository.applyKitchenEdit({
+        userId: owner,
+        id: randomUUID(),
+        request: { kind: 'restock', item: itemId, amount: 1.5 },
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
   });
 });
