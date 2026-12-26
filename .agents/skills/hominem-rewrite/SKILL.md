@@ -27,7 +27,13 @@ Write tests through the routes against the real test database, and see them pass
 For behaviour you are changing on purpose, write the test first and see it fail. Cover refusals:
 missing, someone else's, duplicate, over a limit, and the same request sent twice.
 
+High line coverage does not pin output. For a read-heavy domain, temporarily record the full result
+of every read on the old code and compare it with the new, without committing the harness. Fix
+random IDs in the fixtures first, or ties sort differently on each run.
+
 ## 3. Design the routes
+
+Skip this for a domain served only over MCP; keep tool names and schemas unchanged there.
 
 - Paths name things; the method says what happens: `PATCH /items/:id`, not `POST /items/:id/count`.
 - One route, one validator, one function for each operation. No `kind` field and no `switch`.
