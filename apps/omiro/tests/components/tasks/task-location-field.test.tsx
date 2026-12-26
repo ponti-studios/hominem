@@ -43,7 +43,7 @@ vi.mock('react-native', () => ({
   ),
 }));
 vi.mock('~/components/theme', async () => (await import('../../mocks/theme')).themeModuleMock);
-vi.mock('~/components/ui', async () => {
+vi.mock('~/components/ui/text-field', async () => {
   const React = await import('react');
   return {
     TextField: React.forwardRef(function MockTextField(

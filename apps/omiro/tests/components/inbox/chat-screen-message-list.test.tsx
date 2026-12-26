@@ -17,7 +17,7 @@ vi.mock('~/components/chat', () => ({
     return null;
   },
 }));
-vi.mock('~/components/ui', () => ({ EmptyState: () => null }));
+vi.mock('~/components/ui/EmptyState', () => ({ EmptyState: () => null }));
 
 const { ChatScreenMessageList } = await import('~/components/inbox/ChatScreenMessageList');
 

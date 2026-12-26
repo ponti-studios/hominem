@@ -1,6 +1,6 @@
 import { BottomSheetModal, BottomSheetScrollView } from '@expo/ui/community/bottom-sheet';
 import { useCallback, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatCostBreakdown } from '~/components/chat/chat-cost-breakdown';
@@ -16,6 +16,7 @@ import {
 import { useAppTheme, useStyles } from '~/components/theme';
 import type { ActionMenuItem, ActionMenuSection } from '~/components/ui/action-menu';
 import AppIcon from '~/components/ui/icon';
+import { PressableRow } from '~/components/ui/pressable-row';
 import t from '~/translations';
 
 export type ChatActionsSheetHandle = { present: () => void };
@@ -61,8 +62,6 @@ export function ChatActionsSheet({
       gap: 14,
       paddingHorizontal: 12,
     },
-    pressed: { backgroundColor: theme.colors.secondary },
-    disabled: { opacity: 0.4 },
     label: { flex: 1, color: theme.colors.foreground, fontSize: 17, fontWeight: '600' },
     destructive: { color: theme.colors.destructive },
   }));
@@ -133,18 +132,13 @@ export function ChatActionsSheet({
             <View key={section.key}>
               {section.title ? <Text style={styles.sectionTitle}>{section.title}</Text> : null}
               {section.items.map((item) => (
-                <Pressable
+                <PressableRow
                   accessibilityLabel={item.label}
-                  accessibilityRole="button"
                   accessibilityState={{ disabled: item.disabled, selected: item.isOn }}
                   disabled={item.disabled}
                   key={item.key}
                   onPress={() => select(item)}
-                  style={({ pressed }) => [
-                    styles.row,
-                    pressed && styles.pressed,
-                    item.disabled && styles.disabled,
-                  ]}
+                  style={styles.row}
                   testID={`chat-actions-menu-${item.key}`}
                 >
                   <AppIcon
@@ -156,7 +150,7 @@ export function ChatActionsSheet({
                     {item.label}
                   </Text>
                   {item.isOn ? <AppIcon name="checkmark" size={18} /> : null}
-                </Pressable>
+                </PressableRow>
               ))}
             </View>
           ))}

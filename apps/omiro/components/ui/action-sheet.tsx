@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import AppIcon, { type IconName } from '~/components/ui/icon';
+import { PressableRow } from '~/components/ui/pressable-row';
 import { PressableScale } from '~/components/ui/pressable-scale';
 import { Surface } from '~/components/ui/surface';
 
@@ -52,7 +53,6 @@ export function ActionSheet({
       borderTopWidth: 1,
       borderTopColor: withAlpha(theme.colors.foreground, 0.12),
     },
-    pressed: { backgroundColor: theme.colors.secondary },
     label: { color: theme.colors.foreground, fontSize: 18, fontWeight: '600' },
     cancelWrap: { marginTop: 10 },
     cancel: {
@@ -70,24 +70,22 @@ export function ActionSheet({
         <Surface radius="2xl" style={styles.card}>
           <Text style={styles.title}>{title}</Text>
           {options.map((option) => (
-            <Pressable
+            <PressableRow
               accessibilityLabel={option.label}
-              accessibilityRole="button"
               key={option.key}
               onPress={() => {
                 onClose();
                 setTimeout(option.onPress, 220);
               }}
-              style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+              style={styles.row}
               testID={testID ? `${testID}-${option.key}` : undefined}
             >
               <AppIcon name={option.icon} size={22} tintColor={foreground} />
               <Text style={styles.label}>{option.label}</Text>
-            </Pressable>
+            </PressableRow>
           ))}
         </Surface>
         <PressableScale
-          accessibilityRole="button"
           onPress={onClose}
           style={styles.cancelWrap}
           testID={testID ? `${testID}-cancel` : undefined}

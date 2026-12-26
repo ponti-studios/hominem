@@ -7,6 +7,7 @@ import ReanimatedSwipeable, {
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import {
   useHealthAppointments,
   useRemoveHealthAppointment,
@@ -45,22 +46,18 @@ function VisitRow({
       paddingVertical: 8,
     },
     date: { alignItems: 'center', width: 44 },
-    weekday: { ...theme.textVariants.overline, color: theme.colors.tertiary },
     day: {
       ...theme.textVariants.title2,
       color: theme.colors.foreground,
       fontVariant: ['tabular-nums'],
     },
     text: { flex: 1, gap: 1, minWidth: 0 },
-    title: { ...theme.textVariants.body, color: theme.colors.foreground },
-    meta: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
     remove: {
       alignItems: 'center',
       backgroundColor: theme.colors.destructive,
       justifyContent: 'center',
       width: 88,
     },
-    removeLabel: { ...theme.textVariants.chip, color: theme.colors.destructiveForeground },
   }));
   const meta = [
     appointment.specialty,
@@ -76,18 +73,20 @@ function VisitRow({
     <View style={styles.row} testID={`health-appointment-${slug}`}>
       {block ? (
         <View style={styles.date}>
-          <Text style={styles.weekday}>{block.weekday.toUpperCase()}</Text>
+          <AppText variant="overline" tone="tertiary">
+            {block.weekday.toUpperCase()}
+          </AppText>
           <Text style={styles.day}>{block.day}</Text>
         </View>
       ) : null}
       <View style={styles.text}>
-        <Text numberOfLines={1} style={styles.title}>
+        <AppText variant="body" numberOfLines={1}>
           {appointment.doctorName}
-        </Text>
+        </AppText>
         {meta ? (
-          <Text numberOfLines={1} style={styles.meta}>
+          <AppText variant="footnote" tone="mutedForeground" numberOfLines={1}>
             {meta}
-          </Text>
+          </AppText>
         ) : null}
       </View>
     </View>
@@ -111,7 +110,9 @@ function VisitRow({
           style={styles.remove}
           testID={`health-appointment-remove-${slug}`}
         >
-          <Text style={styles.removeLabel}>Remove</Text>
+          <AppText variant="chip" tone="destructiveForeground">
+            Remove
+          </AppText>
         </Pressable>
       )}
       rightThreshold={40}

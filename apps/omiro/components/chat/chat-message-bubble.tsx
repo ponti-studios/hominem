@@ -4,9 +4,9 @@ import { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { rowMotion } from '~/components/theme/motion';
 import AppIcon from '~/components/ui/icon';
 import { useStreamingMessageText } from '~/services/chat/streaming-text-store';
-import { nativeMotionAnimations } from '~/services/motion/native-motion';
 import t from '~/translations';
 
 import { MessageContent } from './chat-message-content';
@@ -27,22 +27,8 @@ type ChatMessageBubbleProps = {
 };
 
 function getBannerAnimations(reducedMotion: boolean, isNewlyFailed: boolean) {
-  if (!isNewlyFailed) {
-    return {
-      bannerEntering: undefined,
-      bannerExiting: reducedMotion
-        ? nativeMotionAnimations.fadeOutQuick
-        : nativeMotionAnimations.fadeOutUpQuick,
-    };
-  }
-  return {
-    bannerEntering: reducedMotion
-      ? nativeMotionAnimations.fadeInQuick
-      : nativeMotionAnimations.fadeInDownQuick,
-    bannerExiting: reducedMotion
-      ? nativeMotionAnimations.fadeOutQuick
-      : nativeMotionAnimations.fadeOutUpQuick,
-  };
+  const { entering, exiting } = rowMotion(reducedMotion);
+  return { bannerEntering: isNewlyFailed ? entering : undefined, bannerExiting: exiting };
 }
 
 function MessageImages({

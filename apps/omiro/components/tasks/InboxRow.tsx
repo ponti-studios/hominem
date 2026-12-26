@@ -1,7 +1,8 @@
-import { Pressable, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import AppIcon from '~/components/ui/icon';
+import { PressableRow } from '~/components/ui/pressable-row';
 
 interface InboxRowProps {
   count: number;
@@ -30,16 +31,15 @@ export function InboxRow({ count, onPress }: InboxRowProps) {
     },
   }));
   return (
-    <Pressable
+    <PressableRow
       accessibilityLabel={`${count} to place`}
-      accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]}
+      style={styles.row}
       testID="tasks-inbox-row"
     >
       <AppIcon name="tray" size={20} tintColor={mutedForeground} />
       <Text style={styles.label}>{`${count} to place`}</Text>
       <AppIcon name="chevron.right" size={16} tintColor={foreground} />
-    </Pressable>
+    </PressableRow>
   );
 }

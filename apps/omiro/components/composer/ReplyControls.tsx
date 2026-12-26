@@ -2,9 +2,9 @@ import { Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { useAppTheme } from '~/components/theme';
+import { transition } from '~/components/theme/motion';
 import { Button } from '~/components/ui/button';
 import { useLiveChat } from '~/services/chat/live-turn-store';
-import { nativeMotionAnimations } from '~/services/motion/native-motion';
 import t from '~/translations';
 
 import { ComposerSendButton } from './ComposerSendButton';
@@ -16,8 +16,8 @@ export function ReplyStatus({ state, chatId }: { state: Steering; chatId: string
   const { mutedForeground, primary } = useAppTheme().colors;
   return (
     <Animated.View
-      entering={nativeMotionAnimations.fadeInQuick}
-      exiting={nativeMotionAnimations.fadeOutQuick}
+      entering={transition.fadeIn}
+      exiting={transition.fadeOut}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -51,7 +51,7 @@ export function ReplyStatus({ state, chatId }: { state: Steering; chatId: string
 export function ReplyActions({ state }: { state: Steering }) {
   return (
     <Animated.View
-      entering={nativeMotionAnimations.fadeInQuick}
+      entering={transition.fadeIn}
       style={{ flex: 1, flexDirection: 'row', gap: 8, padding: 6 }}
     >
       <Button

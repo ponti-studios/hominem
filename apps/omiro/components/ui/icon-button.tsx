@@ -51,7 +51,6 @@ export function IconButton({
   return (
     <PressableScale
       accessibilityLabel={accessibilityLabel}
-      accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
       onPressIn={onPressIn}

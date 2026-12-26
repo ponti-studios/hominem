@@ -10,11 +10,11 @@ import {
   type PendingUpload,
 } from '~/components/composer/ComposerContext';
 import { useAppTheme, useStyles } from '~/components/theme';
+import { transition } from '~/components/theme/motion';
 import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 import { ShimmerProgressBar } from '~/components/ui/shimmer-progress-bar';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
-import { nativeMotionAnimations } from '~/services/motion/native-motion';
 import t from '~/translations';
 
 const BADGE_SIZE = 16;
@@ -180,12 +180,9 @@ export function ComposerAttachmentRow() {
   }
 
   return (
-    <Animated.View
-      entering={nativeMotionAnimations.fadeInQuick}
-      exiting={nativeMotionAnimations.fadeOutQuick}
-    >
+    <Animated.View entering={transition.fadeIn} exiting={transition.fadeOut}>
       <Animated.View
-        layout={prefersReducedMotion ? undefined : nativeMotionAnimations.layoutQuick}
+        layout={prefersReducedMotion ? undefined : transition.layout}
         style={styles.row}
       >
         {items.length > 0 && (

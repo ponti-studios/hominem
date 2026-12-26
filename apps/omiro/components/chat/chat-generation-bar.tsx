@@ -2,9 +2,9 @@ import { Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { useAppTheme } from '~/components/theme';
+import { transition } from '~/components/theme/motion';
 import AppIcon from '~/components/ui/icon';
 import { PressableScale } from '~/components/ui/pressable-scale';
-import { nativeMotionAnimations } from '~/services/motion/native-motion';
 import t from '~/translations';
 
 import { useToolCardStyles } from './chat-card.styles';
@@ -19,8 +19,8 @@ export function ChatGenerationFailedBar({ onEdit, onRetry }: ChatGenerationFaile
   const { destructive } = useAppTheme().colors;
   return (
     <Animated.View
-      entering={nativeMotionAnimations.fadeInQuick}
-      exiting={nativeMotionAnimations.fadeOutQuick}
+      entering={transition.fadeIn}
+      exiting={transition.fadeOut}
       testID="chat-generation-bar"
     >
       <View
@@ -36,7 +36,6 @@ export function ChatGenerationFailedBar({ onEdit, onRetry }: ChatGenerationFaile
           {onEdit ? (
             <PressableScale
               accessibilityLabel={t.chat.generation.editA11y}
-              accessibilityRole="button"
               onPress={onEdit}
               style={styles.button}
               testID="chat-generation-edit"
@@ -47,7 +46,6 @@ export function ChatGenerationFailedBar({ onEdit, onRetry }: ChatGenerationFaile
           {onRetry ? (
             <PressableScale
               accessibilityLabel={t.chat.generation.retryA11y}
-              accessibilityRole="button"
               haptic
               onPress={onRetry}
               style={[styles.button, styles.buttonPrimary]}

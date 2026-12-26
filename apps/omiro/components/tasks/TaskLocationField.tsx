@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, type TextInputInstance } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
-import { TextField } from '~/components/ui';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
+import { TextField } from '~/components/ui/text-field';
 import {
   appleMapsSearchUrl,
   lookupAppleMapPlace,
@@ -80,7 +81,6 @@ export function TaskLocationField({
     },
     suggestionLast: { borderBottomWidth: 0 },
     suggestionText: { flex: 1, gap: 2, minWidth: 0 },
-    suggestionMain: { ...theme.textVariants.footnote, color: theme.colors.foreground },
     suggestionSecondary: {
       ...theme.textVariants.caption1,
       color: theme.colors.mutedForeground,
@@ -266,9 +266,9 @@ export function TaskLocationField({
             >
               <AppIcon name="mappin.and.ellipse" size={16} tintColor={mutedForeground} />
               <View style={styles.suggestionText}>
-                <Text numberOfLines={1} style={styles.suggestionMain}>
+                <AppText variant="footnote" numberOfLines={1}>
                   {place.title}
-                </Text>
+                </AppText>
                 {place.subtitle ? (
                   <Text numberOfLines={1} style={styles.suggestionSecondary}>
                     {place.subtitle}

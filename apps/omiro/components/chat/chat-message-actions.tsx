@@ -3,8 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import Reanimated from 'react-native-reanimated';
 
 import { useAppTheme } from '~/components/theme';
+import { rowMotion } from '~/components/theme/motion';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
-import { nativeMotionAnimations } from '~/services/motion/native-motion';
 
 import { ActionIconButton } from '../ui/action-icon-button';
 import { ChatCopyButton } from './chat-copy-button';
@@ -37,13 +37,7 @@ export function ActiveMessageActions({
     return null;
   }
 
-  const entering = reducedMotion
-    ? nativeMotionAnimations.fadeInQuick
-    : nativeMotionAnimations.fadeInDownQuick;
-  const exiting = reducedMotion
-    ? nativeMotionAnimations.fadeOutQuick
-    : nativeMotionAnimations.fadeOutUpQuick;
-  const layout = reducedMotion ? undefined : nativeMotionAnimations.layoutQuick;
+  const { entering, exiting, layout } = rowMotion(reducedMotion);
 
   return (
     <Reanimated.View entering={entering} exiting={exiting} style={styles.actionContainer}>

@@ -4,8 +4,8 @@ import { KeyboardStickyView } from 'react-native-keyboard-controller';
 
 import type { FormatCommand } from '~/components/notes/note-formatting';
 import { useAppTheme, useStyles } from '~/components/theme';
-import { IconButton } from '~/components/ui';
 import AppIcon, { type IconName } from '~/components/ui/icon';
+import { IconButton } from '~/components/ui/icon-button';
 import t from '~/translations';
 
 const BAR_HEIGHT = 48;

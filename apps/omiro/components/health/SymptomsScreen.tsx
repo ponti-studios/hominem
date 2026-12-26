@@ -2,8 +2,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { IconButton } from '~/components/ui';
 import AppIcon from '~/components/ui/icon';
+import { IconButton } from '~/components/ui/icon-button';
 import { useCreateHealthSymptom, useHealthSymptoms } from '~/services/health/use-health-symptoms';
 import { getHealthSymptomRoute } from '~/services/navigation/routes';
 

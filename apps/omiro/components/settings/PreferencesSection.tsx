@@ -8,7 +8,7 @@ import {
   SettingsSwitchRow,
 } from '~/components/settings/SettingsRow';
 import { SpeechModelRow } from '~/components/settings/SpeechModelRow';
-import { Chip } from '~/components/ui';
+import { Chip } from '~/components/ui/chip';
 import {
   getAppearance,
   setAppearance,

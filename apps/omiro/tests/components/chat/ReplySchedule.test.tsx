@@ -46,8 +46,8 @@ vi.mock('~/components/ui/icon', () => ({
   default: ({ name }: { name: string }) => <span data-testid={`icon-${name}`} />,
 }));
 vi.mock('~/hooks/use-reduced-motion', () => ({ useReducedMotion: () => false }));
-vi.mock('~/services/motion/native-motion', () => ({
-  nativeMotionAnimations: { fadeInQuick: {}, layoutQuick: {} },
+vi.mock('~/components/theme/motion', () => ({
+  transition: { fadeIn: {}, layout: {} },
 }));
 
 const { ReplySchedule } = await import('~/components/chat/ReplySchedule');

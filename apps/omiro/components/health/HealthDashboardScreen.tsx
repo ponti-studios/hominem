@@ -1,10 +1,9 @@
 import type { HealthAppointment, HealthSymptom } from '@hominem/rpc/types';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Text } from 'react-native';
 
-import { useStyles } from '~/components/theme';
 import { ActionMenu } from '~/components/ui/action-menu';
+import { AppText } from '~/components/ui/app-text';
 import { useHealthAppointments } from '~/services/health/use-health-appointments';
 import { useHealthKitchen } from '~/services/health/use-health-kitchen';
 import { useHealthSymptoms } from '~/services/health/use-health-symptoms';
@@ -181,9 +180,6 @@ function ToolsGroup({
   stockCount: number;
   weight: ReturnType<typeof weightSummary>;
 }) {
-  const styles = useStyles((theme) => ({
-    weight: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
-  }));
   return (
     <HealthGroup title="Tools">
       <HealthRow
@@ -199,7 +195,13 @@ function ToolsGroup({
         onPress={() => router.push(HEALTH_BODY_ROUTE)}
         testID="health-open-body"
         title="Body"
-        trailing={weight ? <Text style={styles.weight}>{formatKg(weight.kg)}</Text> : undefined}
+        trailing={
+          weight ? (
+            <AppText variant="subhead" tone="mutedForeground">
+              {formatKg(weight.kg)}
+            </AppText>
+          ) : undefined
+        }
         trailingIcon="chevron"
       />
       <HealthRow

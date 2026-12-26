@@ -2,7 +2,6 @@ import { Image } from 'expo-image';
 import { useEffect } from 'react';
 import Animated, {
   cancelAnimation,
-  Easing,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -11,12 +10,12 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { duration, easing, loop, spring } from '~/components/theme/motion';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 
 import { MASCOT_HEIGHT, MASCOT_WIDTH } from './brand-layout';
 
 const FLOAT_DISTANCE = 5;
-const FLOAT_DURATION_MS = 1800;
 
 interface AuthMascotProps {
   floating?: boolean;
@@ -37,8 +36,8 @@ export function AuthMascot({ floating = true, greet = false, onLoad }: AuthMasco
     floatY.set(
       withRepeat(
         withTiming(-FLOAT_DISTANCE, {
-          duration: FLOAT_DURATION_MS,
-          easing: Easing.inOut(Easing.ease),
+          duration: loop.float,
+          easing: easing.breathe,
         }),
         -1,
         true,
@@ -55,14 +54,14 @@ export function AuthMascot({ floating = true, greet = false, onLoad }: AuthMasco
     greetScale.set(
       withSequence(
         withTiming(0.96, { duration: 0 }),
-        withTiming(1.07, { duration: 160, easing: Easing.out(Easing.quad) }),
-        withSpring(1, { damping: 14, stiffness: 320 }),
+        withTiming(1.07, { duration: duration.quick, easing: easing.hop }),
+        withSpring(1, spring.hop),
       ),
     );
     greetY.set(
       withSequence(
-        withTiming(-6, { duration: 160, easing: Easing.out(Easing.quad) }),
-        withSpring(0, { damping: 14, stiffness: 320 }),
+        withTiming(-6, { duration: duration.quick, easing: easing.hop }),
+        withSpring(0, spring.hop),
       ),
     );
   }, [greet, greetScale, greetY, reducedMotion]);

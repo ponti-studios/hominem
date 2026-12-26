@@ -1,8 +1,9 @@
 import type { ListBlock, ListBlockRow } from '@hominem/chat';
 import { useState } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import t from '~/translations';
 
 import { formatBlockDay, formatBlockValue } from './format';
@@ -23,9 +24,6 @@ function useListStyles() {
     },
     header: { alignItems: 'flex-start', flexDirection: 'row', gap: 12, paddingVertical: 8 },
     heading: { flex: 1 },
-    title: { ...theme.textVariants.headline, color: theme.colors.foreground },
-    secondary: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
-    total: { ...theme.textVariants.headline, color: theme.colors.foreground },
     row: {
       alignItems: 'center',
       borderTopColor: theme.colors.border,
@@ -38,10 +36,7 @@ function useListStyles() {
     rowText: { flex: 1 },
     stacked: { alignItems: 'flex-start', flexDirection: 'column', gap: 4 },
     stackedText: { alignSelf: 'stretch' },
-    rowTitle: { ...theme.textVariants.body, color: theme.colors.foreground },
-    value: { ...theme.textVariants.body, color: theme.colors.foreground },
     footer: { borderTopColor: theme.colors.border, borderTopWidth: 1, paddingVertical: 12 },
-    toggle: { ...theme.textVariants.subhead, color: theme.colors.primary },
   }));
 }
 
@@ -66,10 +61,14 @@ function ListRow({
       testID={`block-row-${row.id}`}
     >
       <View style={stacked ? styles.stackedText : styles.rowText}>
-        <Text style={styles.rowTitle}>{row.title}</Text>
-        {detail ? <Text style={styles.secondary}>{detail}</Text> : null}
+        <AppText variant="body">{row.title}</AppText>
+        {detail ? (
+          <AppText variant="footnote" tone="mutedForeground">
+            {detail}
+          </AppText>
+        ) : null}
       </View>
-      {value ? <Text style={styles.value}>{value}</Text> : null}
+      {value ? <AppText variant="body">{value}</AppText> : null}
     </View>
   );
 }
@@ -87,23 +86,31 @@ export function ListBlockView({ block }: { block: ListBlock }) {
     <View style={styles.card} testID="block-list">
       <View style={[styles.header, stacked && styles.stacked]}>
         <View style={stacked ? styles.stackedText : styles.heading}>
-          <Text accessibilityRole="header" style={styles.title}>
+          <AppText variant="headline" accessibilityRole="header">
             {title}
-          </Text>
-          {subtitle ? <Text style={styles.secondary}>{subtitle}</Text> : null}
+          </AppText>
+          {subtitle ? (
+            <AppText variant="footnote" tone="mutedForeground">
+              {subtitle}
+            </AppText>
+          ) : null}
         </View>
-        {total ? <Text style={styles.total}>{formatBlockValue(total)}</Text> : null}
+        {total ? <AppText variant="headline">{formatBlockValue(total)}</AppText> : null}
       </View>
       {rows.length === 0 ? (
         <View style={styles.row}>
-          <Text style={styles.secondary}>{t.blocks.empty}</Text>
+          <AppText variant="footnote" tone="mutedForeground">
+            {t.blocks.empty}
+          </AppText>
         </View>
       ) : (
         shown.map((row) => <ListRow key={row.id} row={row} stacked={stacked} styles={styles} />)
       )}
       {notSent > 0 && (expanded || !canToggle) ? (
         <View style={styles.footer}>
-          <Text style={styles.secondary}>{t.blocks.notShown(notSent)}</Text>
+          <AppText variant="footnote" tone="mutedForeground">
+            {t.blocks.notShown(notSent)}
+          </AppText>
         </View>
       ) : null}
       {canToggle ? (
@@ -114,9 +121,9 @@ export function ListBlockView({ block }: { block: ListBlock }) {
           style={styles.footer}
           testID="block-list-toggle"
         >
-          <Text style={styles.toggle}>
+          <AppText variant="subhead" tone="primary">
             {expanded ? t.blocks.showLess : t.blocks.showAll(rows.length)}
-          </Text>
+          </AppText>
         </Pressable>
       ) : null}
     </View>

@@ -11,6 +11,7 @@ import {
   subscribePlayback,
 } from '~/components/media/audio-playback.service';
 import { useAppTheme, useStyles } from '~/components/theme';
+import { rowMotion, transition } from '~/components/theme/motion';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
 import { InlineErrorBanner } from '~/components/ui/InlineErrorBanner';
@@ -18,7 +19,6 @@ import { Surface } from '~/components/ui/surface';
 import { VoiceDock } from '~/components/voice/VoiceDock';
 import { VoiceRecordingPanel } from '~/components/voice/VoiceRecordingPanel';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
-import { nativeMotionAnimations } from '~/services/motion/native-motion';
 import { useOutbox } from '~/services/outbox/expo/outbox-provider';
 import { markVoiceTiming } from '~/services/voice-timing';
 
@@ -42,20 +42,8 @@ type PlaybackState = ReturnType<typeof getPlaybackSnapshot>;
 type VoiceController = ReturnType<typeof useComposerController>['voice'];
 type WrapState = ReturnType<typeof useComposerWrap>;
 
-function getBannerMotion(reducedMotion: boolean) {
-  return {
-    layout: reducedMotion ? undefined : nativeMotionAnimations.layoutQuick,
-    entering: reducedMotion
-      ? nativeMotionAnimations.fadeInQuick
-      : nativeMotionAnimations.fadeInDownQuick,
-    exiting: reducedMotion
-      ? nativeMotionAnimations.fadeOutQuick
-      : nativeMotionAnimations.fadeOutUpQuick,
-  };
-}
-
-type BannerEntering = ReturnType<typeof getBannerMotion>['entering'];
-type BannerExiting = ReturnType<typeof getBannerMotion>['exiting'];
+type BannerEntering = ReturnType<typeof rowMotion>['entering'];
+type BannerExiting = ReturnType<typeof rowMotion>['exiting'];
 
 function resolveDockState(
   sendsVoice: boolean,
@@ -111,7 +99,7 @@ function ComposerErrorBanner({
 }: {
   bannerEntering: BannerEntering;
   bannerExiting: BannerExiting;
-  bannerLayout: typeof nativeMotionAnimations.layoutQuick | undefined;
+  bannerLayout: typeof transition.layout | undefined;
   voice: VoiceController;
 }) {
   if (voice.voiceState !== 'failed' || !voice.error) {
@@ -146,11 +134,7 @@ function ComposerVoiceSlot({
 }) {
   if (dockState && !isTranscribing) {
     return (
-      <Animated.View
-        entering={nativeMotionAnimations.fadeInQuick}
-        exiting={nativeMotionAnimations.fadeOutQuick}
-        key="voice-dock"
-      >
+      <Animated.View entering={transition.fadeIn} exiting={transition.fadeOut} key="voice-dock">
         <VoiceDock
           state={dockState}
           onStop={() => {
@@ -169,11 +153,7 @@ function ComposerVoiceSlot({
   }
   if (isRecording || isTranscribing) {
     return (
-      <Animated.View
-        entering={nativeMotionAnimations.fadeInQuick}
-        exiting={nativeMotionAnimations.fadeOutQuick}
-        key="voice-panel"
-      >
+      <Animated.View entering={transition.fadeIn} exiting={transition.fadeOut} key="voice-panel">
         <VoiceRecordingPanel
           capture={
             sendsVoice
@@ -197,11 +177,7 @@ function ComposerVoiceSlot({
     );
   }
   return (
-    <Animated.View
-      entering={nativeMotionAnimations.fadeInQuick}
-      exiting={nativeMotionAnimations.fadeOutQuick}
-      key="composer-fields"
-    >
+    <Animated.View entering={transition.fadeIn} exiting={transition.fadeOut} key="composer-fields">
       {fields}
     </Animated.View>
   );
@@ -257,7 +233,7 @@ function ComposerFields({
   submissionIsSubmitting,
   wrap,
 }: {
-  bannerLayout: typeof nativeMotionAnimations.layoutQuick | undefined;
+  bannerLayout: typeof transition.layout | undefined;
   composerProps: ComposerProps;
   controller: ReturnType<typeof useComposerController>;
   expandedHeight: number | undefined;
@@ -489,7 +465,7 @@ function ComposerContent(props: ComposerProps) {
     controller.voice.voiceState,
     playback,
   );
-  const bannerMotion = getBannerMotion(prefersReducedMotion);
+  const bannerMotion = rowMotion(prefersReducedMotion);
 
   return (
     <Animated.View

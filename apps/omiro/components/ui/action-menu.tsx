@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
 import AppIcon, { type IconName } from '~/components/ui/icon';
+import { PressableRow } from '~/components/ui/pressable-row';
 
 export interface ActionMenuItem {
   key: string;
@@ -59,8 +60,6 @@ function useActionMenuStyles() {
       gap: 14,
       paddingHorizontal: 20,
     },
-    rowPressed: { backgroundColor: theme.colors.secondary },
-    rowDisabled: { opacity: 0.4 },
     label: { flex: 1, color: theme.colors.foreground, fontSize: 17, fontWeight: '600' },
     destructiveLabel: { color: theme.colors.destructive },
   }));
@@ -127,18 +126,13 @@ function ActionMenuSection({
     <View>
       {section.title ? <Text style={styles.sectionTitle}>{section.title}</Text> : null}
       {section.items.map((item) => (
-        <Pressable
+        <PressableRow
           accessibilityLabel={item.label}
-          accessibilityRole="button"
           accessibilityState={{ disabled: item.disabled, selected: item.isOn }}
           disabled={item.disabled}
           key={item.key}
           onPress={() => select(item)}
-          style={({ pressed }) => [
-            styles.row,
-            pressed && styles.rowPressed,
-            item.disabled && styles.rowDisabled,
-          ]}
+          style={styles.row}
           testID={testID ? `${testID}-${item.key}` : undefined}
         >
           <AppIcon
@@ -150,7 +144,7 @@ function ActionMenuSection({
             {item.label}
           </Text>
           {item.isOn ? <AppIcon name="checkmark" size={18} /> : null}
-        </Pressable>
+        </PressableRow>
       ))}
     </View>
   );

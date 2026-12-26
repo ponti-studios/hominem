@@ -4,8 +4,6 @@ import { Alert, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Reanimated, {
   Extrapolation,
-  FadeIn,
-  FadeInDown,
   interpolate,
   useAnimatedStyle,
   useSharedValue,
@@ -16,12 +14,14 @@ import Reanimated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
+import { rowMotion, spring, timing } from '~/components/theme/motion';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
+import { useRowHighlight } from '~/components/ui/pressable-row';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { useTimerSlot } from '~/hooks/use-timer-slot';
 import { useChatArchive } from '~/services/chat/use-chat-archive';
 import { formatRelativeAge } from '~/services/date/format-relative-age';
-import { nativeMotionSprings, nativeMotionTiming } from '~/services/motion/native-motion';
 import { useNoteDelete } from '~/services/notes/use-note-delete';
 import t from '~/translations';
 
@@ -39,7 +39,7 @@ const COMMIT_DISTANCE = 160;
 const COMMIT_VELOCITY = 900;
 const REVEAL_VELOCITY = 500;
 const EXIT_FLY_DISTANCE = 400;
-const EXIT_COMMIT_DELAY_MS = nativeMotionTiming.exit.duration + 10;
+const EXIT_COMMIT_DELAY_MS = timing.exit.duration + 10;
 const SWIPE_CORNER_RADIUS = 16;
 const SWIPE_DARKEN_OPACITY = 0.18;
 const ACTION_PILL_SIZE = 25;
@@ -47,7 +47,6 @@ const ACTION_PILL_RADIUS = 4;
 // iOS drops an Alert presented synchronously from another alert's button; defer until dismissal settles.
 const ALERT_CONFIRM_DEFER_MS = 350;
 const TITLE_LINE_HEIGHT = 22;
-const PRESS_SCALE_ROW = 0.98;
 
 function instantOr(config: WithTimingConfig, reducedMotion: boolean): WithTimingConfig {
   'worklet';
@@ -124,7 +123,6 @@ function useInboxStreamItemStyles() {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    actionLabel: { ...theme.textVariants.caption1, color: theme.colors.mutedForeground },
     title: {
       color: theme.colors.foreground,
       fontFamily: fontFamilies.sans,
@@ -180,7 +178,9 @@ function InboxItemActionPanel({
             tintColor={isChat ? primaryForeground : destructiveForeground}
           />
         </View>
-        <Text style={styles.actionLabel}>{label}</Text>
+        <AppText variant="caption1" tone="mutedForeground">
+          {label}
+        </AppText>
       </Pressable>
     </Reanimated.View>
   );
@@ -336,13 +336,13 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
   }, [dragX, item.id]);
 
   const closeSwipe = useCallback(() => {
-    dragX.set(withTiming(0, instantOr(nativeMotionTiming.enter, reducedMotion)));
+    dragX.set(withTiming(0, instantOr(timing.enter, reducedMotion)));
   }, [dragX, reducedMotion]);
 
   const beginExit = useCallback(
     (commit: () => void) => {
       setIsLeaving(true);
-      leaving.set(withTiming(0, nativeMotionTiming.exit));
+      leaving.set(withTiming(0, timing.exit));
       exitTimer.schedule(commit, EXIT_COMMIT_DELAY_MS);
     },
     [exitTimer, leaving],
@@ -350,15 +350,16 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
 
   const cancelExit = useCallback(() => {
     exitTimer.clear();
-    leaving.set(withTiming(1, nativeMotionTiming.enter));
+    leaving.set(withTiming(1, timing.enter));
     closeSwipe();
     setIsLeaving(false);
   }, [closeSwipe, exitTimer, leaving]);
 
   const leavingStyle = useAnimatedStyle(() => ({
     opacity: leaving.value,
-    transform: [{ scale: reducedMotion ? 1 : 1 - pressed.value * (1 - PRESS_SCALE_ROW) }],
   }));
+  const highlight = useRowHighlight();
+  const highlightStyle = useAnimatedStyle(() => ({ opacity: pressed.value }));
   const dragStyle = useAnimatedStyle(() => {
     const radius = interpolate(
       dragX.value,
@@ -384,11 +385,7 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
     opacity: Math.min(1, Math.abs(dragX.value) / ACTION_WIDTH),
   }));
 
-  const entering = isNew
-    ? reducedMotion
-      ? FadeIn.duration(nativeMotionTiming.quick.duration)
-      : FadeInDown.duration(nativeMotionTiming.quick.duration)
-    : undefined;
+  const entering = isNew ? rowMotion(reducedMotion).entering : undefined;
 
   const handleDelete = useCallback(() => {
     alertTimer.schedule(() => {
@@ -401,9 +398,7 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
             if (isLeaving) {
               return;
             }
-            dragX.set(
-              withTiming(-EXIT_FLY_DISTANCE, instantOr(nativeMotionTiming.exit, reducedMotion)),
-            );
+            dragX.set(withTiming(-EXIT_FLY_DISTANCE, instantOr(timing.exit, reducedMotion)));
             beginExit(() => deleteNote(undefined, { onError: cancelExit }));
           },
         },
@@ -415,7 +410,7 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
     if (isLeaving || isPending) {
       return;
     }
-    dragX.set(withTiming(-EXIT_FLY_DISTANCE, instantOr(nativeMotionTiming.exit, reducedMotion)));
+    dragX.set(withTiming(-EXIT_FLY_DISTANCE, instantOr(timing.exit, reducedMotion)));
     beginExit(() => archiveChat(undefined, { onError: cancelExit }));
   }, [archiveChat, beginExit, cancelExit, dragX, isLeaving, isPending, reducedMotion]);
 
@@ -427,7 +422,7 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
       handleArchive();
       return;
     }
-    dragX.set(withTiming(-ACTION_WIDTH, instantOr(nativeMotionTiming.enter, reducedMotion)));
+    dragX.set(withTiming(-ACTION_WIDTH, instantOr(timing.enter, reducedMotion)));
     handleDelete();
   }, [dragX, handleArchive, handleDelete, isChat, isLeaving, isPending, reducedMotion]);
 
@@ -451,7 +446,7 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
     .failOffsetY([-10, 10])
     .onBegin(() => {
       'worklet';
-      pressed.set(withSpring(1, nativeMotionSprings.snappy));
+      pressed.set(withSpring(1, spring.snappy));
     })
     .onStart(() => {
       'worklet';
@@ -468,13 +463,11 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
         return;
       }
       const reveal = shouldRevealSwipe(dragX.value, event.velocityX);
-      dragX.set(
-        withTiming(reveal ? -ACTION_WIDTH : 0, instantOr(nativeMotionTiming.enter, reducedMotion)),
-      );
+      dragX.set(withTiming(reveal ? -ACTION_WIDTH : 0, instantOr(timing.enter, reducedMotion)));
     })
     .onFinalize(() => {
       'worklet';
-      pressed.set(withSpring(0, nativeMotionSprings.snappy));
+      pressed.set(withSpring(0, spring.snappy));
     });
 
   const handleAccessibilityAction = useCallback(() => {
@@ -508,6 +501,10 @@ export const InboxStreamItem = memo(({ isNew = false, item, number }: InboxStrea
               primaryText={primaryText}
               styles={styles}
               titleText={titleText}
+            />
+            <Reanimated.View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, highlight, highlightStyle]}
             />
             <Reanimated.View
               pointerEvents="none"

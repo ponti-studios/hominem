@@ -1,11 +1,12 @@
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RootHeader } from '~/components/navigation/root-header';
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import { TextField } from '~/components/ui/text-field';
 import { useInboxStreamItems } from '~/services/inbox/use-inbox-stream-items';
@@ -54,7 +55,6 @@ function useInboxTabStyles() {
       marginHorizontal: theme.spacing['2xl'],
     },
     archivedLabel: { alignItems: 'center', flexDirection: 'row', gap: 12 },
-    archivedText: { ...theme.textVariants.body, color: theme.colors.foreground },
     spinner: { paddingVertical: 12 },
     header: { paddingBottom: 12, paddingHorizontal: theme.spacing['2xl'], paddingTop: 6 },
     searchLine: { borderBottomColor: theme.colors.border, borderBottomWidth: 1, marginTop: 10 },
@@ -212,7 +212,7 @@ function InboxListFooter({
         >
           <View style={styles.archivedLabel}>
             <AppIcon name="archivebox" size={18} tintColor={mutedForeground} />
-            <Text style={styles.archivedText}>{t.sidebar.archived}</Text>
+            <AppText variant="body">{t.sidebar.archived}</AppText>
           </View>
           <AppIcon name="chevron.right" size={14} tintColor={foreground} />
         </Pressable>

@@ -7,10 +7,10 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { transitionDurations, useAppTheme } from '~/components/theme';
+import { useAppTheme } from '~/components/theme';
+import { loop } from '~/components/theme/motion';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 
-const SHIMMER_DURATION = transitionDurations[150] * 5;
 const STATIC_OPACITY = 0.7;
 
 function usePulse() {
@@ -20,8 +20,8 @@ function usePulse() {
       ? STATIC_OPACITY
       : withRepeat(
           withSequence(
-            withTiming(1, { duration: SHIMMER_DURATION }),
-            withTiming(0.4, { duration: SHIMMER_DURATION }),
+            withTiming(1, { duration: loop.shimmer }),
+            withTiming(0.4, { duration: loop.shimmer }),
           ),
           -1,
         ),

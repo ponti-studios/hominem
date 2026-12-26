@@ -2,6 +2,7 @@ import type { ChartBlock, ChartUnit } from '@hominem/chat';
 import { Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 
 import { formatBlockValue } from './format';
 
@@ -26,13 +27,9 @@ export function ChartBlockView({ block }: { block: ChartBlock }) {
     },
     header: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
     heading: { flexGrow: 1, flexShrink: 1 },
-    title: { ...theme.textVariants.headline, color: theme.colors.foreground },
-    secondary: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
-    total: { ...theme.textVariants.headline, color: theme.colors.foreground },
     bar: { gap: 4 },
     labels: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
     label: { ...theme.textVariants.body, color: theme.colors.foreground, flexShrink: 1 },
-    value: { ...theme.textVariants.body, color: theme.colors.foreground },
     fill: { backgroundColor: theme.colors.primary, borderRadius: 4, height: 8, minWidth: 4 },
   }));
   const { title, subtitle, total, unit, series } = block.data;
@@ -43,12 +40,16 @@ export function ChartBlockView({ block }: { block: ChartBlock }) {
     <View style={styles.card} testID="block-chart">
       <View style={styles.header}>
         <View style={styles.heading}>
-          <Text accessibilityRole="header" style={styles.title}>
+          <AppText variant="headline" accessibilityRole="header">
             {title}
-          </Text>
-          {subtitle ? <Text style={styles.secondary}>{subtitle}</Text> : null}
+          </AppText>
+          {subtitle ? (
+            <AppText variant="footnote" tone="mutedForeground">
+              {subtitle}
+            </AppText>
+          ) : null}
         </View>
-        {total ? <Text style={styles.total}>{formatBlockValue(total)}</Text> : null}
+        {total ? <AppText variant="headline">{formatBlockValue(total)}</AppText> : null}
       </View>
       {points.map((point, index) => {
         const value = formatPoint(point.y, unit);
@@ -62,7 +63,7 @@ export function ChartBlockView({ block }: { block: ChartBlock }) {
           >
             <View style={styles.labels}>
               <Text style={styles.label}>{point.x}</Text>
-              <Text style={styles.value}>{value}</Text>
+              <AppText variant="body">{value}</AppText>
             </View>
             <View style={[styles.fill, { width: `${largest ? (point.y / largest) * 100 : 0}%` }]} />
           </View>

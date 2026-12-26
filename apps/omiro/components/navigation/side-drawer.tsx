@@ -7,7 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { setSideDrawerOpen, useSideDrawerOpen } from '~/components/navigation/side-drawer-store';
 import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
+import { PressableRow } from '~/components/ui/pressable-row';
 import { usePin, useSidebar, type SidebarItem } from '~/services/inbox/use-sidebar';
 import {
   CHAT_ROUTE,
@@ -69,7 +71,6 @@ function DrawerMenu() {
       height: 44,
       paddingHorizontal: 14,
     },
-    searchText: { ...theme.textVariants.body, color: theme.colors.mutedForeground },
     actions: { flexDirection: 'row', gap: 8 },
     action: {
       alignItems: 'center',
@@ -107,7 +108,6 @@ function DrawerMenu() {
       paddingHorizontal: 12,
     },
     rowActive: { backgroundColor: theme.colors.secondary },
-    rowPressed: { backgroundColor: withAlpha(theme.colors.foreground, 0.08) },
     rowText: { ...theme.textVariants.body, color: theme.colors.foreground, flex: 1 },
     seeAll: { paddingLeft: 42 },
     seeAllText: { ...theme.textVariants.callout, color: theme.colors.mutedForeground, flex: 1 },
@@ -130,7 +130,6 @@ function DrawerMenu() {
       height: 44,
       paddingHorizontal: 12,
     },
-    settingsText: { ...theme.textVariants.callout, color: theme.colors.foreground },
     tasks: {
       alignItems: 'center',
       borderRadius: borderRadii.md,
@@ -168,18 +167,13 @@ function DrawerMenu() {
         item.title?.trim() ||
         (item.kind === 'chat' ? t.inbox.item.untitledChat : t.inbox.item.untitledNote);
       return (
-        <Pressable
+        <PressableRow
           key={`${item.kind}-${item.id}`}
           accessibilityLabel={title}
-          accessibilityRole="button"
           accessibilityState={{ selected: active }}
           onLongPress={() => showItemMenu(item, isPinned)}
           onPress={() => openItem(item)}
-          style={({ pressed }) => [
-            styles.row,
-            active && styles.rowActive,
-            pressed && styles.rowPressed,
-          ]}
+          style={[styles.row, active && styles.rowActive]}
           testID={`side-drawer-${item.kind}-${item.id}`}
         >
           <AppIcon
@@ -190,23 +184,22 @@ function DrawerMenu() {
           <Text numberOfLines={1} style={styles.rowText}>
             {title}
           </Text>
-        </Pressable>
+        </PressableRow>
       );
     });
 
   const seeAll = (label: string, route: typeof CHAT_ROUTE | typeof NOTES_ROUTE, testID: string) => (
-    <Pressable
-      accessibilityRole="button"
+    <PressableRow
       onPress={() => {
         setSideDrawerOpen(false);
         router.push(route);
       }}
-      style={({ pressed }) => [styles.row, styles.seeAll, pressed && styles.rowPressed]}
+      style={[styles.row, styles.seeAll]}
       testID={testID}
     >
       <Text style={styles.seeAllText}>{label}</Text>
       <AppIcon name="chevron.right" size={14} tintColor={mutedForeground} />
-    </Pressable>
+    </PressableRow>
   );
 
   return (
@@ -223,7 +216,9 @@ function DrawerMenu() {
           testID="side-drawer-search"
         >
           <AppIcon name="magnifyingglass" size={16} tintColor={mutedForeground} />
-          <Text style={styles.searchText}>{t.sidebar.search}</Text>
+          <AppText variant="body" tone="mutedForeground">
+            {t.sidebar.search}
+          </AppText>
         </Pressable>
         <View style={styles.actions}>
           <Pressable
@@ -286,7 +281,7 @@ function DrawerMenu() {
           testID="side-drawer-settings"
         >
           <AppIcon name="gearshape" size={20} tintColor={foreground} />
-          <Text style={styles.settingsText}>{t.sidebar.settings}</Text>
+          <AppText variant="callout">{t.sidebar.settings}</AppText>
         </Pressable>
         <Pressable
           accessibilityLabel="Health"

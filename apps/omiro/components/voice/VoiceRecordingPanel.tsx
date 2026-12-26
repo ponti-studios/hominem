@@ -8,15 +8,11 @@ import {
   View,
   type ScrollViewInstance,
 } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { ComposerSendButton } from '~/components/composer/ComposerSendButton';
 import { useAppTheme, useStyles } from '~/components/theme';
+import { easing, loop } from '~/components/theme/motion';
 import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 import { useElapsedTimer } from '~/components/voice/useElapsedTimer';
@@ -118,7 +114,7 @@ export function VoiceRecordingPanel({
     }
     return {
       opacity: withRepeat(
-        withTiming(0.3, { duration: 700, easing: Easing.inOut(Easing.ease) }),
+        withTiming(0.3, { duration: loop.voice, easing: easing.breathe }),
         -1,
         true,
       ),

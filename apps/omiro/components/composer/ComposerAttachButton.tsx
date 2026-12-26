@@ -4,9 +4,9 @@ import { ActivityIndicator, Alert } from 'react-native';
 import { useComposerContext } from '~/components/composer/ComposerContext';
 import { CameraModal } from '~/components/media/camera-modal';
 import { useAppTheme } from '~/components/theme';
-import { IconButton } from '~/components/ui';
 import { ActionSheet, type ActionSheetOption } from '~/components/ui/action-sheet';
 import AppIcon from '~/components/ui/icon';
+import { IconButton } from '~/components/ui/icon-button';
 import { scanTextFromLibrary } from '~/services/system/scan-text';
 import t from '~/translations';
 

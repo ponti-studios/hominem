@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ActivityIndicator, Alert } from 'react-native';
 
 import { SettingsRow } from '~/components/settings/SettingsRow';
-import { Chip } from '~/components/ui';
+import { Chip } from '~/components/ui/chip';
 import VoiceTranscriberModule from '~/modules/voice-transcriber';
 import t from '~/translations';
 

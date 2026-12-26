@@ -1,6 +1,6 @@
 import { useAppTheme } from '~/components/theme';
-import { IconButton } from '~/components/ui';
 import AppIcon, { type IconName } from '~/components/ui/icon';
+import { IconButton } from '~/components/ui/icon-button';
 
 export function ActionIconButton({
   disabled = false,

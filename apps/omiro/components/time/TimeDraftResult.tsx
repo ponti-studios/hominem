@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
-import { Chip, TextField } from '~/components/ui';
 import { Button } from '~/components/ui/button';
+import { Chip } from '~/components/ui/chip';
+import { TextField } from '~/components/ui/text-field';
 import t from '~/translations';
 
 import { LocationSearchField } from './LocationSearchField';

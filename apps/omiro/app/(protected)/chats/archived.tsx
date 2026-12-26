@@ -1,12 +1,13 @@
 import { FlashList, type ListRenderItem } from '@shopify/flash-list';
 import { Stack, useIsFocused, useRouter } from 'expo-router';
 import { memo, useCallback, useMemo } from 'react';
-import { Pressable, RefreshControl, Text, View } from 'react-native';
+import { RefreshControl, Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
 import { EmptyState } from '~/components/ui/EmptyState';
 import AppIcon from '~/components/ui/icon';
+import { PressableRow } from '~/components/ui/pressable-row';
 import { useArchivedChats } from '~/hooks/useArchivedChats';
 import { formatRelativeAge } from '~/services/date/format-relative-age';
 import { getContentRoute } from '~/services/navigation/routes';
@@ -146,10 +147,7 @@ const ArchivedChatRow = memo(
 
     return (
       <View style={styles.rowContainer}>
-        <Pressable
-          onPress={() => onPressChat(chat.id)}
-          style={({ pressed }) => [styles.row, pressed ? { opacity: 0.6 } : undefined]}
-        >
+        <PressableRow onPress={() => onPressChat(chat.id)} style={styles.row}>
           <AppIcon name="tray" size={14} tintColor={textSecondary} />
           <View style={styles.chatContent}>
             <Text style={styles.chatTitle}>{chat.title ?? t.inbox.item.untitledChat}</Text>
@@ -158,7 +156,7 @@ const ArchivedChatRow = memo(
             </Text>
           </View>
           <AppIcon name="chevron.right" size={12} tintColor={tertiary} />
-        </Pressable>
+        </PressableRow>
       </View>
     );
   },

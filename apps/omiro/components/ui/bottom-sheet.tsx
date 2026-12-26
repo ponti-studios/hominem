@@ -13,15 +13,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useAppTheme } from '~/components/theme';
-import { nativeMotionSprings } from '~/services/motion/native-motion';
+import { duration, spring } from '~/components/theme/motion';
 
 import { Surface } from './surface';
 
 const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 900;
-const SHEET_SPRING = nativeMotionSprings.smooth;
+const SHEET_SPRING = spring.smooth;
 const SHEET_INSET = 8;
-const CLOSE_MS = 180;
 const SCRIM_OPACITY = 0.25;
 
 interface BottomSheetProps {
@@ -49,12 +48,12 @@ export function BottomSheet({ children, maxHeight, onClose, testID, visible }: B
     if (visible) {
       dragY.set(0);
       progress.set(
-        reducedMotion ? withTiming(1, { duration: CLOSE_MS }) : withSpring(1, SHEET_SPRING),
+        reducedMotion ? withTiming(1, { duration: duration.quick }) : withSpring(1, SHEET_SPRING),
       );
       return;
     }
     progress.set(
-      withTiming(0, { duration: CLOSE_MS }, (finished) => {
+      withTiming(0, { duration: duration.quick }, (finished) => {
         'worklet';
         if (finished) {
           scheduleOnRN(setMounted, false);

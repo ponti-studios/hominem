@@ -1,7 +1,8 @@
 import type { KitchenSnapshot, KitchenStock } from '@hominem/rpc/types';
-import { Alert, Text, TextInput } from 'react-native';
+import { Alert, TextInput } from 'react-native';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 
 import { slugify } from './health-tools';
 import { HealthBadge, HealthGroup, HealthInputRow, HealthRow } from './health-ui';
@@ -17,9 +18,6 @@ export function KitchenMealList({
   meals: Meal[];
   onUndo: (meal: Meal) => void;
 }) {
-  const styles = useStyles((theme) => ({
-    undo: { ...theme.textVariants.chip, color: theme.colors.primaryText },
-  }));
   return (
     <HealthGroup>
       {meals.map((entry) => (
@@ -42,7 +40,9 @@ export function KitchenMealList({
             entry.undone ? (
               <HealthBadge tone="warn">Undone</HealthBadge>
             ) : entry.reversible ? (
-              <Text style={styles.undo}>Undo</Text>
+              <AppText variant="chip" tone="primaryText">
+                Undo
+              </AppText>
             ) : null
           }
         />
@@ -75,7 +75,6 @@ export function KitchenMealForm({
       paddingVertical: 4,
       textAlign: 'right',
     },
-    unit: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
   }));
   const available = stock.filter((item) => item.quantity > 0);
   return (
@@ -120,10 +119,15 @@ export function KitchenMealForm({
                       testID={`health-kitchen-ingredient-amount-${slug}`}
                       value={parts[item.id] ?? ''}
                     />
-                    <Text style={styles.unit}>{item.unit}</Text>
+                    <AppText variant="subhead" tone="mutedForeground">
+                      {item.unit}
+                    </AppText>
                   </>
                 ) : (
-                  <Text style={styles.unit}>{`${item.quantity} ${item.unit}`}</Text>
+                  <AppText
+                    variant="subhead"
+                    tone="mutedForeground"
+                  >{`${item.quantity} ${item.unit}`}</AppText>
                 )
               }
             />

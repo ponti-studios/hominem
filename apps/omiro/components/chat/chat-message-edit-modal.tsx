@@ -1,9 +1,9 @@
 import { Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
-import { TextField } from '~/components/ui';
 import { Button } from '~/components/ui/button';
 import { ModalOverlay } from '~/components/ui/modal-overlay';
+import { TextField } from '~/components/ui/text-field';
 import t from '~/translations';
 
 export function MessageEditModal({

@@ -1,6 +1,7 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 
 interface ImportPromptProps {
@@ -21,14 +22,14 @@ export function ImportPrompt({ count, busy, onImport, onStartFresh }: ImportProm
       gap: 12,
       padding: 20,
     },
-    title: { ...theme.textVariants.title2, color: theme.colors.foreground },
-    hint: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
     actions: { gap: 8, paddingTop: 4 },
   }));
   return (
     <View style={styles.card} testID="tasks-import-prompt">
-      <Text style={styles.title}>Import your reminders</Text>
-      <Text style={styles.hint}>They move here and leave Reminders.</Text>
+      <AppText variant="title2">Import your reminders</AppText>
+      <AppText variant="subhead" tone="mutedForeground">
+        They move here and leave Reminders.
+      </AppText>
       <View style={styles.actions}>
         <Button
           disabled={busy}

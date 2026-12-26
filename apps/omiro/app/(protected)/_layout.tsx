@@ -1,12 +1,14 @@
 import { Stack } from 'expo-router';
 import { useMemo } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { FeatureErrorBoundary } from '~/components/error-boundary/FeatureErrorBoundary';
 import { useNativeHeaderOptions } from '~/components/navigation/native-header';
 import { SideDrawer } from '~/components/navigation/side-drawer';
 import { ProtectedRouteFallback } from '~/components/protected/protected-route-fallback';
 import { useAppTheme, useStyles } from '~/components/theme';
+import { spring } from '~/components/theme/motion';
+import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
 import { APP_NAME } from '~/constants';
@@ -23,13 +25,6 @@ import t from '~/translations';
 
 const clearSheetContent = { backgroundColor: 'transparent' };
 
-const springAnimationConfig = {
-  damping: 18,
-  mass: 0.8,
-  stiffness: 200,
-  overshootClamping: false,
-};
-
 function ProtectedShell() {
   const { background } = useAppTheme().colors;
   const headerOptions = useNativeHeaderOptions();
@@ -42,8 +37,6 @@ function ProtectedShell() {
       gap: 16,
       justifyContent: 'center',
     },
-    appTitle: { ...theme.textVariants.title1, color: theme.colors.foreground },
-    lockMessage: { ...theme.textVariants.body, color: theme.colors.mutedForeground },
     unlockButtonContainer: { minWidth: 160 },
     container: { flex: 1 },
     stackContainer: { flex: 1 },
@@ -64,8 +57,8 @@ function ProtectedShell() {
             animation: 'default' as const,
             animationEnabled: true,
             transitionSpec: {
-              open: { animation: 'spring', config: springAnimationConfig },
-              close: { animation: 'spring', config: springAnimationConfig },
+              open: { animation: 'spring', config: spring.screen },
+              close: { animation: 'spring', config: spring.screen },
             },
             gestureEnabled: true,
             gestureDirection: 'horizontal' as const,
@@ -85,8 +78,10 @@ function ProtectedShell() {
     return (
       <View style={styles.lockScreen}>
         <AppIcon name="lock.fill" size={34} />
-        <Text style={styles.appTitle}>{APP_NAME}</Text>
-        <Text style={styles.lockMessage}>{t.auth.unlockMessage}</Text>
+        <AppText variant="title1">{APP_NAME}</AppText>
+        <AppText variant="body" tone="mutedForeground">
+          {t.auth.unlockMessage}
+        </AppText>
         <View style={styles.unlockButtonContainer}>
           <Button
             label={t.auth.unlockButton}

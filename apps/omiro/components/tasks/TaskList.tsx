@@ -1,8 +1,10 @@
 import { memo } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
-import { Checkbox } from '~/components/ui';
+import { AppText } from '~/components/ui/app-text';
+import { Checkbox } from '~/components/ui/checkbox';
+import { PressableRow } from '~/components/ui/pressable-row';
 import { taskDurationMinutes, type TaskListItem } from '~/services/tasks/task-types';
 
 import { taskTimeLabel } from './task-time';
@@ -36,18 +38,16 @@ export const TaskRow = memo(function TaskRow({
     fresh: { backgroundColor: theme.colors.accent },
     body: { flex: 1, gap: 1, minWidth: 0 },
     title: { ...theme.textVariants.headline, color: theme.colors.foreground, fontWeight: '500' },
-    meta: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
   }));
   const minutes = taskDurationMinutes(item);
   const when = taskTimeLabel(item);
   const meta = [when, minutes ? `${minutes} min` : null].filter(Boolean).join(' · ');
   const completed = item.status === 'completed';
   return (
-    <Pressable
+    <PressableRow
       accessibilityLabel={item.title}
-      accessibilityRole="button"
       onPress={() => onOpen(item)}
-      style={({ pressed }) => [styles.row, fresh && styles.fresh, pressed && { opacity: 0.85 }]}
+      style={[styles.row, fresh && styles.fresh]}
       testID={`unscheduled-task-${item.id}`}
     >
       <Checkbox
@@ -62,8 +62,12 @@ export const TaskRow = memo(function TaskRow({
         >
           {item.title}
         </Text>
-        {meta ? <Text style={styles.meta}>{meta}</Text> : null}
+        {meta ? (
+          <AppText variant="footnote" tone="mutedForeground">
+            {meta}
+          </AppText>
+        ) : null}
       </View>
-    </Pressable>
+    </PressableRow>
   );
 });

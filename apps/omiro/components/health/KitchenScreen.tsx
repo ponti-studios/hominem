@@ -1,9 +1,9 @@
 import type { KitchenStock } from '@hominem/rpc/types';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { Keyboard, Text } from 'react-native';
+import { Keyboard } from 'react-native';
 
-import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import {
   useHealthKitchen,
@@ -40,9 +40,6 @@ function KitchenStockList({
   onSelect: (item: KitchenStock) => void;
   stock: KitchenStock[];
 }) {
-  const styles = useStyles((theme) => ({
-    hint: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
-  }));
   return (
     <HealthGroup testID="health-kitchen-stock">
       {stock.map((item) => {
@@ -57,7 +54,10 @@ function KitchenStockList({
               tone ? (
                 <HealthBadge tone={tone}>Out</HealthBadge>
               ) : (
-                <Text style={styles.hint}>{`${item.quantity} ${item.unit}`}</Text>
+                <AppText
+                  variant="subhead"
+                  tone="mutedForeground"
+                >{`${item.quantity} ${item.unit}`}</AppText>
               )
             }
           />
@@ -115,12 +115,11 @@ function resolveKitchenError(sheet: StockSheetTarget | null, error: string, quer
 }
 
 function KitchenLoading() {
-  const styles = useStyles((theme) => ({
-    hint: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
-  }));
   return (
     <HealthScreen testID={SCREEN_TEST_ID}>
-      <Text style={styles.hint}>…</Text>
+      <AppText variant="subhead" tone="mutedForeground">
+        …
+      </AppText>
     </HealthScreen>
   );
 }

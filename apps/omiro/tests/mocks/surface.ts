@@ -24,3 +24,12 @@ export const pressableScaleModuleMock = {
       children,
     ),
 };
+
+export const appTextModuleMock = {
+  AppText: ({ accessibilityLabel, children, onPress, testID }: PressableProps) =>
+    createElement(
+      'span',
+      { 'aria-label': accessibilityLabel, 'data-testid': testID, onClick: onPress },
+      children,
+    ),
+};

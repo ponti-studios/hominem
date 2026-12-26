@@ -25,6 +25,7 @@ import { SaveStatusDot } from '~/components/notes/SaveStatusDot';
 import { fontFamilies, useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
 import { ActionMenu } from '~/components/ui/action-menu';
+import { AppText } from '~/components/ui/app-text';
 import { EmptyState } from '~/components/ui/EmptyState';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
@@ -108,11 +109,8 @@ function useNoteScreenStyles() {
       gap: 6,
       marginBottom: 14,
     },
-    metaText: { ...theme.textVariants.overline, color: theme.colors.tertiary },
-    metaSeparator: { ...theme.textVariants.overline, color: theme.colors.border },
     divider: { height: 1, backgroundColor: theme.colors.border, marginBottom: 20 },
     undoRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
-    undoText: { ...theme.textVariants.caption1, color: theme.colors.primaryText },
     previewEmptyText: { color: theme.colors.tertiary, fontStyle: 'italic', minHeight: 240 },
     saveMessage: { ...theme.textVariants.overline, color: theme.colors.tertiary },
     saveMessageOffline: { color: theme.colors.warningText },
@@ -703,7 +701,9 @@ function NoteUndoAction({ onUndo, styles }: { onUndo: () => void; styles: NoteSc
         onPress={onUndo}
         testID="note-undo-enhance"
       >
-        <Text style={styles.undoText}>{t.notes.editor.undoEnhance}</Text>
+        <AppText variant="caption1" tone="primaryText">
+          {t.notes.editor.undoEnhance}
+        </AppText>
       </Pressable>
     </View>
   );
@@ -728,7 +728,9 @@ function NoteChatDraftError({
         onPress={onRetry}
         testID="note-draft-retry"
       >
-        <Text style={styles.undoText}>{t.chat.noteDraft.retry}</Text>
+        <AppText variant="caption1" tone="primaryText">
+          {t.chat.noteDraft.retry}
+        </AppText>
       </Pressable>
     </View>
   );
@@ -1356,13 +1358,23 @@ const NoteMeta = memo(function NoteMeta({
   return (
     <>
       <View style={styles.metaRow}>
-        <Text style={styles.metaText}>{dateline}</Text>
+        <AppText variant="overline" tone="tertiary">
+          {dateline}
+        </AppText>
         {wordCount > 0 ? (
           <>
-            <Text style={styles.metaSeparator}>·</Text>
-            <Text style={styles.metaText}>{t.notes.editor.wordCount(wordCount)}</Text>
-            <Text style={styles.metaSeparator}>·</Text>
-            <Text style={styles.metaText}>{t.notes.editor.readTime(readMinutes)}</Text>
+            <AppText variant="overline" tone="border">
+              ·
+            </AppText>
+            <AppText variant="overline" tone="tertiary">
+              {t.notes.editor.wordCount(wordCount)}
+            </AppText>
+            <AppText variant="overline" tone="border">
+              ·
+            </AppText>
+            <AppText variant="overline" tone="tertiary">
+              {t.notes.editor.readTime(readMinutes)}
+            </AppText>
           </>
         ) : null}
         {saveIndicator === 'offline' ? (
@@ -1391,9 +1403,9 @@ const NoteMeta = memo(function NoteMeta({
       </View>
 
       {length >= LIMIT_HINT_FROM ? (
-        <Text style={styles.metaText}>
+        <AppText variant="overline" tone="tertiary">
           {t.notes.editor.charactersLeft(NOTE_CONTENT_LIMIT - length)}
-        </Text>
+        </AppText>
       ) : null}
     </>
   );

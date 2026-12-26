@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { RefreshControl } from 'react-native';
 
 import { ChatMessageList } from '~/components/chat';
-import { EmptyState } from '~/components/ui';
+import { EmptyState } from '~/components/ui/EmptyState';
 import type { useChatSearch } from '~/hooks/use-chat-search';
 import type { ChatGenerationState } from '~/services/chat/chat-generation';
 import { formatRelativeAge } from '~/services/date/format-relative-age';

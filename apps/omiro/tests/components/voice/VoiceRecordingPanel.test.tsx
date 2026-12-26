@@ -42,10 +42,13 @@ vi.mock('react-native-reanimated', () => ({
   default: {
     View: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   },
-  Easing: { inOut: (value: unknown) => value, ease: {} },
   useAnimatedStyle: (factory: () => unknown) => factory(),
   withRepeat: (value: unknown) => value,
   withTiming: (value: unknown) => value,
+}));
+vi.mock('~/components/theme/motion', () => ({
+  easing: { breathe: {} },
+  loop: { voice: 700 },
 }));
 vi.mock('~/components/composer/ComposerSendButton', () => ({
   ComposerSendButton: ({

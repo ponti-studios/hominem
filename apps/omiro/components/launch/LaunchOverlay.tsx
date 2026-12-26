@@ -1,15 +1,11 @@
 import { useNativeTheme } from '@ponti-studios/ui/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { AuthMascot } from '~/components/auth/AuthMascot';
 import { LAUNCH_SCALE } from '~/components/auth/brand-layout';
+import { easing, launch } from '~/components/theme/motion';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import { setLaunchPhase } from '~/services/launch/launch-phase';
 
@@ -17,8 +13,6 @@ const MIN_HOLD_SIGNED_OUT_MS = 800;
 const MIN_HOLD_SIGNED_IN_MS = 600;
 const MIN_HOLD_REDUCED_MS = 300;
 const FAILSAFE_MS = 4000;
-const LEAVE_MS = 450;
-const REDUCED_MS = 200;
 
 interface LaunchOverlayProps {
   settled: boolean;
@@ -61,15 +55,15 @@ export function LaunchOverlay({ settled, destination, onShown }: LaunchOverlayPr
     if (!leaving) {
       return;
     }
-    const duration = reducedMotion ? REDUCED_MS : LEAVE_MS;
+    const travelMs = reducedMotion ? launch.reducedFade : launch.travel;
     setLaunchPhase('travel');
-    exit.set(withTiming(1, { duration, easing: Easing.bezier(0.22, 0.9, 0.24, 1) }));
-    backdrop.set(withTiming(0, { duration }));
+    exit.set(withTiming(1, { duration: travelMs, easing: easing.launch }));
+    backdrop.set(withTiming(0, { duration: travelMs }));
 
     const id = setTimeout(() => {
       setLaunchPhase('done');
       setGone(true);
-    }, duration + 40);
+    }, travelMs + 40);
     return () => clearTimeout(id);
   }, [backdrop, exit, leaving, reducedMotion]);
 

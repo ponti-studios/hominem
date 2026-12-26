@@ -6,9 +6,10 @@ import {
   TextInput,
   type TextInputInstance,
 } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { transition } from '~/components/theme/motion';
 import { borderRadii } from '~/components/theme/tokens';
 import AppIcon from '~/components/ui/icon';
 import { Surface } from '~/components/ui/surface';
@@ -66,7 +67,7 @@ export function ChatSearchBar({
   }));
 
   return (
-    <Animated.View entering={FadeIn.duration(160)} testID="chat-search-bar">
+    <Animated.View entering={transition.fadeIn} testID="chat-search-bar">
       <Surface shadow={false} style={styles.bar}>
         <AppIcon name="magnifyingglass" size={18} tintColor={foreground} />
         <TextInput

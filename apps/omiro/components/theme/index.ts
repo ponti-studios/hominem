@@ -34,9 +34,3 @@ export function withAlpha(color: ColorValue, alpha: number): string {
 }
 
 export { hairline } from './shadows';
-
-export const transitionDurations = {
-  100: 100,
-  150: 150,
-  350: 350,
-} as const;

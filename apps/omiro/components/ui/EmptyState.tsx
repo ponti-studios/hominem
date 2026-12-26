@@ -1,7 +1,8 @@
 import { Text, View } from 'react-native';
-import Reanimated, { FadeIn } from 'react-native-reanimated';
+import Reanimated from 'react-native-reanimated';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
+import { transition } from '~/components/theme/motion';
 
 import { Button } from './button';
 import AppIcon, { type IconName } from './icon';
@@ -45,7 +46,7 @@ function EmptyState({ action, description, icon, title }: EmptyStateProps) {
   }));
 
   return (
-    <Reanimated.View entering={FadeIn.duration(280)} style={styles.container}>
+    <Reanimated.View entering={transition.fadeInStandard} style={styles.container}>
       <View style={styles.content}>
         {icon ? (
           <View style={styles.tile}>

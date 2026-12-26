@@ -2,14 +2,12 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 
 import { useAppTheme } from '~/components/theme';
+import { duration, loop } from '~/components/theme/motion';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import type { SaveIndicator } from '~/hooks/use-save-indicator';
 
 const SLOT_WIDTH = 16;
 const DOT_SIZE = 7;
-const APPEAR_MS = 150;
-const FADE_MS = 600;
-const PULSE_MS = 1100;
 
 interface SaveStatusDotProps {
   indicator: SaveIndicator;
@@ -33,7 +31,7 @@ export function SaveStatusDot({ indicator, accessibilityLabel }: SaveStatusDotPr
       }
       const fade = Animated.timing(opacity, {
         toValue: 0,
-        duration: FADE_MS,
+        duration: duration.slow,
         useNativeDriver: true,
       });
       fade.start();
@@ -44,13 +42,13 @@ export function SaveStatusDot({ indicator, accessibilityLabel }: SaveStatusDotPr
         Animated.sequence([
           Animated.timing(opacity, {
             toValue: 0.45,
-            duration: PULSE_MS / 2,
+            duration: loop.statusPulse / 2,
             easing: Easing.inOut(Easing.ease),
             useNativeDriver: true,
           }),
           Animated.timing(opacity, {
             toValue: 1,
-            duration: PULSE_MS / 2,
+            duration: loop.statusPulse / 2,
             easing: Easing.inOut(Easing.ease),
             useNativeDriver: true,
           }),
@@ -61,7 +59,7 @@ export function SaveStatusDot({ indicator, accessibilityLabel }: SaveStatusDotPr
     }
     const appear = Animated.timing(opacity, {
       toValue: 1,
-      duration: reduceMotion ? 0 : APPEAR_MS,
+      duration: reduceMotion ? 0 : duration.quick,
       useNativeDriver: true,
     });
     appear.start();

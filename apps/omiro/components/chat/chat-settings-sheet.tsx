@@ -1,7 +1,7 @@
 import { BottomSheetModal, BottomSheetScrollView } from '@expo/ui/community/bottom-sheet';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -10,6 +10,7 @@ import {
   type ChatReplyPickerKind,
 } from '~/components/chat/chat-reply-prefs-section';
 import { useAppTheme, useStyles } from '~/components/theme';
+import { transition } from '~/components/theme/motion';
 import t from '~/translations';
 
 interface ChatSettingsSheetProps {
@@ -79,7 +80,7 @@ export function ChatSettingsSheet({ visible, onClose }: ChatSettingsSheetProps) 
         <BottomSheetScrollView
           contentContainerStyle={[styles.sheetContent, { paddingBottom: insets.bottom + 24 }]}
         >
-          <Animated.View entering={FadeIn.duration(180)} style={styles.stack}>
+          <Animated.View entering={transition.fadeIn} style={styles.stack}>
             <View style={styles.titleRow}>
               <Text style={[styles.sheetTitle, { color: textPrimary }]}>
                 {t.chat.settings.title}
