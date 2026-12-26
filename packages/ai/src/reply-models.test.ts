@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  currentReplyModelId,
   DEFAULT_REPLY_MODEL,
   formatPrice,
   isReplyModelId,
@@ -18,6 +19,19 @@ describe('reply models', () => {
     expect(isReplyModelId('openai/gpt-6-luna')).toBe(true);
     expect(isReplyModelId('made-up/model')).toBe(false);
     expect(isReplyModelId('')).toBe(false);
+  });
+
+  it('moves a replaced model to its listed successor, and leaves other ids alone', () => {
+    for (const id of [
+      'deepseek/deepseek-v4.1-flash',
+      'meta/muse-glimmer-30b',
+      'z-ai/glm-4.7-flash',
+    ]) {
+      expect(isReplyModelId(id)).toBe(false);
+      expect(isReplyModelId(currentReplyModelId(id))).toBe(true);
+    }
+    expect(currentReplyModelId('openai/gpt-6-luna')).toBe('openai/gpt-6-luna');
+    expect(currentReplyModelId('made-up/model')).toBe('made-up/model');
   });
 
   it('names a listed model, and falls back to the last path segment for unknown ids', () => {

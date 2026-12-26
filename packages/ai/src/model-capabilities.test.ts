@@ -26,7 +26,7 @@ describe('model capability profiles', () => {
   });
 
   it('keeps reasoning on for Muse Glimmer and Ember, which refuse to run without it', () => {
-    for (const model of ['meta/muse-glimmer-30b', 'meta/muse-ember-1.1']) {
+    for (const model of ['meta/muse-glimmer-1.5', 'meta/muse-ember-1.1']) {
       expect(getModelCapabilityProfile(model).reasoning).toEqual({ effort: 'low' });
     }
   });

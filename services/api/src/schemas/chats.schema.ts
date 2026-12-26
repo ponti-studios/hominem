@@ -1,4 +1,4 @@
-import { isReplyModelId } from '@hominem/ai/reply-models';
+import { currentReplyModelId, isReplyModelId } from '@hominem/ai/reply-models';
 import {
   DEFAULT_REPLY_LENGTH,
   normalizeReplyLength,
@@ -14,6 +14,12 @@ const replyLengthSchema = z
   .enum([...REPLY_LENGTH_IDS, 'short', 'medium', 'long'])
   .transform((value) => normalizeReplyLength(value) ?? DEFAULT_REPLY_LENGTH);
 
+// An older app can still send a replaced id.
+const replyModelSchema = z
+  .string()
+  .transform(currentReplyModelId)
+  .refine(isReplyModelId, 'Unknown reply model');
+
 export const ChatsSendSchema = z
   .object({
     generationId: z.uuid(),
@@ -22,7 +28,7 @@ export const ChatsSendSchema = z
     responseModality: z.enum(['text', 'audio']).optional(),
     responseLength: replyLengthSchema.optional(),
     replyStyle: z.enum(['partner', 'friend', 'straight']).optional(),
-    replyModel: z.string().refine(isReplyModelId, 'Unknown reply model').optional(),
+    replyModel: replyModelSchema.optional(),
     canShareLocation: z.boolean().optional(),
   })
   .superRefine((value, ctx) => {
@@ -52,7 +58,7 @@ export const ChatsStartStreamSchema = ChatsCreateSchema.extend({
   responseModality: z.enum(['text', 'audio']).optional(),
   responseLength: replyLengthSchema.optional(),
   replyStyle: z.enum(['partner', 'friend', 'straight']).optional(),
-  replyModel: z.string().refine(isReplyModelId, 'Unknown reply model').optional(),
+  replyModel: replyModelSchema.optional(),
   canShareLocation: z.boolean().optional(),
 }).superRefine((value, ctx) => {
   if (value.message.trim().length === 0 && (!value.fileIds || value.fileIds.length === 0)) {
@@ -76,7 +82,7 @@ export const ChatsRegenerateMessageSchema = z.object({
   generationId: z.uuid(),
   responseLength: replyLengthSchema.optional(),
   replyStyle: z.enum(['partner', 'friend', 'straight']).optional(),
-  replyModel: z.string().refine(isReplyModelId, 'Unknown reply model').optional(),
+  replyModel: replyModelSchema.optional(),
   canShareLocation: z.boolean().optional(),
 });
 
@@ -84,7 +90,7 @@ export const ChatsRetryGenerationSchema = z.object({
   generationId: z.uuid(),
   responseLength: replyLengthSchema.optional(),
   replyStyle: z.enum(['partner', 'friend', 'straight']).optional(),
-  replyModel: z.string().refine(isReplyModelId, 'Unknown reply model').optional(),
+  replyModel: replyModelSchema.optional(),
   canShareLocation: z.boolean().optional(),
 });
 
@@ -95,7 +101,7 @@ export const ChatsToolCallRespondSchema = z.strictObject({
   location: z.string().trim().min(1).max(MAX_LOCATION_LENGTH).optional(),
   responseLength: replyLengthSchema.optional(),
   replyStyle: z.enum(['partner', 'friend', 'straight']).optional(),
-  replyModel: z.string().refine(isReplyModelId, 'Unknown reply model').optional(),
+  replyModel: replyModelSchema.optional(),
   canShareLocation: z.boolean().optional(),
 });
 

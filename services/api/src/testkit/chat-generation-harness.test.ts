@@ -113,11 +113,11 @@ describe('ChatGenerationHarness', () => {
     await test.chat.start({
       title: 'Picked model',
       message: 'Hello',
-      replyModel: 'z-ai/glm-4.7-flash',
+      replyModel: 'z-ai/glm-5.3-flash',
     });
     await test.chat.start({ title: 'Default model', message: 'Hello again' });
 
-    expect(provider.models).toEqual(['z-ai/glm-4.7-flash', CHAT_MODEL]);
+    expect(provider.models).toEqual(['z-ai/glm-5.3-flash', CHAT_MODEL]);
   });
 
   it('publishes redacted evidence with durable duplicate checks', async () => {
