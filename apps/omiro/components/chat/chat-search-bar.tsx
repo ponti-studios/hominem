@@ -1,16 +1,11 @@
 import type { RefObject } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  Text,
-  TextInput,
-  type TextInputInstance,
-} from 'react-native';
+import { ActivityIndicator, Pressable, TextInput, type TextInputInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { transition } from '~/components/theme/motion';
 import { borderRadii } from '~/components/theme/tokens';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import { Surface } from '~/components/ui/surface';
 import t from '~/translations';
@@ -50,12 +45,7 @@ export function ChatSearchBar({
       fontWeight: '600',
       paddingVertical: 0,
     },
-    count: {
-      color: theme.colors.foreground,
-      fontSize: 13,
-      fontWeight: '600',
-      opacity: 0.6,
-    },
+    count: { opacity: 0.6 },
     close: {
       alignItems: 'center',
       backgroundColor: theme.colors.secondary,
@@ -87,7 +77,9 @@ export function ChatSearchBar({
         {isSearching ? (
           <ActivityIndicator color={foreground} size="small" />
         ) : hasQuery ? (
-          <Text style={styles.count}>{t.chat.search.results(resultCount)}</Text>
+          <AppText variant="label" style={styles.count}>
+            {t.chat.search.results(resultCount)}
+          </AppText>
         ) : null}
         <Pressable
           accessibilityLabel={t.chat.search.close}

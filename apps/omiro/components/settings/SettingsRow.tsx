@@ -1,41 +1,17 @@
 import type { ReactNode } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Switch, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon, { type IconName } from '~/components/ui/icon';
+import { Row, Column } from '~/components/ui/layout';
 import { PressableRow } from '~/components/ui/pressable-row';
+import { Surface } from '~/components/ui/surface';
 
 function useSettingsRowStyles() {
-  return useStyles((theme) => ({
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 12,
-      paddingVertical: 6,
-    },
-    rowContent: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  return useStyles(() => ({
     iconSlot: { width: 24, alignItems: 'center' },
-    labelContent: { flex: 1, gap: 2 },
-    label: { fontSize: 16, lineHeight: 20 },
-    description: { fontSize: 13, lineHeight: 17, color: theme.colors.mutedForeground },
     switchSlot: { height: 31, justifyContent: 'center' },
-    staticRow: { paddingHorizontal: 16 },
-    pressableRow: { paddingHorizontal: 16 },
-    group: {
-      backgroundColor: theme.colors.card,
-      borderColor: theme.colors.border,
-      borderWidth: 1,
-      borderCurve: 'continuous',
-      borderRadius: 6,
-      marginHorizontal: 16,
-      paddingVertical: 4,
-    },
-    sectionLabel: {
-      ...theme.textVariants.overline,
-      color: theme.colors.mutedForeground,
-      paddingHorizontal: 16,
-    },
   }));
 }
 
@@ -66,8 +42,14 @@ export function SettingsRow({
   const labelColor = destructive ? destructiveColor : textPrimaryColor;
 
   const content = (
-    <View style={[styles.row, { minHeight: 44 }]}>
-      <View style={styles.rowContent}>
+    <Row
+      align="center"
+      justify="space-between"
+      gap={12}
+      paddingVertical={6}
+      style={{ minHeight: 44 }}
+    >
+      <Row gap={10} align="center" fill>
         <View style={styles.iconSlot}>
           <AppIcon
             name={icon}
@@ -75,25 +57,31 @@ export function SettingsRow({
             tintColor={destructive ? destructiveColor : tertiaryColor}
           />
         </View>
-        <View style={styles.labelContent}>
-          <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
-          {description ? <Text style={styles.description}>{description}</Text> : null}
-        </View>
-      </View>
+        <Column gap={2} fill>
+          <AppText variant="callout" style={{ color: labelColor }}>
+            {label}
+          </AppText>
+          {description ? (
+            <AppText variant="footnote" tone="mutedForeground">
+              {description}
+            </AppText>
+          ) : null}
+        </Column>
+      </Row>
       {accessory}
-    </View>
+    </Row>
   );
 
   if (!onPress) {
     return (
-      <View testID={testID} style={styles.staticRow}>
+      <Column paddingHorizontal={16} testID={testID}>
         {content}
-      </View>
+      </Column>
     );
   }
 
   return (
-    <PressableRow onPress={onPress} style={styles.pressableRow} testID={testID}>
+    <PressableRow paddingHorizontal={16} onPress={onPress} testID={testID}>
       {content}
     </PressableRow>
   );
@@ -130,11 +118,17 @@ export function SettingsSwitchRow({
 }
 
 export function SettingsGroup({ children }: { children: ReactNode }) {
-  const styles = useSettingsRowStyles();
-  return <View style={styles.group}>{children}</View>;
+  return (
+    <Surface marginHorizontal={16} paddingVertical={4} radius="sm" shadow={false}>
+      {children}
+    </Surface>
+  );
 }
 
 export function SectionLabel({ children }: { children: string }) {
-  const styles = useSettingsRowStyles();
-  return <Text style={styles.sectionLabel}>{children}</Text>;
+  return (
+    <AppText paddingHorizontal={16} variant="overline" tone="mutedForeground">
+      {children}
+    </AppText>
+  );
 }

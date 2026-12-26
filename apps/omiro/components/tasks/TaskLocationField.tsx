@@ -1,11 +1,13 @@
 import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View, type TextInputInstance } from 'react-native';
+import { Pressable, View, type TextInputInstance } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
+import { Column } from '~/components/ui/layout';
+import { Surface } from '~/components/ui/surface';
 import { TextField } from '~/components/ui/text-field';
 import {
   appleMapsSearchUrl,
@@ -57,19 +59,8 @@ export function TaskLocationField({
   const query = shown.trim();
   const visibleSuggestions = focused && query.length >= 3 ? suggestions : [];
   const styles = useStyles((theme) => ({
-    stack: { gap: 8 },
-    label: {
-      ...theme.textVariants.overline,
-      color: theme.colors.mutedForeground,
-    },
     input: { minHeight: 44, fontSize: 16 },
-    suggestions: {
-      borderColor: theme.colors.border,
-      borderRadius: theme.borderRadii.lg,
-      borderWidth: 1,
-      overflow: 'hidden',
-      backgroundColor: theme.colors.card,
-    },
+    suggestions: { overflow: 'hidden' },
     suggestion: {
       alignItems: 'flex-start',
       borderBottomColor: theme.colors.border,
@@ -80,11 +71,6 @@ export function TaskLocationField({
       paddingVertical: 10,
     },
     suggestionLast: { borderBottomWidth: 0 },
-    suggestionText: { flex: 1, gap: 2, minWidth: 0 },
-    suggestionSecondary: {
-      ...theme.textVariants.caption1,
-      color: theme.colors.mutedForeground,
-    },
     mapButton: {
       borderColor: theme.colors.border,
       borderRadius: theme.borderRadii.xl,
@@ -100,11 +86,7 @@ export function TaskLocationField({
       justifyContent: 'center',
       paddingHorizontal: 16,
     },
-    mapFallbackText: {
-      ...theme.textVariants.footnote,
-      color: theme.colors.mutedForeground,
-      fontWeight: '600',
-    },
+    mapFallbackText: { fontWeight: '600' },
   }));
 
   useEffect(() => {
@@ -216,8 +198,10 @@ export function TaskLocationField({
   }
 
   return (
-    <View style={styles.stack}>
-      <Text style={styles.label}>Location</Text>
+    <Column gap={8}>
+      <AppText variant="overline" tone="mutedForeground">
+        Location
+      </AppText>
       <TextField
         accessibilityLabel="Location"
         blurOnSubmit
@@ -249,7 +233,7 @@ export function TaskLocationField({
         value={shown}
       />
       {visibleSuggestions.length > 0 ? (
-        <View style={styles.suggestions} testID="task-location-suggestions">
+        <Surface shadow={false} style={styles.suggestions} testID="task-location-suggestions">
           {visibleSuggestions.map((place, index) => (
             <Pressable
               accessibilityLabel={`${place.title}${place.subtitle ? `, ${place.subtitle}` : ''}`}
@@ -265,19 +249,19 @@ export function TaskLocationField({
               testID={`task-location-suggestion-${index}`}
             >
               <AppIcon name="mappin.and.ellipse" size={16} tintColor={mutedForeground} />
-              <View style={styles.suggestionText}>
+              <Column fill gap={2} minWidth={0}>
                 <AppText variant="footnote" numberOfLines={1}>
                   {place.title}
                 </AppText>
                 {place.subtitle ? (
-                  <Text numberOfLines={1} style={styles.suggestionSecondary}>
+                  <AppText variant="caption1" tone="mutedForeground" numberOfLines={1}>
                     {place.subtitle}
-                  </Text>
+                  </AppText>
                 ) : null}
-              </View>
+              </Column>
             </Pressable>
           ))}
-        </View>
+        </Surface>
       ) : null}
       {previewLocation ? (
         <Pressable
@@ -299,11 +283,13 @@ export function TaskLocationField({
           ) : (
             <View style={styles.mapFallback}>
               <AppIcon name="mappin.and.ellipse" size={20} tintColor={foreground} />
-              <Text style={styles.mapFallbackText}>Open in Apple Maps</Text>
+              <AppText variant="footnote" tone="mutedForeground" style={styles.mapFallbackText}>
+                Open in Apple Maps
+              </AppText>
             </View>
           )}
         </Pressable>
       ) : null}
-    </View>
+    </Column>
   );
 }

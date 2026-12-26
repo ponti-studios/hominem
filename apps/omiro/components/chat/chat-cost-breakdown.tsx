@@ -1,9 +1,11 @@
 import type { ChatsUsageOutput } from '@hominem/rpc/types';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
-import { useAppTheme, useStyles } from '~/components/theme';
+import { hairline, useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
+import { Column, Row } from '~/components/ui/layout';
+import { Surface } from '~/components/ui/surface';
 import { useChatCost } from '~/services/chat/use-chat-cost';
 import t from '~/translations';
 
@@ -42,131 +44,16 @@ function formatTokens(value: number): string {
 }
 
 function useChatCostStyles() {
-  return useStyles((theme) => ({
-    stack: { gap: 16 },
-    summaryCard: {
-      backgroundColor: theme.colors.card,
-      borderColor: theme.colors.border,
-      borderWidth: 1,
-      borderCurve: 'continuous',
-      borderRadius: 6,
-      gap: 4,
-      padding: 16,
-    },
-    overline: {
-      ...theme.textVariants.overline,
-      color: theme.colors.mutedForeground,
-    },
-    totalCost: {
-      color: theme.colors.foreground,
-      fontSize: 32,
-      fontWeight: '600',
-      letterSpacing: -0.8,
-      lineHeight: 36,
-      fontVariant: ['tabular-nums'],
-    },
-    summaryMeta: {
-      ...theme.textVariants.footnote,
-      color: theme.colors.mutedForeground,
-    },
-    metricsRow: { flexDirection: 'row', gap: 8 },
-    metricCard: {
-      backgroundColor: theme.colors.background,
-      borderColor: theme.colors.border,
-      borderWidth: 1,
-      borderCurve: 'continuous',
-      borderRadius: 6,
-      flex: 1,
-      gap: 2,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-    },
-    metricValue: {
-      color: theme.colors.foreground,
-      fontSize: 20,
-      fontWeight: '600',
-      fontVariant: ['tabular-nums'],
-      lineHeight: 24,
-    },
-    metricDetail: {
-      color: theme.colors.mutedForeground,
-      fontSize: 11,
-      lineHeight: 15,
-    },
-    sectionLabel: {
-      ...theme.textVariants.overline,
-      color: theme.colors.mutedForeground,
-    },
-    modelList: {
-      borderColor: theme.colors.border,
-      borderWidth: 1,
-      borderCurve: 'continuous',
-      borderRadius: 6,
-      overflow: 'hidden',
-    },
-    modelRow: {
-      alignItems: 'flex-start',
-      flexDirection: 'row',
-      gap: 12,
-      justifyContent: 'space-between',
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-    },
-    modelDivider: {
-      borderTopColor: theme.colors.border,
-      borderTopWidth: 1,
-    },
-    modelText: { flex: 1, gap: 2, minWidth: 0 },
-    modelName: {
-      color: theme.colors.foreground,
-      fontSize: 15,
-      fontWeight: '600',
-    },
-    modelMeta: {
-      color: theme.colors.mutedForeground,
-      fontSize: 13,
-      lineHeight: 18,
-    },
-    modelCost: {
-      color: theme.colors.foreground,
-      fontSize: 15,
-      fontWeight: '600',
-      fontVariant: ['tabular-nums'],
-    },
-    emptyCard: {
-      borderColor: theme.colors.border,
-      borderStyle: 'dashed',
-      borderWidth: 1,
-      borderCurve: 'continuous',
-      borderRadius: 6,
-      gap: 12,
-      padding: 16,
-    },
-    emptyText: {
-      ...theme.textVariants.footnote,
-      color: theme.colors.mutedForeground,
-    },
-    noteText: {
-      color: theme.colors.mutedForeground,
-      fontSize: 12,
-      lineHeight: 16,
-    },
-    loading: {
-      alignItems: 'center',
-      gap: 10,
-      justifyContent: 'center',
-      paddingVertical: 24,
-    },
-    loadingText: {
-      ...theme.textVariants.footnote,
-      color: theme.colors.mutedForeground,
-    },
+  return useStyles(() => ({
+    modelList: { overflow: 'hidden' },
+    tabular: { fontVariant: ['tabular-nums'] },
+    emptyCard: { borderStyle: 'dashed', gap: 12, padding: 16 },
   }));
 }
 
 function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
   const styles = useChatCostStyles();
-  const { foreground } = useAppTheme().colors;
+  const { border } = useAppTheme().colors;
   const missingPricing = Math.max(0, data.requestCount - data.usageAvailableCount);
   const requestsDetail =
     data.requestCount === 0
@@ -176,70 +63,107 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
         : t.chat.cost.succeeded(data.succeededCount);
 
   return (
-    <View style={styles.stack} testID="chat-cost-breakdown">
-      <View style={styles.summaryCard}>
-        <Text style={styles.overline}>{t.chat.cost.totalCost}</Text>
-        <Text style={styles.totalCost} testID="chat-cost-total">
+    <Column gap={16} testID="chat-cost-breakdown">
+      <Surface gap={4} padding={16} radius="sm" shadow={false}>
+        <AppText variant="overline" tone="mutedForeground">
+          {t.chat.cost.totalCost}
+        </AppText>
+        <AppText variant="largeTitle" style={styles.tabular} testID="chat-cost-total">
           {formatUsdCost(data.totalCostUsd)}
-        </Text>
-        <Text style={styles.summaryMeta}>
+        </AppText>
+        <AppText variant="footnote" tone="mutedForeground">
           {t.chat.cost.summaryMeta(
             t.chat.cost.tokensValue(formatTokens(data.totalTokens)),
             t.chat.cost.requestCount(data.requestCount),
           )}
-        </Text>
-      </View>
+        </AppText>
+      </Surface>
 
-      <View style={styles.metricsRow}>
-        <View style={styles.metricCard}>
-          <Text style={styles.overline}>{t.chat.cost.tokens}</Text>
-          <Text style={styles.metricValue}>{formatTokens(data.totalTokens)}</Text>
-          <Text style={styles.metricDetail}>
+      <Row gap={8}>
+        <Surface
+          fill
+          gap={2}
+          paddingHorizontal={12}
+          paddingVertical={10}
+          radius="sm"
+          shadow={false}
+        >
+          <AppText variant="overline" tone="mutedForeground">
+            {t.chat.cost.tokens}
+          </AppText>
+          <AppText variant="title2" style={styles.tabular}>
+            {formatTokens(data.totalTokens)}
+          </AppText>
+          <AppText variant="caption2" tone="mutedForeground">
             {t.chat.cost.inOut(formatTokens(data.promptTokens), formatTokens(data.outputTokens))}
-          </Text>
-        </View>
-        <View style={styles.metricCard}>
-          <Text style={styles.overline}>{t.chat.cost.requests}</Text>
-          <Text style={styles.metricValue}>{String(data.requestCount)}</Text>
-          <Text style={styles.metricDetail}>{requestsDetail}</Text>
-        </View>
-      </View>
+          </AppText>
+        </Surface>
+        <Surface
+          fill
+          gap={2}
+          paddingHorizontal={12}
+          paddingVertical={10}
+          radius="sm"
+          shadow={false}
+        >
+          <AppText variant="overline" tone="mutedForeground">
+            {t.chat.cost.requests}
+          </AppText>
+          <AppText variant="title2" style={styles.tabular}>
+            {String(data.requestCount)}
+          </AppText>
+          <AppText variant="caption2" tone="mutedForeground">
+            {requestsDetail}
+          </AppText>
+        </Surface>
+      </Row>
 
-      <View style={styles.stack}>
-        <Text style={styles.sectionLabel}>{t.chat.cost.byModel}</Text>
+      <Column gap={16}>
+        <AppText variant="overline" tone="mutedForeground">
+          {t.chat.cost.byModel}
+        </AppText>
         {data.byModel.length > 0 ? (
-          <View style={styles.modelList}>
+          <Surface radius="sm" shadow={false} style={styles.modelList}>
             {data.byModel.map((row, index) => (
-              <View
+              <Row
+                align="flex-start"
+                gap={12}
+                justify="space-between"
+                paddingHorizontal={12}
+                paddingVertical={10}
                 key={row.model ?? 'unknown'}
-                style={[styles.modelRow, index > 0 && styles.modelDivider]}
+                style={index > 0 && { borderTopColor: border, borderTopWidth: hairline }}
                 testID={`chat-cost-model-${index}`}
               >
-                <View style={styles.modelText}>
-                  <Text numberOfLines={1} style={styles.modelName}>
+                <Column fill gap={2} minWidth={0}>
+                  <AppText variant="headline" numberOfLines={1}>
                     {row.model ?? 'Unknown model'}
-                  </Text>
-                  <Text style={styles.modelMeta}>
+                  </AppText>
+                  <AppText variant="footnote" tone="mutedForeground">
                     {t.chat.cost.requestCount(row.requestCount)} ·{' '}
                     {t.chat.cost.tokensValue(formatTokens(row.totalTokens))}
-                  </Text>
-                </View>
-                <Text style={[styles.modelCost, { color: foreground }]}>
+                  </AppText>
+                </Column>
+                <AppText variant="headline" style={styles.tabular}>
                   {formatUsdCost(row.totalCostUsd)}
-                </Text>
-              </View>
+                </AppText>
+              </Row>
             ))}
-          </View>
+          </Surface>
         ) : (
-          <View style={styles.emptyCard} testID="chat-cost-empty">
-            <Text style={styles.emptyText}>{t.chat.cost.empty}</Text>
-          </View>
+          <Surface radius="sm" shadow={false} style={styles.emptyCard} testID="chat-cost-empty">
+            <AppText variant="footnote" tone="mutedForeground">
+              {t.chat.cost.empty}
+            </AppText>
+          </Surface>
         )}
         {missingPricing > 0 ? (
-          <Text style={styles.noteText}>{t.chat.cost.missingPricing(missingPricing)}</Text>
+          <AppText variant="caption1" tone="mutedForeground">
+            {t.chat.cost.missingPricing(missingPricing)}
+          </AppText>
         ) : null}
-      </View>
-    </View>
+      </Column>
+    </Column>
   );
 }
 
@@ -249,19 +173,27 @@ export function ChatCostBreakdown({ chatId }: { chatId: string }) {
 
   if (query.isPending) {
     return (
-      <View style={styles.loading} testID="chat-cost-loading">
+      <Column
+        align="center"
+        gap={10}
+        justify="center"
+        paddingVertical={24}
+        testID="chat-cost-loading"
+      >
         <ActivityIndicator />
-        <Text style={styles.loadingText}>{t.chat.cost.loading}</Text>
-      </View>
+        <AppText variant="footnote" tone="mutedForeground">
+          {t.chat.cost.loading}
+        </AppText>
+      </Column>
     );
   }
 
   if (query.isError) {
     return (
-      <View style={styles.emptyCard} testID="chat-cost-error">
-        <Text accessibilityRole="alert" style={styles.emptyText}>
+      <Surface radius="sm" shadow={false} style={styles.emptyCard} testID="chat-cost-error">
+        <AppText variant="footnote" tone="mutedForeground" accessibilityRole="alert">
           {t.chat.cost.loadError}
-        </Text>
+        </AppText>
         <Button
           label={t.chat.cost.retry}
           onPress={() => {
@@ -270,16 +202,16 @@ export function ChatCostBreakdown({ chatId }: { chatId: string }) {
           size="sm"
           variant="outline"
         />
-      </View>
+      </Surface>
     );
   }
 
   return (
-    <View style={styles.stack}>
+    <Column gap={16}>
       <AppText variant="footnote" tone="mutedForeground">
         {t.chat.cost.description}
       </AppText>
       <BreakdownBody data={query.data} />
-    </View>
+    </Column>
   );
 }

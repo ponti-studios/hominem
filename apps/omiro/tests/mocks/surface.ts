@@ -2,18 +2,20 @@ import { createElement, type ReactNode } from 'react';
 
 interface SurfaceProps {
   children?: ReactNode;
+  style?: unknown;
   testID?: string;
 }
 
 interface PressableProps extends SurfaceProps {
   accessibilityLabel?: string;
+  accessibilityRole?: string;
   disabled?: boolean;
   onPress?: () => void;
 }
 
 export const surfaceModuleMock = {
-  Surface: ({ children, testID }: SurfaceProps) =>
-    createElement('div', { 'data-testid': testID }, children),
+  Surface: ({ children, style, testID }: SurfaceProps) =>
+    createElement('div', { 'data-style': JSON.stringify(style), 'data-testid': testID }, children),
 };
 
 export const pressableScaleModuleMock = {
@@ -26,10 +28,15 @@ export const pressableScaleModuleMock = {
 };
 
 export const appTextModuleMock = {
-  AppText: ({ accessibilityLabel, children, onPress, testID }: PressableProps) =>
+  AppText: ({ accessibilityLabel, accessibilityRole, children, onPress, testID }: PressableProps) =>
     createElement(
       'span',
-      { 'aria-label': accessibilityLabel, 'data-testid': testID, onClick: onPress },
+      {
+        'aria-label': accessibilityLabel,
+        'data-testid': testID,
+        onClick: onPress,
+        role: accessibilityRole,
+      },
       children,
     ),
 };

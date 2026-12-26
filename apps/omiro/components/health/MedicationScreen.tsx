@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
 
-import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 
 import { medicationSupply } from './health-tools';
 import { HealthGroup, HealthHero, HealthInputRow, HealthScreen } from './health-ui';
@@ -10,13 +9,6 @@ export function MedicationScreen() {
   const [supply, setSupply] = useState('');
   const [dose, setDose] = useState('');
   const result = medicationSupply(supply, dose);
-  const styles = useStyles((theme) => ({
-    note: {
-      ...theme.textVariants.footnote,
-      color: theme.colors.mutedForeground,
-      paddingHorizontal: 6,
-    },
-  }));
   return (
     <HealthScreen testID="health-medication-screen">
       <HealthHero
@@ -48,7 +40,9 @@ export function MedicationScreen() {
           value={dose}
         />
       </HealthGroup>
-      <Text style={styles.note}>Same units for both. Ask your pharmacist about usable doses.</Text>
+      <AppText paddingHorizontal={6} variant="footnote" tone="mutedForeground">
+        Same units for both. Ask your pharmacist about usable doses.
+      </AppText>
     </HealthScreen>
   );
 }

@@ -378,6 +378,9 @@ export function ChatMessageList({
           pointerEvents={generation ? 'box-none' : 'auto'}
           contentInset={contentInset}
           contentInsetAdjustmentBehavior="never"
+          // iOS also scrolls to the top for a tap on the header, which lost the reader's place when
+          // they opened the menu.
+          scrollsToTop={false}
           ListEmptyComponent={listEmptyComponent}
           ListFooterComponent={
             <ChatMessageListFooter

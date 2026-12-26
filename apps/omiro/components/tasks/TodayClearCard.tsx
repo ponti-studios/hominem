@@ -1,6 +1,7 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 
 export function TodayClearCard() {
@@ -24,14 +25,16 @@ export function TodayClearCard() {
       justifyContent: 'center',
       width: 36,
     },
-    label: { ...theme.textVariants.headline, color: theme.colors.foreground, fontWeight: '500' },
+    label: { fontWeight: '500' },
   }));
   return (
     <View style={styles.row} testID="tasks-today-clear">
       <View style={styles.mark}>
         <AppIcon name="checkmark" size={18} tintColor={primary} />
       </View>
-      <Text style={styles.label}>All done for today</Text>
+      <AppText variant="headline" style={styles.label}>
+        All done for today
+      </AppText>
     </View>
   );
 }

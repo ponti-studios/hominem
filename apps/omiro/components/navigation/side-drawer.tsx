@@ -1,7 +1,7 @@
 import { Drawer } from '@ponti-studios/ui/native';
 import { router, usePathname } from 'expo-router';
 import { useCallback, type ReactNode } from 'react';
-import { ActionSheetIOS, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActionSheetIOS, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { setSideDrawerOpen, useSideDrawerOpen } from '~/components/navigation/side-drawer-store';
@@ -9,6 +9,7 @@ import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
+import { Row, Column } from '~/components/ui/layout';
 import { PressableRow } from '~/components/ui/pressable-row';
 import { usePin, useSidebar, type SidebarItem } from '~/services/inbox/use-sidebar';
 import {
@@ -60,8 +61,6 @@ function DrawerMenu() {
   const hasPinnedChats = sidebar.pinned.some((item) => item.kind === 'chat');
   const hasPinnedNotes = sidebar.pinned.some((item) => item.kind === 'note');
   const styles = useStyles((theme) => ({
-    menu: { flex: 1, paddingTop: insets.top + 12 },
-    top: { gap: 10, paddingHorizontal: 16 },
     search: {
       alignItems: 'center',
       backgroundColor: theme.colors.secondary,
@@ -71,7 +70,6 @@ function DrawerMenu() {
       height: 44,
       paddingHorizontal: 14,
     },
-    actions: { flexDirection: 'row', gap: 8 },
     action: {
       alignItems: 'center',
       backgroundColor: theme.colors.card,
@@ -84,21 +82,10 @@ function DrawerMenu() {
       height: 44,
       justifyContent: 'center',
     },
-    actionText: {
-      ...theme.textVariants.callout,
-      color: theme.colors.foreground,
-      fontWeight: '600',
-    },
+    actionText: { fontWeight: '600' },
     list: { flex: 1, marginTop: 14 },
     listContent: { gap: 12, paddingBottom: 24, paddingHorizontal: 8 },
-    label: {
-      ...theme.textVariants.caption1,
-      color: theme.colors.mutedForeground,
-      fontWeight: '600',
-      height: 28,
-      lineHeight: 28,
-      paddingHorizontal: 12,
-    },
+    label: { fontWeight: '600', height: 28, paddingHorizontal: 12 },
     row: {
       alignItems: 'center',
       borderRadius: borderRadii.md,
@@ -108,9 +95,7 @@ function DrawerMenu() {
       paddingHorizontal: 12,
     },
     rowActive: { backgroundColor: theme.colors.secondary },
-    rowText: { ...theme.textVariants.body, color: theme.colors.foreground, flex: 1 },
     seeAll: { paddingLeft: 42 },
-    seeAllText: { ...theme.textVariants.callout, color: theme.colors.mutedForeground, flex: 1 },
     footer: {
       alignItems: 'center',
       borderTopColor: theme.colors.border,
@@ -181,9 +166,9 @@ function DrawerMenu() {
             size={18}
             tintColor={mutedForeground}
           />
-          <Text numberOfLines={1} style={styles.rowText}>
+          <AppText fill variant="body" numberOfLines={1}>
             {title}
-          </Text>
+          </AppText>
         </PressableRow>
       );
     });
@@ -197,14 +182,16 @@ function DrawerMenu() {
       style={[styles.row, styles.seeAll]}
       testID={testID}
     >
-      <Text style={styles.seeAllText}>{label}</Text>
+      <AppText fill variant="callout" tone="mutedForeground">
+        {label}
+      </AppText>
       <AppIcon name="chevron.right" size={14} tintColor={mutedForeground} />
     </PressableRow>
   );
 
   return (
-    <View style={styles.menu}>
-      <View style={styles.top}>
+    <Column fill paddingTop={insets.top + 12}>
+      <Column gap={10} paddingHorizontal={16}>
         <Pressable
           accessibilityLabel={t.sidebar.search}
           accessibilityRole="search"
@@ -220,7 +207,7 @@ function DrawerMenu() {
             {t.sidebar.search}
           </AppText>
         </Pressable>
-        <View style={styles.actions}>
+        <Row gap={8}>
           <Pressable
             accessibilityRole="button"
             onPress={() => go(pathname, NEW_CHAT_ROUTE)}
@@ -228,7 +215,9 @@ function DrawerMenu() {
             testID="side-drawer-new-chat"
           >
             <AppIcon name="plus" size={16} tintColor={foreground} />
-            <Text style={styles.actionText}>{t.sidebar.newChat}</Text>
+            <AppText variant="callout" style={styles.actionText}>
+              {t.sidebar.newChat}
+            </AppText>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -237,10 +226,12 @@ function DrawerMenu() {
             testID="side-drawer-new-note"
           >
             <AppIcon name="plus" size={16} tintColor={foreground} />
-            <Text style={styles.actionText}>{t.sidebar.newNote}</Text>
+            <AppText variant="callout" style={styles.actionText}>
+              {t.sidebar.newNote}
+            </AppText>
           </Pressable>
-        </View>
-      </View>
+        </Row>
+      </Column>
 
       <ScrollView
         contentContainerStyle={styles.listContent}
@@ -250,20 +241,26 @@ function DrawerMenu() {
       >
         {sidebar.pinned.length > 0 ? (
           <View>
-            <Text style={styles.label}>{t.sidebar.pinned}</Text>
+            <AppText variant="caption1" tone="mutedForeground" style={styles.label}>
+              {t.sidebar.pinned}
+            </AppText>
             {renderRows(sidebar.pinned, true)}
           </View>
         ) : null}
         {sidebar.chats.length > 0 || hasPinnedChats ? (
           <View>
-            <Text style={styles.label}>{t.sidebar.chats}</Text>
+            <AppText variant="caption1" tone="mutedForeground" style={styles.label}>
+              {t.sidebar.chats}
+            </AppText>
             {renderRows(sidebar.chats, false)}
             {seeAll(t.sidebar.seeAllChats, CHAT_ROUTE, 'side-drawer-see-all-chats')}
           </View>
         ) : null}
         {sidebar.notes.length > 0 || hasPinnedNotes ? (
           <View>
-            <Text style={styles.label}>{t.sidebar.notes}</Text>
+            <AppText variant="caption1" tone="mutedForeground" style={styles.label}>
+              {t.sidebar.notes}
+            </AppText>
             {renderRows(sidebar.notes, false)}
             {seeAll(t.sidebar.seeAllNotes, NOTES_ROUTE, 'side-drawer-see-all-notes')}
           </View>
@@ -308,7 +305,7 @@ function DrawerMenu() {
           <AppIcon name="checkmark.circle" size={22} tintColor={foreground} />
         </Pressable>
       </View>
-    </View>
+    </Column>
   );
 }
 

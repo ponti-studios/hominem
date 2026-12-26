@@ -1,33 +1,32 @@
 import { Stack, useRouter } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
+import { Column } from '~/components/ui/layout';
 import t from '~/translations';
 
 export default function NotFoundScreen() {
   const router = useRouter();
   const { mutedForeground: textSecondary } = useAppTheme().colors;
-  const styles = useStyles((theme) => ({
-    container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  const styles = useStyles(() => ({
     content: { width: '100%', maxWidth: 360, alignItems: 'center', gap: 12 },
-    title: { ...theme.textVariants.title1, textAlign: 'center', color: theme.colors.foreground },
-    message: {
-      ...theme.textVariants.callout,
-      textAlign: 'center',
-      color: theme.colors.mutedForeground,
-    },
   }));
 
   return (
     <>
       <Stack.Screen options={{ title: t.errors.notFound.screenTitle }} />
-      <View style={styles.container}>
+      <Column fill align="center" justify="center" padding={24}>
         <View style={styles.content}>
           <AppIcon name="questionmark.circle" size={32} tintColor={textSecondary} />
-          <Text style={styles.title}>{t.errors.notFound.title}</Text>
-          <Text style={styles.message}>{t.errors.notFound.message}</Text>
+          <AppText textAlign="center" variant="title1">
+            {t.errors.notFound.title}
+          </AppText>
+          <AppText textAlign="center" variant="callout" tone="mutedForeground">
+            {t.errors.notFound.message}
+          </AppText>
           <Button
             label={t.errors.notFound.returnToRoot}
             onPress={() => {
@@ -36,7 +35,7 @@ export default function NotFoundScreen() {
             variant="primary"
           />
         </View>
-      </View>
+      </Column>
     </>
   );
 }

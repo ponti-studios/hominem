@@ -1,12 +1,14 @@
 import type { HealthSymptom } from '@hominem/rpc/types';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { SaveStatusDot } from '~/components/notes/SaveStatusDot';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { ActionMenu } from '~/components/ui/action-menu';
+import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
+import { Row } from '~/components/ui/layout';
 import { useNetworkStatus } from '~/hooks/use-network-status';
 import { useSaveIndicator } from '~/hooks/use-save-indicator';
 import {
@@ -43,7 +45,6 @@ function PainScale({
 }) {
   const { destructive, primary, secondary, warning } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
-    row: { flexDirection: 'row', gap: 4 },
     cell: {
       alignItems: 'center',
       borderCurve: 'continuous',
@@ -52,7 +53,6 @@ function PainScale({
       height: 40,
       justifyContent: 'center',
     },
-    label: { ...theme.textVariants.chip, color: theme.colors.mutedForeground },
     labelOn: { color: theme.colors.primaryForeground },
   }));
   const tone = painTone(value);
@@ -62,7 +62,7 @@ function PainScale({
     bad: destructive,
   };
   return (
-    <View style={styles.row}>
+    <Row gap={4}>
       {LEVELS.map((level) => {
         const selected = level === value;
         return (
@@ -80,11 +80,13 @@ function PainScale({
             ]}
             testID={`health-symptom-pain-${level}`}
           >
-            <Text style={[styles.label, selected ? styles.labelOn : null]}>{level}</Text>
+            <AppText variant="chip" tone="mutedForeground" style={selected ? styles.labelOn : null}>
+              {level}
+            </AppText>
           </Pressable>
         );
       })}
-    </View>
+    </Row>
   );
 }
 

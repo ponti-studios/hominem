@@ -1,13 +1,15 @@
 import DateTimePicker from '@expo/ui/community/datetime-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
+import { Row, Column } from '~/components/ui/layout';
+import { Surface } from '~/components/ui/surface';
 import { useCreateNote } from '~/services/notes/use-create-note';
 import type { TaskListItem } from '~/services/tasks/task-types';
 import { useTaskDelete } from '~/services/tasks/use-task-delete';
@@ -36,28 +38,6 @@ export function PlaceScreen() {
 
   const styles = useStyles((theme) => ({
     content: { gap: 14, padding: 16, paddingBottom: bottom + 16 },
-    counter: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      paddingHorizontal: 4,
-      paddingTop: 10,
-    },
-    counterLabel: {
-      ...theme.textVariants.overline,
-      color: theme.colors.mutedForeground,
-    },
-    card: {
-      backgroundColor: theme.colors.card,
-      borderCurve: 'continuous',
-      borderRadius: theme.borderRadii['2xl'],
-      gap: 18,
-      paddingHorizontal: 20,
-      paddingVertical: 22,
-    },
-    meta: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground, marginTop: 6 },
-    question: { ...theme.textVariants.headline, color: theme.colors.foreground, marginBottom: 10 },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: {
       alignItems: 'center',
       backgroundColor: theme.colors.background,
@@ -73,7 +53,6 @@ export function PlaceScreen() {
       borderColor: theme.colors.primary,
       borderWidth: 2,
     },
-    picker: { alignItems: 'flex-start', marginTop: 12 },
     divider: { backgroundColor: theme.colors.border, height: 1 },
     action: { alignItems: 'center', flexDirection: 'row', gap: 12, minHeight: 48 },
     tile: {
@@ -86,13 +65,7 @@ export function PlaceScreen() {
     },
     tileNote: { backgroundColor: theme.colors.muted },
     tileDrop: { backgroundColor: theme.colors.destructiveSubtle },
-    later: {
-      ...theme.textVariants.callout,
-      color: theme.colors.mutedForeground,
-      fontWeight: '600',
-      paddingVertical: 6,
-      textAlign: 'center',
-    },
+    later: { fontWeight: '600', paddingVertical: 6, textAlign: 'center' },
   }));
 
   const placeOn = (task: TaskListItem, date: Date) => {
@@ -119,7 +92,7 @@ export function PlaceScreen() {
         contentInsetAdjustmentBehavior="automatic"
         testID="place-screen"
       >
-        <View style={styles.card}>
+        <Surface gap={18} paddingHorizontal={20} paddingVertical={22} radius="2xl" shadow={false}>
           <AppText variant="title2">All placed</AppText>
           <AppText variant="callout" tone="mutedForeground">
             {skipped.length > 0
@@ -127,7 +100,7 @@ export function PlaceScreen() {
               : 'Nothing is waiting for a day.'}
           </AppText>
           <Button label="Done" onPress={() => router.back()} size="lg" testID="place-done" />
-        </View>
+        </Surface>
       </ScrollView>
     );
   }
@@ -143,23 +116,27 @@ export function PlaceScreen() {
       keyboardShouldPersistTaps="handled"
       testID="place-screen"
     >
-      <View style={styles.counter}>
-        <Text style={styles.counterLabel}>To place</Text>
+      <Row align="center" justify="space-between" paddingHorizontal={4} paddingTop={10}>
+        <AppText variant="overline" tone="mutedForeground">
+          To place
+        </AppText>
         <AppText
           variant="footnote"
           tone="mutedForeground"
         >{`${position} of ${inbox.length}`}</AppText>
-      </View>
-      <View style={styles.card}>
+      </Row>
+      <Surface gap={18} paddingHorizontal={20} paddingVertical={22} radius="2xl" shadow={false}>
         <View>
           <AppText variant="title1">{current.title}</AppText>
-          <Text style={styles.meta} testID="place-meta">
+          <AppText marginTop={6} variant="footnote" tone="mutedForeground" testID="place-meta">
             {meta}
-          </Text>
+          </AppText>
         </View>
         <View>
-          <Text style={styles.question}>When?</Text>
-          <View style={styles.chips}>
+          <AppText marginBottom={10} variant="headline">
+            When?
+          </AppText>
+          <Row gap={8} wrap>
             {options.map((option) => (
               <Pressable
                 accessibilityRole="button"
@@ -187,9 +164,9 @@ export function PlaceScreen() {
                 Pick a date
               </AppText>
             </Pressable>
-          </View>
+          </Row>
           {picking ? (
-            <View style={styles.picker}>
+            <Column align="flex-start" marginTop={12}>
               <DateTimePicker
                 display="inline"
                 minimumDate={today}
@@ -198,7 +175,7 @@ export function PlaceScreen() {
                 testID="place-date-picker"
                 value={today}
               />
-            </View>
+            </Column>
           ) : null}
         </View>
         <View style={styles.divider} />
@@ -226,7 +203,7 @@ export function PlaceScreen() {
             Drop
           </AppText>
         </Pressable>
-      </View>
+      </Surface>
       <Pressable
         accessibilityRole="button"
         onPress={() => {
@@ -235,7 +212,9 @@ export function PlaceScreen() {
         }}
         testID="place-later"
       >
-        <Text style={styles.later}>Decide later</Text>
+        <AppText variant="callout" tone="mutedForeground" style={styles.later}>
+          Decide later
+        </AppText>
       </Pressable>
     </ScrollView>
   );

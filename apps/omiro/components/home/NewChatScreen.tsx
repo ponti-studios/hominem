@@ -7,6 +7,7 @@ import { NewChatGreeting } from '~/components/home/NewChatGreeting';
 import { NativeMenuButton } from '~/components/navigation/native-menu-button';
 import { PendingOutboxTurns } from '~/components/outbox/PendingOutboxTurns';
 import { useStyles } from '~/components/theme';
+import { Column } from '~/components/ui/layout';
 import {
   clearNewChatDraft,
   readNewChatDraft,
@@ -21,7 +22,6 @@ export function NewChatScreen() {
   const initialMessage = seed?.trim() || readNewChatDraft();
   const styles = useStyles((theme) => ({
     container: { backgroundColor: theme.colors.background, flex: 1 },
-    content: { flex: 1 },
   }));
 
   return (
@@ -34,9 +34,9 @@ export function NewChatScreen() {
           headerLeft: () => <NativeMenuButton testID="new-chat-menu-button" />,
         }}
       />
-      <View style={styles.content}>
+      <Column fill>
         <NewChatGreeting />
-      </View>
+      </Column>
       <ComposerDock restingInset={restingInset} testID="new-chat-composer-dock">
         <PendingOutboxTurns orderingKey="new-chat" />
         <Composer

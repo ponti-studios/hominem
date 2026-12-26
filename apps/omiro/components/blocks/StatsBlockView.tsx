@@ -1,29 +1,24 @@
 import type { StatsBlock } from '@hominem/chat';
 import { View } from 'react-native';
 
-import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
+import { Row } from '~/components/ui/layout';
+import { Surface } from '~/components/ui/surface';
 
 import { formatBlockValue } from './format';
 
 /** One figure per line, so a long amount never gets squeezed at any text size. */
 export function StatsBlockView({ block }: { block: StatsBlock }) {
-  const styles = useStyles((theme) => ({
-    card: {
-      backgroundColor: theme.colors.card,
-      borderColor: theme.colors.border,
-      borderRadius: theme.borderRadii.lg,
-      borderWidth: 1,
-      paddingHorizontal: 16,
-      paddingVertical: 16,
-      gap: 12,
-    },
-    fact: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
-  }));
   const { title, subtitle, facts } = block.data;
 
   return (
-    <View style={styles.card} testID="block-stats">
+    <Surface
+      paddingHorizontal={16}
+      paddingVertical={16}
+      gap={12}
+      shadow={false}
+      testID="block-stats"
+    >
       <View>
         <AppText variant="headline" accessibilityRole="header">
           {title}
@@ -37,20 +32,22 @@ export function StatsBlockView({ block }: { block: StatsBlock }) {
       {facts.map((fact, index) => {
         const value = formatBlockValue(fact.value);
         return (
-          <View
+          <Row
+            gap={8}
+            justify="space-between"
+            wrap
             accessible
             accessibilityLabel={`${fact.label}, ${value}`}
             key={index}
-            style={styles.fact}
             testID={`block-fact-${index}`}
           >
             <AppText variant="body" tone="mutedForeground">
               {fact.label}
             </AppText>
             <AppText variant="headline">{value}</AppText>
-          </View>
+          </Row>
         );
       })}
-    </View>
+    </Surface>
   );
 }

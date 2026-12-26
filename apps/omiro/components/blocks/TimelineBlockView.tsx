@@ -3,21 +3,12 @@ import { View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
+import { Row, Column } from '~/components/ui/layout';
+import { Surface } from '~/components/ui/surface';
 
 /** A rail of items in order: dots for dated ones, numbers for steps. */
 export function TimelineBlockView({ block }: { block: TimelineBlock }) {
   const styles = useStyles((theme) => ({
-    card: {
-      backgroundColor: theme.colors.card,
-      borderColor: theme.colors.border,
-      borderRadius: theme.borderRadii.lg,
-      borderWidth: 1,
-      paddingHorizontal: 16,
-      paddingVertical: 16,
-    },
-    header: { marginBottom: 12 },
-    item: { flexDirection: 'row', gap: 12 },
-    rail: { alignItems: 'center', minWidth: 20 },
     dot: {
       backgroundColor: theme.colors.primary,
       borderRadius: 5,
@@ -26,14 +17,13 @@ export function TimelineBlockView({ block }: { block: TimelineBlock }) {
       width: 10,
     },
     line: { backgroundColor: theme.colors.border, flex: 1, marginTop: 4, width: 2 },
-    content: { flex: 1, paddingBottom: 16 },
   }));
   const { title, subtitle, items, totalItems } = block.data;
   const hidden = (totalItems ?? items.length) - items.length;
 
   return (
-    <View style={styles.card} testID="block-timeline">
-      <View style={styles.header}>
+    <Surface paddingHorizontal={16} paddingVertical={16} shadow={false} testID="block-timeline">
+      <Column marginBottom={12}>
         <AppText variant="headline" accessibilityRole="header">
           {title}
         </AppText>
@@ -42,18 +32,18 @@ export function TimelineBlockView({ block }: { block: TimelineBlock }) {
             {subtitle}
           </AppText>
         ) : null}
-      </View>
+      </Column>
       {items.map((entry, index) => (
-        <View
+        <Row
+          gap={12}
           accessible
           accessibilityLabel={[entry.time ?? `Step ${index + 1}`, entry.title, entry.detail]
             .filter(Boolean)
             .join(', ')}
           key={index}
-          style={styles.item}
           testID={`block-event-${index}`}
         >
-          <View style={styles.rail}>
+          <Column align="center" minWidth={20}>
             {entry.time ? (
               <View style={styles.dot} />
             ) : (
@@ -62,8 +52,8 @@ export function TimelineBlockView({ block }: { block: TimelineBlock }) {
               </AppText>
             )}
             {index < items.length - 1 ? <View style={styles.line} /> : null}
-          </View>
-          <View style={styles.content}>
+          </Column>
+          <Column fill paddingBottom={16}>
             {entry.time ? (
               <AppText variant="footnote" tone="mutedForeground">
                 {entry.time}
@@ -75,12 +65,12 @@ export function TimelineBlockView({ block }: { block: TimelineBlock }) {
                 {entry.detail}
               </AppText>
             ) : null}
-          </View>
-        </View>
+          </Column>
+        </Row>
       ))}
       {hidden > 0 ? (
         <AppText variant="footnote" tone="mutedForeground">{`${hidden} more not shown`}</AppText>
       ) : null}
-    </View>
+    </Surface>
   );
 }

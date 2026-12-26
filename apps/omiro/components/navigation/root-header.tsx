@@ -1,8 +1,10 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
+import { Row } from '~/components/ui/layout';
 
 import { setSideDrawerOpen } from './side-drawer-store';
 
@@ -22,18 +24,11 @@ interface RootHeaderProps {
 
 export function RootHeader({ label, search, onBack, testID }: RootHeaderProps) {
   const { foreground } = useAppTheme().colors;
-  const styles = useStyles((theme) => ({
-    row: { alignItems: 'center', flexDirection: 'row', minHeight: 44 },
-    title: {
-      ...theme.textVariants.headline,
-      color: theme.colors.foreground,
-      flex: 1,
-      textAlign: 'center',
-    },
+  const styles = useStyles(() => ({
     side: { height: 44, width: 44 },
   }));
   return (
-    <View style={styles.row} testID={testID}>
+    <Row align="center" minHeight={44} testID={testID}>
       <IconButton
         accessibilityLabel={onBack ? 'Back' : 'Menu'}
         onPress={onBack ?? (() => setSideDrawerOpen(true))}
@@ -47,9 +42,9 @@ export function RootHeader({ label, search, onBack, testID }: RootHeaderProps) {
           tintColor={foreground}
         />
       </IconButton>
-      <Text accessibilityRole="header" style={styles.title}>
+      <AppText fill textAlign="center" variant="headline" accessibilityRole="header">
         {label}
-      </Text>
+      </AppText>
       {search ? (
         <IconButton
           accessibilityLabel={search.open ? 'Close search' : search.label}
@@ -67,6 +62,6 @@ export function RootHeader({ label, search, onBack, testID }: RootHeaderProps) {
       ) : (
         <View style={styles.side} />
       )}
-    </View>
+    </Row>
   );
 }

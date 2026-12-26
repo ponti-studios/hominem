@@ -1,10 +1,11 @@
 import DateTimePicker from '@expo/ui/community/datetime-picker';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import { Chip } from '~/components/ui/chip';
+import { Column, Row } from '~/components/ui/layout';
 import { TextField } from '~/components/ui/text-field';
 import t from '~/translations';
 
@@ -40,14 +41,13 @@ function WhenEditor({
   block: DraftBlock;
   onEditField?: (field: EditableTimeBlockField, value: string) => void;
 }) {
-  const styles = useStyles(() => ({ editorBox: { gap: 8 } }));
   const eventTimes =
     block.start_time && block.end_time ? { end: block.end_time, start: block.start_time } : null;
   const deadline = block.deadline_fixed;
 
   if (eventTimes) {
     return (
-      <View style={styles.editorBox}>
+      <Column gap={8}>
         <DateTimePicker
           display="compact"
           mode="datetime"
@@ -63,7 +63,7 @@ function WhenEditor({
           testID="time-draft-end-picker"
           value={new Date(eventTimes.end)}
         />
-      </View>
+      </Column>
     );
   }
 
@@ -71,7 +71,7 @@ function WhenEditor({
     return null;
   }
   return (
-    <View style={styles.editorBox}>
+    <Column gap={8}>
       <DateTimePicker
         display="compact"
         mode="date"
@@ -81,7 +81,7 @@ function WhenEditor({
         testID="time-draft-deadline-picker"
         value={new Date(`${deadline}T12:00:00`)}
       />
-    </View>
+    </Column>
   );
 }
 
@@ -97,10 +97,6 @@ function DraftFields({
   onToggleField: (field: Exclude<ActiveDraftField, null>) => void;
 }) {
   const styles = useStyles((theme) => ({
-    overline: {
-      ...theme.textVariants.overline,
-      color: theme.colors.mutedForeground,
-    },
     titleInput: {
       ...theme.textVariants.largeTitle,
       borderRadius: 0,
@@ -109,8 +105,6 @@ function DraftFields({
       paddingHorizontal: 0,
       paddingVertical: 4,
     },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    editorBox: { gap: 8 },
   }));
   const when = formatDraftWhen(block);
   const canEditWhen = Boolean(block.deadline_fixed || (block.start_time && block.end_time));
@@ -118,7 +112,9 @@ function DraftFields({
 
   return (
     <>
-      <Text style={styles.overline}>{getIntentLabel(block.primary_intent)}</Text>
+      <AppText variant="overline" tone="mutedForeground">
+        {getIntentLabel(block.primary_intent)}
+      </AppText>
       <TextField
         accessibilityLabel="Edit title"
         focusBorder={false}
@@ -128,7 +124,7 @@ function DraftFields({
         testID="time-draft-edit-title"
         value={block.title ?? ''}
       />
-      <View style={styles.chips}>
+      <Row gap={8} wrap>
         {when ? (
           <Chip
             icon="calendar"
@@ -146,16 +142,16 @@ function DraftFields({
           tone={activeField === 'where' ? 'selected' : 'tonal'}
         />
         {participants ? <Chip icon="person.2" label={participants} /> : null}
-      </View>
+      </Row>
       {activeField === 'when' ? <WhenEditor block={block} onEditField={onEditField} /> : null}
       {activeField === 'where' ? (
-        <View style={styles.editorBox}>
+        <Column gap={8}>
           <LocationSearchField
             onChange={(value) => onEditField?.('location', value)}
             testID="time-draft-location"
             value={block.location ?? ''}
           />
-        </View>
+        </Column>
       ) : null}
     </>
   );
@@ -175,11 +171,10 @@ function DraftActions({
   onSubmitDraft?: () => void;
 }) {
   const styles = useStyles(() => ({
-    actions: { flexDirection: 'row', gap: 10, marginTop: 4 },
     actionButton: { flex: 1 },
   }));
   return (
-    <View style={styles.actions}>
+    <Row gap={10} marginTop={4}>
       <Button
         label="Not now"
         onPress={() => onCancel?.()}
@@ -198,7 +193,7 @@ function DraftActions({
         testID="time-draft-submit"
         variant="primary"
       />
-    </View>
+    </Row>
   );
 }
 

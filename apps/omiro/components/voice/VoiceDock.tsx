@@ -1,9 +1,11 @@
 import { VoiceOrb } from '@thecharlesponti/waveform-react-native';
 import { useEffect } from 'react';
-import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
+import { Row } from '~/components/ui/layout';
 import t from '~/translations';
 
 type VoiceDockState = 'listening' | 'thinking' | 'speaking';
@@ -17,8 +19,6 @@ interface VoiceDockProps {
 export function VoiceDock({ state, onStop, onCancel }: VoiceDockProps) {
   const { primary, primaryForeground, foreground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
-    row: { alignItems: 'center', flexDirection: 'row', gap: 12, paddingLeft: 14 },
-    label: { color: theme.colors.foreground, flex: 1, fontSize: 16 },
     stop: {
       alignItems: 'center',
       backgroundColor: theme.colors.primary,
@@ -51,11 +51,11 @@ export function VoiceDock({ state, onStop, onCancel }: VoiceDockProps) {
   }, [label]);
 
   return (
-    <View style={styles.row} testID="voice-dock">
+    <Row align="center" gap={12} paddingLeft={14} testID="voice-dock">
       <VoiceOrb size={36} state={state} testID="voice-dock-orb" tint={primary} />
-      <Text accessibilityLiveRegion="polite" style={styles.label}>
+      <AppText fill variant="callout" accessibilityLiveRegion="polite">
         {label}
-      </Text>
+      </AppText>
       {state === 'listening' && onCancel ? (
         <Pressable
           accessibilityLabel={t.inboxComposer.composer.cancelRecordingA11y}
@@ -78,6 +78,6 @@ export function VoiceDock({ state, onStop, onCancel }: VoiceDockProps) {
       >
         <AppIcon name="stop.fill" size={16} tintColor={primaryForeground} />
       </Pressable>
-    </View>
+    </Row>
   );
 }

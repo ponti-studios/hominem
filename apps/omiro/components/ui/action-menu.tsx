@@ -1,11 +1,11 @@
 import { useCallback } from 'react';
-import { FlatList, Modal, Pressable, Text, View } from 'react-native';
+import { FlatList, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
+import { useStyles, withAlpha } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
-import AppIcon, { type IconName } from '~/components/ui/icon';
-import { PressableRow } from '~/components/ui/pressable-row';
+import type { IconName } from '~/components/ui/icon';
+import { MenuSection } from '~/components/ui/menu-section';
 
 export interface ActionMenuItem {
   key: string;
@@ -46,27 +46,10 @@ function useActionMenuStyles() {
       backgroundColor: theme.colors.popover,
       boxShadow: theme.shadows.float,
     },
-    sectionTitle: {
-      ...theme.textVariants.overline,
-      paddingHorizontal: 20,
-      paddingTop: 12,
-      paddingBottom: 4,
-      color: theme.colors.mutedForeground,
-    },
-    row: {
-      minHeight: 52,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 14,
-      paddingHorizontal: 20,
-    },
-    label: { flex: 1, color: theme.colors.foreground, fontSize: 17, fontWeight: '600' },
-    destructiveLabel: { color: theme.colors.destructive },
   }));
 }
 
 export function ActionMenu({ visible, onClose, sections, testID }: ActionMenuProps) {
-  const { destructive } = useAppTheme().colors;
   const styles = useActionMenuStyles();
 
   const select = useCallback(
@@ -78,15 +61,9 @@ export function ActionMenu({ visible, onClose, sections, testID }: ActionMenuPro
   );
   const renderSection = useCallback(
     ({ item: section }: { item: ActionMenuSection }) => (
-      <ActionMenuSection
-        destructive={destructive}
-        section={section}
-        select={select}
-        styles={styles}
-        testID={testID}
-      />
+      <MenuSection inset={20} onSelect={select} section={section} testID={testID} />
     ),
-    [destructive, select, styles, testID],
+    [select, testID],
   );
 
   return (
@@ -106,46 +83,5 @@ export function ActionMenu({ visible, onClose, sections, testID }: ActionMenuPro
         />
       </View>
     </Modal>
-  );
-}
-
-function ActionMenuSection({
-  destructive,
-  section,
-  select,
-  styles,
-  testID,
-}: {
-  destructive: string;
-  section: ActionMenuSection;
-  select: (item: ActionMenuItem) => void;
-  styles: ReturnType<typeof useActionMenuStyles>;
-  testID?: string;
-}) {
-  return (
-    <View>
-      {section.title ? <Text style={styles.sectionTitle}>{section.title}</Text> : null}
-      {section.items.map((item) => (
-        <PressableRow
-          accessibilityLabel={item.label}
-          accessibilityState={{ disabled: item.disabled, selected: item.isOn }}
-          disabled={item.disabled}
-          key={item.key}
-          onPress={() => select(item)}
-          style={styles.row}
-          testID={testID ? `${testID}-${item.key}` : undefined}
-        >
-          <AppIcon
-            name={item.icon}
-            size={22}
-            tintColor={item.destructive ? destructive : undefined}
-          />
-          <Text style={[styles.label, item.destructive && styles.destructiveLabel]}>
-            {item.label}
-          </Text>
-          {item.isOn ? <AppIcon name="checkmark" size={18} /> : null}
-        </PressableRow>
-      ))}
-    </View>
   );
 }

@@ -14,6 +14,7 @@ import {
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
+import { Column } from '~/components/ui/layout';
 import t from '~/translations';
 
 type CapturedPhoto = {
@@ -41,7 +42,6 @@ export function CameraModal({ visible, onCapture, onClose }: CameraModalProps) {
 
   const { border: borderDefault, background, primaryForeground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
-    cameraContainer: { flex: 1 },
     controls: {
       position: 'absolute',
       bottom: 0,
@@ -73,13 +73,6 @@ export function CameraModal({ visible, onCapture, onClose }: CameraModalProps) {
       height: 48,
       borderRadius: theme.borderRadii.md,
       backgroundColor: theme.colors.overlayScrim,
-    },
-    permissionContainer: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 16,
-      paddingHorizontal: 24,
     },
     grantButton: {
       borderWidth: 1,
@@ -175,7 +168,7 @@ export function CameraModal({ visible, onCapture, onClose }: CameraModalProps) {
     >
       <BottomSheetView style={{ flex: 1, backgroundColor: background }}>
         {hasPermission && device ? (
-          <View style={styles.cameraContainer}>
+          <Column fill>
             <Camera
               style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}
               device={device}
@@ -210,9 +203,9 @@ export function CameraModal({ visible, onCapture, onClose }: CameraModalProps) {
                 <AppIcon name="camera.rotate" size={20} tintColor={primaryForeground} />
               </Pressable>
             </View>
-          </View>
+          </Column>
         ) : (
-          <View style={styles.permissionContainer}>
+          <Column fill align="center" justify="center" gap={16} paddingHorizontal={24}>
             <AppText variant="body">
               {canRequestPermission
                 ? t.camera.permission.message
@@ -235,7 +228,7 @@ export function CameraModal({ visible, onCapture, onClose }: CameraModalProps) {
                 {t.camera.permission.cancel}
               </AppText>
             </Pressable>
-          </View>
+          </Column>
         )}
       </BottomSheetView>
     </BottomSheetModal>

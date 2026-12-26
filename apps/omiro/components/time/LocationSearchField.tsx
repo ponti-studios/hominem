@@ -1,11 +1,12 @@
 import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
+import { Column, Row } from '~/components/ui/layout';
 import { PressableRow } from '~/components/ui/pressable-row';
 import { TextField } from '~/components/ui/text-field';
 
@@ -34,9 +35,6 @@ export function LocationSearchField({
   const [settledQuery, setSettledQuery] = useState<string | null>(null);
   const requestId = useRef(0);
   const styles = useStyles((theme) => ({
-    field: { gap: 8 },
-    searchingState: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
-    suggestions: { gap: 4 },
     suggestion: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -46,7 +44,6 @@ export function LocationSearchField({
       paddingHorizontal: 12,
       paddingVertical: 10,
     },
-    suggestionText: { ...theme.textVariants.body, flex: 1 },
   }));
 
   const isQueryLongEnough = value.trim().length >= MIN_QUERY_LENGTH;
@@ -94,7 +91,7 @@ export function LocationSearchField({
   }, [value]);
 
   return (
-    <View style={styles.field}>
+    <Column gap={8}>
       <TextField
         autoFocus
         onChangeText={(next) => {
@@ -105,15 +102,15 @@ export function LocationSearchField({
         value={value}
       />
       {isSearching ? (
-        <View style={styles.searchingState}>
+        <Row align="center" gap={8} paddingHorizontal={4}>
           <ActivityIndicator size="small" />
           <AppText variant="footnote" tone="mutedForeground">
             Searching…
           </AppText>
-        </View>
+        </Row>
       ) : null}
       {isQueryLongEnough && suggestions.length > 0 ? (
-        <View style={styles.suggestions}>
+        <Column gap={4}>
           {suggestions.map((suggestion) => (
             <PressableRow
               key={suggestion}
@@ -123,11 +120,13 @@ export function LocationSearchField({
               testID="time-block-location-suggestion"
             >
               <AppIcon name="mappin.and.ellipse" size={16} />
-              <Text style={styles.suggestionText}>{suggestion}</Text>
+              <AppText fill variant="body">
+                {suggestion}
+              </AppText>
             </PressableRow>
           ))}
-        </View>
+        </Column>
       ) : null}
-    </View>
+    </Column>
   );
 }

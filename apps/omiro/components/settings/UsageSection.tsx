@@ -3,7 +3,10 @@ import { Text, View } from 'react-native';
 
 import { SectionLabel, SettingsGroup } from '~/components/settings/SettingsRow';
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
+import { Column, Row } from '~/components/ui/layout';
+import { Surface } from '~/components/ui/surface';
 import t from '~/translations';
 
 function formatTokens(amount: number): string {
@@ -29,33 +32,10 @@ export function UsageSection({ monthlyUsage }: { monthlyUsage: PlanMonthlyUsageS
     tertiary: tertiaryColor,
   } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
-    usageSection: { gap: 8 },
-    cardContent: { gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
-    summaryRow: { alignItems: 'center', flexDirection: 'row', gap: 10 },
     iconSlot: { alignItems: 'center', width: 24 },
-    summaryText: { alignItems: 'baseline', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-    usageAmount: {
-      fontSize: 20,
-      fontWeight: '600',
-      letterSpacing: -0.3,
-      color: theme.colors.foreground,
-    },
     usageLimit: { color: theme.colors.mutedForeground },
-    meterTrack: {
-      backgroundColor: theme.colors.border,
-      borderRadius: 3,
-      height: 6,
-      overflow: 'hidden',
-    },
+    meterTrack: { height: 6, overflow: 'hidden' },
     meterFill: { borderRadius: 3, height: 6 },
-    footerRow: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      gap: 12,
-      justifyContent: 'space-between',
-    },
-    footerText: { color: theme.colors.mutedForeground, fontSize: 13 },
-    percentText: { fontSize: 13, fontWeight: '600' },
   }));
 
   const usagePercent = monthlyUsage.percentUsed;
@@ -64,56 +44,55 @@ export function UsageSection({ monthlyUsage }: { monthlyUsage: PlanMonthlyUsageS
   const meterColor = monthlyUsage.isOverLimit ? destructiveColor : textPrimaryColor;
 
   return (
-    <View testID="settings-usage-section" style={styles.usageSection}>
+    <Column gap={8} testID="settings-usage-section">
       <SectionLabel>{t.settings.usage.section}</SectionLabel>
       <SettingsGroup>
-        <View style={styles.cardContent}>
-          <View style={styles.summaryRow}>
+        <Column gap={10} paddingHorizontal={16} paddingVertical={12}>
+          <Row gap={10} align="center">
             <View style={styles.iconSlot}>
               <AppIcon name="chart.bar" size={18} tintColor={tertiaryColor} />
             </View>
-            <View style={styles.summaryText}>
-              <Text style={[styles.usageAmount, { fontVariant: ['tabular-nums'] }]}>
+            <Row gap={6} align="baseline" wrap>
+              <AppText variant="title2" style={{ fontVariant: ['tabular-nums'] }}>
                 {formatTokens(monthlyUsage.totalTokens)}
-              </Text>
+              </AppText>
               <Text style={[styles.usageLimit, { fontVariant: ['tabular-nums'] }]}>
                 {monthlyUsage.unlimited
                   ? t.settings.usage.unlimited
                   : t.settings.usage.limitOf(formatTokens(monthlyUsage.limitTokens ?? 0))}
               </Text>
-            </View>
-          </View>
+            </Row>
+          </Row>
 
           {monthlyUsage.unlimited ? null : (
-            <View style={styles.meterTrack}>
+            <Surface radius="sm" tone="border" shadow={false} style={styles.meterTrack}>
               <View
                 style={[
                   styles.meterFill,
                   { backgroundColor: meterColor, width: `${clampedPercent}%` },
                 ]}
               />
-            </View>
+            </Surface>
           )}
 
-          <View style={styles.footerRow}>
+          <Row gap={12} align="center" justify="space-between">
             {monthlyUsage.unlimited || monthlyUsage.isOverLimit ? null : (
-              <Text style={[styles.percentText, { color: textPrimaryColor }]}>
+              <AppText variant="label" style={{ color: textPrimaryColor }}>
                 {t.settings.usage.percentUsed(usagePercent.toFixed(0))}
-              </Text>
+              </AppText>
             )}
-            <Text
-              style={[
-                styles.footerText,
-                monthlyUsage.isOverLimit ? { color: destructiveColor } : null,
-              ]}
+            <AppText
+              variant="footnote"
+              tone="mutedForeground"
+              style={monthlyUsage.isOverLimit ? { color: destructiveColor } : null}
             >
               {monthlyUsage.isOverLimit
                 ? t.settings.usage.overLimit(resetDate)
                 : t.settings.usage.resetsOn(resetDate)}
-            </Text>
-          </View>
-        </View>
+            </AppText>
+          </Row>
+        </Column>
       </SettingsGroup>
-    </View>
+    </Column>
   );
 }

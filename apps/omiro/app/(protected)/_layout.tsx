@@ -11,6 +11,7 @@ import { spring } from '~/components/theme/motion';
 import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
+import { Column } from '~/components/ui/layout';
 import { APP_NAME } from '~/constants';
 import { useAppLock } from '~/hooks/use-app-lock';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
@@ -29,7 +30,6 @@ function ProtectedShell() {
   const { background } = useAppTheme().colors;
   const headerOptions = useNativeHeaderOptions();
   const styles = useStyles((theme) => ({
-    bootstrapContainer: { flex: 1 },
     lockScreen: {
       alignItems: 'center',
       backgroundColor: theme.colors.background,
@@ -37,9 +37,6 @@ function ProtectedShell() {
       gap: 16,
       justifyContent: 'center',
     },
-    unlockButtonContainer: { minWidth: 160 },
-    container: { flex: 1 },
-    stackContainer: { flex: 1 },
   }));
   const { isPending, isSignedIn } = useAuth();
   const { isUnlocked, authenticate } = useAppLock();
@@ -71,7 +68,7 @@ function ProtectedShell() {
   }
 
   if (!isSignedIn) {
-    return <View testID="protected-bootstrap" style={styles.bootstrapContainer} />;
+    return <Column fill testID="protected-bootstrap" />;
   }
 
   if (!isUnlocked) {
@@ -82,7 +79,7 @@ function ProtectedShell() {
         <AppText variant="body" tone="mutedForeground">
           {t.auth.unlockMessage}
         </AppText>
-        <View style={styles.unlockButtonContainer}>
+        <Column minWidth={160}>
           <Button
             label={t.auth.unlockButton}
             onPress={() => {
@@ -90,7 +87,7 @@ function ProtectedShell() {
             }}
             variant="secondary"
           />
-        </View>
+        </Column>
       </View>
     );
   }
@@ -102,9 +99,9 @@ function ProtectedShell() {
           <TaskSyncProvider>
             <SystemLinks />
             <WatchBridgeProvider />
-            <View style={styles.container}>
+            <Column fill>
               <SideDrawer>
-                <View style={styles.stackContainer}>
+                <Column fill>
                   <Stack
                     screenOptions={{ ...screenOptions, ...headerOptions, headerLargeTitle: false }}
                   >
@@ -156,9 +153,9 @@ function ProtectedShell() {
                       }}
                     />
                   </Stack>
-                </View>
+                </Column>
               </SideDrawer>
-            </View>
+            </Column>
           </TaskSyncProvider>
         </ApiProvider>
       </OutboxProvider>

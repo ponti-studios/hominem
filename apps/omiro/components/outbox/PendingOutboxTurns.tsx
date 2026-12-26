@@ -1,6 +1,9 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
+import { Row, Column } from '~/components/ui/layout';
+import { Surface } from '~/components/ui/surface';
 import type { OutboxRecord } from '~/services/outbox/core/types';
 import { useOutboxOperations } from '~/services/outbox/expo/outbox-provider';
 
@@ -52,32 +55,26 @@ function PendingOutboxRow({
   onRetry: (id: string) => void;
   onDiscard: (id: string) => void;
 }) {
-  const styles = useStyles((theme) => ({
-    row: {
-      alignItems: 'center',
-      backgroundColor: theme.colors.card,
-      borderColor: theme.colors.border,
-      borderRadius: theme.borderRadii.xl,
-      borderWidth: 1,
-      flexDirection: 'row',
-      gap: 8,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-    },
-    message: { ...theme.textVariants.footnote, flex: 1, color: theme.colors.foreground },
-    actions: { alignItems: 'center', flexDirection: 'row', gap: 10 },
-    action: { ...theme.textVariants.footnote, color: theme.colors.primaryText, fontWeight: '600' },
-    destructive: {
-      ...theme.textVariants.footnote,
-      color: theme.colors.destructive,
-      fontWeight: '600',
-    },
+  const styles = useStyles(() => ({
+    action: { fontWeight: '600' },
+    destructive: { fontWeight: '600' },
   }));
 
   return (
-    <View style={styles.row} testID={`outbox-row-${operation.id}`}>
-      <Text style={styles.message}>{rowMessage(operation)}</Text>
-      <View style={styles.actions}>
+    <Surface
+      align="center"
+      gap={8}
+      paddingHorizontal={12}
+      paddingVertical={8}
+      row
+      radius="xl"
+      shadow={false}
+      testID={`outbox-row-${operation.id}`}
+    >
+      <AppText fill variant="footnote">
+        {rowMessage(operation)}
+      </AppText>
+      <Row gap={10} align="center">
         {canRetry(operation) ? (
           <Pressable
             accessibilityRole="button"
@@ -85,7 +82,9 @@ function PendingOutboxRow({
             onPress={() => onRetry(operation.id)}
             testID={`outbox-retry-${operation.id}`}
           >
-            <Text style={styles.action}>Retry</Text>
+            <AppText variant="footnote" tone="primaryText" style={styles.action}>
+              Retry
+            </AppText>
           </Pressable>
         ) : null}
         {operation.state !== 'discarding' ? (
@@ -95,19 +94,18 @@ function PendingOutboxRow({
             onPress={() => onDiscard(operation.id)}
             testID={`outbox-discard-${operation.id}`}
           >
-            <Text style={styles.destructive}>Discard</Text>
+            <AppText variant="footnote" tone="destructive" style={styles.destructive}>
+              Discard
+            </AppText>
           </Pressable>
         ) : null}
-      </View>
-    </View>
+      </Row>
+    </Surface>
   );
 }
 
 export function PendingOutboxTurns({ orderingKey }: { orderingKey: string }) {
   const { operations, retry, discard } = useOutboxOperations();
-  const styles = useStyles(() => ({
-    list: { gap: 6, marginBottom: 6 },
-  }));
   const pending = operations.filter(
     (operation) => operation.orderingKey === orderingKey && operation.state !== 'delivered',
   );
@@ -122,7 +120,7 @@ export function PendingOutboxTurns({ orderingKey }: { orderingKey: string }) {
   };
 
   return (
-    <View style={styles.list} testID="pending-outbox-turns">
+    <Column gap={6} marginBottom={6} testID="pending-outbox-turns">
       {pending.map((operation) => (
         <PendingOutboxRow
           key={operation.id}
@@ -131,6 +129,6 @@ export function PendingOutboxTurns({ orderingKey }: { orderingKey: string }) {
           onDiscard={handleDiscard}
         />
       ))}
-    </View>
+    </Column>
   );
 }

@@ -1,9 +1,9 @@
 import { memo } from 'react';
-import { Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { Checkbox } from '~/components/ui/checkbox';
+import { Column } from '~/components/ui/layout';
 import { PressableRow } from '~/components/ui/pressable-row';
 import { taskDurationMinutes, type TaskListItem } from '~/services/tasks/task-types';
 
@@ -36,8 +36,7 @@ export const TaskRow = memo(function TaskRow({
       paddingVertical: 10,
     },
     fresh: { backgroundColor: theme.colors.accent },
-    body: { flex: 1, gap: 1, minWidth: 0 },
-    title: { ...theme.textVariants.headline, color: theme.colors.foreground, fontWeight: '500' },
+    title: { fontWeight: '500' },
   }));
   const minutes = taskDurationMinutes(item);
   const when = taskTimeLabel(item);
@@ -55,19 +54,20 @@ export const TaskRow = memo(function TaskRow({
         checked={completed}
         onToggle={() => onToggle(item)}
       />
-      <View style={styles.body}>
-        <Text
+      <Column fill gap={1} minWidth={0}>
+        <AppText
+          variant="headline"
           numberOfLines={2}
           style={[styles.title, completed && { opacity: 0.45, textDecorationLine: 'line-through' }]}
         >
           {item.title}
-        </Text>
+        </AppText>
         {meta ? (
           <AppText variant="footnote" tone="mutedForeground">
             {meta}
           </AppText>
         ) : null}
-      </View>
+      </Column>
     </PressableRow>
   );
 });

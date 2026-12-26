@@ -6,20 +6,15 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import {
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  type ScrollViewInstance,
-  Text,
-  View,
-} from 'react-native';
+import { Pressable, RefreshControl, ScrollView, type ScrollViewInstance, View } from 'react-native';
 
 import { hairline, useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon, { type IconName } from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
+import { Column, Row } from '~/components/ui/layout';
 import { PressableRow } from '~/components/ui/pressable-row';
+import { Surface } from '~/components/ui/surface';
 import { TextField } from '~/components/ui/text-field';
 
 export type HealthTone = 'good' | 'warn' | 'bad';
@@ -71,18 +66,18 @@ export function HealthScreen({
 }
 
 export function HealthLabel({ children }: { children: ReactNode }) {
-  const styles = useStyles((theme) => ({
-    label: {
-      ...theme.textVariants.footnote,
-      color: theme.colors.mutedForeground,
-      fontWeight: '600',
-      paddingHorizontal: 6,
-    },
+  const styles = useStyles(() => ({
+    label: { fontWeight: '600', paddingHorizontal: 6 },
   }));
   return (
-    <Text accessibilityRole="header" style={styles.label}>
+    <AppText
+      variant="footnote"
+      tone="mutedForeground"
+      accessibilityRole="header"
+      style={styles.label}
+    >
       {children}
-    </Text>
+    </AppText>
   );
 }
 
@@ -96,15 +91,7 @@ export function HealthGroup({
   title?: string;
 }) {
   const styles = useStyles((theme) => ({
-    wrap: { gap: 8 },
-    group: {
-      backgroundColor: theme.colors.card,
-      borderColor: theme.colors.border,
-      borderCurve: 'continuous',
-      borderRadius: theme.borderRadii.lg,
-      borderWidth: hairline,
-      overflow: 'hidden',
-    },
+    group: { overflow: 'hidden' },
     divider: { backgroundColor: theme.colors.border, height: hairline, marginLeft: 14 },
   }));
   const rows = Children.toArray(children).filter(isValidElement);
@@ -112,17 +99,17 @@ export function HealthGroup({
     return null;
   }
   return (
-    <View style={styles.wrap}>
+    <Column gap={8}>
       {title ? <HealthLabel>{title}</HealthLabel> : null}
-      <View style={styles.group} testID={testID}>
+      <Surface shadow={false} style={styles.group} testID={testID}>
         {rows.map((row, index) => (
           <Fragment key={row.key}>
             {index > 0 ? <View style={styles.divider} /> : null}
             {row}
           </Fragment>
         ))}
-      </View>
-    </View>
+      </Surface>
+    </Column>
   );
 }
 
@@ -141,11 +128,13 @@ export function HealthBadge({ children, tone }: { children: ReactNode; tone: Hea
       paddingHorizontal: 9,
       paddingVertical: 4,
     },
-    text: { fontSize: 13, fontVariant: ['tabular-nums'], fontWeight: '600', textAlign: 'center' },
+    text: { fontVariant: ['tabular-nums'], textAlign: 'center' },
   }));
   return (
     <View style={[styles.pill, { backgroundColor: palette.backgroundColor }]}>
-      <Text style={[styles.text, { color: palette.color }]}>{children}</Text>
+      <AppText variant="label" style={[styles.text, { color: palette.color }]}>
+        {children}
+      </AppText>
     </View>
   );
 }
@@ -173,14 +162,6 @@ export function HealthRow({
 }) {
   const { mutedForeground, tertiary } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
-    row: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      gap: 12,
-      minHeight: 52,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-    },
     tile: {
       alignItems: 'center',
       backgroundColor: theme.colors.secondary,
@@ -190,8 +171,6 @@ export function HealthRow({
       justifyContent: 'center',
       width: 30,
     },
-    text: { flex: 1, gap: 1, minWidth: 0 },
-    title: { ...theme.textVariants.body, color: theme.colors.foreground },
     muted: { color: theme.colors.mutedForeground },
   }));
   const content = (
@@ -201,16 +180,16 @@ export function HealthRow({
           <AppIcon name={leading} size={16} tintColor={mutedForeground} />
         </View>
       ) : null}
-      <View style={styles.text}>
-        <Text numberOfLines={1} style={[styles.title, muted ? styles.muted : null]}>
+      <Column fill gap={1} minWidth={0}>
+        <AppText variant="body" numberOfLines={1} style={muted ? styles.muted : null}>
           {title}
-        </Text>
+        </AppText>
         {subtitle ? (
           <AppText variant="footnote" tone="mutedForeground" numberOfLines={1}>
             {subtitle}
           </AppText>
         ) : null}
-      </View>
+      </Column>
       {trailing}
       {trailingIcon ? (
         <AppIcon
@@ -223,16 +202,28 @@ export function HealthRow({
   );
   if (!onPress) {
     return (
-      <View style={styles.row} testID={testID}>
+      <Row
+        align="center"
+        gap={12}
+        minHeight={52}
+        paddingHorizontal={14}
+        paddingVertical={8}
+        testID={testID}
+      >
         {content}
-      </View>
+      </Row>
     );
   }
   return (
     <PressableRow
+      align="center"
+      gap={12}
+      minHeight={52}
+      paddingHorizontal={14}
+      paddingVertical={8}
+      row
       accessibilityLabel={accessibilityLabel ?? title}
       onPress={onPress}
-      style={styles.row}
       testID={testID}
     >
       {content}
@@ -254,34 +245,28 @@ export function HealthHero({
   value: string;
 }) {
   const styles = useStyles((theme) => ({
-    wrap: { gap: 6, paddingHorizontal: 6, paddingTop: 2 },
-    value: {
-      ...theme.textVariants.title1,
-      color: theme.colors.foreground,
-      fontSize: 30,
-      fontVariant: ['tabular-nums'],
-      lineHeight: 34,
-    },
+    value: { fontVariant: ['tabular-nums'] },
     muted: { color: theme.colors.tertiary },
   }));
   return (
-    <View style={styles.wrap}>
+    <Column gap={6} paddingHorizontal={6} paddingTop={2}>
       <AppText variant="overline" tone="tertiary">
         {overline.toUpperCase()}
       </AppText>
-      <Text
+      <AppText
+        variant="largeTitle"
         accessibilityRole="header"
         style={[styles.value, muted ? styles.muted : null]}
         testID={testID}
       >
         {value}
-      </Text>
+      </AppText>
       {sub ? (
         <AppText variant="subhead" tone="mutedForeground">
           {sub}
         </AppText>
       ) : null}
-    </View>
+    </Column>
   );
 }
 
@@ -295,14 +280,6 @@ export function HealthSegmented<T extends string>({
   value: T;
 }) {
   const styles = useStyles((theme) => ({
-    wrap: {
-      backgroundColor: theme.colors.secondary,
-      borderCurve: 'continuous',
-      borderRadius: theme.borderRadii.md,
-      flexDirection: 'row',
-      gap: 2,
-      padding: 3,
-    },
     option: {
       alignItems: 'center',
       borderCurve: 'continuous',
@@ -312,11 +289,10 @@ export function HealthSegmented<T extends string>({
       minHeight: 36,
     },
     on: { backgroundColor: theme.colors.card },
-    label: { ...theme.textVariants.chip, color: theme.colors.mutedForeground },
     labelOn: { color: theme.colors.foreground },
   }));
   return (
-    <View style={styles.wrap}>
+    <Surface gap={2} padding={3} row radius="md" tone="secondary" shadow={false}>
       {options.map((option) => {
         const selected = option.key === value;
         return (
@@ -329,11 +305,13 @@ export function HealthSegmented<T extends string>({
             style={[styles.option, selected ? styles.on : null]}
             testID={option.testID}
           >
-            <Text style={[styles.label, selected ? styles.labelOn : null]}>{option.label}</Text>
+            <AppText variant="chip" tone="mutedForeground" style={selected ? styles.labelOn : null}>
+              {option.label}
+            </AppText>
           </Pressable>
         );
       })}
-    </View>
+    </Surface>
   );
 }
 
@@ -346,15 +324,18 @@ export function HealthInputRow({
   trailing,
   ...props
 }: TextFieldProps & { label?: string; testID: string; trailing?: ReactNode }) {
-  const styles = useStyles((theme) => ({
-    row: { alignItems: multiline ? 'flex-start' : 'center', flexDirection: 'row', paddingLeft: 14 },
-    label: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground, width: 92 },
+  const styles = useStyles(() => ({
+    label: { width: 92 },
     input: { flex: 1, fontSize: 17, minHeight: 50, paddingHorizontal: 0, paddingRight: 14 },
     multiline: { minHeight: 92, paddingTop: 14, textAlignVertical: 'top' },
   }));
   return (
-    <View style={styles.row}>
-      {label ? <Text style={styles.label}>{label}</Text> : null}
+    <Row align={multiline ? 'flex-start' : 'center'} paddingLeft={14}>
+      {label ? (
+        <AppText variant="subhead" tone="mutedForeground" style={styles.label}>
+          {label}
+        </AppText>
+      ) : null}
       <TextField
         accessibilityLabel={label ?? props.placeholder}
         focusBorder={false}
@@ -363,22 +344,21 @@ export function HealthInputRow({
         {...props}
       />
       {trailing}
-    </View>
+    </Row>
   );
 }
 
 export function HealthNotice({ children }: { children: ReactNode }) {
-  const styles = useStyles((theme) => ({
-    text: {
-      ...theme.textVariants.subhead,
-      color: theme.colors.destructiveText,
-      paddingHorizontal: 6,
-    },
-  }));
   return (
-    <Text accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.text}>
+    <AppText
+      paddingHorizontal={6}
+      variant="subhead"
+      tone="destructiveText"
+      accessibilityLiveRegion="assertive"
+      accessibilityRole="alert"
+    >
       {children}
-    </Text>
+    </AppText>
   );
 }
 

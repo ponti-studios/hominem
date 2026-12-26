@@ -1,13 +1,14 @@
 import type { HealthAppointment } from '@hominem/rpc/types';
 import { Stack, useRouter } from 'expo-router';
 import { useRef } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
+import { Column } from '~/components/ui/layout';
 import {
   useHealthAppointments,
   useRemoveHealthAppointment,
@@ -46,12 +47,7 @@ function VisitRow({
       paddingVertical: 8,
     },
     date: { alignItems: 'center', width: 44 },
-    day: {
-      ...theme.textVariants.title2,
-      color: theme.colors.foreground,
-      fontVariant: ['tabular-nums'],
-    },
-    text: { flex: 1, gap: 1, minWidth: 0 },
+    day: { fontVariant: ['tabular-nums'] },
     remove: {
       alignItems: 'center',
       backgroundColor: theme.colors.destructive,
@@ -76,10 +72,12 @@ function VisitRow({
           <AppText variant="overline" tone="tertiary">
             {block.weekday.toUpperCase()}
           </AppText>
-          <Text style={styles.day}>{block.day}</Text>
+          <AppText variant="title2" style={styles.day}>
+            {block.day}
+          </AppText>
         </View>
       ) : null}
-      <View style={styles.text}>
+      <Column fill gap={1} minWidth={0}>
         <AppText variant="body" numberOfLines={1}>
           {appointment.doctorName}
         </AppText>
@@ -88,7 +86,7 @@ function VisitRow({
             {meta}
           </AppText>
         ) : null}
-      </View>
+      </Column>
     </View>
   );
   if (!onRemove) {

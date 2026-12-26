@@ -1,12 +1,13 @@
 import { describeChange, failureMessage } from '@hominem/rpc/task-change';
 import type { TaskStep } from '@hominem/rpc/types';
 import { useRef, useState } from 'react';
-import { Pressable, View, type TextInputInstance } from 'react-native';
+import { Pressable, type TextInputInstance } from 'react-native';
 
 import { fontFamilies, useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { FadeScrollRow } from '~/components/ui/fade-scroll-row';
 import AppIcon from '~/components/ui/icon';
+import { Column } from '~/components/ui/layout';
 import { PressableScale } from '~/components/ui/pressable-scale';
 import { Surface } from '~/components/ui/surface';
 import { TextField } from '~/components/ui/text-field';
@@ -51,7 +52,6 @@ export function TaskCommandBox({
   const remove = useTaskDelete();
   const busy = command.isPending || steps.isPending || create.isPending;
   const styles = useStyles((theme) => ({
-    stack: { gap: 12 },
     chip: {
       backgroundColor: theme.colors.card,
       borderColor: theme.colors.border,
@@ -61,15 +61,6 @@ export function TaskCommandBox({
       minHeight: 44,
       paddingHorizontal: 16,
     },
-    bar: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      gap: 8,
-      paddingLeft: 20,
-      paddingRight: 4,
-      paddingVertical: 2,
-    },
-    field: { flex: 1 },
     send: {
       alignItems: 'center',
       backgroundColor: theme.colors.primary,
@@ -173,7 +164,7 @@ export function TaskCommandBox({
   const canSubmit = draft.trim().length > 0 && !busy;
 
   return (
-    <View style={styles.stack} testID="task-composer">
+    <Column gap={12} testID="task-composer">
       {reply ? (
         <TaskReplyCard
           busy={busy}
@@ -204,8 +195,17 @@ export function TaskCommandBox({
           ))}
         </FadeScrollRow>
       ) : null}
-      <Surface radius="pill" shadow={false} style={styles.bar}>
-        <View style={styles.field}>
+      <Surface
+        align="center"
+        gap={8}
+        paddingLeft={20}
+        paddingRight={4}
+        paddingVertical={2}
+        row
+        radius="pill"
+        shadow={false}
+      >
+        <Column fill>
           <TextField
             accessibilityLabel="Tell Hominem what to do"
             autoFocus={autoFocus}
@@ -235,7 +235,7 @@ export function TaskCommandBox({
             testID="task-composer-input"
             value={draft}
           />
-        </View>
+        </Column>
         <Pressable
           accessibilityLabel="Send"
           accessibilityRole="button"
@@ -248,6 +248,6 @@ export function TaskCommandBox({
           <AppIcon name="arrow.up" size={20} tintColor={primaryForeground} />
         </Pressable>
       </Surface>
-    </View>
+    </Column>
   );
 }

@@ -1,9 +1,9 @@
 import { BottomSheetModal, BottomSheetScrollView } from '@expo/ui/community/bottom-sheet';
 import { useEffect, useMemo, useRef } from 'react';
-import { Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import t from '~/translations';
 
@@ -16,10 +16,9 @@ export function ChatReasoningSheet({
 }) {
   const insets = useSafeAreaInsets();
   const { background, border } = useAppTheme().colors;
-  const styles = useStyles((theme) => ({
+  const styles = useStyles(() => ({
     content: { gap: 16, paddingHorizontal: 24 },
-    title: { color: theme.colors.foreground, fontSize: 24, fontWeight: '600' },
-    body: { ...theme.textVariants.mono, color: theme.colors.foreground, opacity: 0.85 },
+    body: { opacity: 0.85 },
   }));
   const modalRef = useRef<BottomSheetModal>(null);
   const snapPoints = useMemo(() => ['60%', '90%'], []);
@@ -40,10 +39,10 @@ export function ChatReasoningSheet({
       <BottomSheetScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
       >
-        <Text style={styles.title}>{t.chat.reasoning.title}</Text>
-        <Text selectable style={styles.body}>
+        <AppText variant="title1">{t.chat.reasoning.title}</AppText>
+        <AppText variant="mono" selectable style={styles.body}>
           {reasoning}
-        </Text>
+        </AppText>
         <Button
           label={t.chat.reasoning.done}
           onPress={() => modalRef.current?.dismiss()}

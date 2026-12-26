@@ -1,6 +1,8 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
+import { Row } from '~/components/ui/layout';
 import { PressableScale } from '~/components/ui/pressable-scale';
 import type { TaskListItem } from '~/services/tasks/task-types';
 
@@ -25,7 +27,6 @@ export function CarriedOverRow({
 }: CarriedOverRowProps) {
   const styles = useStyles((theme) => ({
     wrap: { borderBottomColor: theme.colors.border, borderBottomWidth: 1 },
-    actions: { flexDirection: 'row', gap: 8, paddingBottom: 12, paddingLeft: 44 },
     button: {
       alignItems: 'center',
       borderColor: theme.colors.border,
@@ -36,7 +37,6 @@ export function CarriedOverRow({
       paddingHorizontal: 18,
     },
     done: { backgroundColor: theme.colors.accent },
-    label: { ...theme.textVariants.chip, color: theme.colors.foreground, fontWeight: '600' },
     doneLabel: { color: theme.colors.primaryText },
     dropLabel: { color: theme.colors.destructiveText },
   }));
@@ -48,7 +48,7 @@ export function CarriedOverRow({
   return (
     <View style={styles.wrap}>
       <TaskRow divider={false} fresh={fresh} item={task} onOpen={onOpen} onToggle={onDone} />
-      <View style={styles.actions}>
+      <Row gap={8} paddingBottom={12} paddingLeft={44}>
         {actions.map((action) => (
           <PressableScale
             accessibilityLabel={`${action.label} ${task.title}`}
@@ -57,10 +57,12 @@ export function CarriedOverRow({
             style={[styles.button, action.button]}
             testID={`carried-${action.key}-${task.id}`}
           >
-            <Text style={[styles.label, action.text]}>{action.label}</Text>
+            <AppText variant="chip" style={action.text}>
+              {action.label}
+            </AppText>
           </PressableScale>
         ))}
-      </View>
+      </Row>
     </View>
   );
 }
