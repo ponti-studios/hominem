@@ -12,7 +12,7 @@ import { hairline, useAppTheme, useStyles, withAlpha } from '~/components/theme'
 import { AppText } from '~/components/ui/app-text';
 import AppIcon, { type IconName } from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
-import { Stack } from '~/components/ui/layout';
+import { Column } from '~/components/ui/layout';
 import { PressableRow } from '~/components/ui/pressable-row';
 import { Surface } from '~/components/ui/surface';
 import { TextField } from '~/components/ui/text-field';
@@ -99,7 +99,7 @@ export function HealthGroup({
     return null;
   }
   return (
-    <Stack gap={8}>
+    <Column gap={8}>
       {title ? <HealthLabel>{title}</HealthLabel> : null}
       <Surface shadow={false} style={styles.group} testID={testID}>
         {rows.map((row, index) => (
@@ -109,7 +109,7 @@ export function HealthGroup({
           </Fragment>
         ))}
       </Surface>
-    </Stack>
+    </Column>
   );
 }
 

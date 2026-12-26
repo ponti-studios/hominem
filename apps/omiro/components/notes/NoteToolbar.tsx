@@ -6,7 +6,7 @@ import type { FormatCommand } from '~/components/notes/note-formatting';
 import { useAppTheme, useStyles } from '~/components/theme';
 import AppIcon, { type IconName } from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
-import { Stack } from '~/components/ui/layout';
+import { Column } from '~/components/ui/layout';
 import t from '~/translations';
 
 const BAR_HEIGHT = 48;
@@ -139,7 +139,7 @@ export const NoteToolbar = memo(function NoteToolbar({
               onPress={() => onAction(action.command)}
             />
           ))}
-          <Stack fill />
+          <Column fill />
           <ToolbarButton
             active={showMore}
             disabled={disabled}

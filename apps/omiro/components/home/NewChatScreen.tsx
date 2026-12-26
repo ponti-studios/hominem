@@ -7,6 +7,7 @@ import { NewChatGreeting } from '~/components/home/NewChatGreeting';
 import { NativeMenuButton } from '~/components/navigation/native-menu-button';
 import { PendingOutboxTurns } from '~/components/outbox/PendingOutboxTurns';
 import { useStyles } from '~/components/theme';
+import { Column } from '~/components/ui/layout';
 import {
   clearNewChatDraft,
   readNewChatDraft,
@@ -33,9 +34,9 @@ export function NewChatScreen() {
           headerLeft: () => <NativeMenuButton testID="new-chat-menu-button" />,
         }}
       />
-      <Stack fill>
+      <Column fill>
         <NewChatGreeting />
-      </Stack>
+      </Column>
       <ComposerDock restingInset={restingInset} testID="new-chat-composer-dock">
         <PendingOutboxTurns orderingKey="new-chat" />
         <Composer

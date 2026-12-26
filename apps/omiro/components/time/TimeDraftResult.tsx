@@ -6,7 +6,7 @@ import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import { Chip } from '~/components/ui/chip';
-import { Stack, Row } from '~/components/ui/layout';
+import { Column, Row } from '~/components/ui/layout';
 import { TextField } from '~/components/ui/text-field';
 import t from '~/translations';
 
@@ -48,7 +48,7 @@ function WhenEditor({
 
   if (eventTimes) {
     return (
-      <Stack gap={8}>
+      <Column gap={8}>
         <DateTimePicker
           display="compact"
           mode="datetime"
@@ -64,7 +64,7 @@ function WhenEditor({
           testID="time-draft-end-picker"
           value={new Date(eventTimes.end)}
         />
-      </Stack>
+      </Column>
     );
   }
 
@@ -72,7 +72,7 @@ function WhenEditor({
     return null;
   }
   return (
-    <Stack gap={8}>
+    <Column gap={8}>
       <DateTimePicker
         display="compact"
         mode="date"
@@ -82,7 +82,7 @@ function WhenEditor({
         testID="time-draft-deadline-picker"
         value={new Date(`${deadline}T12:00:00`)}
       />
-    </Stack>
+    </Column>
   );
 }
 
@@ -146,13 +146,13 @@ function DraftFields({
       </Row>
       {activeField === 'when' ? <WhenEditor block={block} onEditField={onEditField} /> : null}
       {activeField === 'where' ? (
-        <Stack gap={8}>
+        <Column gap={8}>
           <LocationSearchField
             onChange={(value) => onEditField?.('location', value)}
             testID="time-draft-location"
             value={block.location ?? ''}
           />
-        </Stack>
+        </Column>
       ) : null}
     </>
   );

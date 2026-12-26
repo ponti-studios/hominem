@@ -4,7 +4,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { hairline, useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
-import { Stack, Row } from '~/components/ui/layout';
+import { Column, Row } from '~/components/ui/layout';
 import { Surface } from '~/components/ui/surface';
 import { useChatCost } from '~/services/chat/use-chat-cost';
 import t from '~/translations';
@@ -75,7 +75,7 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
         : t.chat.cost.succeeded(data.succeededCount);
 
   return (
-    <Stack gap={16} testID="chat-cost-breakdown">
+    <Column gap={16} testID="chat-cost-breakdown">
       <Surface radius="sm" shadow={false} style={styles.summaryCard}>
         <AppText variant="overline" tone="mutedForeground">
           {t.chat.cost.totalCost}
@@ -116,7 +116,7 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
         </Surface>
       </Row>
 
-      <Stack gap={16}>
+      <Column gap={16}>
         <AppText variant="overline" tone="mutedForeground">
           {t.chat.cost.byModel}
         </AppText>
@@ -158,8 +158,8 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
             {t.chat.cost.missingPricing(missingPricing)}
           </AppText>
         ) : null}
-      </Stack>
-    </Stack>
+      </Column>
+    </Column>
   );
 }
 
@@ -197,11 +197,11 @@ export function ChatCostBreakdown({ chatId }: { chatId: string }) {
   }
 
   return (
-    <Stack gap={16}>
+    <Column gap={16}>
       <AppText variant="footnote" tone="mutedForeground">
         {t.chat.cost.description}
       </AppText>
       <BreakdownBody data={query.data} />
-    </Stack>
+    </Column>
   );
 }

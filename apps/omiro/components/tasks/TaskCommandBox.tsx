@@ -7,7 +7,7 @@ import { fontFamilies, useAppTheme, useStyles, withAlpha } from '~/components/th
 import { AppText } from '~/components/ui/app-text';
 import { FadeScrollRow } from '~/components/ui/fade-scroll-row';
 import AppIcon from '~/components/ui/icon';
-import { Stack } from '~/components/ui/layout';
+import { Column } from '~/components/ui/layout';
 import { PressableScale } from '~/components/ui/pressable-scale';
 import { Surface } from '~/components/ui/surface';
 import { TextField } from '~/components/ui/text-field';
@@ -172,7 +172,7 @@ export function TaskCommandBox({
   const canSubmit = draft.trim().length > 0 && !busy;
 
   return (
-    <Stack gap={12} testID="task-composer">
+    <Column gap={12} testID="task-composer">
       {reply ? (
         <TaskReplyCard
           busy={busy}
@@ -204,7 +204,7 @@ export function TaskCommandBox({
         </FadeScrollRow>
       ) : null}
       <Surface radius="pill" shadow={false} style={styles.bar}>
-        <Stack fill>
+        <Column fill>
           <TextField
             accessibilityLabel="Tell Hominem what to do"
             autoFocus={autoFocus}
@@ -234,7 +234,7 @@ export function TaskCommandBox({
             testID="task-composer-input"
             value={draft}
           />
-        </Stack>
+        </Column>
         <Pressable
           accessibilityLabel="Send"
           accessibilityRole="button"
@@ -247,6 +247,6 @@ export function TaskCommandBox({
           <AppIcon name="arrow.up" size={20} tintColor={primaryForeground} />
         </Pressable>
       </Surface>
-    </Stack>
+    </Column>
   );
 }

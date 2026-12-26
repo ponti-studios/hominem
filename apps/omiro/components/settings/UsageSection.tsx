@@ -5,7 +5,7 @@ import { SectionLabel, SettingsGroup } from '~/components/settings/SettingsRow';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
-import { Stack, Row } from '~/components/ui/layout';
+import { Column, Row } from '~/components/ui/layout';
 import { Surface } from '~/components/ui/surface';
 import t from '~/translations';
 
@@ -45,7 +45,7 @@ export function UsageSection({ monthlyUsage }: { monthlyUsage: PlanMonthlyUsageS
   const meterColor = monthlyUsage.isOverLimit ? destructiveColor : textPrimaryColor;
 
   return (
-    <Stack gap={8} testID="settings-usage-section">
+    <Column gap={8} testID="settings-usage-section">
       <SectionLabel>{t.settings.usage.section}</SectionLabel>
       <SettingsGroup>
         <View style={styles.cardContent}>
@@ -94,6 +94,6 @@ export function UsageSection({ monthlyUsage }: { monthlyUsage: PlanMonthlyUsageS
           </Row>
         </View>
       </SettingsGroup>
-    </Stack>
+    </Column>
   );
 }

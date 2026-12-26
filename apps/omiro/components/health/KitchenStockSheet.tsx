@@ -7,7 +7,7 @@ import { AppText } from '~/components/ui/app-text';
 import { BottomSheet } from '~/components/ui/bottom-sheet';
 import { Button } from '~/components/ui/button';
 import { Chip } from '~/components/ui/chip';
-import { Row, Stack } from '~/components/ui/layout';
+import { Row, Column } from '~/components/ui/layout';
 import { useKitchenEdits, type KitchenEdit } from '~/services/health/use-health-kitchen';
 
 import { parseKitchenAmount, slugify } from './health-tools';
@@ -253,7 +253,7 @@ function SheetBody({
   };
 
   return (
-    <Stack gap={16}>
+    <Column gap={16}>
       <AppText variant="title2">{item ? item.name : 'New item'}</AppText>
       {error ? <HealthNotice>{error}</HealthNotice> : null}
       {item ? (
@@ -277,6 +277,6 @@ function SheetBody({
         size="lg"
         testID="health-kitchen-save-stock"
       />
-    </Stack>
+    </Column>
   );
 }

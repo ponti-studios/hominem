@@ -16,7 +16,7 @@ import { easing, loop } from '~/components/theme/motion';
 import { borderRadii } from '~/components/theme/tokens';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
-import { Stack, Row } from '~/components/ui/layout';
+import { Column, Row } from '~/components/ui/layout';
 import { useElapsedTimer } from '~/components/voice/useElapsedTimer';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import t from '~/translations';
@@ -124,7 +124,7 @@ export function VoiceRecordingPanel({
   } else if (capture) {
     controls = (
       <View style={styles.capture} testID="voice-dock">
-        <Stack align="center" justify="center">
+        <Column align="center" justify="center">
           <VoiceOrb
             input={{ kind: 'microphone' }}
             size={88}
@@ -132,7 +132,7 @@ export function VoiceRecordingPanel({
             testID="voice-recording-orb"
             tint={primary}
           />
-        </Stack>
+        </Column>
         <View style={styles.row}>
           <Row gap={10} align="center" fill>
             <Animated.View style={[styles.dot, dotOpacity]} />
@@ -183,7 +183,7 @@ export function VoiceRecordingPanel({
           <AppText variant="headline" style={styles.timer}>
             {elapsed}
           </AppText>
-          <Stack align="center" justify="center" fill>
+          <Column align="center" justify="center" fill>
             <VoiceOrb
               input={{ kind: 'microphone' }}
               size={44}
@@ -191,7 +191,7 @@ export function VoiceRecordingPanel({
               testID="voice-dictation-orb"
               tint={primary}
             />
-          </Stack>
+          </Column>
         </Row>
         <Pressable
           accessibilityLabel={doneAccessibilityLabel ?? t.inboxComposer.composer.stopVoiceInputA11y}

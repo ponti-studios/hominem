@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
-import { Row, Stack } from '~/components/ui/layout';
+import { Row, Column } from '~/components/ui/layout';
 import { Surface } from '~/components/ui/surface';
 
 import { formatBlockValue } from './format';
@@ -45,7 +45,7 @@ export function ChartBlockView({ block }: { block: ChartBlock }) {
       {points.map((point, index) => {
         const value = formatPoint(point.y, unit);
         return (
-          <Stack
+          <Column
             gap={4}
             accessible
             accessibilityLabel={`${point.x}, ${value}`}
@@ -64,7 +64,7 @@ export function ChartBlockView({ block }: { block: ChartBlock }) {
               shadow={false}
               style={[styles.fill, { width: `${largest ? (point.y / largest) * 100 : 0}%` }]}
             />
-          </Stack>
+          </Column>
         );
       })}
     </Surface>

@@ -24,6 +24,7 @@ import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
+import { Column } from '~/components/ui/layout';
 import { useChatData } from '~/hooks/use-chat-data';
 import { useChatSearch } from '~/hooks/use-chat-search';
 import { useNetworkStatus } from '~/hooks/use-network-status';
@@ -294,7 +295,7 @@ export function ChatScreen({ id }: { id: string }) {
             </AppText>
           </View>
         ) : null}
-        <Stack fill>
+        <Column fill>
           <PerfProfiler id="chat-message-list">
             <ToolApprovalContext value={toolApproval}>
               <ChatScreenMessageList
@@ -338,7 +339,7 @@ export function ChatScreen({ id }: { id: string }) {
               chatSend={chatSend}
             />
           </View>
-        </Stack>
+        </Column>
       </KeyboardAvoidingView>
     </>
   );

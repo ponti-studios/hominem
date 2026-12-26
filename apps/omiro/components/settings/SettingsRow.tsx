@@ -4,7 +4,7 @@ import { Switch, View } from 'react-native';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon, { type IconName } from '~/components/ui/icon';
-import { Row, Stack } from '~/components/ui/layout';
+import { Row, Column } from '~/components/ui/layout';
 import { PressableRow } from '~/components/ui/pressable-row';
 import { Surface } from '~/components/ui/surface';
 
@@ -62,7 +62,7 @@ export function SettingsRow({
             tintColor={destructive ? destructiveColor : tertiaryColor}
           />
         </View>
-        <Stack gap={2} fill>
+        <Column gap={2} fill>
           <AppText variant="callout" style={{ color: labelColor }}>
             {label}
           </AppText>
@@ -71,7 +71,7 @@ export function SettingsRow({
               {description}
             </AppText>
           ) : null}
-        </Stack>
+        </Column>
       </Row>
       {accessory}
     </View>

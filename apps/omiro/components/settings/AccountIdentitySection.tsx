@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
-import { Stack } from '~/components/ui/layout';
+import { Column } from '~/components/ui/layout';
 import { TextField } from '~/components/ui/text-field';
 import t from '~/translations';
 
@@ -60,7 +60,7 @@ export function AccountIdentitySection({
         <View style={[styles.avatar, { backgroundColor: popoverColor }]}>
           <AppText variant="cardTitle">{getInitials(name, email ?? '?')}</AppText>
         </View>
-        <Stack gap={2} fill>
+        <Column gap={2} fill>
           <TextField
             key={`name-${currentUserId ?? 'anonymous'}`}
             value={name}
@@ -79,7 +79,7 @@ export function AccountIdentitySection({
           <AppText variant="footnote" tone="mutedForeground">
             {email ?? t.settings.emailMissing}
           </AppText>
-        </Stack>
+        </Column>
       </View>
 
       {nameChanged ? (

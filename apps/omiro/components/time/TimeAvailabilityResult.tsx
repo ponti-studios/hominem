@@ -1,6 +1,6 @@
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
-import { Stack } from '~/components/ui/layout';
+import { Column } from '~/components/ui/layout';
 import { PressableScale } from '~/components/ui/pressable-scale';
 import { Surface } from '~/components/ui/surface';
 import { formatClockTime } from '~/services/date/format-date';
@@ -54,13 +54,13 @@ export function TimeAvailabilityResult({
           style={styles.option}
           testID="time-availability-opening"
         >
-          <Stack fill>
+          <Column fill>
             <AppText variant="headline">{formatDateTime(opening.start)}</AppText>
             <AppText variant="subhead" tone="mutedForeground">
               {minutesBetween(opening.start, opening.end)} min · until{' '}
               {formatClockTime(opening.end)}
             </AppText>
-          </Stack>
+          </Column>
           <Surface radius="pill" tone="primary" shadow={false} style={styles.pick}>
             <AppText variant="subhead" tone="primaryForeground" style={styles.pickLabel}>
               Pick

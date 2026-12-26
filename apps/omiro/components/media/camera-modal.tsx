@@ -14,7 +14,7 @@ import {
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
-import { Stack } from '~/components/ui/layout';
+import { Column } from '~/components/ui/layout';
 import t from '~/translations';
 
 type CapturedPhoto = {
@@ -175,7 +175,7 @@ export function CameraModal({ visible, onCapture, onClose }: CameraModalProps) {
     >
       <BottomSheetView style={{ flex: 1, backgroundColor: background }}>
         {hasPermission && device ? (
-          <Stack fill>
+          <Column fill>
             <Camera
               style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}
               device={device}
@@ -210,7 +210,7 @@ export function CameraModal({ visible, onCapture, onClose }: CameraModalProps) {
                 <AppIcon name="camera.rotate" size={20} tintColor={primaryForeground} />
               </Pressable>
             </View>
-          </Stack>
+          </Column>
         ) : (
           <View style={styles.permissionContainer}>
             <AppText variant="body">

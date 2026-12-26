@@ -2,7 +2,7 @@ import { Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { Button } from '~/components/ui/button';
-import { Row, Stack } from '~/components/ui/layout';
+import { Row, Column } from '~/components/ui/layout';
 import { ModalOverlay } from '~/components/ui/modal-overlay';
 import { Surface } from '~/components/ui/surface';
 import { TextField } from '~/components/ui/text-field';
@@ -62,17 +62,17 @@ export function MessageEditModal({
             }}
           />
           <Row gap={8}>
-            <Stack fill>
+            <Column fill>
               <Button label={t.chat.messageEdit.cancel} onPress={onCancel} variant="secondary" />
-            </Stack>
-            <Stack fill>
+            </Column>
+            <Column fill>
               <Button
                 label={t.chat.messageEdit.save}
                 onPress={onSave}
                 disabled={!draftMessage.trim() || draftMessage === content}
                 variant="primary"
               />
-            </Stack>
+            </Column>
           </Row>
         </Surface>
       </View>

@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { InlineEnhanceTray } from '~/components/ai/InlineEnhanceTray';
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
-import { Stack } from '~/components/ui/layout';
+import { Column } from '~/components/ui/layout';
 import { consumeActiveEnhanceSession } from '~/services/ai/active-enhance-session';
 import { useTextEnhance } from '~/services/ai/use-text-enhance';
 import t from '~/translations';
@@ -45,12 +45,12 @@ export default function EnhanceSheetScreen() {
 
   return (
     <View style={styles.container}>
-      <Stack gap={6} align="center">
+      <Column gap={6} align="center">
         <AppText variant="title2">{t.enhance.title}</AppText>
         <AppText variant="subhead" tone="mutedForeground" style={styles.subtitle}>
           {t.enhance.subtitle}
         </AppText>
-      </Stack>
+      </Column>
       <InlineEnhanceTray
         instruction={instruction}
         onInstructionChange={setInstruction}

@@ -6,7 +6,7 @@ import { Pressable, View, type TextInputInstance } from 'react-native';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
-import { Stack } from '~/components/ui/layout';
+import { Column } from '~/components/ui/layout';
 import { Surface } from '~/components/ui/surface';
 import { TextField } from '~/components/ui/text-field';
 import {
@@ -199,7 +199,7 @@ export function TaskLocationField({
   }
 
   return (
-    <Stack gap={8}>
+    <Column gap={8}>
       <AppText variant="overline" tone="mutedForeground">
         Location
       </AppText>
@@ -291,6 +291,6 @@ export function TaskLocationField({
           )}
         </Pressable>
       ) : null}
-    </Stack>
+    </Column>
   );
 }

@@ -6,7 +6,7 @@ import { useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
-import { Stack } from '~/components/ui/layout';
+import { Column } from '~/components/ui/layout';
 import { PressableRow } from '~/components/ui/pressable-row';
 import { TextField } from '~/components/ui/text-field';
 
@@ -93,7 +93,7 @@ export function LocationSearchField({
   }, [value]);
 
   return (
-    <Stack gap={8}>
+    <Column gap={8}>
       <TextField
         autoFocus
         onChangeText={(next) => {
@@ -112,7 +112,7 @@ export function LocationSearchField({
         </View>
       ) : null}
       {isQueryLongEnough && suggestions.length > 0 ? (
-        <Stack gap={4}>
+        <Column gap={4}>
           {suggestions.map((suggestion) => (
             <PressableRow
               key={suggestion}
@@ -127,8 +127,8 @@ export function LocationSearchField({
               </AppText>
             </PressableRow>
           ))}
-        </Stack>
+        </Column>
       ) : null}
-    </Stack>
+    </Column>
   );
 }

@@ -11,6 +11,7 @@ import { spring } from '~/components/theme/motion';
 import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
+import { Column } from '~/components/ui/layout';
 import { APP_NAME } from '~/constants';
 import { useAppLock } from '~/hooks/use-app-lock';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
@@ -68,7 +69,7 @@ function ProtectedShell() {
   }
 
   if (!isSignedIn) {
-    return <Stack fill testID="protected-bootstrap" />;
+    return <Column fill testID="protected-bootstrap" />;
   }
 
   if (!isUnlocked) {
@@ -99,9 +100,9 @@ function ProtectedShell() {
           <TaskSyncProvider>
             <SystemLinks />
             <WatchBridgeProvider />
-            <Stack fill>
+            <Column fill>
               <SideDrawer>
-                <Stack fill>
+                <Column fill>
                   <Stack
                     screenOptions={{ ...screenOptions, ...headerOptions, headerLargeTitle: false }}
                   >
@@ -153,9 +154,9 @@ function ProtectedShell() {
                       }}
                     />
                   </Stack>
-                </Stack>
+                </Column>
               </SideDrawer>
-            </Stack>
+            </Column>
           </TaskSyncProvider>
         </ApiProvider>
       </OutboxProvider>

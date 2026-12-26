@@ -12,7 +12,7 @@ import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
-import { Stack } from '~/components/ui/layout';
+import { Column } from '~/components/ui/layout';
 import { ListRow } from '~/components/ui/list-row';
 import { PressableRow } from '~/components/ui/pressable-row';
 import {
@@ -182,7 +182,7 @@ export function ChatPickerPage({
           style={styles.row}
           testID={`${testIDPrefix}-${choice.id}`}
         >
-          <Stack gap={2} fill>
+          <Column gap={2} fill>
             <AppText variant="headline" style={{ color: foreground }}>
               {choice.name}
             </AppText>
@@ -191,7 +191,7 @@ export function ChatPickerPage({
                 {choice.note}
               </AppText>
             ) : null}
-          </Stack>
+          </Column>
           {choice.value ? (
             <Text style={{ color: mutedForeground, fontSize: 15 }}>{choice.value}</Text>
           ) : null}
@@ -220,12 +220,12 @@ export function ChatSourcesPage({ chatId }: { chatId: string }) {
   );
 
   return (
-    <Stack gap={16}>
+    <Column gap={16}>
       <AppText variant="footnote" style={{ color: textSecondary }}>
         {t.chat.sources.description}
       </AppText>
 
-      <Stack gap={4}>
+      <Column gap={4}>
         {sources.length === 0 ? (
           <AppText variant="footnote" style={[styles.empty, { color: textSecondary }]}>
             {t.chat.sources.empty}
@@ -251,10 +251,10 @@ export function ChatSourcesPage({ chatId }: { chatId: string }) {
             />
           ))
         )}
-      </Stack>
+      </Column>
 
       {availableNotes.length > 0 ? (
-        <Stack gap={4}>
+        <Column gap={4}>
           <AppText variant="overline" style={{ color: textSecondary }}>
             {t.chat.sources.addNote}
           </AppText>
@@ -267,8 +267,8 @@ export function ChatSourcesPage({ chatId }: { chatId: string }) {
               title={note.title ?? t.notes.editor.titleFallback}
             />
           ))}
-        </Stack>
+        </Column>
       ) : null}
-    </Stack>
+    </Column>
   );
 }

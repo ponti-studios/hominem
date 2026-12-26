@@ -1,6 +1,6 @@
 import { View, type ViewProps, type ViewStyle } from 'react-native';
 
-export interface StackProps extends ViewProps {
+export interface ColumnProps extends ViewProps {
   gap?: number;
   align?: ViewStyle['alignItems'];
   justify?: ViewStyle['justifyContent'];
@@ -10,7 +10,7 @@ export interface StackProps extends ViewProps {
 }
 
 /** Children laid out top to bottom. */
-export function Stack({ gap, align, justify, wrap, fill, style, ...props }: StackProps) {
+export function Column({ gap, align, justify, wrap, fill, style, ...props }: ColumnProps) {
   return (
     <View
       {...props}
@@ -29,6 +29,6 @@ export function Stack({ gap, align, justify, wrap, fill, style, ...props }: Stac
 }
 
 /** Children laid out side by side. */
-export function Row({ style, ...props }: StackProps) {
-  return <Stack {...props} style={[{ flexDirection: 'row' }, style]} />;
+export function Row({ style, ...props }: ColumnProps) {
+  return <Column {...props} style={[{ flexDirection: 'row' }, style]} />;
 }

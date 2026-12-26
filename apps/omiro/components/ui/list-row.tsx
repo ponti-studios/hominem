@@ -10,7 +10,7 @@ import {
 
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
-import { Stack } from '~/components/ui/layout';
+import { Column } from '~/components/ui/layout';
 import { PressableRow } from '~/components/ui/pressable-row';
 
 interface ListRowProps {
@@ -99,9 +99,9 @@ export function ListRow({
         ) : null}
       </View>
       {trailing ? (
-        <Stack align="center" justify="center">
+        <Column align="center" justify="center">
           {trailing}
-        </Stack>
+        </Column>
       ) : null}
     </PressableRow>
   );
