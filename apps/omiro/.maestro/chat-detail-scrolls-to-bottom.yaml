@@ -36,6 +36,14 @@ appId: com.pontistudios.hakumi.dev
 - assertVisible:
     id: chat-message-list-bottom-sentinel
 - takeScreenshot: omiro_chat_detail_scrolls_to_bottom
+# Opening the menu must not move the chat: iOS used to scroll it to the top.
+- runFlow: open-drawer.yaml
+- tapOn:
+    id: side-drawer-close
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    id: chat-message-list-bottom-sentinel
 - runFlow:
     file: archive-chat.yaml
     env:
