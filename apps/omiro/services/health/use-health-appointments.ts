@@ -1,7 +1,7 @@
 import { useApiClient } from '@hominem/rpc/react';
+import type { CreateHealthAppointmentInput, HealthAppointment } from '@hominem/rpc/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { HealthAppointment } from './health-types';
 import { healthKeys } from './query-keys';
 
 export function useHealthAppointments() {
@@ -20,22 +20,8 @@ export function useCreateHealthAppointment() {
   const client = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: {
-      doctorName: string;
-      specialty: string;
-      location: string;
-      date: string;
-      time: string;
-    }): Promise<HealthAppointment> => {
-      const res = await client.api.health.appointments.$post({
-        json: {
-          doctorName: input.doctorName,
-          specialty: input.specialty,
-          location: input.location,
-          date: input.date,
-          time: input.time,
-        },
-      });
+    mutationFn: async (input: CreateHealthAppointmentInput): Promise<HealthAppointment> => {
+      const res = await client.api.health.appointments.$post({ json: input });
       return res.json();
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: healthKeys.appointments() }),

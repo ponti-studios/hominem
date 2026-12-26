@@ -1,11 +1,15 @@
+import type { KitchenStock } from '@hominem/rpc/types';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, Text } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { Button } from '~/components/ui/button';
-import type { KitchenStock } from '~/services/health/health-types';
-import { useHealthKitchen } from '~/services/health/use-health-kitchen';
+import {
+  useHealthKitchen,
+  useKitchenEdits,
+  type KitchenEdit,
+} from '~/services/health/use-health-kitchen';
 
 import { parseKitchenAmount, slugify } from './health-tools';
 import {
@@ -18,7 +22,7 @@ import {
   HealthSegmented,
 } from './health-ui';
 import { KitchenMealForm, KitchenMealList } from './KitchenMeals';
-import { KitchenStockSheet, type StockEdit, type StockSheetTarget } from './KitchenStockSheet';
+import { KitchenStockSheet, type StockSheetTarget } from './KitchenStockSheet';
 import { messageFor, useKitchenSave } from './use-kitchen-save';
 
 type KitchenTab = 'stock' | 'activity' | 'meal';
@@ -124,6 +128,7 @@ function KitchenLoading() {
 export function KitchenScreen() {
   const snapshotQuery = useHealthKitchen();
   const { busy, error, save, setError } = useKitchenSave();
+  const edits = useKitchenEdits();
   const snapshot = snapshotQuery.data;
   const [tab, setTab] = useState<KitchenTab>('stock');
   const [sheet, setSheet] = useState<StockSheetTarget | null>(null);
@@ -152,17 +157,18 @@ export function KitchenScreen() {
     });
   };
 
-  const saveStock = (edit: StockEdit) => save(() => edit);
+  const saveStock = (edit: KitchenEdit) => save(() => edit);
 
   const saveMeal = async () => {
-    const saved = await save(() => ({
-      kind: 'meal',
-      name: meal,
-      ingredients: selected.map((item) => ({
-        item: String(item.id),
-        amount: parseKitchenAmount(parts[item.id] ?? ''),
-      })),
-    }));
+    const saved = await save(() =>
+      edits.logMeal({
+        name: meal,
+        ingredients: selected.map((item) => ({
+          item: String(item.id),
+          amount: parseKitchenAmount(parts[item.id] ?? ''),
+        })),
+      }),
+    );
     if (saved) {
       setMeal('');
       setParts({});
@@ -237,7 +243,7 @@ export function KitchenScreen() {
           meals={meals}
           onLogMeal={() => switchTo('meal')}
           onUndo={(entry) => {
-            void save(() => ({ kind: 'undo', meal: entry.id }));
+            void save(() => edits.undoMeal(entry.id));
           }}
         />
       ) : null}

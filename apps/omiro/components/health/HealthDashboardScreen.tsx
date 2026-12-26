@@ -1,10 +1,10 @@
+import type { HealthAppointment, HealthSymptom } from '@hominem/rpc/types';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { ActionMenu } from '~/components/ui/action-menu';
-import type { HealthAppointment, HealthSymptom } from '~/services/health/health-types';
 import { useHealthAppointments } from '~/services/health/use-health-appointments';
 import { useHealthKitchen } from '~/services/health/use-health-kitchen';
 import { useHealthSymptoms } from '~/services/health/use-health-symptoms';

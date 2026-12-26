@@ -44,6 +44,10 @@
       "types": "./build/notes.d.ts",
       "default": "./src/notes.ts"
     },
+    "./health/contracts": {
+      "types": "./build/services/health/health.contracts.d.ts",
+      "default": "./src/services/health/health.contracts.ts"
+    },
     "./health": {
       "types": "./build/health.d.ts",
       "default": "./src/health.ts"

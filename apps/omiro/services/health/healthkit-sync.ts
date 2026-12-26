@@ -1,4 +1,11 @@
 import type {
+  HealthKitCursor,
+  HealthKitSyncBatch,
+  HealthWeightSample,
+  HealthWorkoutSample,
+} from '@hominem/rpc/types';
+
+import type {
   HealthKitStatus,
   NativeWeightSample,
   NativeWorkoutSample,
@@ -17,25 +24,9 @@ export interface HealthKitSource {
   queryWorkouts(sinceMs: number | null, limit: number): Promise<NativeWorkoutSample[]>;
 }
 
-export interface WeightPayload {
-  externalId: string;
-  kg: number;
-  measuredAt: string;
-}
-
-export interface WorkoutPayload {
-  externalId: string;
-  activityType: string;
-  startedAt: string;
-  endedAt: string;
-  durationS: number;
-  calories: number | null;
-  distanceM: number | null;
-}
-
 export interface HealthKitRemote {
-  getCursor(): Promise<{ weightAt: string | null; workoutAt: string | null }>;
-  push(batch: { weights: WeightPayload[]; workouts: WorkoutPayload[] }): Promise<void>;
+  getCursor(): Promise<HealthKitCursor>;
+  push(batch: HealthKitSyncBatch): Promise<void>;
 }
 
 export type HealthKitSyncResult =
@@ -46,7 +37,7 @@ function finiteOrNull(value: number | null): number | null {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 }
 
-export function toWeightPayload(sample: NativeWeightSample): WeightPayload | null {
+export function toWeightPayload(sample: NativeWeightSample): HealthWeightSample | null {
   if (!Number.isFinite(sample.kg) || sample.kg < MIN_KG || sample.kg > MAX_KG) {
     return null;
   }
@@ -57,7 +48,7 @@ export function toWeightPayload(sample: NativeWeightSample): WeightPayload | nul
   };
 }
 
-export function toWorkoutPayload(sample: NativeWorkoutSample): WorkoutPayload | null {
+export function toWorkoutPayload(sample: NativeWorkoutSample): HealthWorkoutSample | null {
   if (!Number.isFinite(sample.durationS) || sample.endedAtMs < sample.startedAtMs) {
     return null;
   }

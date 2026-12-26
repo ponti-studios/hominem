@@ -1,7 +1,7 @@
 import { useApiClient } from '@hominem/rpc/react';
+import type { CreateHealthSymptomInput, HealthSymptom } from '@hominem/rpc/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { HealthSymptom } from './health-types';
 import { healthKeys } from './query-keys';
 
 export function useHealthSymptoms() {
@@ -20,16 +20,8 @@ export function useCreateHealthSymptom() {
   const client = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: {
-      name: string;
-      description?: string | null;
-    }): Promise<HealthSymptom> => {
-      const res = await client.api.health.symptoms.$post({
-        json: {
-          name: input.name,
-          ...(input.description !== undefined ? { description: input.description } : {}),
-        },
-      });
+    mutationFn: async (input: CreateHealthSymptomInput): Promise<HealthSymptom> => {
+      const res = await client.api.health.symptoms.$post({ json: input });
       return res.json();
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: healthKeys.symptoms() }),

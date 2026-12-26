@@ -4,54 +4,20 @@ import { sql, type Selectable } from 'kysely';
 import type { DbHandle } from '../../transaction';
 import { runInTransaction } from '../../transaction';
 import type { AppHealthActivities, AppHealthObservations } from '../../types/database';
+import type {
+  HealthWeight,
+  HealthWeightSample,
+  HealthWorkout,
+  HealthWorkoutSample,
+} from './health.contracts';
+import { numberOrNull, toIso } from './values';
 
 export const HEALTHKIT_SOURCE = 'apple_health';
 
 type ObservationRow = Selectable<AppHealthObservations>;
 type ActivityRow = Selectable<AppHealthActivities>;
 
-export interface HealthWeightSample {
-  externalId: string;
-  kg: number;
-  measuredAt: string;
-}
-
-export interface HealthWorkoutSample {
-  externalId: string;
-  activityType: string;
-  startedAt: string;
-  endedAt: string;
-  durationS: number;
-  calories: number | null;
-  distanceM: number | null;
-}
-
-export interface HealthWeightRecord {
-  id: string;
-  kg: number;
-  measuredAt: string;
-}
-
-export interface HealthWorkoutRecord {
-  id: string;
-  activityType: string;
-  startedAt: string;
-  endedAt: string | null;
-  durationS: number | null;
-  calories: number | null;
-  distanceM: number | null;
-}
-
-function numberOrNull(value: unknown): number | null {
-  const parsed = typeof value === 'string' ? Number(value) : value;
-  return typeof parsed === 'number' && Number.isFinite(parsed) ? parsed : null;
-}
-
-function toIso(value: string | Date): string {
-  return new Date(value).toISOString();
-}
-
-function toWeight(row: ObservationRow): HealthWeightRecord {
+function toWeight(row: ObservationRow): HealthWeight {
   return { id: row.id, kg: numberOrNull(row.value) ?? 0, measuredAt: toIso(row.observedAt) };
 }
 
@@ -59,7 +25,7 @@ function metric(metrics: Record<string, unknown>, snake: string, camel: string):
   return numberOrNull(metrics[snake] ?? metrics[camel]);
 }
 
-function toWorkout(row: ActivityRow): HealthWorkoutRecord {
+function toWorkout(row: ActivityRow): HealthWorkout {
   const metrics = isObject(row.metrics) ? row.metrics : {};
   return {
     id: row.id,
@@ -142,7 +108,7 @@ export async function syncHealthKit(input: {
 export async function listHealthWeights(
   db: DbHandle,
   input: { userId: string; limit: number },
-): Promise<HealthWeightRecord[]> {
+): Promise<HealthWeight[]> {
   const rows = await db
     .selectFrom('app.healthObservations')
     .selectAll()
@@ -157,7 +123,7 @@ export async function listHealthWeights(
 export async function listHealthWorkouts(
   db: DbHandle,
   input: { userId: string; limit: number },
-): Promise<HealthWorkoutRecord[]> {
+): Promise<HealthWorkout[]> {
   const rows = await db
     .selectFrom('app.healthActivities')
     .selectAll()

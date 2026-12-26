@@ -3,6 +3,7 @@ export * from './capture.types';
 export * from './chat.types';
 export * from './collections.types';
 export * from './files.types';
+export * from './health.types';
 export * from './inbox.types';
 export * from './memory.types';
 export * from './mobile.types';

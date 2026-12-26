@@ -1,10 +1,10 @@
 import { useApiClient } from '@hominem/rpc/react';
+import type { HealthWeight, HealthWorkout } from '@hominem/rpc/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 
 import OmiroHealth from '~/modules/omiro-health';
 
-import type { HealthWeight, HealthWorkout } from './health-types';
 import {
   createHealthKitSyncer,
   type HealthKitRemote,
