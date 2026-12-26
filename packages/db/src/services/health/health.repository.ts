@@ -4,7 +4,9 @@ import {
   removeHealthAppointment,
   setHealthAppointmentStatus,
 } from './appointments.repository';
-import { applyKitchenEdit, getKitchenSnapshot } from './kitchen.repository';
+import { addKitchenItem, recountKitchenItem, restockKitchenItem } from './kitchen.items';
+import { logKitchenMeal, undoKitchenMeal } from './kitchen.meals';
+import { getKitchenSnapshot } from './kitchen.repository';
 import {
   createHealthSymptom,
   listHealthSymptoms,
@@ -24,5 +26,9 @@ export const HealthRepository = {
   setAppointmentStatus: setHealthAppointmentStatus,
   removeAppointment: removeHealthAppointment,
   getKitchenSnapshot,
-  applyKitchenEdit,
+  addKitchenItem,
+  recountKitchenItem,
+  restockKitchenItem,
+  logKitchenMeal,
+  undoKitchenMeal,
 };

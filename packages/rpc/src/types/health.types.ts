@@ -22,9 +22,10 @@ export type CreateHealthAppointmentInput = InferRequestType<
 export type KitchenSnapshot = InferResponseType<_Health['kitchen']['$get'], 200>;
 export type KitchenStock = KitchenSnapshot['stock'][number];
 export type KitchenUnit = KitchenStock['unit'];
-export type KitchenEditRequest = InferRequestType<
-  _Health['kitchen']['apply']['$post']
->['json']['request'];
+export type NewKitchenItemInput = InferRequestType<_Health['kitchen']['items']['$post']>['json'];
+export type NewKitchenMealInput = InferRequestType<
+  _Health['kitchen']['meals'][':id']['$put']
+>['json'];
 
 export type HealthWeight = InferResponseType<
   _Health['healthkit']['weights']['$get'],

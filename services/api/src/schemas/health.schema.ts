@@ -1,8 +1,8 @@
 import {
   APPOINTMENT_STATUSES,
   HealthWeightSampleSchema,
+  KitchenItemIdSchema,
   HealthWorkoutSampleSchema,
-  KitchenEditRequestSchema,
 } from '@hominem/db/health/contracts';
 import { z } from 'zod';
 
@@ -152,10 +152,11 @@ export const AppointmentStatusInputSchema = z.object({
   status: z.enum(APPOINTMENT_STATUSES),
 });
 
-export const KitchenApplyInputSchema = z.object({
-  id: z.uuid(),
-  request: KitchenEditRequestSchema,
-});
+export const IdempotencyKeySchema = z.object({ 'idempotency-key': z.uuid() });
+export const KitchenItemParamSchema = z.object({ id: KitchenItemIdSchema });
+export const KitchenMealParamSchema = z.object({ id: z.uuid() });
+// Meals imported from the old Health app have IDs that are not UUIDs.
+export const KitchenPastMealParamSchema = z.object({ id: z.string().min(1) });
 
 // ── Apple Health sync ───────────────────────────────────────────────
 

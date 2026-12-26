@@ -74,33 +74,31 @@ export interface HealthWorkout {
 
 // ── Kitchen edits ───────────────────────────────────────────────────
 
-const kitchenAmountSchema = z.number().nonnegative().max(1_000_000_000);
-const kitchenItemIdSchema = z.string().regex(/^\d{1,9}$/);
+const kitchenNameSchema = z.string().trim().min(1).max(100);
+const kitchenQuantitySchema = z.number().nonnegative().max(1_000_000_000);
 
-export const KitchenEditRequestSchema = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('new'),
-    name: z.string().trim().min(1).max(100),
-    unit: z.enum(KITCHEN_UNITS),
-    amount: kitchenAmountSchema,
-  }),
-  z.object({
-    kind: z.enum(['restock', 'count']),
-    item: kitchenItemIdSchema,
-    amount: kitchenAmountSchema,
-  }),
-  z.object({
-    kind: z.literal('meal'),
-    name: z.string().trim().min(1).max(100),
-    ingredients: z
-      .array(z.object({ item: kitchenItemIdSchema, amount: kitchenAmountSchema }))
-      .min(1)
-      .max(20),
-  }),
-  z.object({ kind: z.literal('undo'), meal: z.string().min(1) }),
-]);
+export const KitchenItemIdSchema = z.string().regex(/^\d{1,9}$/);
 
-export type KitchenEditRequest = z.output<typeof KitchenEditRequestSchema>;
+export const NewKitchenItemSchema = z.object({
+  name: kitchenNameSchema,
+  unit: z.enum(KITCHEN_UNITS),
+  quantity: kitchenQuantitySchema,
+});
+
+export const KitchenRecountSchema = z.object({ quantity: kitchenQuantitySchema });
+
+export const KitchenRestockSchema = z.object({ amount: kitchenQuantitySchema.positive() });
+
+export const NewKitchenMealSchema = z.object({
+  name: kitchenNameSchema,
+  ingredients: z
+    .array(z.object({ item: KitchenItemIdSchema, amount: kitchenQuantitySchema.positive() }))
+    .min(1)
+    .max(20),
+});
+
+export type NewKitchenItem = z.output<typeof NewKitchenItemSchema>;
+export type NewKitchenMeal = z.output<typeof NewKitchenMealSchema>;
 
 // ── Apple Health samples ────────────────────────────────────────────
 
