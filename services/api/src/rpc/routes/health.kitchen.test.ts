@@ -100,16 +100,29 @@ describe('PATCH /kitchen/items/:id', () => {
   it('recounts the item', async () => {
     const id = await addFlour();
 
-    const response = await call('PATCH', `/items/${id}`, { quantity: 0 });
+    const response = await call('PATCH', `/items/${id}`, { quantity: 0 }, randomUUID());
 
     expect(response).toMatchObject({ status: 200, body: { id, quantity: 0 } });
+  });
+
+  it('does not undo a later restock when the recount is retried', async () => {
+    const id = await addFlour();
+    const key = randomUUID();
+    await call('PATCH', `/items/${id}`, { quantity: 100 }, key);
+    await call('POST', `/items/${id}/restocks`, { amount: 50 }, randomUUID());
+
+    const retry = await call('PATCH', `/items/${id}`, { quantity: 100 }, key);
+
+    expect(retry).toMatchObject({ status: 200, body: { quantity: 150 } });
   });
 
   it("does not find another person's item", async () => {
     const id = await addFlour();
     await signIn();
 
-    expect((await call('PATCH', `/items/${id}`, { quantity: 1 })).status).toBe(404);
+    const response = await call('PATCH', `/items/${id}`, { quantity: 1 }, randomUUID());
+
+    expect(response.status).toBe(404);
   });
 });
 

@@ -49,12 +49,17 @@ export function addKitchenItem({
 export function recountKitchenItem({
   userId,
   itemId,
+  key,
   quantity,
-}: ItemRef & { quantity: number }): Promise<KitchenStock> {
+}: ItemRef & { key: string; quantity: number }): Promise<KitchenStock> {
   return writeKitchen(async (trx) => {
-    const item = await findKitchenItem(trx, { userId, itemId });
-    requirePrecision(quantity, item.unit);
-    return setQuantity(trx, item.id, String(quantity));
+    const request = { kind: 'recount', item: itemId, quantity };
+    await once(trx, { userId, key, request }, async () => {
+      const item = await findKitchenItem(trx, { userId, itemId });
+      requirePrecision(quantity, item.unit);
+      await setQuantity(trx, item.id, String(quantity));
+    });
+    return toKitchenStock(await findKitchenItem(trx, { userId, itemId }));
   });
 }
 
@@ -100,11 +105,9 @@ async function setQuantity(
   itemId: string,
   quantity: string | ReturnType<typeof sql<string>>,
 ) {
-  const row = await trx
+  await trx
     .updateTable('app.healthKitchenStock')
     .set({ quantity })
     .where('id', '=', itemId)
-    .returningAll()
-    .executeTakeFirstOrThrow();
-  return toKitchenStock(row);
+    .execute();
 }
