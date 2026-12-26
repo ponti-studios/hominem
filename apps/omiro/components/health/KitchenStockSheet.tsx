@@ -1,10 +1,10 @@
+import type { KitchenStock, KitchenUnit } from '@hominem/rpc/types';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
 import { BottomSheet, Chip } from '~/components/ui';
 import { Button } from '~/components/ui/button';
-import type { KitchenStock, KitchenUnit } from '~/services/health/health-types';
 
 import { parseKitchenAmount, slugify } from './health-tools';
 import { HealthGroup, HealthInputRow, HealthNotice, HealthSegmented } from './health-ui';

@@ -1,8 +1,8 @@
 import { useApiClient } from '@hominem/rpc/react';
+import type { KitchenEditRequest, KitchenSnapshot } from '@hominem/rpc/types';
 import { isObject } from '@hominem/utils';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { KitchenEditRequest, KitchenSnapshot } from './health-types';
 import { healthKeys } from './query-keys';
 
 export function useHealthKitchen() {

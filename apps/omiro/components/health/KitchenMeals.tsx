@@ -1,7 +1,7 @@
+import type { KitchenSnapshot, KitchenStock } from '@hominem/rpc/types';
 import { Alert, Text, TextInput } from 'react-native';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
-import type { KitchenSnapshot, KitchenStock } from '~/services/health/health-types';
 
 import { slugify } from './health-tools';
 import { HealthBadge, HealthGroup, HealthInputRow, HealthRow } from './health-ui';

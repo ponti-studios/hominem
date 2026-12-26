@@ -1,10 +1,10 @@
+import type { KitchenStock } from '@hominem/rpc/types';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, Text } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { Button } from '~/components/ui/button';
-import type { KitchenStock } from '~/services/health/health-types';
 import { useHealthKitchen } from '~/services/health/use-health-kitchen';
 
 import { parseKitchenAmount, slugify } from './health-tools';

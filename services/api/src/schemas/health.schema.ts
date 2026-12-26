@@ -1,3 +1,9 @@
+import {
+  APPOINTMENT_STATUSES,
+  HealthWeightSampleSchema,
+  HealthWorkoutSampleSchema,
+  KitchenEditRequestSchema,
+} from '@hominem/db/health/contracts';
 import { z } from 'zod';
 
 function isIsoDate(value: string): boolean {
@@ -143,35 +149,8 @@ export const CreateAppointmentInputSchema = z.object({
 });
 
 export const AppointmentStatusInputSchema = z.object({
-  status: z.enum(['upcoming', 'completed', 'cancelled']),
+  status: z.enum(APPOINTMENT_STATUSES),
 });
-
-const kitchenUnitSchema = z.enum(['g', 'ml', 'each', 'packs']);
-const kitchenAmountSchema = z.number().nonnegative().max(1_000_000_000);
-const kitchenItemIdSchema = z.string().regex(/^\d{1,9}$/);
-
-const KitchenEditRequestSchema = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('new'),
-    name: z.string().trim().min(1).max(100),
-    unit: kitchenUnitSchema,
-    amount: kitchenAmountSchema,
-  }),
-  z.object({
-    kind: z.enum(['restock', 'count']),
-    item: kitchenItemIdSchema,
-    amount: kitchenAmountSchema,
-  }),
-  z.object({
-    kind: z.literal('meal'),
-    name: z.string().trim().min(1).max(100),
-    ingredients: z
-      .array(z.object({ item: kitchenItemIdSchema, amount: kitchenAmountSchema }))
-      .min(1)
-      .max(20),
-  }),
-  z.object({ kind: z.literal('undo'), meal: z.string().min(1) }),
-]);
 
 export const KitchenApplyInputSchema = z.object({
   id: z.uuid(),
@@ -181,34 +160,10 @@ export const KitchenApplyInputSchema = z.object({
 // ── Apple Health sync ───────────────────────────────────────────────
 
 const SYNC_BATCH_MAX = 500;
-const isoInstantSchema = z.iso.datetime({ offset: true });
-const externalIdSchema = z.string().trim().min(1).max(100);
-
-const HealthKitWeightSampleSchema = z.object({
-  externalId: externalIdSchema,
-  // Wide enough for any real person, tight enough to reject unit mix-ups.
-  kg: z.number().min(1).max(700),
-  measuredAt: isoInstantSchema,
-});
-
-const HealthKitWorkoutSampleSchema = z
-  .object({
-    externalId: externalIdSchema,
-    activityType: z.string().trim().min(1).max(60),
-    startedAt: isoInstantSchema,
-    endedAt: isoInstantSchema,
-    durationS: z.number().min(0).max(172_800),
-    calories: z.number().min(0).max(100_000).nullable(),
-    distanceM: z.number().min(0).max(10_000_000).nullable(),
-  })
-  .refine((sample) => new Date(sample.endedAt) >= new Date(sample.startedAt), {
-    message: 'endedAt must be on or after startedAt.',
-    path: ['endedAt'],
-  });
 
 export const HealthKitSyncInputSchema = z.object({
-  weights: z.array(HealthKitWeightSampleSchema).max(SYNC_BATCH_MAX),
-  workouts: z.array(HealthKitWorkoutSampleSchema).max(SYNC_BATCH_MAX),
+  weights: z.array(HealthWeightSampleSchema).max(SYNC_BATCH_MAX),
+  workouts: z.array(HealthWorkoutSampleSchema).max(SYNC_BATCH_MAX),
 });
 
 export const HealthKitListQuerySchema = z.object({

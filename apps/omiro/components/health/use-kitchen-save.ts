@@ -1,9 +1,9 @@
+import type { KitchenEditRequest } from '@hominem/rpc/types';
 import { isObject } from '@hominem/utils';
 import { randomUUID } from 'expo-crypto';
 import { useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 
-import type { KitchenEditRequest } from '~/services/health/health-types';
 import { didServerReject, useApplyKitchenEdit } from '~/services/health/use-health-kitchen';
 
 export function messageFor(error: unknown, fallback: string) {

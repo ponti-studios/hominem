@@ -1,3 +1,4 @@
+import type { HealthSymptom } from '@hominem/rpc/types';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
@@ -8,7 +9,6 @@ import { ActionMenu } from '~/components/ui/action-menu';
 import { Button } from '~/components/ui/button';
 import { useNetworkStatus } from '~/hooks/use-network-status';
 import { useSaveIndicator } from '~/hooks/use-save-indicator';
-import type { HealthSymptom } from '~/services/health/health-types';
 import {
   useHealthSymptoms,
   useRemoveHealthSymptom,
