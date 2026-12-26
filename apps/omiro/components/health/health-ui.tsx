@@ -67,7 +67,7 @@ export function HealthScreen({
 
 export function HealthLabel({ children }: { children: ReactNode }) {
   const styles = useStyles(() => ({
-    label: { paddingHorizontal: 6 },
+    label: { fontWeight: '600', paddingHorizontal: 6 },
   }));
   return (
     <AppText

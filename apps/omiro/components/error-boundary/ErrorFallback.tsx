@@ -45,7 +45,7 @@ export function ErrorFallback({
         <Text style={styles.message}>{message}</Text>
 
         {__DEV__ && debugMessage ? (
-          <AppText variant="caption1" tone="tertiary" style={styles.debugMessage}>
+          <AppText variant="mono" tone="tertiary" style={styles.debugMessage}>
             {debugMessage}
           </AppText>
         ) : null}

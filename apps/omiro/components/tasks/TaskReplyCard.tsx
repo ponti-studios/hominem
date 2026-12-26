@@ -27,7 +27,10 @@ function CardButton({ disabled, label, onPress, primary }: CardButtonProps) {
       paddingHorizontal: 20,
     },
     primary: { backgroundColor: theme.colors.background },
-    label: { color: primary ? theme.colors.foreground : theme.colors.background },
+    label: {
+      color: primary ? theme.colors.foreground : theme.colors.background,
+      fontWeight: primary ? '600' : '400',
+    },
   }));
   return (
     <PressableScale

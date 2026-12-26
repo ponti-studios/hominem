@@ -16,6 +16,7 @@ export function TaskSectionHeader({ title, detail }: TaskSectionHeaderProps) {
       paddingHorizontal: 4,
       paddingTop: 10,
     },
+    detail: { fontWeight: '600' },
   }));
   return (
     <View style={styles.row}>
@@ -23,7 +24,7 @@ export function TaskSectionHeader({ title, detail }: TaskSectionHeaderProps) {
         {title}
       </AppText>
       {detail ? (
-        <AppText variant="footnote" tone="mutedForeground">
+        <AppText variant="footnote" tone="mutedForeground" style={styles.detail}>
           {detail}
         </AppText>
       ) : null}

@@ -84,9 +84,10 @@ function DrawerMenu() {
       height: 44,
       justifyContent: 'center',
     },
+    actionText: { fontWeight: '600' },
     list: { flex: 1, marginTop: 14 },
     listContent: { gap: 12, paddingBottom: 24, paddingHorizontal: 8 },
-    label: { height: 28, paddingHorizontal: 12 },
+    label: { fontWeight: '600', height: 28, paddingHorizontal: 12 },
     row: {
       alignItems: 'center',
       borderRadius: borderRadii.md,
@@ -218,7 +219,9 @@ function DrawerMenu() {
             testID="side-drawer-new-chat"
           >
             <AppIcon name="plus" size={16} tintColor={foreground} />
-            <AppText variant="callout">{t.sidebar.newChat}</AppText>
+            <AppText variant="callout" style={styles.actionText}>
+              {t.sidebar.newChat}
+            </AppText>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -227,7 +230,9 @@ function DrawerMenu() {
             testID="side-drawer-new-note"
           >
             <AppIcon name="plus" size={16} tintColor={foreground} />
-            <AppText variant="callout">{t.sidebar.newNote}</AppText>
+            <AppText variant="callout" style={styles.actionText}>
+              {t.sidebar.newNote}
+            </AppText>
           </Pressable>
         </Row>
       </View>

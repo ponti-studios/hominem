@@ -37,6 +37,7 @@ export function TimeAvailabilityResult({
       paddingVertical: 12,
     },
     pick: { paddingHorizontal: 16, paddingVertical: 8 },
+    pickLabel: { fontWeight: '600' },
   }));
   const shown = openings.slice(0, 3);
 
@@ -61,7 +62,7 @@ export function TimeAvailabilityResult({
             </AppText>
           </Stack>
           <Surface radius="pill" tone="primary" shadow={false} style={styles.pick}>
-            <AppText variant="subhead" tone="primaryForeground">
+            <AppText variant="subhead" tone="primaryForeground" style={styles.pickLabel}>
               Pick
             </AppText>
           </Surface>

@@ -64,6 +64,8 @@ function PendingOutboxRow({
       paddingVertical: 8,
     },
     message: { flex: 1 },
+    action: { fontWeight: '600' },
+    destructive: { fontWeight: '600' },
   }));
 
   return (
@@ -79,7 +81,7 @@ function PendingOutboxRow({
             onPress={() => onRetry(operation.id)}
             testID={`outbox-retry-${operation.id}`}
           >
-            <AppText variant="footnote" tone="primaryText">
+            <AppText variant="footnote" tone="primaryText" style={styles.action}>
               Retry
             </AppText>
           </Pressable>
@@ -91,7 +93,7 @@ function PendingOutboxRow({
             onPress={() => onDiscard(operation.id)}
             testID={`outbox-discard-${operation.id}`}
           >
-            <AppText variant="footnote" tone="destructive">
+            <AppText variant="footnote" tone="destructive" style={styles.destructive}>
               Discard
             </AppText>
           </Pressable>

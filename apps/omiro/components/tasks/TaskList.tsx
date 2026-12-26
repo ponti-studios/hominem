@@ -37,6 +37,7 @@ export const TaskRow = memo(function TaskRow({
     },
     fresh: { backgroundColor: theme.colors.accent },
     body: { flex: 1, gap: 1, minWidth: 0 },
+    title: { fontWeight: '500' },
   }));
   const minutes = taskDurationMinutes(item);
   const when = taskTimeLabel(item);
@@ -58,7 +59,7 @@ export const TaskRow = memo(function TaskRow({
         <AppText
           variant="headline"
           numberOfLines={2}
-          style={completed && { opacity: 0.45, textDecorationLine: 'line-through' }}
+          style={[styles.title, completed && { opacity: 0.45, textDecorationLine: 'line-through' }]}
         >
           {item.title}
         </AppText>

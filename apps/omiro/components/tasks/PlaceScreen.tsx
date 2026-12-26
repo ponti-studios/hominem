@@ -76,7 +76,7 @@ export function PlaceScreen() {
     },
     tileNote: { backgroundColor: theme.colors.muted },
     tileDrop: { backgroundColor: theme.colors.destructiveSubtle },
-    later: { paddingVertical: 6, textAlign: 'center' },
+    later: { fontWeight: '600', paddingVertical: 6, textAlign: 'center' },
   }));
 
   const placeOn = (task: TaskListItem, date: Date) => {

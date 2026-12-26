@@ -28,6 +28,7 @@ export function InlineErrorBanner({ message, onDismiss, onRetry }: InlineErrorBa
       paddingVertical: 4,
     },
     message: { flex: 1 },
+    retry: { fontWeight: '600' },
   }));
 
   return (
@@ -42,7 +43,7 @@ export function InlineErrorBanner({ message, onDismiss, onRetry }: InlineErrorBa
       <Row gap={4} align="center">
         {onRetry ? (
           <Pressable accessibilityRole="button" hitSlop={8} onPress={onRetry}>
-            <AppText variant="footnote" tone="primaryText">
+            <AppText variant="footnote" tone="primaryText" style={styles.retry}>
               {t.inboxComposer.composer.retry}
             </AppText>
           </Pressable>

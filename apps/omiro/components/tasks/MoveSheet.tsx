@@ -50,6 +50,7 @@ export function MoveSheet({ task, onClose, onMove }: MoveSheetProps) {
     tilePick: { backgroundColor: theme.colors.accent },
     label: { flex: 1 },
     pickLabel: { flex: 1 },
+    detail: { fontWeight: '600' },
     picker: { alignItems: 'center', paddingTop: 8 },
   }));
 
@@ -79,7 +80,7 @@ export function MoveSheet({ task, onClose, onMove }: MoveSheetProps) {
             <AppText variant="headline" style={styles.label}>
               {option.label}
             </AppText>
-            <AppText variant="footnote" tone="mutedForeground">
+            <AppText variant="footnote" tone="mutedForeground" style={styles.detail}>
               {option.detail}
             </AppText>
           </Pressable>

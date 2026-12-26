@@ -25,13 +25,16 @@ export function TodayClearCard() {
       justifyContent: 'center',
       width: 36,
     },
+    label: { fontWeight: '500' },
   }));
   return (
     <View style={styles.row} testID="tasks-today-clear">
       <View style={styles.mark}>
         <AppIcon name="checkmark" size={18} tintColor={primary} />
       </View>
-      <AppText variant="headline">All done for today</AppText>
+      <AppText variant="headline" style={styles.label}>
+        All done for today
+      </AppText>
     </View>
   );
 }

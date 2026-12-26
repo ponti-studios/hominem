@@ -22,7 +22,7 @@ export function InboxRow({ count, onPress }: InboxRowProps) {
       minHeight: 56,
       paddingVertical: 10,
     },
-    label: { flex: 1 },
+    label: { flex: 1, fontWeight: '500' },
   }));
   return (
     <PressableRow

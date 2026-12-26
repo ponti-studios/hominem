@@ -87,6 +87,7 @@ export function TaskLocationField({
       justifyContent: 'center',
       paddingHorizontal: 16,
     },
+    mapFallbackText: { fontWeight: '600' },
   }));
 
   useEffect(() => {
@@ -283,7 +284,7 @@ export function TaskLocationField({
           ) : (
             <View style={styles.mapFallback}>
               <AppIcon name="mappin.and.ellipse" size={20} tintColor={foreground} />
-              <AppText variant="footnote" tone="mutedForeground">
+              <AppText variant="footnote" tone="mutedForeground" style={styles.mapFallbackText}>
                 Open in Apple Maps
               </AppText>
             </View>
