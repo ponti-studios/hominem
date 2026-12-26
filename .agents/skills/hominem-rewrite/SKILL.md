@@ -37,7 +37,9 @@ Skip this for a domain served only over MCP; keep tool names and schemas unchang
 
 - Paths name things; the method says what happens: `PATCH /items/:id`, not `POST /items/:id/count`.
 - One route, one validator, one function for each operation. No `kind` field and no `switch`.
-- A create that can be retried takes a client ID (`PUT /meals/:id`) or an `Idempotency-Key`.
+- A write that would do harm if it arrived again later takes an `Idempotency-Key`, or a client ID
+  (`PUT /meals/:id`). Setting a value counts: a late retry overwrites newer changes.
+- Before replacing a route, list what the old one guaranteed, retries included, and test each.
 - 400 for invalid input, 404 for missing, 409 for a conflict. A database constraint must not be
   the thing that reports it, because that is a 500.
 - Return what changed, not the whole collection.

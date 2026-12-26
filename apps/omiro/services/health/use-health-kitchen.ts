@@ -29,8 +29,12 @@ export function useKitchenEdits() {
     addItem: (json: NewKitchenItemInput) =>
       edit(['add', json], (id) => items.$post({ json, header: { 'idempotency-key': id } })),
     recount: (itemId: number, quantity: number) =>
-      edit(['recount', itemId, quantity], () =>
-        items[':id'].$patch({ param: { id: String(itemId) }, json: { quantity } }),
+      edit(['recount', itemId, quantity], (id) =>
+        items[':id'].$patch({
+          param: { id: String(itemId) },
+          header: { 'idempotency-key': id },
+          json: { quantity },
+        }),
       ),
     restock: (itemId: number, amount: number) =>
       edit(['restock', itemId, amount], (id) =>

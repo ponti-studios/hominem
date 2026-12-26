@@ -28,7 +28,7 @@ import { kitchenRoutes } from './health.kitchen';
 // visits and kitchen stock/meals live in Postgres, owned per user; Omiro has the screens and web
 // will follow the Finance/Career registry pattern in apps/web/app/domains.tsx.
 // - Kitchen is single-owner (`owner_userId` scopes every query). Household sharing is undecided.
-//   Kitchen writes take an advisory lock. Creating an item or a restock needs an
+//   Kitchen writes take an advisory lock. Adding, recounting and restocking need an
 //   `Idempotency-Key`; a meal's ID comes from the client, so a repeated PUT logs one meal.
 //   Quantities are whole numbers unless the unit is packs.
 // - Symptoms/visits/kitchen are personal record-keeping, separate from the wearable tables

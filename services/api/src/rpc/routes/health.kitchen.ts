@@ -37,12 +37,15 @@ export const kitchenRoutes = new Hono<AppContext>()
   .patch(
     '/items/:id',
     zValidator('param', KitchenItemParamSchema),
+    zValidator('header', IdempotencyKeySchema),
     zValidator('json', KitchenRecountSchema),
     async (c) => {
       const userId = c.get('auth')!.userId;
       const { id: itemId } = c.req.valid('param');
+      const key = c.req.valid('header')['idempotency-key'];
       const { quantity } = c.req.valid('json');
-      return c.json(await HealthRepository.recountKitchenItem({ userId, itemId, quantity }));
+      const item = await HealthRepository.recountKitchenItem({ userId, itemId, key, quantity });
+      return c.json(item);
     },
   )
   .post(
