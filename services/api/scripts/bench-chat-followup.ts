@@ -11,6 +11,8 @@
  *   pnpm --filter @hominem/api exec tsx --env-file=.env --tsconfig tsconfig.dev.json \
  *     scripts/bench-chat-followup.ts --trials 3 --out /tmp/chat-followup.json
  *
+ * `--model` picks the reply model; the router keeps the server's own.
+ *
  * `--dry-run` uses the keyword router and a scripted model, so it needs no key.
  */
 import { writeFileSync } from 'node:fs';
@@ -35,6 +37,7 @@ const { values: options } = parseArgs({
     trials: { type: 'string', default: '1' },
     concurrency: { type: 'string', default: '4' },
     out: { type: 'string' },
+    model: { type: 'string' },
     'dry-run': { type: 'boolean', default: false },
   },
 });
@@ -50,6 +53,8 @@ const { toModelHistory } = await import('../src/chat/chat-transcript');
 const { planChatTools } = await import('../src/mcp/chat-tool-adapter');
 const { ensureMcpToolsRegistered } = await import('../src/mcp/register-tools');
 const { getToolCapabilities, getToolDefinition } = await import('../src/mcp/tool-registry');
+
+const replyModel = options.model ?? CHAT_MODEL;
 
 const ARMS = ['text', 'results', 'results-free'] as const;
 type Arm = (typeof ARMS)[number];
@@ -251,14 +256,14 @@ async function runFollowUp(arm: Arm, entry: Case) {
     userId: 'user',
     generationId: 'generation',
     chatId: 'chat',
-    model: CHAT_MODEL,
+    model: replyModel,
     messages,
     tools: plan.tools,
     toolPlan: plan.steps,
     requiresToolCall: arm !== 'results-free' && plan.requiresLookup,
     requiresWebSearch: plan.requiresWebSearch,
-    maxTokens: getMaxOutputTokens(CHAT_MODEL),
-    reasoning: getReasoningConfig(CHAT_MODEL),
+    maxTokens: getMaxOutputTokens(replyModel),
+    reasoning: getReasoningConfig(replyModel),
     ...(dryRun ? { streamChat: scriptedStream } : {}),
     toolRuntime: {
       getToolDefinition,
@@ -362,7 +367,7 @@ const summary = ARMS.flatMap((arm) =>
 if (options.out) {
   writeFileSync(
     options.out,
-    `${JSON.stringify({ model: CHAT_MODEL, summary, errors, results }, null, 2)}\n`,
+    `${JSON.stringify({ model: replyModel, summary, errors, results }, null, 2)}\n`,
   );
 }
 console.table(summary);

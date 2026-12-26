@@ -13,7 +13,8 @@
  *   pnpm --filter @hominem/api exec tsx --env-file=.env --tsconfig tsconfig.dev.json \
  *     scripts/bench-chat-turn.ts --trials 3 --out /tmp/chat-turn.json
  *
- * `--arms routed,parallel` runs only those setups.
+ * `--arms routed,parallel` runs only those setups. `--model` picks the reply model; the router
+ * keeps the server's own.
  *
  * `--dry-run` uses the keyword router and a scripted model, so it needs no key.
  */
@@ -40,6 +41,7 @@ const { values: options } = parseArgs({
     concurrency: { type: 'string', default: '4' },
     arms: { type: 'string', default: 'routed,search,keyword,parallel' },
     out: { type: 'string' },
+    model: { type: 'string' },
     'dry-run': { type: 'boolean', default: false },
   },
 });
@@ -77,9 +79,9 @@ type Case = z.infer<typeof caseSchema>;
 const ARMS = z.array(armSchema).parse(options.arms.split(','));
 const MAX_ROUNDS = 3;
 const ROUND_TIMEOUT_MS = 60_000;
-const model = ai.CHAT_MODEL;
+const model = options.model ?? ai.CHAT_MODEL;
 // The keyword router makes no model call, which is what a dry run needs.
-const routerModel = options['dry-run'] ? 'meta/muse-spark-1.3' : model;
+const routerModel = options['dry-run'] ? 'meta/muse-spark-1.3' : ai.CHAT_MODEL;
 
 const SEARCH_TOOL: ChatFunctionTool = {
   type: 'function',

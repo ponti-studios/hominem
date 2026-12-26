@@ -1,4 +1,4 @@
-import { DEFAULT_REPLY_MODEL, isReplyModelId } from '@hominem/ai/reply-models';
+import { DEFAULT_REPLY_MODEL, currentReplyModelId, isReplyModelId } from '@hominem/ai/reply-models';
 import { DEFAULT_REPLY_STYLE, REPLY_STYLE_IDS, type ReplyStyleId } from '@hominem/ai/reply-profile';
 import { useSyncExternalStore } from 'react';
 
@@ -30,8 +30,8 @@ export function setChatReplyStyle(value: ReplyStyleId) {
 }
 
 function getChatReplyModel(): string {
-  const stored = storage.getString(REPLY_MODEL_KEY);
-  return stored && isReplyModelId(stored) ? stored : DEFAULT_REPLY_MODEL;
+  const stored = currentReplyModelId(storage.getString(REPLY_MODEL_KEY) ?? '');
+  return isReplyModelId(stored) ? stored : DEFAULT_REPLY_MODEL;
 }
 
 export function setChatReplyModel(value: string) {

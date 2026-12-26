@@ -50,6 +50,15 @@ Exit codes: `0` ok, `1` gate failed (regression), `2` infrastructure errors.
 - **Tracked every run**: cost, tokens (target + judge), p50/p95 latency, dataset/prompt/grader hashes, models.
 - **Ledger**: `ledger.csv` (committed) has one row per suite run: git sha, pass rate, pass^k, cost, tokens, latency, models. It is rebuilt after every run; `just evals ledger` rebuilds it by hand and prints the recent runs.
 
+## Comparing reply models
+
+`just evals models` takes every model on the app's list through the same checks and writes one page,
+`runs/models-<id>/report.html`: tool choice, follow-up questions, saving tasks and memories, and the
+`chat-assistant` questions with each model's answer side by side. Each model is asked the way the app
+asks it, with its reasoning effort, output cap and chat prompt. `--model <id>` (repeatable) compares
+other models and `--trials <n>` sets the repeats (default 3). It makes real, paid calls and does not
+touch baselines or the ledger.
+
 ## Chat tool routing
 
 `chat/routing/` asks one question of each case: would this turn offer the reply model the tools it

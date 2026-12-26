@@ -8,15 +8,24 @@ export const REPLY_MODELS: readonly ReplyModel[] = [
   },
   { id: 'openai/gpt-6-luna', name: 'GPT-6 Luna', note: 'OpenAI' },
   {
-    id: 'deepseek/deepseek-v4.1-flash',
+    id: 'deepseek/deepseek-v4.1-flash-1214',
     name: 'DeepSeek V4.1 Flash',
-    note: 'DeepSeek · offers new angles',
+    note: 'DeepSeek · cheapest, offers new angles',
   },
-  { id: 'meta/muse-glimmer-30b', name: 'Muse Glimmer 30B', note: 'Meta · thinks briefly' },
-  { id: 'z-ai/glm-4.7-flash', name: 'GLM 4.7 Flash', note: 'Z.ai · cheapest' },
+  { id: 'meta/muse-ember-1.1', name: 'Muse Ember 1.1', note: 'Meta · thinks briefly' },
+  { id: 'z-ai/glm-5.3-flash', name: 'GLM 5.3 Flash', note: 'Z.ai' },
 ];
 
 export const DEFAULT_REPLY_MODEL = REPLY_MODELS[0].id;
+
+// Installed apps and saved preferences still hold these.
+const REPLACED_REPLY_MODELS: Partial<Record<string, string>> = {
+  'deepseek/deepseek-v4.1-flash': 'deepseek/deepseek-v4.1-flash-1214',
+  'meta/muse-glimmer-30b': 'meta/muse-ember-1.1',
+  'z-ai/glm-4.7-flash': 'z-ai/glm-5.3-flash',
+};
+
+export const currentReplyModelId = (id: string): string => REPLACED_REPLY_MODELS[id] ?? id;
 
 export const isReplyModelId = (id: string): boolean =>
   REPLY_MODELS.some((model) => model.id === id);

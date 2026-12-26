@@ -18,6 +18,13 @@ run *args:
     set -a; source '{{ ENV_FILE }}'; set +a
     pnpm --filter @hominem/evals eval run {{ args }}
 
+# Compare reply models on every chat check and write one HTML report, e.g. `just evals models --trials 1`.
+models *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    set -a; source '{{ ENV_FILE }}'; set +a
+    pnpm --filter @hominem/evals eval models {{ args }}
+
 # Run the live MCP suite end to end with no manual steps: reset a disposable eval account, mint a throwaway
 # token, seed, run, then revoke on exit. Needs the local API up (default http://localhost:4040).
 live *args: (_live "mcp-user-requests" "seed-test-account" "" args)

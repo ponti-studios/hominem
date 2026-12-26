@@ -13,6 +13,7 @@ export type RawResult = {
   tokenUsage?: { prompt?: number; completion?: number };
   testCase?: { description?: string; metadata?: Record<string, unknown> };
   response?: {
+    output?: unknown;
     error?: string;
     cost?: number;
     tokenUsage?: { prompt?: number; completion?: number };
@@ -38,12 +39,16 @@ const percentile = (values: readonly number[], fraction: number): number => {
 
 const round = (value: number, places = 4): number => Number(value.toFixed(places));
 
+const toText = (output: unknown): string =>
+  typeof output === 'string' ? output : JSON.stringify(output, null, 2);
+
 function toTrial(raw: RawResult): TrialRecord {
   const error =
     raw.response?.error ?? (raw.failureReason === 2 ? (raw.error ?? 'provider error') : undefined);
   const failed = (raw.gradingResult?.componentResults ?? []).filter((component) => !component.pass);
   return {
     pass: Boolean(raw.success) && !error,
+    ...(raw.response?.output === undefined ? {} : { output: toText(raw.response.output) }),
     ...(error ? { error: String(error).slice(0, 500) } : {}),
     score: raw.score ?? 0,
     latencyMs: raw.latencyMs ?? 0,
