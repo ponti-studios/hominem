@@ -1,6 +1,6 @@
 import { logger } from '@hominem/telemetry';
 import { File } from 'expo-file-system';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { useLiveTranscript } from '~/components/composer/useLiveTranscript';
 import {
@@ -17,12 +17,14 @@ import { toError } from '~/services/to-error';
 import { markVoiceTiming } from '~/services/voice-timing';
 import { transcribeRecording } from '~/services/voice/transcribe-recording';
 
+export type VoiceResponseModality = 'text' | 'audio';
+
 interface UseVoiceComposerInputOptions {
   getMessage: () => string;
   setMessage: (message: string) => void;
   onError?: (error: VoiceComposerError) => void;
   onTranscribed?: (message: string) => void;
-  captureRecording?: (fileUri: string) => Promise<void>;
+  captureRecording?: (fileUri: string, responseModality: VoiceResponseModality) => Promise<void>;
 }
 
 export function useVoiceComposerInput({
@@ -35,6 +37,7 @@ export function useVoiceComposerInput({
   const { cleanup, isCleaningVoice } = useVoiceCleanup();
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [transcriptionError, setTranscriptionError] = useState<VoiceComposerError | null>(null);
+  const responseModalityRef = useRef<VoiceResponseModality>('audio');
 
   const processStoppedRecording = useCallback(
     async (fileUri: string) => {
@@ -45,7 +48,7 @@ export function useVoiceComposerInput({
 
       if (captureRecording) {
         try {
-          await captureRecording(fileUri);
+          await captureRecording(fileUri, responseModalityRef.current);
         } catch (error) {
           logger.error('[voice-transcriber] capture failed', toError(error));
           try {
@@ -157,7 +160,7 @@ export function useVoiceComposerInput({
   const {
     error: recorderError,
     clearError: clearRecorderError,
-    handleMicPress: handleVoicePress,
+    handleMicPress,
     cancelVoiceRecording: cancelVoiceRecordingInternal,
     isRecording,
     isStopping,
@@ -171,6 +174,16 @@ export function useVoiceComposerInput({
     createRecordingFailedError: () => createVoiceComposerError('recording-failed'),
     onError,
   });
+
+  const handleVoicePress = useCallback(
+    async (responseModality?: VoiceResponseModality) => {
+      if (responseModality) {
+        responseModalityRef.current = responseModality;
+      }
+      await handleMicPress();
+    },
+    [handleMicPress],
+  );
 
   const error = recorderError ?? transcriptionError;
 

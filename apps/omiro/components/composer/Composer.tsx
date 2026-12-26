@@ -296,9 +296,13 @@ function ComposerFields({
       />
     </>
   );
+  const sendsVoice =
+    composerProps.mode === 'chat' ||
+    (composerProps.mode === 'inbox' && composerProps.entryMode === 'chat');
+  const trailingActionsWidth = wrap.isEmpty ? (sendsVoice ? 92 : 46) : 92;
   const fieldPadding = isStacked
     ? [styles.stacked, showExpand && styles.besideExpand]
-    : { paddingLeft: 46, paddingRight: wrap.isEmpty ? 46 : 92 };
+    : { paddingLeft: 46, paddingRight: trailingActionsWidth };
 
   return (
     <Animated.View layout={bannerLayout}>
@@ -356,7 +360,7 @@ function ComposerContent(props: ComposerProps) {
     sendVoiceRef.current?.(message);
   }, []);
   const captureVoiceRecording = useCallback(
-    async (fileUri: string) => {
+    async (fileUri: string, responseModality: 'text' | 'audio') => {
       const active = controllerRef.current;
       if (!active) {
         throw new Error('Composer is not ready for voice capture.');
@@ -374,6 +378,7 @@ function ComposerContent(props: ComposerProps) {
         payload: {
           target,
           generationId,
+          responseModality,
           endedAt: Date.now(),
           ...(fileIds.length > 0 ? { fileIds } : {}),
         },

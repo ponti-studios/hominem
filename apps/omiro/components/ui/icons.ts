@@ -56,6 +56,7 @@ import Maximize2 from 'lucide-react-native/icons/maximize-2';
 import Menu from 'lucide-react-native/icons/menu';
 import MessageCircle from 'lucide-react-native/icons/message-circle';
 import MessageSquareWarning from 'lucide-react-native/icons/message-square-warning';
+import Mic from 'lucide-react-native/icons/mic';
 import Minimize2 from 'lucide-react-native/icons/minimize-2';
 import Pause from 'lucide-react-native/icons/pause';
 import Pencil from 'lucide-react-native/icons/pencil';
@@ -154,6 +155,7 @@ export const iconMap = {
   'lock.fill': Lock,
   magnifyingglass: Search,
   'mappin.and.ellipse': MapPin,
+  'mic.fill': Mic,
   'note.text': StickyNote,
   paperplane: Send,
   'pause.fill': Pause,

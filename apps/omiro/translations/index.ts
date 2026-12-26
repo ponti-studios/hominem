@@ -607,6 +607,8 @@ const t = {
       uploadingAttachmentA11y: 'Uploading photo…',
       uploadingA11y: (name: string) => `Uploading ${name}`,
       startVoiceInputA11y: 'Talk to Omiro',
+      startVoiceReplyA11y: 'Speak for a spoken reply',
+      startVoiceTextReplyA11y: 'Speak for a text reply',
       stopVoiceInputA11y: 'Stop recording voice note',
       recordingElsewhereA11y: 'Recording in progress elsewhere',
       transcribing: 'Transcribing…',

@@ -9,6 +9,7 @@ const phoneVoicePayloadSchema = z.object({
   generationId: z.string().min(1),
   transcript: z.string().optional(),
   fileIds: z.array(z.string()).optional(),
+  responseModality: z.enum(['text', 'audio']).optional(),
   endedAt: z.number(),
 });
 
@@ -90,6 +91,7 @@ export function createPhoneVoiceTurnPlugin(
         await ctx.checkpoint({ transcript });
       }
 
+      const responseModality = operation.payload.responseModality ?? 'audio';
       try {
         const acceptance = await options.chatTurns.submit(
           {
@@ -97,7 +99,7 @@ export function createPhoneVoiceTurnPlugin(
             generationId: operation.payload.generationId,
             message: transcript,
             ...(operation.payload.fileIds ? { fileIds: operation.payload.fileIds } : {}),
-            responseModality: 'audio',
+            responseModality,
           },
           ctx.signal,
         );
@@ -111,13 +113,14 @@ export function createPhoneVoiceTurnPlugin(
       if (!transcript) {
         return { status: 'retry', error: 'Transcription did not finish.' };
       }
+      const responseModality = operation.payload.responseModality ?? 'audio';
       try {
         const result = await options.chatTurns.reconcile({
           target: operation.payload.target,
           generationId: operation.payload.generationId,
           message: transcript,
           ...(operation.payload.fileIds ? { fileIds: operation.payload.fileIds } : {}),
-          responseModality: 'audio',
+          responseModality,
         });
         if (result.status === 'accepted') {
           return { status: 'delivered', result: result.acceptance };

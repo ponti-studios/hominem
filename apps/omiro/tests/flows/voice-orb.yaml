@@ -22,7 +22,7 @@ tags:
 
 # Listening: the recording panel shows the 88pt listening orb.
 - tapOn:
-    id: 'composer-mic-button'
+    id: 'composer-waveform-button'
 - extendedWaitUntil:
     visible:
       id: 'voice-dock'

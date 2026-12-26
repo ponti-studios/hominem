@@ -15,7 +15,7 @@ appId: com.pontistudios.hakumi.dev
       id: 'chat-composer-input'
     timeout: 15000
 - tapOn:
-    id: 'composer-mic-button'
+    id: 'composer-waveform-button'
 - extendedWaitUntil:
     visible:
       id: 'voice-dock'

@@ -76,7 +76,9 @@ const { useVoiceComposerInput } = await import('~/components/composer/useVoiceCo
 
 function setup(
   onTranscribed?: (message: string) => void,
-  options: { captureRecording?: (fileUri: string) => Promise<void> } = {},
+  options: {
+    captureRecording?: (fileUri: string, responseModality: 'text' | 'audio') => Promise<void>;
+  } = {},
 ) {
   let message = '';
   const getMessage = vi.fn(() => message);
@@ -135,12 +137,43 @@ describe('useVoiceComposerInput', () => {
       await fakeRecorder.lastOptions?.onRecordingStopped('file://recording.m4a');
     });
 
-    expect(captureRecording).toHaveBeenCalledWith('file://recording.m4a');
+    expect(captureRecording).toHaveBeenCalledWith('file://recording.m4a', 'audio');
     expect(mockTranscribeFile).not.toHaveBeenCalled();
     expect(onTranscribed).not.toHaveBeenCalled();
     expect(mockCleanup).not.toHaveBeenCalled();
     expect(mockFileDelete).not.toHaveBeenCalled();
     expect(result.current.isBusy).toBe(false);
+  });
+
+  it('captures a microphone turn as a text reply when started from the mic', async () => {
+    const captureRecording = vi.fn(async () => undefined);
+    const { result } = setup(undefined, { captureRecording });
+
+    await act(async () => {
+      await result.current.handleVoicePress('text');
+    });
+    await act(async () => {
+      await fakeRecorder.lastOptions?.onRecordingStopped('file://recording.m4a');
+    });
+
+    expect(captureRecording).toHaveBeenCalledWith('file://recording.m4a', 'text');
+    expect(mockTranscribeFile).not.toHaveBeenCalled();
+    expect(mockOnError).not.toHaveBeenCalled();
+  });
+
+  it('keeps a waveform recording on the audio modality after a previous mic turn', async () => {
+    const captureRecording = vi.fn(async () => undefined);
+    const { result } = setup(undefined, { captureRecording });
+
+    await act(async () => {
+      await result.current.handleVoicePress('text');
+      await fakeRecorder.lastOptions?.onRecordingStopped('file://first.m4a');
+      await result.current.handleVoicePress('audio');
+      await fakeRecorder.lastOptions?.onRecordingStopped('file://second.m4a');
+    });
+
+    expect(captureRecording).toHaveBeenNthCalledWith(1, 'file://first.m4a', 'text');
+    expect(captureRecording).toHaveBeenNthCalledWith(2, 'file://second.m4a', 'audio');
   });
 
   it('reports a capture failure and deletes the orphaned temp recording', async () => {
