@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { View } from 'react-native';
 
+import type { VoiceResponseModality } from '~/components/composer/useVoiceComposerInput';
 import t from '~/translations';
 
 import type { ComposerProps, ComposerSubmitKind } from './composer.types';
@@ -23,7 +24,7 @@ interface ComposerTrailingActionProps {
   };
   canToggleVoice: boolean;
   voice: ComposerCapabilitiesVoiceInput & {
-    handleVoicePress: () => void | Promise<void>;
+    handleVoicePress: (responseModality?: VoiceResponseModality) => void | Promise<void>;
   };
   onChangeMessage: (message: string) => void;
   onSubmit: (kind: ComposerSubmitKind, message: string, canSubmit: boolean) => void;
@@ -62,6 +63,12 @@ function ComposerTrailingActionComponent({
     );
   }
 
+  const sendsVoice =
+    composerProps.mode === 'chat' ||
+    (composerProps.mode === 'inbox' && composerProps.entryMode === 'chat');
+  const voiceToggleDisabled = !canToggleVoice;
+  const recordingElsewhere = voice.isRecordingElsewhere;
+
   return (
     <View style={{ flexDirection: 'row', gap: 6 }}>
       {hasContent ? (
@@ -81,14 +88,45 @@ function ComposerTrailingActionComponent({
             onSubmit(presentation.primarySubmitKind, messageStore.getMessage(), canSubmit)
           }
         />
+      ) : sendsVoice ? (
+        <>
+          <ComposerSendButton
+            accessibilityLabel={
+              recordingElsewhere
+                ? t.inboxComposer.composer.recordingElsewhereA11y
+                : t.inboxComposer.composer.startVoiceTextReplyA11y
+            }
+            disabled={voiceToggleDisabled}
+            icon="mic.fill"
+            size={ACTION_SIZE}
+            testID="composer-mic-button"
+            onPress={() => {
+              void voice.handleVoicePress('text');
+            }}
+          />
+          <ComposerSendButton
+            accessibilityLabel={
+              recordingElsewhere
+                ? t.inboxComposer.composer.recordingElsewhereA11y
+                : t.inboxComposer.composer.startVoiceReplyA11y
+            }
+            disabled={voiceToggleDisabled}
+            icon="waveform"
+            size={ACTION_SIZE}
+            testID="composer-waveform-button"
+            onPress={() => {
+              void voice.handleVoicePress('audio');
+            }}
+          />
+        </>
       ) : (
         <ComposerSendButton
           accessibilityLabel={
-            voice.isRecordingElsewhere
+            recordingElsewhere
               ? t.inboxComposer.composer.recordingElsewhereA11y
               : t.inboxComposer.composer.startVoiceInputA11y
           }
-          disabled={!canToggleVoice}
+          disabled={voiceToggleDisabled}
           icon="waveform"
           size={ACTION_SIZE}
           testID="composer-mic-button"

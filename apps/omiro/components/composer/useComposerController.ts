@@ -5,7 +5,10 @@ import { useCallback, useMemo, useState } from 'react';
 import { deriveComposerBusyCapabilities } from '~/components/composer/composerCapabilities.helpers';
 import { useComposerAttachments } from '~/components/composer/ComposerContext';
 import { useComposerDraft } from '~/components/composer/useComposerDraft';
-import { useVoiceComposerInput } from '~/components/composer/useVoiceComposerInput';
+import {
+  useVoiceComposerInput,
+  type VoiceResponseModality,
+} from '~/components/composer/useVoiceComposerInput';
 
 interface UseComposerControllerOptions {
   initialMessage?: string;
@@ -13,7 +16,10 @@ interface UseComposerControllerOptions {
   onDraftChange?: (message: string) => void;
   onClearDraft?: () => void;
   onVoiceTranscribed?: (message: string) => void;
-  captureVoiceRecording?: (fileUri: string) => Promise<void>;
+  captureVoiceRecording?: (
+    fileUri: string,
+    responseModality: VoiceResponseModality,
+  ) => Promise<void>;
 }
 
 export function useComposerController({

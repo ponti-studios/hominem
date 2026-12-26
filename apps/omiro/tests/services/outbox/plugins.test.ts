@@ -153,6 +153,65 @@ describe('phone voice turn plugin', () => {
     });
   });
 
+  it('submits a mic turn as a text reply when the payload asks for text', async () => {
+    const { adapter, submit } = chatAdapter();
+    const transcribe = vi.fn(async () => ({ rawText: 'hello there' }));
+    const plugin = createPhoneVoiceTurnPlugin({ chatTurns: adapter, transcribe });
+    const { ctx } = attemptContext();
+
+    await plugin.execute(
+      ctx,
+      phoneOperation({
+        payload: {
+          target: { kind: 'chat', chatId: 'chat-1' },
+          generationId: 'gen-1',
+          responseModality: 'text',
+          endedAt: 1_000,
+        },
+      }),
+    );
+
+    expect(transcribe).toHaveBeenCalledWith('file:///outbox/voice.m4a');
+    expect(submit).toHaveBeenCalledWith(
+      {
+        target: { kind: 'chat', chatId: 'chat-1' },
+        generationId: 'gen-1',
+        message: 'hello there',
+        responseModality: 'text',
+      },
+      ctx.signal,
+    );
+  });
+
+  it('reconciles a mic text turn with the text modality', async () => {
+    const { adapter, reconcile } = chatAdapter();
+    const plugin = createPhoneVoiceTurnPlugin({
+      chatTurns: adapter,
+      transcribe: vi.fn(async () => ({ rawText: 'unused' })),
+    });
+    const { ctx } = attemptContext();
+
+    await plugin.reconcile?.(
+      ctx,
+      phoneOperation({
+        payload: {
+          target: { kind: 'chat', chatId: 'chat-1' },
+          generationId: 'gen-1',
+          transcript: 'hello there',
+          responseModality: 'text',
+          endedAt: 1_000,
+        },
+      }),
+    );
+
+    expect(reconcile).toHaveBeenCalledWith({
+      target: { kind: 'chat', chatId: 'chat-1' },
+      generationId: 'gen-1',
+      message: 'hello there',
+      responseModality: 'text',
+    });
+  });
+
   it('skips transcription when a durable transcript checkpoint already exists', async () => {
     const { adapter, submit } = chatAdapter();
     const transcribe = vi.fn(async () => ({ rawText: 'late' }));

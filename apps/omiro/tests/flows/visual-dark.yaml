@@ -27,7 +27,7 @@ appId: com.pontistudios.hakumi.dev
 - waitForAnimationToEnd:
     timeout: 1500
 - tapOn:
-    id: 'composer-mic-button'
+    id: 'composer-waveform-button'
 - extendedWaitUntil:
     visible:
       id: 'voice-dock'
