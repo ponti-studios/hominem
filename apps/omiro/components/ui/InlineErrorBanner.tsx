@@ -1,9 +1,12 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
+import { Row } from '~/components/ui/layout';
+import { Surface } from '~/components/ui/surface';
 import t from '~/translations';
 
 interface InlineErrorBannerProps {
@@ -14,12 +17,8 @@ interface InlineErrorBannerProps {
 
 export function InlineErrorBanner({ message, onDismiss, onRetry }: InlineErrorBannerProps) {
   const theme = useAppTheme();
-  const styles = useStyles((theme) => ({
+  const styles = useStyles(() => ({
     banner: {
-      backgroundColor: theme.colors.card,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      borderRadius: theme.borderRadii.xl,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -28,18 +27,24 @@ export function InlineErrorBanner({ message, onDismiss, onRetry }: InlineErrorBa
       paddingRight: 4,
       paddingVertical: 4,
     },
-    message: { ...theme.textVariants.footnote, flex: 1, color: theme.colors.destructive },
-    retry: { ...theme.textVariants.footnote, color: theme.colors.primaryText, fontWeight: '600' },
-    actions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    message: { flex: 1 },
   }));
 
   return (
-    <View style={[styles.banner, { borderCurve: 'continuous', boxShadow: theme.shadows.md }]}>
-      <Text style={styles.message}>{message}</Text>
-      <View style={styles.actions}>
+    <Surface
+      radius="xl"
+      shadow={false}
+      style={[styles.banner, { borderCurve: 'continuous', boxShadow: theme.shadows.md }]}
+    >
+      <AppText variant="footnote" tone="destructive" style={styles.message}>
+        {message}
+      </AppText>
+      <Row gap={4} align="center">
         {onRetry ? (
           <Pressable accessibilityRole="button" hitSlop={8} onPress={onRetry}>
-            <Text style={styles.retry}>{t.inboxComposer.composer.retry}</Text>
+            <AppText variant="footnote" tone="primaryText">
+              {t.inboxComposer.composer.retry}
+            </AppText>
           </Pressable>
         ) : null}
         <IconButton
@@ -48,7 +53,7 @@ export function InlineErrorBanner({ message, onDismiss, onRetry }: InlineErrorBa
         >
           <AppIcon name="xmark" size={20} />
         </IconButton>
-      </View>
-    </View>
+      </Row>
+    </Surface>
   );
 }

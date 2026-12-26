@@ -1,8 +1,9 @@
 import { VoiceOrb } from '@thecharlesponti/waveform-react-native';
 import { useEffect } from 'react';
-import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import t from '~/translations';
 
@@ -18,7 +19,7 @@ export function VoiceDock({ state, onStop, onCancel }: VoiceDockProps) {
   const { primary, primaryForeground, foreground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     row: { alignItems: 'center', flexDirection: 'row', gap: 12, paddingLeft: 14 },
-    label: { color: theme.colors.foreground, flex: 1, fontSize: 16 },
+    label: { flex: 1 },
     stop: {
       alignItems: 'center',
       backgroundColor: theme.colors.primary,
@@ -53,9 +54,9 @@ export function VoiceDock({ state, onStop, onCancel }: VoiceDockProps) {
   return (
     <View style={styles.row} testID="voice-dock">
       <VoiceOrb size={36} state={state} testID="voice-dock-orb" tint={primary} />
-      <Text accessibilityLiveRegion="polite" style={styles.label}>
+      <AppText variant="callout" accessibilityLiveRegion="polite" style={styles.label}>
         {label}
-      </Text>
+      </AppText>
       {state === 'listening' && onCancel ? (
         <Pressable
           accessibilityLabel={t.inboxComposer.composer.cancelRecordingA11y}

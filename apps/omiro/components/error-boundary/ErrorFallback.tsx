@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
-import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
+import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
 
@@ -28,13 +29,7 @@ export function ErrorFallback({
     container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
     content: { width: '100%', maxWidth: 360, alignItems: 'center', gap: 12 },
     message: { lineHeight: 22, textAlign: 'center', color: theme.colors.mutedForeground },
-    debugMessage: {
-      ...theme.textVariants.caption1,
-      fontFamily: fontFamilies.mono,
-      lineHeight: 18,
-      textAlign: 'center',
-      color: theme.colors.tertiary,
-    },
+    debugMessage: { textAlign: 'center' },
     title: { fontWeight: '600', textAlign: 'center', color: theme.colors.foreground },
     title1: theme.textVariants.title1,
     title2: theme.textVariants.title2,
@@ -49,7 +44,11 @@ export function ErrorFallback({
         </Text>
         <Text style={styles.message}>{message}</Text>
 
-        {__DEV__ && debugMessage ? <Text style={styles.debugMessage}>{debugMessage}</Text> : null}
+        {__DEV__ && debugMessage ? (
+          <AppText variant="caption1" tone="tertiary" style={styles.debugMessage}>
+            {debugMessage}
+          </AppText>
+        ) : null}
 
         <Button label={actionLabel} onPress={onAction} variant={buttonVariant} />
       </View>

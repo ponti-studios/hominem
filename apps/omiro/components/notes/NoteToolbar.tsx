@@ -6,6 +6,7 @@ import type { FormatCommand } from '~/components/notes/note-formatting';
 import { useAppTheme, useStyles } from '~/components/theme';
 import AppIcon, { type IconName } from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
+import { Stack } from '~/components/ui/layout';
 import t from '~/translations';
 
 const BAR_HEIGHT = 48;
@@ -62,7 +63,6 @@ function useNoteToolbarStyles() {
       paddingHorizontal: 8,
     },
     container: { alignSelf: 'stretch', backgroundColor: theme.colors.background },
-    spacer: { flex: 1 },
     divider: { backgroundColor: theme.colors.border, height: 20, marginHorizontal: 4, width: 1 },
     active: { backgroundColor: theme.colors.primary },
   }));
@@ -139,7 +139,7 @@ export const NoteToolbar = memo(function NoteToolbar({
               onPress={() => onAction(action.command)}
             />
           ))}
-          <View style={styles.spacer} />
+          <Stack fill />
           <ToolbarButton
             active={showMore}
             disabled={disabled}

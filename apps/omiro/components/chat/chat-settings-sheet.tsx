@@ -1,6 +1,5 @@
 import { BottomSheetModal, BottomSheetScrollView } from '@expo/ui/community/bottom-sheet';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +10,8 @@ import {
 } from '~/components/chat/chat-reply-prefs-section';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { transition } from '~/components/theme/motion';
+import { AppText } from '~/components/ui/app-text';
+import { Row } from '~/components/ui/layout';
 import t from '~/translations';
 
 interface ChatSettingsSheetProps {
@@ -24,8 +25,6 @@ export function ChatSettingsSheet({ visible, onClose }: ChatSettingsSheetProps) 
   const styles = useStyles(() => ({
     sheetContent: { paddingHorizontal: 24 },
     stack: { gap: 24 },
-    titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    sheetTitle: { fontSize: 24, fontWeight: '600' },
   }));
   const modalRef = useRef<BottomSheetModal>(null);
   const [kind, setKind] = useState<ChatReplyPickerKind>('model');
@@ -81,11 +80,11 @@ export function ChatSettingsSheet({ visible, onClose }: ChatSettingsSheetProps) 
           contentContainerStyle={[styles.sheetContent, { paddingBottom: insets.bottom + 24 }]}
         >
           <Animated.View entering={transition.fadeIn} style={styles.stack}>
-            <View style={styles.titleRow}>
-              <Text style={[styles.sheetTitle, { color: textPrimary }]}>
+            <Row align="center" justify="space-between">
+              <AppText variant="title1" style={{ color: textPrimary }}>
                 {t.chat.settings.title}
-              </Text>
-            </View>
+              </AppText>
+            </Row>
             <ChatReplyPrefsSection onOpen={openPicker} />
           </Animated.View>
         </BottomSheetScrollView>

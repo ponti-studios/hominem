@@ -21,7 +21,6 @@ export function NewChatScreen() {
   const initialMessage = seed?.trim() || readNewChatDraft();
   const styles = useStyles((theme) => ({
     container: { backgroundColor: theme.colors.background, flex: 1 },
-    content: { flex: 1 },
   }));
 
   return (
@@ -34,9 +33,9 @@ export function NewChatScreen() {
           headerLeft: () => <NativeMenuButton testID="new-chat-menu-button" />,
         }}
       />
-      <View style={styles.content}>
+      <Stack fill>
         <NewChatGreeting />
-      </View>
+      </Stack>
       <ComposerDock restingInset={restingInset} testID="new-chat-composer-dock">
         <PendingOutboxTurns orderingKey="new-chat" />
         <Composer

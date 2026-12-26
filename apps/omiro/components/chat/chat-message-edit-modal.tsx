@@ -2,7 +2,9 @@ import { Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { Button } from '~/components/ui/button';
+import { Row, Stack } from '~/components/ui/layout';
 import { ModalOverlay } from '~/components/ui/modal-overlay';
+import { Surface } from '~/components/ui/surface';
 import { TextField } from '~/components/ui/text-field';
 import t from '~/translations';
 
@@ -23,19 +25,9 @@ export function MessageEditModal({
 }) {
   const { foreground: textPrimary, background } = useAppTheme().colors;
   const { borderRadii } = useAppTheme();
-  const styles = useStyles((theme) => ({
+  const styles = useStyles(() => ({
     modalContainer: { paddingHorizontal: 20, width: '100%' },
-    modalCard: {
-      backgroundColor: theme.colors.card,
-      borderRadius: theme.borderRadii['2xl'],
-      boxShadow: theme.shadows.float,
-      gap: 14,
-      padding: 20,
-      width: '100%',
-    },
-    modalActions: { flexDirection: 'row', gap: 8 },
-    cancelAction: { flex: 1 },
-    saveAction: { flex: 1 },
+    modalCard: { gap: 14, padding: 20, width: '100%' },
   }));
 
   return (
@@ -46,7 +38,7 @@ export function MessageEditModal({
       position="center"
     >
       <View style={styles.modalContainer}>
-        <View style={styles.modalCard}>
+        <Surface radius="2xl" style={styles.modalCard}>
           <Text style={{ color: textPrimary, fontSize: 20, fontWeight: '600' }}>
             {t.chat.messageEdit.title}
           </Text>
@@ -69,20 +61,20 @@ export function MessageEditModal({
               color: textPrimary,
             }}
           />
-          <View style={styles.modalActions}>
-            <View style={styles.cancelAction}>
+          <Row gap={8}>
+            <Stack fill>
               <Button label={t.chat.messageEdit.cancel} onPress={onCancel} variant="secondary" />
-            </View>
-            <View style={styles.saveAction}>
+            </Stack>
+            <Stack fill>
               <Button
                 label={t.chat.messageEdit.save}
                 onPress={onSave}
                 disabled={!draftMessage.trim() || draftMessage === content}
                 variant="primary"
               />
-            </View>
-          </View>
-        </View>
+            </Stack>
+          </Row>
+        </Surface>
       </View>
     </ModalOverlay>
   );

@@ -1,6 +1,7 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
 
@@ -22,14 +23,9 @@ interface RootHeaderProps {
 
 export function RootHeader({ label, search, onBack, testID }: RootHeaderProps) {
   const { foreground } = useAppTheme().colors;
-  const styles = useStyles((theme) => ({
+  const styles = useStyles(() => ({
     row: { alignItems: 'center', flexDirection: 'row', minHeight: 44 },
-    title: {
-      ...theme.textVariants.headline,
-      color: theme.colors.foreground,
-      flex: 1,
-      textAlign: 'center',
-    },
+    title: { flex: 1, textAlign: 'center' },
     side: { height: 44, width: 44 },
   }));
   return (
@@ -47,9 +43,9 @@ export function RootHeader({ label, search, onBack, testID }: RootHeaderProps) {
           tintColor={foreground}
         />
       </IconButton>
-      <Text accessibilityRole="header" style={styles.title}>
+      <AppText variant="headline" accessibilityRole="header" style={styles.title}>
         {label}
-      </Text>
+      </AppText>
       {search ? (
         <IconButton
           accessibilityLabel={search.open ? 'Close search' : search.label}

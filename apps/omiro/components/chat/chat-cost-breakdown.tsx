@@ -4,6 +4,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { hairline, useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
+import { Stack, Row } from '~/components/ui/layout';
 import { Surface } from '~/components/ui/surface';
 import { useChatCost } from '~/services/chat/use-chat-cost';
 import t from '~/translations';
@@ -44,9 +45,7 @@ function formatTokens(value: number): string {
 
 function useChatCostStyles() {
   return useStyles(() => ({
-    stack: { gap: 16 },
     summaryCard: { gap: 4, padding: 16 },
-    metricsRow: { flexDirection: 'row', gap: 8 },
     metricCard: { flex: 1, gap: 2, paddingHorizontal: 12, paddingVertical: 10 },
     modelList: { overflow: 'hidden' },
     modelRow: {
@@ -76,7 +75,7 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
         : t.chat.cost.succeeded(data.succeededCount);
 
   return (
-    <View style={styles.stack} testID="chat-cost-breakdown">
+    <Stack gap={16} testID="chat-cost-breakdown">
       <Surface radius="sm" shadow={false} style={styles.summaryCard}>
         <AppText variant="overline" tone="mutedForeground">
           {t.chat.cost.totalCost}
@@ -92,7 +91,7 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
         </AppText>
       </Surface>
 
-      <View style={styles.metricsRow}>
+      <Row gap={8}>
         <Surface radius="sm" shadow={false} style={styles.metricCard}>
           <AppText variant="overline" tone="mutedForeground">
             {t.chat.cost.tokens}
@@ -115,9 +114,9 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
             {requestsDetail}
           </AppText>
         </Surface>
-      </View>
+      </Row>
 
-      <View style={styles.stack}>
+      <Stack gap={16}>
         <AppText variant="overline" tone="mutedForeground">
           {t.chat.cost.byModel}
         </AppText>
@@ -159,8 +158,8 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
             {t.chat.cost.missingPricing(missingPricing)}
           </AppText>
         ) : null}
-      </View>
-    </View>
+      </Stack>
+    </Stack>
   );
 }
 
@@ -198,11 +197,11 @@ export function ChatCostBreakdown({ chatId }: { chatId: string }) {
   }
 
   return (
-    <View style={styles.stack}>
+    <Stack gap={16}>
       <AppText variant="footnote" tone="mutedForeground">
         {t.chat.cost.description}
       </AppText>
       <BreakdownBody data={query.data} />
-    </View>
+    </Stack>
   );
 }

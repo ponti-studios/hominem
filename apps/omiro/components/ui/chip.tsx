@@ -1,6 +1,7 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 
 import AppIcon, { type IconName } from './icon';
 import { PressableScale } from './pressable-scale';
@@ -26,7 +27,6 @@ export function Chip({ icon, label, onPress, testID, tone = 'tonal' }: ChipProps
       paddingHorizontal: 14,
       paddingVertical: 8,
     },
-    label: { ...theme.textVariants.chip },
   }));
   const surface =
     tone === 'selected'
@@ -40,9 +40,9 @@ export function Chip({ icon, label, onPress, testID, tone = 'tonal' }: ChipProps
   const content = (
     <>
       {icon ? <AppIcon name={icon} size={15} tintColor={color} /> : null}
-      <Text numberOfLines={1} style={[styles.label, { color }]}>
+      <AppText variant="chip" numberOfLines={1} style={{ color }}>
         {label}
-      </Text>
+      </AppText>
     </>
   );
 

@@ -2,10 +2,11 @@ import { useApiClient } from '@hominem/rpc/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
-import { ActivityIndicator, Alert, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, View } from 'react-native';
 
 import { SectionLabel, SettingsGroup, SettingsRow } from '~/components/settings/SettingsRow';
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import t from '~/translations';
 
@@ -59,8 +60,8 @@ export function TelegramSection() {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const { tertiary: tertiaryColor } = useAppTheme().colors;
-  const styles = useStyles((theme) => ({
-    disclosure: { paddingHorizontal: 16, fontSize: 12, color: theme.colors.mutedForeground },
+  const styles = useStyles(() => ({
+    disclosure: { paddingHorizontal: 16 },
   }));
   const connection = useQuery({
     queryKey: telegramConnectionKey,
@@ -148,7 +149,9 @@ export function TelegramSection() {
         />
       </SettingsGroup>
       <View>
-        <Text style={styles.disclosure}>{t.settings.telegram.privacyDisclosure}</Text>
+        <AppText variant="caption1" tone="mutedForeground" style={styles.disclosure}>
+          {t.settings.telegram.privacyDisclosure}
+        </AppText>
       </View>
     </View>
   );

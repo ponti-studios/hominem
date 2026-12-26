@@ -2,8 +2,10 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
+import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import AppIcon, { type IconName } from '~/components/ui/icon';
+import { Row } from '~/components/ui/layout';
 import { TextField } from '~/components/ui/text-field';
 import t from '~/translations';
 
@@ -37,10 +39,8 @@ export function InlineEnhanceTray({
   const { destructiveSubtle, foreground, secondary, muted, accent } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     container: { gap: 12, marginVertical: 12 },
-    actions: { flexDirection: 'row', gap: 10 },
     action: { flex: 1 },
     errorText: { color: theme.colors.destructive, lineHeight: 16 },
-    suggestionRow: { flexDirection: 'row', gap: 8 },
     suggestion: {
       alignItems: 'center',
       borderCurve: 'continuous',
@@ -50,7 +50,6 @@ export function InlineEnhanceTray({
       height: 64,
       justifyContent: 'center',
     },
-    suggestionLabel: { color: theme.colors.foreground, fontSize: 14, fontWeight: '600' },
     input: {
       backgroundColor: theme.colors.background,
       borderCurve: 'continuous',
@@ -71,7 +70,7 @@ export function InlineEnhanceTray({
 
   return (
     <View style={styles.container}>
-      <View style={styles.suggestionRow}>
+      <Row gap={8}>
         {t.enhance.suggestions.map((suggestion) => (
           <Pressable
             accessibilityLabel={suggestion}
@@ -82,10 +81,10 @@ export function InlineEnhanceTray({
             style={[styles.suggestion, { backgroundColor: tints[suggestion] }]}
           >
             <AppIcon name={suggestionIcons[suggestion]} size={22} tintColor={foreground} />
-            <Text style={styles.suggestionLabel}>{suggestion}</Text>
+            <AppText variant="chip">{suggestion}</AppText>
           </Pressable>
         ))}
-      </View>
+      </Row>
 
       <TextField
         value={instruction}
@@ -97,7 +96,7 @@ export function InlineEnhanceTray({
         editable={!isEnhancing}
       />
 
-      <View style={styles.actions}>
+      <Row gap={10}>
         <Button
           label={t.enhance.cancel}
           onPress={onCancel}
@@ -113,7 +112,7 @@ export function InlineEnhanceTray({
           style={styles.action}
           variant="primary"
         />
-      </View>
+      </Row>
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
     </View>

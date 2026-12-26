@@ -1,8 +1,10 @@
 import type { ChartBlock, ChartUnit } from '@hominem/chat';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
+import { Row, Stack } from '~/components/ui/layout';
+import { Surface } from '~/components/ui/surface';
 
 import { formatBlockValue } from './format';
 
@@ -15,30 +17,19 @@ function formatPoint(value: number, unit: ChartUnit): string {
 
 /** Horizontal bars: a long label gets its own line, at any text size. */
 export function ChartBlockView({ block }: { block: ChartBlock }) {
-  const styles = useStyles((theme) => ({
-    card: {
-      backgroundColor: theme.colors.card,
-      borderColor: theme.colors.border,
-      borderRadius: theme.borderRadii.lg,
-      borderWidth: 1,
-      paddingHorizontal: 16,
-      paddingVertical: 16,
-      gap: 16,
-    },
-    header: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  const styles = useStyles(() => ({
+    card: { paddingHorizontal: 16, paddingVertical: 16, gap: 16 },
     heading: { flexGrow: 1, flexShrink: 1 },
-    bar: { gap: 4 },
-    labels: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
-    label: { ...theme.textVariants.body, color: theme.colors.foreground, flexShrink: 1 },
-    fill: { backgroundColor: theme.colors.primary, borderRadius: 4, height: 8, minWidth: 4 },
+    label: { flexShrink: 1 },
+    fill: { height: 8, minWidth: 4 },
   }));
   const { title, subtitle, total, unit, series } = block.data;
   const [{ points }] = series;
   const largest = Math.max(...points.map((point) => point.y));
 
   return (
-    <View style={styles.card} testID="block-chart">
-      <View style={styles.header}>
+    <Surface shadow={false} style={styles.card} testID="block-chart">
+      <Row gap={12} wrap>
         <View style={styles.heading}>
           <AppText variant="headline" accessibilityRole="header">
             {title}
@@ -50,25 +41,32 @@ export function ChartBlockView({ block }: { block: ChartBlock }) {
           ) : null}
         </View>
         {total ? <AppText variant="headline">{formatBlockValue(total)}</AppText> : null}
-      </View>
+      </Row>
       {points.map((point, index) => {
         const value = formatPoint(point.y, unit);
         return (
-          <View
+          <Stack
+            gap={4}
             accessible
             accessibilityLabel={`${point.x}, ${value}`}
             key={index}
-            style={styles.bar}
             testID={`block-bar-${index}`}
           >
-            <View style={styles.labels}>
-              <Text style={styles.label}>{point.x}</Text>
+            <Row gap={8} justify="space-between" wrap>
+              <AppText variant="body" style={styles.label}>
+                {point.x}
+              </AppText>
               <AppText variant="body">{value}</AppText>
-            </View>
-            <View style={[styles.fill, { width: `${largest ? (point.y / largest) * 100 : 0}%` }]} />
-          </View>
+            </Row>
+            <Surface
+              radius="sm"
+              tone="primary"
+              shadow={false}
+              style={[styles.fill, { width: `${largest ? (point.y / largest) * 100 : 0}%` }]}
+            />
+          </Stack>
         );
       })}
-    </View>
+    </Surface>
   );
 }

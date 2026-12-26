@@ -1,12 +1,13 @@
 import type { KitchenStock, KitchenUnit } from '@hominem/rpc/types';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput } from 'react-native';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { BottomSheet } from '~/components/ui/bottom-sheet';
 import { Button } from '~/components/ui/button';
 import { Chip } from '~/components/ui/chip';
+import { Row, Stack } from '~/components/ui/layout';
 import { useKitchenEdits, type KitchenEdit } from '~/services/health/use-health-kitchen';
 
 import { parseKitchenAmount, slugify } from './health-tools';
@@ -31,7 +32,6 @@ function Stepper({
 }) {
   const { foreground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
-    row: { alignItems: 'center', flexDirection: 'row', gap: 20, justifyContent: 'center' },
     button: {
       alignItems: 'center',
       backgroundColor: theme.colors.secondary,
@@ -56,7 +56,7 @@ function Stepper({
     onChange(String(Math.max(0, Number((base + direction * step).toFixed(4)))));
   };
   return (
-    <View style={styles.row}>
+    <Row gap={20} align="center" justify="center">
       <Pressable
         accessibilityLabel="Less"
         accessibilityRole="button"
@@ -85,7 +85,7 @@ function Stepper({
       >
         <AppText variant="title2">+</AppText>
       </Pressable>
-    </View>
+    </Row>
   );
 }
 
@@ -158,9 +158,6 @@ function NewStockFields({
   onUnitChange: (unit: KitchenUnit) => void;
   unit: KitchenUnit;
 }) {
-  const styles = useStyles(() => ({
-    units: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  }));
   return (
     <>
       <HealthGroup>
@@ -173,7 +170,7 @@ function NewStockFields({
           value={name}
         />
       </HealthGroup>
-      <View style={styles.units}>
+      <Row gap={8} wrap>
         {UNITS.map((candidate) => (
           <Chip
             key={candidate}
@@ -183,7 +180,7 @@ function NewStockFields({
             tone={unit === candidate ? 'selected' : 'tonal'}
           />
         ))}
-      </View>
+      </Row>
     </>
   );
 }
@@ -228,12 +225,7 @@ function SheetBody({
   const activeUnit = item ? item.unit : unit;
   const edits = useKitchenEdits();
   const styles = useStyles((theme) => ({
-    body: { gap: 16 },
-    result: {
-      ...theme.textVariants.subhead,
-      color: theme.colors.mutedForeground,
-      textAlign: 'center',
-    },
+    result: { textAlign: 'center' },
     resultValue: { color: theme.colors.foreground, fontWeight: '600' },
   }));
 
@@ -261,7 +253,7 @@ function SheetBody({
   };
 
   return (
-    <View style={styles.body}>
+    <Stack gap={16}>
       <AppText variant="title2">{item ? item.name : 'New item'}</AppText>
       {error ? <HealthNotice>{error}</HealthNotice> : null}
       {item ? (
@@ -271,9 +263,9 @@ function SheetBody({
       )}
       <Stepper onChange={setQty} step={stepFor(activeUnit)} value={qty} />
       {item && valid ? (
-        <Text style={styles.result}>
+        <AppText variant="subhead" tone="mutedForeground" style={styles.result}>
           {item.quantity} → <Text style={styles.resultValue}>{`${after} ${item.unit}`}</Text>
-        </Text>
+        </AppText>
       ) : null}
       <Button
         disabled={busy || !canSave}
@@ -285,6 +277,6 @@ function SheetBody({
         size="lg"
         testID="health-kitchen-save-stock"
       />
-    </View>
+    </Stack>
   );
 }

@@ -1,6 +1,7 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 
 interface TaskSectionHeaderProps {
   title: string;
@@ -8,27 +9,24 @@ interface TaskSectionHeaderProps {
 }
 
 export function TaskSectionHeader({ title, detail }: TaskSectionHeaderProps) {
-  const styles = useStyles((theme) => ({
+  const styles = useStyles(() => ({
     row: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       paddingHorizontal: 4,
       paddingTop: 10,
     },
-    title: {
-      ...theme.textVariants.overline,
-      color: theme.colors.mutedForeground,
-    },
-    detail: {
-      ...theme.textVariants.footnote,
-      color: theme.colors.mutedForeground,
-      fontWeight: '600',
-    },
   }));
   return (
     <View style={styles.row}>
-      <Text style={styles.title}>{title}</Text>
-      {detail ? <Text style={styles.detail}>{detail}</Text> : null}
+      <AppText variant="overline" tone="mutedForeground">
+        {title}
+      </AppText>
+      {detail ? (
+        <AppText variant="footnote" tone="mutedForeground">
+          {detail}
+        </AppText>
+      ) : null}
     </View>
   );
 }

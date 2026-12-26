@@ -1,9 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { InlineEnhanceTray } from '~/components/ai/InlineEnhanceTray';
 import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
+import { Stack } from '~/components/ui/layout';
 import { consumeActiveEnhanceSession } from '~/services/ai/active-enhance-session';
 import { useTextEnhance } from '~/services/ai/use-text-enhance';
 import t from '~/translations';
@@ -14,15 +16,9 @@ export default function EnhanceSheetScreen() {
   const { enhance, isEnhancing } = useTextEnhance();
   const [instruction, setInstruction] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const styles = useStyles((theme) => ({
+  const styles = useStyles(() => ({
     container: { flex: 1, paddingHorizontal: 20, paddingTop: 28 },
-    header: { alignItems: 'center', gap: 6 },
-    title: { ...theme.textVariants.headline, color: theme.colors.foreground, fontSize: 20 },
-    subtitle: {
-      ...theme.textVariants.subhead,
-      color: theme.colors.mutedForeground,
-      textAlign: 'center',
-    },
+    subtitle: { textAlign: 'center' },
   }));
 
   const runEnhance = useCallback(
@@ -49,10 +45,12 @@ export default function EnhanceSheetScreen() {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>{t.enhance.title}</Text>
-        <Text style={styles.subtitle}>{t.enhance.subtitle}</Text>
-      </View>
+      <Stack gap={6} align="center">
+        <AppText variant="title2">{t.enhance.title}</AppText>
+        <AppText variant="subhead" tone="mutedForeground" style={styles.subtitle}>
+          {t.enhance.subtitle}
+        </AppText>
+      </Stack>
       <InlineEnhanceTray
         instruction={instruction}
         onInstructionChange={setInstruction}

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import {
-  Text,
   View,
   type AccessibilityActionEvent,
   type AccessibilityActionInfo,
@@ -10,6 +9,8 @@ import {
 } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
+import { Stack } from '~/components/ui/layout';
 import { PressableRow } from '~/components/ui/pressable-row';
 
 interface ListRowProps {
@@ -66,15 +67,6 @@ export function ListRow({
     leading: { width: 24 } satisfies ViewStyle,
     alignTop: { alignSelf: 'flex-start' } satisfies ViewStyle,
     content: { flex: 1, gap: 2, minWidth: 0 } satisfies ViewStyle,
-    title: {
-      ...currentTheme.textVariants.body,
-      color: currentTheme.colors.foreground,
-    } satisfies TextStyle,
-    subtitle: {
-      ...currentTheme.textVariants.caption1,
-      color: currentTheme.colors.mutedForeground,
-    } satisfies TextStyle,
-    trailing: { alignItems: 'center', justifyContent: 'center' } satisfies ViewStyle,
   }));
   return (
     <PressableRow
@@ -92,20 +84,25 @@ export function ListRow({
         </View>
       ) : null}
       <View style={[styles.content, leadingAlign === 'top' && styles.alignTop]}>
-        <Text
+        <AppText
+          variant="body"
           ellipsizeMode="tail"
           numberOfLines={titleNumberOfLines}
-          style={[styles.title, titleStyle]}
+          style={titleStyle}
         >
           {title}
-        </Text>
+        </AppText>
         {subtitle ? (
-          <Text ellipsizeMode="tail" numberOfLines={1} style={styles.subtitle}>
+          <AppText variant="caption1" tone="mutedForeground" ellipsizeMode="tail" numberOfLines={1}>
             {subtitle}
-          </Text>
+          </AppText>
         ) : null}
       </View>
-      {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
+      {trailing ? (
+        <Stack align="center" justify="center">
+          {trailing}
+        </Stack>
+      ) : null}
     </PressableRow>
   );
 }

@@ -1,9 +1,10 @@
 import DateTimePicker from '@expo/ui/community/datetime-picker';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
+import { AppText } from '~/components/ui/app-text';
 import { BottomSheet } from '~/components/ui/bottom-sheet';
 import AppIcon from '~/components/ui/icon';
 import type { TaskListItem } from '~/services/tasks/task-types';
@@ -27,12 +28,7 @@ export function MoveSheet({ task, onClose, onMove }: MoveSheetProps) {
   }
   const shown = task ?? lastTask;
   const styles = useStyles((theme) => ({
-    title: {
-      ...theme.textVariants.title2,
-      color: theme.colors.foreground,
-      paddingBottom: 6,
-      textAlign: 'center',
-    },
+    title: { paddingBottom: 6, textAlign: 'center' },
     row: {
       alignItems: 'center',
       borderBottomColor: theme.colors.border,
@@ -52,9 +48,8 @@ export function MoveSheet({ task, onClose, onMove }: MoveSheetProps) {
       width: 40,
     },
     tilePick: { backgroundColor: theme.colors.accent },
-    label: { ...theme.textVariants.headline, color: theme.colors.foreground, flex: 1 },
-    pickLabel: { ...theme.textVariants.headline, color: theme.colors.primaryText, flex: 1 },
-    detail: { ...theme.textVariants.footnote, color: mutedForeground, fontWeight: '600' },
+    label: { flex: 1 },
+    pickLabel: { flex: 1 },
     picker: { alignItems: 'center', paddingTop: 8 },
   }));
 
@@ -67,7 +62,9 @@ export function MoveSheet({ task, onClose, onMove }: MoveSheetProps) {
   return (
     <BottomSheet onClose={onClose} testID="move-sheet" visible={task !== null}>
       <View>
-        <Text style={styles.title}>Move to</Text>
+        <AppText variant="title2" style={styles.title}>
+          Move to
+        </AppText>
         {moveOptions().map((option) => (
           <Pressable
             accessibilityRole="button"
@@ -79,8 +76,12 @@ export function MoveSheet({ task, onClose, onMove }: MoveSheetProps) {
             <View style={styles.tile}>
               <AppIcon name="calendar" size={20} tintColor={mutedForeground} />
             </View>
-            <Text style={styles.label}>{option.label}</Text>
-            <Text style={styles.detail}>{option.detail}</Text>
+            <AppText variant="headline" style={styles.label}>
+              {option.label}
+            </AppText>
+            <AppText variant="footnote" tone="mutedForeground">
+              {option.detail}
+            </AppText>
           </Pressable>
         ))}
         <Pressable
@@ -97,7 +98,9 @@ export function MoveSheet({ task, onClose, onMove }: MoveSheetProps) {
           <View style={[styles.tile, styles.tilePick]}>
             <AppIcon name="calendar" size={20} tintColor={primary} />
           </View>
-          <Text style={styles.pickLabel}>Pick a date</Text>
+          <AppText variant="headline" tone="primaryText" style={styles.pickLabel}>
+            Pick a date
+          </AppText>
         </Pressable>
         {picking ? (
           <View style={styles.picker}>

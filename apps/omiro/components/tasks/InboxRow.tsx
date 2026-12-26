@@ -1,6 +1,5 @@
-import { Text } from 'react-native';
-
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import { PressableRow } from '~/components/ui/pressable-row';
 
@@ -23,12 +22,7 @@ export function InboxRow({ count, onPress }: InboxRowProps) {
       minHeight: 56,
       paddingVertical: 10,
     },
-    label: {
-      ...theme.textVariants.headline,
-      color: theme.colors.foreground,
-      flex: 1,
-      fontWeight: '500',
-    },
+    label: { flex: 1 },
   }));
   return (
     <PressableRow
@@ -38,7 +32,7 @@ export function InboxRow({ count, onPress }: InboxRowProps) {
       testID="tasks-inbox-row"
     >
       <AppIcon name="tray" size={20} tintColor={mutedForeground} />
-      <Text style={styles.label}>{`${count} to place`}</Text>
+      <AppText variant="headline" style={styles.label}>{`${count} to place`}</AppText>
       <AppIcon name="chevron.right" size={16} tintColor={foreground} />
     </PressableRow>
   );

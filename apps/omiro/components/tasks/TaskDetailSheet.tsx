@@ -1,13 +1,15 @@
 import { taskSuggestions } from '@hominem/rpc/task-change';
 import { useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import { BottomSheet } from '~/components/ui/bottom-sheet';
 import { Checkbox } from '~/components/ui/checkbox';
 import { Chip } from '~/components/ui/chip';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
+import { Row } from '~/components/ui/layout';
 import { taskDurationMinutes, type TaskListItem } from '~/services/tasks/task-types';
 import { useTaskComplete } from '~/services/tasks/use-task-complete';
 import { useTaskDelete } from '~/services/tasks/use-task-delete';
@@ -27,15 +29,14 @@ interface TaskDetailSheetProps {
 }
 
 function TaskMetaChips({ task }: { task: TaskListItem }) {
-  const styles = useStyles(() => ({ chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } }));
   const timeLabel = taskTimeLabel(task);
   const minutes = taskDurationMinutes(task);
   return (
-    <View style={styles.chips}>
+    <Row gap={8} wrap>
       <Chip icon="calendar" label={timeLabel ?? 'No day yet'} />
       {minutes ? <Chip icon="clock" label={`${minutes} min`} /> : null}
       {task.listTitle ? <Chip icon="list.bullet" label={task.listTitle} /> : null}
-    </View>
+    </Row>
   );
 }
 
@@ -54,11 +55,10 @@ function TaskDetailActions({
 }) {
   const colors = useAppTheme().colors;
   const styles = useStyles((theme) => ({
-    actions: { flexDirection: 'row', gap: 12 },
     round: { borderRadius: theme.borderRadii.pill },
   }));
   return (
-    <View style={styles.actions}>
+    <Row gap={12}>
       <IconButton
         accessibilityLabel={completed ? 'Undo' : 'Done'}
         onPress={onToggle}
@@ -92,7 +92,7 @@ function TaskDetailActions({
       >
         <AppIcon name="trash" size={20} tintColor={colors.destructiveText} />
       </IconButton>
-    </View>
+    </Row>
   );
 }
 
@@ -113,14 +113,11 @@ function TaskDetailBody({
   const remove = useTaskDelete();
   const update = useTaskUpdate();
   const styles = useStyles((theme) => ({
-    titleRow: { alignItems: 'center', flexDirection: 'row', gap: 14 },
-    title: { ...theme.textVariants.title1, color: theme.colors.foreground, flex: 1 },
+    title: { flex: 1 },
     notes: {
-      ...theme.textVariants.body,
       backgroundColor: theme.colors.background,
       borderCurve: 'continuous',
       borderRadius: theme.borderRadii.xl,
-      color: theme.colors.foreground,
       padding: 16,
     },
     scroll: { flexGrow: 0, flexShrink: 1 },
@@ -154,14 +151,16 @@ function TaskDetailBody({
       showsVerticalScrollIndicator={false}
       style={styles.scroll}
     >
-      <View style={styles.titleRow}>
+      <Row gap={14} align="center">
         <Checkbox
           accessibilityLabel={completed ? 'Mark task incomplete' : 'Mark task complete'}
           checked={completed}
           onToggle={toggle}
         />
-        <Text style={styles.title}>{task.title}</Text>
-      </View>
+        <AppText variant="title1" style={styles.title}>
+          {task.title}
+        </AppText>
+      </Row>
       <TaskMetaChips task={task} />
       <TaskLocationField
         key={task.id}
@@ -176,7 +175,11 @@ function TaskDetailBody({
         }}
         value={task.location ?? ''}
       />
-      {task.notes ? <Text style={styles.notes}>{task.notes}</Text> : null}
+      {task.notes ? (
+        <AppText variant="body" style={styles.notes}>
+          {task.notes}
+        </AppText>
+      ) : null}
       <TaskDetailActions
         completed={completed}
         onDelete={confirmDelete}

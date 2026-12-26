@@ -4,7 +4,7 @@ import { useApiClient } from '@hominem/rpc/react';
 import { isObject } from '@hominem/utils';
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { ChatGenerationFailedBar, getToolCallPhase, ToolApprovalContext } from '~/components/chat';
@@ -21,6 +21,7 @@ import { ChatScreenMessageList } from '~/components/inbox/ChatScreenMessageList'
 import { NativeMenuButton } from '~/components/navigation/native-menu-button';
 import { PerfProfiler } from '~/components/perf/perf-profiler';
 import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
 import { useChatData } from '~/hooks/use-chat-data';
@@ -82,7 +83,6 @@ function getListStatus({
 function useChatScreenStyles() {
   return useStyles((theme) => ({
     container: { flex: 1 },
-    body: { flex: 1 },
     dockFloat: { bottom: 0, left: 0, position: 'absolute', right: 0 },
     offlineIndicator: {
       backgroundColor: theme.colors.muted,
@@ -91,11 +91,7 @@ function useChatScreenStyles() {
       paddingHorizontal: 16,
       paddingVertical: 8,
     },
-    offlineText: {
-      ...theme.textVariants.footnote,
-      textAlign: 'center',
-      color: theme.colors.mutedForeground,
-    },
+    offlineText: { textAlign: 'center' },
   }));
 }
 
@@ -293,10 +289,12 @@ export function ChatScreen({ id }: { id: string }) {
             style={styles.offlineIndicator}
             testID="chat-offline-indicator"
           >
-            <Text style={styles.offlineText}>{t.chat.offlineIndicator}</Text>
+            <AppText variant="footnote" tone="mutedForeground" style={styles.offlineText}>
+              {t.chat.offlineIndicator}
+            </AppText>
           </View>
         ) : null}
-        <View style={styles.body}>
+        <Stack fill>
           <PerfProfiler id="chat-message-list">
             <ToolApprovalContext value={toolApproval}>
               <ChatScreenMessageList
@@ -340,7 +338,7 @@ export function ChatScreen({ id }: { id: string }) {
               chatSend={chatSend}
             />
           </View>
-        </View>
+        </Stack>
       </KeyboardAvoidingView>
     </>
   );

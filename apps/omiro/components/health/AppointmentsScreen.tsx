@@ -1,7 +1,7 @@
 import type { HealthAppointment } from '@hominem/rpc/types';
 import { Stack, useRouter } from 'expo-router';
 import { useRef } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -46,11 +46,7 @@ function VisitRow({
       paddingVertical: 8,
     },
     date: { alignItems: 'center', width: 44 },
-    day: {
-      ...theme.textVariants.title2,
-      color: theme.colors.foreground,
-      fontVariant: ['tabular-nums'],
-    },
+    day: { fontVariant: ['tabular-nums'] },
     text: { flex: 1, gap: 1, minWidth: 0 },
     remove: {
       alignItems: 'center',
@@ -76,7 +72,9 @@ function VisitRow({
           <AppText variant="overline" tone="tertiary">
             {block.weekday.toUpperCase()}
           </AppText>
-          <Text style={styles.day}>{block.day}</Text>
+          <AppText variant="title2" style={styles.day}>
+            {block.day}
+          </AppText>
         </View>
       ) : null}
       <View style={styles.text}>

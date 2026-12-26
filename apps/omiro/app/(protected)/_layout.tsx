@@ -29,7 +29,6 @@ function ProtectedShell() {
   const { background } = useAppTheme().colors;
   const headerOptions = useNativeHeaderOptions();
   const styles = useStyles((theme) => ({
-    bootstrapContainer: { flex: 1 },
     lockScreen: {
       alignItems: 'center',
       backgroundColor: theme.colors.background,
@@ -38,8 +37,6 @@ function ProtectedShell() {
       justifyContent: 'center',
     },
     unlockButtonContainer: { minWidth: 160 },
-    container: { flex: 1 },
-    stackContainer: { flex: 1 },
   }));
   const { isPending, isSignedIn } = useAuth();
   const { isUnlocked, authenticate } = useAppLock();
@@ -71,7 +68,7 @@ function ProtectedShell() {
   }
 
   if (!isSignedIn) {
-    return <View testID="protected-bootstrap" style={styles.bootstrapContainer} />;
+    return <Stack fill testID="protected-bootstrap" />;
   }
 
   if (!isUnlocked) {
@@ -102,9 +99,9 @@ function ProtectedShell() {
           <TaskSyncProvider>
             <SystemLinks />
             <WatchBridgeProvider />
-            <View style={styles.container}>
+            <Stack fill>
               <SideDrawer>
-                <View style={styles.stackContainer}>
+                <Stack fill>
                   <Stack
                     screenOptions={{ ...screenOptions, ...headerOptions, headerLargeTitle: false }}
                   >
@@ -156,9 +153,9 @@ function ProtectedShell() {
                       }}
                     />
                   </Stack>
-                </View>
+                </Stack>
               </SideDrawer>
-            </View>
+            </Stack>
           </TaskSyncProvider>
         </ApiProvider>
       </OutboxProvider>

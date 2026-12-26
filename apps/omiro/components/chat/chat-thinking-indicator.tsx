@@ -1,6 +1,6 @@
 import { ShimmerText as KitShimmerText } from '@ponti-studios/ui/native/motion';
 import { useEffect } from 'react';
-import { View, type TextStyle } from 'react-native';
+import { type TextStyle } from 'react-native';
 import Animated, {
   cancelAnimation,
   interpolate,
@@ -13,6 +13,7 @@ import Animated, {
 import { useAppTheme, useStyles } from '~/components/theme';
 import { easing, loop, rowMotion } from '~/components/theme/motion';
 import { AppLogo } from '~/components/ui/app-logo';
+import { Row } from '~/components/ui/layout';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import t from '~/translations';
 
@@ -56,7 +57,6 @@ function ThinkingLogo({ reduced }: { reduced: boolean }) {
 export function ChatThinkingIndicator() {
   const styles = useStyles((theme) => ({
     container: { alignSelf: 'stretch' },
-    row: { alignItems: 'center', flexDirection: 'row', gap: 10 },
     label: { color: theme.colors.mutedForeground, fontSize: 15 },
   }));
   const reducedMotion = useReducedMotion();
@@ -70,14 +70,14 @@ export function ChatThinkingIndicator() {
       style={styles.container}
       testID="chat-assistant-activity"
     >
-      <View style={styles.row}>
+      <Row gap={10} align="center">
         <ThinkingLogo reduced={reducedMotion} />
         <KitShimmerText
           fadeColor={background}
           label={t.chat.generation.thinking}
           style={styles.label}
         />
-      </View>
+      </Row>
     </Animated.View>
   );
 }

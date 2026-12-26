@@ -27,11 +27,7 @@ function CardButton({ disabled, label, onPress, primary }: CardButtonProps) {
       paddingHorizontal: 20,
     },
     primary: { backgroundColor: theme.colors.background },
-    label: {
-      ...theme.textVariants.subhead,
-      color: primary ? theme.colors.foreground : theme.colors.background,
-      fontWeight: primary ? '600' : '400',
-    },
+    label: { color: primary ? theme.colors.foreground : theme.colors.background },
   }));
   return (
     <PressableScale
@@ -41,7 +37,9 @@ function CardButton({ disabled, label, onPress, primary }: CardButtonProps) {
       style={[styles.button, primary ? styles.primary : null]}
       testID={`task-reply-${label}`}
     >
-      <Text style={styles.label}>{label}</Text>
+      <AppText variant="subhead" style={styles.label}>
+        {label}
+      </AppText>
     </PressableScale>
   );
 }

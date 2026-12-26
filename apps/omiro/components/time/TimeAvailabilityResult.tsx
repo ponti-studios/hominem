@@ -1,8 +1,8 @@
-import { Text, View } from 'react-native';
-
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
+import { Stack } from '~/components/ui/layout';
 import { PressableScale } from '~/components/ui/pressable-scale';
+import { Surface } from '~/components/ui/surface';
 import { formatClockTime } from '~/services/date/format-date';
 
 import { formatDateTime } from './time-result-formatters';
@@ -36,18 +36,7 @@ export function TimeAvailabilityResult({
       paddingHorizontal: 16,
       paddingVertical: 12,
     },
-    optionBody: { flex: 1 },
-    pick: {
-      backgroundColor: theme.colors.primary,
-      borderRadius: theme.borderRadii.pill,
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-    },
-    pickLabel: {
-      ...theme.textVariants.subhead,
-      color: theme.colors.primaryForeground,
-      fontWeight: '600',
-    },
+    pick: { paddingHorizontal: 16, paddingVertical: 8 },
   }));
   const shown = openings.slice(0, 3);
 
@@ -64,16 +53,18 @@ export function TimeAvailabilityResult({
           style={styles.option}
           testID="time-availability-opening"
         >
-          <View style={styles.optionBody}>
+          <Stack fill>
             <AppText variant="headline">{formatDateTime(opening.start)}</AppText>
             <AppText variant="subhead" tone="mutedForeground">
               {minutesBetween(opening.start, opening.end)} min · until{' '}
               {formatClockTime(opening.end)}
             </AppText>
-          </View>
-          <View style={styles.pick}>
-            <Text style={styles.pickLabel}>Pick</Text>
-          </View>
+          </Stack>
+          <Surface radius="pill" tone="primary" shadow={false} style={styles.pick}>
+            <AppText variant="subhead" tone="primaryForeground">
+              Pick
+            </AppText>
+          </Surface>
         </PressableScale>
       ))}
       <CancelRow onCancel={onCancel} testID="time-availability-cancel" />

@@ -1,8 +1,9 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Reanimated from 'react-native-reanimated';
 
-import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
+import { useAppTheme, useStyles } from '~/components/theme';
 import { transition } from '~/components/theme/motion';
+import { AppText } from '~/components/ui/app-text';
 
 import { Button } from './button';
 import AppIcon, { type IconName } from './icon';
@@ -28,21 +29,8 @@ function EmptyState({ action, description, icon, title }: EmptyStateProps) {
       justifyContent: 'center',
       width: 56,
     },
-    title: {
-      color: theme.colors.foreground,
-      fontFamily: fontFamilies.sans,
-      fontSize: 20,
-      fontWeight: '600',
-      marginTop: 8,
-      textAlign: 'center',
-    },
-    description: {
-      color: theme.colors.mutedForeground,
-      fontFamily: fontFamilies.sans,
-      fontSize: 16,
-      lineHeight: 22,
-      textAlign: 'center',
-    },
+    title: { marginTop: 8, textAlign: 'center' },
+    description: { textAlign: 'center' },
   }));
 
   return (
@@ -53,8 +41,14 @@ function EmptyState({ action, description, icon, title }: EmptyStateProps) {
             <AppIcon name={icon} size={24} tintColor={colors.foreground} />
           </View>
         ) : null}
-        <Text style={styles.title}>{title}</Text>
-        {description ? <Text style={styles.description}>{description}</Text> : null}
+        <AppText variant="title2" style={styles.title}>
+          {title}
+        </AppText>
+        {description ? (
+          <AppText variant="callout" tone="mutedForeground" style={styles.description}>
+            {description}
+          </AppText>
+        ) : null}
         {action ? <Button label={action.label} onPress={action.onPress} variant="primary" /> : null}
       </View>
     </Reanimated.View>

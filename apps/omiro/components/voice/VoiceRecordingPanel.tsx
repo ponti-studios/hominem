@@ -14,7 +14,9 @@ import { ComposerSendButton } from '~/components/composer/ComposerSendButton';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { easing, loop } from '~/components/theme/motion';
 import { borderRadii } from '~/components/theme/tokens';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
+import { Stack, Row } from '~/components/ui/layout';
 import { useElapsedTimer } from '~/components/voice/useElapsedTimer';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import t from '~/translations';
@@ -42,10 +44,8 @@ export function VoiceRecordingPanel({
   const transcriptRef = useRef<ScrollViewInstance>(null);
   const styles = useStyles((theme) => ({
     capture: { padding: 8, gap: 12 },
-    orbRow: { alignItems: 'center', justifyContent: 'center' },
     panel: { gap: 8, width: '100%' },
     transcript: { maxHeight: 96, paddingHorizontal: 12, paddingTop: 8 },
-    transcriptText: { color: theme.colors.foreground, fontSize: 16, lineHeight: 22 },
     transcribing: {
       alignItems: 'center',
       flexDirection: 'row',
@@ -63,21 +63,13 @@ export function VoiceRecordingPanel({
       justifyContent: 'center',
       width: 44,
     },
-    status: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: 10 },
     dot: {
       backgroundColor: theme.colors.destructive,
       borderRadius: borderRadii.md,
       height: 10,
       width: 10,
     },
-    timer: {
-      color: theme.colors.foreground,
-      fontSize: 15,
-      fontVariant: ['tabular-nums'],
-      fontWeight: '600',
-      minWidth: 36,
-    },
-    meter: { alignItems: 'center', flex: 1, justifyContent: 'center' },
+    timer: { fontVariant: ['tabular-nums'], minWidth: 36 },
     stop: {
       alignItems: 'center',
       backgroundColor: theme.colors.primary,
@@ -132,7 +124,7 @@ export function VoiceRecordingPanel({
   } else if (capture) {
     controls = (
       <View style={styles.capture} testID="voice-dock">
-        <View style={styles.orbRow}>
+        <Stack align="center" justify="center">
           <VoiceOrb
             input={{ kind: 'microphone' }}
             size={88}
@@ -140,12 +132,14 @@ export function VoiceRecordingPanel({
             testID="voice-recording-orb"
             tint={primary}
           />
-        </View>
+        </Stack>
         <View style={styles.row}>
-          <View style={styles.status}>
+          <Row gap={10} align="center" fill>
             <Animated.View style={[styles.dot, dotOpacity]} />
-            <Text style={styles.timer}>{elapsed}</Text>
-          </View>
+            <AppText variant="headline" style={styles.timer}>
+              {elapsed}
+            </AppText>
+          </Row>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t.inboxComposer.composer.cancelRecordingA11y}
@@ -184,10 +178,12 @@ export function VoiceRecordingPanel({
         >
           <AppIcon name="xmark" size={18} tintColor={foreground} />
         </Pressable>
-        <View style={styles.status}>
+        <Row gap={10} align="center" fill>
           <Animated.View style={[styles.dot, dotOpacity]} />
-          <Text style={styles.timer}>{elapsed}</Text>
-          <View style={styles.meter}>
+          <AppText variant="headline" style={styles.timer}>
+            {elapsed}
+          </AppText>
+          <Stack align="center" justify="center" fill>
             <VoiceOrb
               input={{ kind: 'microphone' }}
               size={44}
@@ -195,8 +191,8 @@ export function VoiceRecordingPanel({
               testID="voice-dictation-orb"
               tint={primary}
             />
-          </View>
-        </View>
+          </Stack>
+        </Row>
         <Pressable
           accessibilityLabel={doneAccessibilityLabel ?? t.inboxComposer.composer.stopVoiceInputA11y}
           accessibilityRole="button"
@@ -222,7 +218,7 @@ export function VoiceRecordingPanel({
           style={styles.transcript}
           testID="composer-live-transcript"
         >
-          <Text style={styles.transcriptText}>{liveTranscript}</Text>
+          <AppText variant="callout">{liveTranscript}</AppText>
         </ScrollView>
       ) : null}
       {controls}

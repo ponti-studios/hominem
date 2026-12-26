@@ -3,20 +3,14 @@ import { View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
+import { Row } from '~/components/ui/layout';
+import { Surface } from '~/components/ui/surface';
 
 /** A rail of items in order: dots for dated ones, numbers for steps. */
 export function TimelineBlockView({ block }: { block: TimelineBlock }) {
   const styles = useStyles((theme) => ({
-    card: {
-      backgroundColor: theme.colors.card,
-      borderColor: theme.colors.border,
-      borderRadius: theme.borderRadii.lg,
-      borderWidth: 1,
-      paddingHorizontal: 16,
-      paddingVertical: 16,
-    },
+    card: { paddingHorizontal: 16, paddingVertical: 16 },
     header: { marginBottom: 12 },
-    item: { flexDirection: 'row', gap: 12 },
     rail: { alignItems: 'center', minWidth: 20 },
     dot: {
       backgroundColor: theme.colors.primary,
@@ -32,7 +26,7 @@ export function TimelineBlockView({ block }: { block: TimelineBlock }) {
   const hidden = (totalItems ?? items.length) - items.length;
 
   return (
-    <View style={styles.card} testID="block-timeline">
+    <Surface shadow={false} style={styles.card} testID="block-timeline">
       <View style={styles.header}>
         <AppText variant="headline" accessibilityRole="header">
           {title}
@@ -44,13 +38,13 @@ export function TimelineBlockView({ block }: { block: TimelineBlock }) {
         ) : null}
       </View>
       {items.map((entry, index) => (
-        <View
+        <Row
+          gap={12}
           accessible
           accessibilityLabel={[entry.time ?? `Step ${index + 1}`, entry.title, entry.detail]
             .filter(Boolean)
             .join(', ')}
           key={index}
-          style={styles.item}
           testID={`block-event-${index}`}
         >
           <View style={styles.rail}>
@@ -76,11 +70,11 @@ export function TimelineBlockView({ block }: { block: TimelineBlock }) {
               </AppText>
             ) : null}
           </View>
-        </View>
+        </Row>
       ))}
       {hidden > 0 ? (
         <AppText variant="footnote" tone="mutedForeground">{`${hidden} more not shown`}</AppText>
       ) : null}
-    </View>
+    </Surface>
   );
 }

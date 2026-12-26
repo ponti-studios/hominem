@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
@@ -37,7 +37,6 @@ export const TaskRow = memo(function TaskRow({
     },
     fresh: { backgroundColor: theme.colors.accent },
     body: { flex: 1, gap: 1, minWidth: 0 },
-    title: { ...theme.textVariants.headline, color: theme.colors.foreground, fontWeight: '500' },
   }));
   const minutes = taskDurationMinutes(item);
   const when = taskTimeLabel(item);
@@ -56,12 +55,13 @@ export const TaskRow = memo(function TaskRow({
         onToggle={() => onToggle(item)}
       />
       <View style={styles.body}>
-        <Text
+        <AppText
+          variant="headline"
           numberOfLines={2}
-          style={[styles.title, completed && { opacity: 0.45, textDecorationLine: 'line-through' }]}
+          style={completed && { opacity: 0.45, textDecorationLine: 'line-through' }}
         >
           {item.title}
-        </Text>
+        </AppText>
         {meta ? (
           <AppText variant="footnote" tone="mutedForeground">
             {meta}

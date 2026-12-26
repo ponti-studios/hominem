@@ -1,7 +1,8 @@
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon, { type IconName } from '~/components/ui/icon';
 import { PressableRow } from '~/components/ui/pressable-row';
 import { PressableScale } from '~/components/ui/pressable-scale';
@@ -37,13 +38,7 @@ export function ActionSheet({
     backdrop: { flex: 1, backgroundColor: withAlpha(theme.colors.overlayScrim, 0.3) },
     wrap: { position: 'absolute', left: 12, right: 12, bottom: Math.max(bottom, 12) + 10 },
     card: { overflow: 'hidden' },
-    title: {
-      padding: 16,
-      textAlign: 'center',
-      color: withAlpha(theme.colors.foreground, 0.6),
-      fontSize: 14,
-      fontWeight: '600',
-    },
+    title: { padding: 16, textAlign: 'center', color: withAlpha(theme.colors.foreground, 0.6) },
     row: {
       minHeight: 60,
       flexDirection: 'row',
@@ -53,14 +48,12 @@ export function ActionSheet({
       borderTopWidth: 1,
       borderTopColor: withAlpha(theme.colors.foreground, 0.12),
     },
-    label: { color: theme.colors.foreground, fontSize: 18, fontWeight: '600' },
     cancelWrap: { marginTop: 10 },
     cancel: {
       height: 60,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    cancelLabel: { color: theme.colors.primary, fontSize: 18, fontWeight: '600' },
   }));
 
   return (
@@ -68,7 +61,9 @@ export function ActionSheet({
       <Pressable accessibilityLabel={cancelLabel} onPress={onClose} style={styles.backdrop} />
       <View style={styles.wrap} testID={testID}>
         <Surface radius="2xl" style={styles.card}>
-          <Text style={styles.title}>{title}</Text>
+          <AppText variant="chip" style={styles.title}>
+            {title}
+          </AppText>
           {options.map((option) => (
             <PressableRow
               accessibilityLabel={option.label}
@@ -81,7 +76,7 @@ export function ActionSheet({
               testID={testID ? `${testID}-${option.key}` : undefined}
             >
               <AppIcon name={option.icon} size={22} tintColor={foreground} />
-              <Text style={styles.label}>{option.label}</Text>
+              <AppText variant="cardTitle">{option.label}</AppText>
             </PressableRow>
           ))}
         </Surface>
@@ -91,7 +86,9 @@ export function ActionSheet({
           testID={testID ? `${testID}-cancel` : undefined}
         >
           <Surface radius="2xl" style={styles.cancel}>
-            <Text style={styles.cancelLabel}>{cancelLabel}</Text>
+            <AppText variant="cardTitle" tone="primary">
+              {cancelLabel}
+            </AppText>
           </Surface>
         </PressableScale>
       </View>

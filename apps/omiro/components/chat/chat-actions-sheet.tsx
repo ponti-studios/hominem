@@ -1,6 +1,6 @@
 import { BottomSheetModal, BottomSheetScrollView } from '@expo/ui/community/bottom-sheet';
 import { useCallback, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatCostBreakdown } from '~/components/chat/chat-cost-breakdown';
@@ -15,6 +15,7 @@ import {
 } from '~/components/chat/chat-sheet-pages';
 import { useAppTheme, useStyles } from '~/components/theme';
 import type { ActionMenuItem, ActionMenuSection } from '~/components/ui/action-menu';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import { PressableRow } from '~/components/ui/pressable-row';
 import t from '~/translations';
@@ -48,13 +49,7 @@ export function ChatActionsSheet({
   const { background, border, destructive } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     content: { paddingHorizontal: 16 },
-    sectionTitle: {
-      ...theme.textVariants.overline,
-      color: theme.colors.mutedForeground,
-      paddingHorizontal: 12,
-      paddingTop: 12,
-      paddingBottom: 4,
-    },
+    sectionTitle: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 4 },
     row: {
       minHeight: 52,
       flexDirection: 'row',
@@ -62,7 +57,7 @@ export function ChatActionsSheet({
       gap: 14,
       paddingHorizontal: 12,
     },
-    label: { flex: 1, color: theme.colors.foreground, fontSize: 17, fontWeight: '600' },
+    label: { flex: 1 },
     destructive: { color: theme.colors.destructive },
   }));
 
@@ -130,7 +125,11 @@ export function ChatActionsSheet({
         {page === 'menu' &&
           sections.map((section) => (
             <View key={section.key}>
-              {section.title ? <Text style={styles.sectionTitle}>{section.title}</Text> : null}
+              {section.title ? (
+                <AppText variant="overline" tone="mutedForeground" style={styles.sectionTitle}>
+                  {section.title}
+                </AppText>
+              ) : null}
               {section.items.map((item) => (
                 <PressableRow
                   accessibilityLabel={item.label}
@@ -146,9 +145,12 @@ export function ChatActionsSheet({
                     size={22}
                     tintColor={item.destructive ? destructive : undefined}
                   />
-                  <Text style={[styles.label, item.destructive && styles.destructive]}>
+                  <AppText
+                    variant="headline"
+                    style={[styles.label, item.destructive && styles.destructive]}
+                  >
                     {item.label}
-                  </Text>
+                  </AppText>
                   {item.isOn ? <AppIcon name="checkmark" size={18} /> : null}
                 </PressableRow>
               ))}

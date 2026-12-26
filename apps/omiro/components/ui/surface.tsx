@@ -9,6 +9,8 @@ interface SurfaceProps extends ViewProps {
   radius?: keyof Theme['borderRadii'];
   shadow?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** Fills the surface and its border with a theme colour. */
+  tone?: keyof Theme['colors'];
   tint?: string;
 }
 
@@ -17,17 +19,19 @@ export function Surface({
   radius = 'lg',
   shadow = true,
   style,
+  tone,
   tint,
   ...props
 }: SurfaceProps) {
   const theme = useAppTheme();
+  const fill = tint ?? (tone ? theme.colors[tone] : undefined);
   return (
     <View
       {...props}
       style={[
         {
-          backgroundColor: tint ?? theme.colors.card,
-          borderColor: tint ?? theme.colors.border,
+          backgroundColor: fill ?? theme.colors.card,
+          borderColor: fill ?? theme.colors.border,
           borderCurve: 'continuous',
           borderRadius: theme.borderRadii[radius],
           borderWidth: hairline,
