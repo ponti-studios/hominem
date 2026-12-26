@@ -7,6 +7,7 @@ interface SurfaceProps {
 
 interface PressableProps extends SurfaceProps {
   accessibilityLabel?: string;
+  accessibilityRole?: string;
   disabled?: boolean;
   onPress?: () => void;
 }
@@ -26,10 +27,15 @@ export const pressableScaleModuleMock = {
 };
 
 export const appTextModuleMock = {
-  AppText: ({ accessibilityLabel, children, onPress, testID }: PressableProps) =>
+  AppText: ({ accessibilityLabel, accessibilityRole, children, onPress, testID }: PressableProps) =>
     createElement(
       'span',
-      { 'aria-label': accessibilityLabel, 'data-testid': testID, onClick: onPress },
+      {
+        'aria-label': accessibilityLabel,
+        'data-testid': testID,
+        onClick: onPress,
+        role: accessibilityRole,
+      },
       children,
     ),
 };

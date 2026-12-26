@@ -22,7 +22,10 @@ vi.mock('react-native', () => ({
     <div data-testid={testID}>{children}</div>
   ),
 }));
-vi.mock('~/components/theme', async () => (await import('../../mocks/theme')).themeModuleMock);
+vi.mock('~/components/theme', async () => ({
+  ...(await import('../../mocks/theme')).themeModuleMock,
+  hairline: 1,
+}));
 vi.mock('~/components/ui/button', () => ({
   Button: ({ label, onPress }: { label: string; onPress: () => void }) => (
     <button onClick={onPress} type="button">
