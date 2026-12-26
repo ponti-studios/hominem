@@ -1,6 +1,6 @@
 import { BottomSheetModal, BottomSheetScrollView } from '@expo/ui/community/bottom-sheet';
 import { useCallback, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatCostBreakdown } from '~/components/chat/chat-cost-breakdown';
@@ -15,9 +15,7 @@ import {
 } from '~/components/chat/chat-sheet-pages';
 import { useAppTheme, useStyles } from '~/components/theme';
 import type { ActionMenuItem, ActionMenuSection } from '~/components/ui/action-menu';
-import { AppText } from '~/components/ui/app-text';
-import AppIcon from '~/components/ui/icon';
-import { PressableRow } from '~/components/ui/pressable-row';
+import { MenuSection } from '~/components/ui/menu-section';
 import t from '~/translations';
 
 export type ChatActionsSheetHandle = { present: () => void };
@@ -46,11 +44,8 @@ export function ChatActionsSheet({
   const pendingAction = useRef<(() => void) | null>(null);
   const { bottom, top } = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const { background, border, destructive } = useAppTheme().colors;
-  const styles = useStyles((theme) => ({
-    content: { paddingHorizontal: 16 },
-    destructive: { color: theme.colors.destructive },
-  }));
+  const { background, border } = useAppTheme().colors;
+  const styles = useStyles(() => ({ content: { paddingHorizontal: 16 } }));
 
   useImperativeHandle(ref, () => ({ present: () => modalRef.current?.present() }), []);
 
@@ -115,44 +110,13 @@ export function ChatActionsSheet({
         ) : null}
         {page === 'menu' &&
           sections.map((section) => (
-            <View key={section.key}>
-              {section.title ? (
-                <AppText
-                  paddingHorizontal={12}
-                  paddingTop={12}
-                  paddingBottom={4}
-                  variant="overline"
-                  tone="mutedForeground"
-                >
-                  {section.title}
-                </AppText>
-              ) : null}
-              {section.items.map((item) => (
-                <PressableRow
-                  minHeight={52}
-                  align="center"
-                  gap={14}
-                  paddingHorizontal={12}
-                  row
-                  accessibilityLabel={item.label}
-                  accessibilityState={{ disabled: item.disabled, selected: item.isOn }}
-                  disabled={item.disabled}
-                  key={item.key}
-                  onPress={() => select(item)}
-                  testID={`chat-actions-menu-${item.key}`}
-                >
-                  <AppIcon
-                    name={item.icon}
-                    size={22}
-                    tintColor={item.destructive ? destructive : undefined}
-                  />
-                  <AppText fill variant="headline" style={item.destructive && styles.destructive}>
-                    {item.label}
-                  </AppText>
-                  {item.isOn ? <AppIcon name="checkmark" size={18} /> : null}
-                </PressableRow>
-              ))}
-            </View>
+            <MenuSection
+              inset={12}
+              key={section.key}
+              onSelect={select}
+              section={section}
+              testID="chat-actions-menu"
+            />
           ))}
       </BottomSheetScrollView>
     </BottomSheetModal>
