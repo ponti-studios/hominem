@@ -16,9 +16,11 @@ import {
 } from 'react-native';
 
 import { hairline, useAppTheme, useStyles, withAlpha } from '~/components/theme';
-import { IconButton, TextField } from '~/components/ui';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon, { type IconName } from '~/components/ui/icon';
+import { IconButton } from '~/components/ui/icon-button';
 import { PressableRow } from '~/components/ui/pressable-row';
+import { TextField } from '~/components/ui/text-field';
 
 export type HealthTone = 'good' | 'warn' | 'bad';
 
@@ -191,7 +193,6 @@ export function HealthRow({
     text: { flex: 1, gap: 1, minWidth: 0 },
     title: { ...theme.textVariants.body, color: theme.colors.foreground },
     muted: { color: theme.colors.mutedForeground },
-    subtitle: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
   }));
   const content = (
     <>
@@ -205,9 +206,9 @@ export function HealthRow({
           {title}
         </Text>
         {subtitle ? (
-          <Text numberOfLines={1} style={styles.subtitle}>
+          <AppText variant="footnote" tone="mutedForeground" numberOfLines={1}>
             {subtitle}
-          </Text>
+          </AppText>
         ) : null}
       </View>
       {trailing}
@@ -254,7 +255,6 @@ export function HealthHero({
 }) {
   const styles = useStyles((theme) => ({
     wrap: { gap: 6, paddingHorizontal: 6, paddingTop: 2 },
-    overline: { ...theme.textVariants.overline, color: theme.colors.tertiary },
     value: {
       ...theme.textVariants.title1,
       color: theme.colors.foreground,
@@ -263,11 +263,12 @@ export function HealthHero({
       lineHeight: 34,
     },
     muted: { color: theme.colors.tertiary },
-    sub: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
   }));
   return (
     <View style={styles.wrap}>
-      <Text style={styles.overline}>{overline.toUpperCase()}</Text>
+      <AppText variant="overline" tone="tertiary">
+        {overline.toUpperCase()}
+      </AppText>
       <Text
         accessibilityRole="header"
         style={[styles.value, muted ? styles.muted : null]}
@@ -275,7 +276,11 @@ export function HealthHero({
       >
         {value}
       </Text>
-      {sub ? <Text style={styles.sub}>{sub}</Text> : null}
+      {sub ? (
+        <AppText variant="subhead" tone="mutedForeground">
+          {sub}
+        </AppText>
+      ) : null}
     </View>
   );
 }

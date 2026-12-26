@@ -25,12 +25,14 @@ vi.mock('react-native', () => ({
   View: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 vi.mock('~/components/theme', async () => (await import('../../mocks/theme')).themeModuleMock);
-vi.mock('~/components/ui', () => ({
+vi.mock('~/components/ui/chip', () => ({
   Chip: ({ label, onPress, testID }: { label: string; onPress?: () => void; testID?: string }) => (
     <button data-testid={testID} onClick={onPress}>
       {label}
     </button>
   ),
+}));
+vi.mock('~/components/ui/icon-button', () => ({
   IconButton: ({
     children,
     disabled,
@@ -46,6 +48,8 @@ vi.mock('~/components/ui', () => ({
       {children}
     </button>
   ),
+}));
+vi.mock('~/components/ui/text-field', () => ({
   TextField: ({
     onChangeText,
     testID,

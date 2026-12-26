@@ -9,8 +9,9 @@ import {
   type ChatReplyPickerKind,
 } from '~/components/chat/chat-reply-prefs-section';
 import { useAppTheme, useStyles } from '~/components/theme';
-import { IconButton, ListRow } from '~/components/ui';
 import AppIcon from '~/components/ui/icon';
+import { IconButton } from '~/components/ui/icon-button';
+import { ListRow } from '~/components/ui/list-row';
 import { PressableRow } from '~/components/ui/pressable-row';
 import {
   CHAT_REPLY_STYLES,

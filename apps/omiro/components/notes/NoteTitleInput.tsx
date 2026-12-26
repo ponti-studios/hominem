@@ -2,7 +2,7 @@ import { forwardRef, memo, useCallback, useImperativeHandle, useRef, useState } 
 import type { ComponentProps } from 'react';
 import type { TextInputInstance } from 'react-native';
 
-import { TextField } from '~/components/ui';
+import { TextField } from '~/components/ui/text-field';
 
 export interface NoteTitleInputHandle {
   focus: () => void;

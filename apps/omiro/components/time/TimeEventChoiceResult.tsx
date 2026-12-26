@@ -1,6 +1,5 @@
-import { Text } from 'react-native';
-
 import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import { PressableScale } from '~/components/ui/pressable-scale';
 
 import { formatDateTime } from './time-result-formatters';
@@ -19,7 +18,6 @@ export function TimeEventChoiceResult({
   onChooseEvent,
 }: TimeEventChoiceResultProps) {
   const styles = useStyles((theme) => ({
-    heading: { ...theme.textVariants.title1, color: theme.colors.foreground },
     choice: {
       backgroundColor: theme.colors.background,
       borderCurve: 'continuous',
@@ -29,24 +27,23 @@ export function TimeEventChoiceResult({
       paddingHorizontal: 16,
       paddingVertical: 12,
     },
-    title: { ...theme.textVariants.headline, color: theme.colors.foreground },
-    time: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
   }));
 
   return (
     <>
-      <Text style={styles.heading}>Which event did you mean?</Text>
+      <AppText variant="title1">Which event did you mean?</AppText>
       {candidates.map((event) => (
         <PressableScale
           accessibilityLabel={`${event.title}, ${new Date(event.startDate).toLocaleString()}`}
-          accessibilityRole="button"
           key={`${event.id}:${event.startDate}`}
           onPress={() => onChooseEvent?.(event.id)}
           style={styles.choice}
           testID="time-event-choice"
         >
-          <Text style={styles.title}>{event.title}</Text>
-          <Text style={styles.time}>{formatDateTime(event.startDate)}</Text>
+          <AppText variant="headline">{event.title}</AppText>
+          <AppText variant="subhead" tone="mutedForeground">
+            {formatDateTime(event.startDate)}
+          </AppText>
         </PressableScale>
       ))}
       <CancelRow onCancel={onCancel} testID="time-event-choice-cancel" />

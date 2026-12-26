@@ -3,6 +3,7 @@ import { useCallback, type ReactNode } from 'react';
 import { FlatList, Text, View } from 'react-native';
 
 import { hairline, useStyles, withAlpha } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import { PressableScale } from '~/components/ui/pressable-scale';
 
 import type { CommandReply, CommandResult } from './task-command-reply';
@@ -35,7 +36,6 @@ function CardButton({ disabled, label, onPress, primary }: CardButtonProps) {
   return (
     <PressableScale
       accessibilityLabel={label}
-      accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
       style={[styles.button, primary ? styles.primary : null]}
@@ -126,7 +126,6 @@ function useTaskReplyCardStyles() {
       gap: 12,
       padding: 20,
     },
-    message: { ...theme.textVariants.callout, color: theme.colors.background },
     question: { ...theme.textVariants.subhead, color: theme.colors.background, fontWeight: '600' },
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   }));
@@ -157,7 +156,9 @@ function FailedReply({
 }) {
   return (
     <ReplyCardShell styles={styles}>
-      <Text style={styles.message}>{reply.message}</Text>
+      <AppText variant="callout" tone="background">
+        {reply.message}
+      </AppText>
       <View style={styles.actions}>
         {reply.text ? (
           <CardButton
@@ -189,7 +190,9 @@ function ReceiptReply({
   const canUndo = reply.undo.length > 0 || reply.plainTaskId;
   return (
     <ReplyCardShell styles={styles}>
-      <Text style={styles.message}>{reply.message}</Text>
+      <AppText variant="callout" tone="background">
+        {reply.message}
+      </AppText>
       <Lines lines={reply.lines} />
       <View style={styles.actions}>
         {canUndo ? <CardButton disabled={busy} label="Undo" onPress={() => onUndo(reply)} /> : null}
@@ -226,7 +229,11 @@ function ResultReply({
 
   return (
     <ReplyCardShell styles={styles}>
-      {showMessage ? <Text style={styles.message}>{result.reply}</Text> : null}
+      {showMessage ? (
+        <AppText variant="callout" tone="background">
+          {result.reply}
+        </AppText>
+      ) : null}
       {result.changes.length > 0 ? <Lines lines={changes} /> : null}
       {result.matches.length > 0 ? <Lines lines={matches} /> : null}
       {result.deletes.map((task) => (

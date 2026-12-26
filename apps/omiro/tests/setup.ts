@@ -17,6 +17,10 @@ vi.mock('expo-crypto', () => ({
 
 vi.mock('expo-notifications', () => ({}));
 
+vi.mock(
+  '~/components/ui/app-text',
+  async () => (await import('./mocks/surface')).appTextModuleMock,
+);
 vi.mock('~/components/ui/surface', async () => (await import('./mocks/surface')).surfaceModuleMock);
 vi.mock(
   '~/components/ui/pressable-scale',

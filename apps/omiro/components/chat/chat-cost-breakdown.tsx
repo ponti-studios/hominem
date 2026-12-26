@@ -2,6 +2,7 @@ import type { ChatsUsageOutput } from '@hominem/rpc/types';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import { useChatCost } from '~/services/chat/use-chat-cost';
 import t from '~/translations';
@@ -43,7 +44,6 @@ function formatTokens(value: number): string {
 function useChatCostStyles() {
   return useStyles((theme) => ({
     stack: { gap: 16 },
-    description: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
     summaryCard: {
       backgroundColor: theme.colors.card,
       borderColor: theme.colors.border,
@@ -276,7 +276,9 @@ export function ChatCostBreakdown({ chatId }: { chatId: string }) {
 
   return (
     <View style={styles.stack}>
-      <Text style={styles.description}>{t.chat.cost.description}</Text>
+      <AppText variant="footnote" tone="mutedForeground">
+        {t.chat.cost.description}
+      </AppText>
       <BreakdownBody data={query.data} />
     </View>
   );

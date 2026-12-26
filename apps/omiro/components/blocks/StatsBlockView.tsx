@@ -1,7 +1,8 @@
 import type { StatsBlock } from '@hominem/chat';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 
 import { formatBlockValue } from './format';
 
@@ -17,21 +18,21 @@ export function StatsBlockView({ block }: { block: StatsBlock }) {
       paddingVertical: 16,
       gap: 12,
     },
-    title: { ...theme.textVariants.headline, color: theme.colors.foreground },
-    secondary: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
     fact: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
-    label: { ...theme.textVariants.body, color: theme.colors.mutedForeground },
-    value: { ...theme.textVariants.headline, color: theme.colors.foreground },
   }));
   const { title, subtitle, facts } = block.data;
 
   return (
     <View style={styles.card} testID="block-stats">
       <View>
-        <Text accessibilityRole="header" style={styles.title}>
+        <AppText variant="headline" accessibilityRole="header">
           {title}
-        </Text>
-        {subtitle ? <Text style={styles.secondary}>{subtitle}</Text> : null}
+        </AppText>
+        {subtitle ? (
+          <AppText variant="footnote" tone="mutedForeground">
+            {subtitle}
+          </AppText>
+        ) : null}
       </View>
       {facts.map((fact, index) => {
         const value = formatBlockValue(fact.value);
@@ -43,8 +44,10 @@ export function StatsBlockView({ block }: { block: StatsBlock }) {
             style={styles.fact}
             testID={`block-fact-${index}`}
           >
-            <Text style={styles.label}>{fact.label}</Text>
-            <Text style={styles.value}>{value}</Text>
+            <AppText variant="body" tone="mutedForeground">
+              {fact.label}
+            </AppText>
+            <AppText variant="headline">{value}</AppText>
           </View>
         );
       })}

@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
-import { BottomSheet, Checkbox, Chip } from '~/components/ui';
+import { BottomSheet } from '~/components/ui/bottom-sheet';
+import { Checkbox } from '~/components/ui/checkbox';
+import { Chip } from '~/components/ui/chip';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
 import { taskDurationMinutes, type TaskListItem } from '~/services/tasks/task-types';

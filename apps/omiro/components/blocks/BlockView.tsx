@@ -1,7 +1,6 @@
 import { parseBlock, type Block } from '@hominem/chat';
-import { Text } from 'react-native';
 
-import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 
 import { ChartBlockView } from './ChartBlockView';
 import { ListBlockView } from './ListBlockView';
@@ -30,9 +29,6 @@ function renderBlock(block: DrawableBlock): React.ReactNode {
 
 /** Draws one block from untrusted JSON. */
 export function BlockView({ input }: { input: unknown }) {
-  const styles = useStyles((theme) => ({
-    fallback: { ...theme.textVariants.body, color: theme.colors.foreground },
-  }));
   const parsed = parseBlock(input);
 
   if (parsed.status === 'invalid') {
@@ -40,18 +36,18 @@ export function BlockView({ input }: { input: unknown }) {
   }
   if (parsed.status === 'fallback') {
     return (
-      <Text style={styles.fallback} testID="block-fallback">
+      <AppText variant="body" testID="block-fallback">
         {parsed.fallback}
-      </Text>
+      </AppText>
     );
   }
   // Capture proposals are reviewed on the web; the phone reads the server fallback until it
   // has its own review flow.
   if (parsed.block.type === 'capture') {
     return (
-      <Text style={styles.fallback} testID="block-fallback">
+      <AppText variant="body" testID="block-fallback">
         {parsed.block.fallback}
-      </Text>
+      </AppText>
     );
   }
   return renderBlock(parsed.block);

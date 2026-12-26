@@ -56,7 +56,6 @@ export function Chip({ icon, label, onPress, testID, tone = 'tonal' }: ChipProps
   return (
     <PressableScale
       accessibilityLabel={label}
-      accessibilityRole="button"
       onPress={onPress}
       style={[styles.chip, surface]}
       testID={testID}

@@ -1,13 +1,15 @@
 import { describeChange, failureMessage } from '@hominem/rpc/task-change';
 import type { TaskStep } from '@hominem/rpc/types';
 import { useRef, useState } from 'react';
-import { Pressable, Text, View, type TextInputInstance } from 'react-native';
+import { Pressable, View, type TextInputInstance } from 'react-native';
 
 import { fontFamilies, useAppTheme, useStyles, withAlpha } from '~/components/theme';
-import { Surface, TextField } from '~/components/ui';
+import { AppText } from '~/components/ui/app-text';
 import { FadeScrollRow } from '~/components/ui/fade-scroll-row';
 import AppIcon from '~/components/ui/icon';
 import { PressableScale } from '~/components/ui/pressable-scale';
+import { Surface } from '~/components/ui/surface';
+import { TextField } from '~/components/ui/text-field';
 import { useTaskCommand, useTaskSteps } from '~/services/tasks/use-task-command';
 import { useTaskCreate } from '~/services/tasks/use-task-create';
 import { useTaskDelete } from '~/services/tasks/use-task-delete';
@@ -59,7 +61,6 @@ export function TaskCommandBox({
       minHeight: 44,
       paddingHorizontal: 16,
     },
-    chipLabel: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
     bar: {
       alignItems: 'center',
       flexDirection: 'row',
@@ -189,7 +190,6 @@ export function TaskCommandBox({
           {suggestions.map((suggestion) => (
             <PressableScale
               accessibilityLabel={suggestion}
-              accessibilityRole="button"
               key={suggestion}
               onPress={() => {
                 setDraft(suggestion);
@@ -197,7 +197,9 @@ export function TaskCommandBox({
               }}
               style={styles.chip}
             >
-              <Text style={styles.chipLabel}>{suggestion}</Text>
+              <AppText variant="footnote" tone="mutedForeground">
+                {suggestion}
+              </AppText>
             </PressableScale>
           ))}
         </FadeScrollRow>

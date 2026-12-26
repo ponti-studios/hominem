@@ -54,8 +54,7 @@ vi.mock('~/components/theme', async () => ({
   hairline: 1,
   withAlpha: (color: string) => color,
 }));
-vi.mock('~/components/ui', async () => ({
-  Surface: (await import('../../mocks/surface')).surfaceModuleMock.Surface,
+vi.mock('~/components/ui/text-field', () => ({
   TextField: ({
     onChangeText,
     onFocus,

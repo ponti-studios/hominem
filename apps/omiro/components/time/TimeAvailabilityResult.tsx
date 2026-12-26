@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import { PressableScale } from '~/components/ui/pressable-scale';
 import { formatClockTime } from '~/services/date/format-date';
 
@@ -24,7 +25,6 @@ export function TimeAvailabilityResult({
   onChooseOpening,
 }: TimeAvailabilityResultProps) {
   const styles = useStyles((theme) => ({
-    heading: { ...theme.textVariants.title1, color: theme.colors.foreground },
     option: {
       alignItems: 'center',
       backgroundColor: theme.colors.background,
@@ -37,8 +37,6 @@ export function TimeAvailabilityResult({
       paddingVertical: 12,
     },
     optionBody: { flex: 1 },
-    time: { ...theme.textVariants.headline, color: theme.colors.foreground },
-    end: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
     pick: {
       backgroundColor: theme.colors.primary,
       borderRadius: theme.borderRadii.pill,
@@ -55,24 +53,23 @@ export function TimeAvailabilityResult({
 
   return (
     <>
-      <Text style={styles.heading}>
+      <AppText variant="title1">
         {shown.length === 1 ? 'One good time' : `${shown.length} good times`}
-      </Text>
+      </AppText>
       {shown.map((opening) => (
         <PressableScale
           accessibilityLabel={`Use ${new Date(opening.start).toLocaleString()}`}
-          accessibilityRole="button"
           key={opening.start}
           onPress={() => onChooseOpening?.(opening)}
           style={styles.option}
           testID="time-availability-opening"
         >
           <View style={styles.optionBody}>
-            <Text style={styles.time}>{formatDateTime(opening.start)}</Text>
-            <Text style={styles.end}>
+            <AppText variant="headline">{formatDateTime(opening.start)}</AppText>
+            <AppText variant="subhead" tone="mutedForeground">
               {minutesBetween(opening.start, opening.end)} min · until{' '}
               {formatClockTime(opening.end)}
-            </Text>
+            </AppText>
           </View>
           <View style={styles.pick}>
             <Text style={styles.pickLabel}>Pick</Text>

@@ -4,6 +4,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import { PressableRow } from '~/components/ui/pressable-row';
 import { TextField } from '~/components/ui/text-field';
@@ -35,7 +36,6 @@ export function LocationSearchField({
   const styles = useStyles((theme) => ({
     field: { gap: 8 },
     searchingState: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
-    searchingText: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
     suggestions: { gap: 4 },
     suggestion: {
       flexDirection: 'row',
@@ -107,7 +107,9 @@ export function LocationSearchField({
       {isSearching ? (
         <View style={styles.searchingState}>
           <ActivityIndicator size="small" />
-          <Text style={styles.searchingText}>Searching…</Text>
+          <AppText variant="footnote" tone="mutedForeground">
+            Searching…
+          </AppText>
         </View>
       ) : null}
       {isQueryLongEnough && suggestions.length > 0 ? (

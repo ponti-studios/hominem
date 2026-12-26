@@ -2,7 +2,8 @@ import { memo } from 'react';
 import { Text, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
-import { Checkbox } from '~/components/ui';
+import { AppText } from '~/components/ui/app-text';
+import { Checkbox } from '~/components/ui/checkbox';
 import { PressableRow } from '~/components/ui/pressable-row';
 import { taskDurationMinutes, type TaskListItem } from '~/services/tasks/task-types';
 
@@ -37,7 +38,6 @@ export const TaskRow = memo(function TaskRow({
     fresh: { backgroundColor: theme.colors.accent },
     body: { flex: 1, gap: 1, minWidth: 0 },
     title: { ...theme.textVariants.headline, color: theme.colors.foreground, fontWeight: '500' },
-    meta: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
   }));
   const minutes = taskDurationMinutes(item);
   const when = taskTimeLabel(item);
@@ -62,7 +62,11 @@ export const TaskRow = memo(function TaskRow({
         >
           {item.title}
         </Text>
-        {meta ? <Text style={styles.meta}>{meta}</Text> : null}
+        {meta ? (
+          <AppText variant="footnote" tone="mutedForeground">
+            {meta}
+          </AppText>
+        ) : null}
       </View>
     </PressableRow>
   );

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { setSideDrawerOpen, useSideDrawerOpen } from '~/components/navigation/side-drawer-store';
 import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import { PressableRow } from '~/components/ui/pressable-row';
 import { usePin, useSidebar, type SidebarItem } from '~/services/inbox/use-sidebar';
@@ -70,7 +71,6 @@ function DrawerMenu() {
       height: 44,
       paddingHorizontal: 14,
     },
-    searchText: { ...theme.textVariants.body, color: theme.colors.mutedForeground },
     actions: { flexDirection: 'row', gap: 8 },
     action: {
       alignItems: 'center',
@@ -130,7 +130,6 @@ function DrawerMenu() {
       height: 44,
       paddingHorizontal: 12,
     },
-    settingsText: { ...theme.textVariants.callout, color: theme.colors.foreground },
     tasks: {
       alignItems: 'center',
       borderRadius: borderRadii.md,
@@ -217,7 +216,9 @@ function DrawerMenu() {
           testID="side-drawer-search"
         >
           <AppIcon name="magnifyingglass" size={16} tintColor={mutedForeground} />
-          <Text style={styles.searchText}>{t.sidebar.search}</Text>
+          <AppText variant="body" tone="mutedForeground">
+            {t.sidebar.search}
+          </AppText>
         </Pressable>
         <View style={styles.actions}>
           <Pressable
@@ -280,7 +281,7 @@ function DrawerMenu() {
           testID="side-drawer-settings"
         >
           <AppIcon name="gearshape" size={20} tintColor={foreground} />
-          <Text style={styles.settingsText}>{t.sidebar.settings}</Text>
+          <AppText variant="callout">{t.sidebar.settings}</AppText>
         </Pressable>
         <Pressable
           accessibilityLabel="Health"

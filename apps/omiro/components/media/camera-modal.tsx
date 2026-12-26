@@ -2,7 +2,7 @@ import { BottomSheetModal, BottomSheetView } from '@expo/ui/community/bottom-she
 import * as Haptics from 'expo-haptics';
 import * as MediaLibrary from 'expo-media-library';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Linking, Pressable, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Camera,
@@ -12,6 +12,7 @@ import {
 } from 'react-native-vision-camera';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import t from '~/translations';
 
@@ -80,7 +81,6 @@ export function CameraModal({ visible, onCapture, onClose }: CameraModalProps) {
       gap: 16,
       paddingHorizontal: 24,
     },
-    permissionMessage: { ...theme.textVariants.body, color: theme.colors.foreground },
     grantButton: {
       borderWidth: 1,
       borderColor: theme.colors.border,
@@ -88,9 +88,7 @@ export function CameraModal({ visible, onCapture, onClose }: CameraModalProps) {
       paddingHorizontal: 16,
       paddingVertical: 8,
     },
-    grantButtonText: { ...theme.textVariants.body, color: theme.colors.foreground },
     cancelButton: { paddingHorizontal: 16, paddingVertical: 8 },
-    cancelButtonText: { ...theme.textVariants.body, color: theme.colors.mutedForeground },
     captureButton: {
       width: 72,
       height: 72,
@@ -215,25 +213,27 @@ export function CameraModal({ visible, onCapture, onClose }: CameraModalProps) {
           </View>
         ) : (
           <View style={styles.permissionContainer}>
-            <Text style={styles.permissionMessage}>
+            <AppText variant="body">
               {canRequestPermission
                 ? t.camera.permission.message
                 : t.camera.permission.deniedMessage}
-            </Text>
+            </AppText>
             <Pressable
               onPress={() => {
                 void handleRequestPermissions();
               }}
               style={styles.grantButton}
             >
-              <Text style={styles.grantButtonText}>
+              <AppText variant="body">
                 {canRequestPermission
                   ? t.camera.permission.grant
                   : t.camera.permission.openSettings}
-              </Text>
+              </AppText>
             </Pressable>
             <Pressable onPress={handleDismiss} style={styles.cancelButton}>
-              <Text style={styles.cancelButtonText}>{t.camera.permission.cancel}</Text>
+              <AppText variant="body" tone="mutedForeground">
+                {t.camera.permission.cancel}
+              </AppText>
             </Pressable>
           </View>
         )}

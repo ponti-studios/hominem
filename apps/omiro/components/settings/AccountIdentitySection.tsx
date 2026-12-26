@@ -1,8 +1,8 @@
 import { Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
-import { TextField } from '~/components/ui';
 import { Button } from '~/components/ui/button';
+import { TextField } from '~/components/ui/text-field';
 import t from '~/translations';
 
 function getInitials(name: string, fallback: string): string {

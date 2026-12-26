@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { EmptyState } from '~/components/ui';
+import { EmptyState } from '~/components/ui/EmptyState';
 import t from '~/translations';
 
 import type { InboxTabKind } from './InboxTabScreen';

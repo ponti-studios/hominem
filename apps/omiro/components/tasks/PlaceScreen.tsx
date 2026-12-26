@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
 import { useCreateNote } from '~/services/notes/use-create-note';
@@ -46,7 +47,6 @@ export function PlaceScreen() {
       ...theme.textVariants.overline,
       color: theme.colors.mutedForeground,
     },
-    counterValue: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
     card: {
       backgroundColor: theme.colors.card,
       borderCurve: 'continuous',
@@ -55,7 +55,6 @@ export function PlaceScreen() {
       paddingHorizontal: 20,
       paddingVertical: 22,
     },
-    title: { ...theme.textVariants.title1, color: theme.colors.foreground },
     meta: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground, marginTop: 6 },
     question: { ...theme.textVariants.headline, color: theme.colors.foreground, marginBottom: 10 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -74,8 +73,6 @@ export function PlaceScreen() {
       borderColor: theme.colors.primary,
       borderWidth: 2,
     },
-    chipLabel: { ...theme.textVariants.chip, color: theme.colors.foreground },
-    chipPickLabel: { ...theme.textVariants.chip, color: theme.colors.primaryText },
     picker: { alignItems: 'flex-start', marginTop: 12 },
     divider: { backgroundColor: theme.colors.border, height: 1 },
     action: { alignItems: 'center', flexDirection: 'row', gap: 12, minHeight: 48 },
@@ -89,8 +86,6 @@ export function PlaceScreen() {
     },
     tileNote: { backgroundColor: theme.colors.muted },
     tileDrop: { backgroundColor: theme.colors.destructiveSubtle },
-    actionLabel: { ...theme.textVariants.headline, color: theme.colors.foreground },
-    dropLabel: { ...theme.textVariants.headline, color: theme.colors.destructive },
     later: {
       ...theme.textVariants.callout,
       color: theme.colors.mutedForeground,
@@ -98,8 +93,6 @@ export function PlaceScreen() {
       paddingVertical: 6,
       textAlign: 'center',
     },
-    doneTitle: { ...theme.textVariants.title2, color: theme.colors.foreground },
-    doneBody: { ...theme.textVariants.callout, color: theme.colors.mutedForeground },
   }));
 
   const placeOn = (task: TaskListItem, date: Date) => {
@@ -127,12 +120,12 @@ export function PlaceScreen() {
         testID="place-screen"
       >
         <View style={styles.card}>
-          <Text style={styles.doneTitle}>All placed</Text>
-          <Text style={styles.doneBody}>
+          <AppText variant="title2">All placed</AppText>
+          <AppText variant="callout" tone="mutedForeground">
             {skipped.length > 0
               ? 'The rest can wait. They will be here next time.'
               : 'Nothing is waiting for a day.'}
-          </Text>
+          </AppText>
           <Button label="Done" onPress={() => router.back()} size="lg" testID="place-done" />
         </View>
       </ScrollView>
@@ -152,11 +145,14 @@ export function PlaceScreen() {
     >
       <View style={styles.counter}>
         <Text style={styles.counterLabel}>To place</Text>
-        <Text style={styles.counterValue}>{`${position} of ${inbox.length}`}</Text>
+        <AppText
+          variant="footnote"
+          tone="mutedForeground"
+        >{`${position} of ${inbox.length}`}</AppText>
       </View>
       <View style={styles.card}>
         <View>
-          <Text style={styles.title}>{current.title}</Text>
+          <AppText variant="title1">{current.title}</AppText>
           <Text style={styles.meta} testID="place-meta">
             {meta}
           </Text>
@@ -172,7 +168,7 @@ export function PlaceScreen() {
                 style={styles.chip}
                 testID={`place-${option.key}`}
               >
-                <Text style={styles.chipLabel}>{option.label}</Text>
+                <AppText variant="chip">{option.label}</AppText>
               </Pressable>
             ))}
             <Pressable
@@ -187,7 +183,9 @@ export function PlaceScreen() {
               testID="place-pick"
             >
               <AppIcon name="calendar" size={18} tintColor={primary} />
-              <Text style={styles.chipPickLabel}>Pick a date</Text>
+              <AppText variant="chip" tone="primaryText">
+                Pick a date
+              </AppText>
             </Pressable>
           </View>
           {picking ? (
@@ -213,7 +211,7 @@ export function PlaceScreen() {
           <View style={[styles.tile, styles.tileNote]}>
             <AppIcon name="doc.text" size={20} tintColor={foreground} />
           </View>
-          <Text style={styles.actionLabel}>Make it a note</Text>
+          <AppText variant="headline">Make it a note</AppText>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -224,7 +222,9 @@ export function PlaceScreen() {
           <View style={[styles.tile, styles.tileDrop]}>
             <AppIcon name="trash" size={20} tintColor={destructive} />
           </View>
-          <Text style={styles.dropLabel}>Drop</Text>
+          <AppText variant="headline" tone="destructive">
+            Drop
+          </AppText>
         </Pressable>
       </View>
       <Pressable

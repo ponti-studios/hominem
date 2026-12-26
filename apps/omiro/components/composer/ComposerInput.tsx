@@ -2,7 +2,7 @@ import { memo, useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { fontFamilies, useAppTheme, withAlpha } from '~/components/theme';
-import { TextField } from '~/components/ui';
+import { TextField } from '~/components/ui/text-field';
 import t from '~/translations';
 
 import type { ComposerProps } from './composer.types';

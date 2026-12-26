@@ -15,6 +15,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
 import { rowMotion, spring, timing } from '~/components/theme/motion';
+import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import { useRowHighlight } from '~/components/ui/pressable-row';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
@@ -122,7 +123,6 @@ function useInboxStreamItemStyles() {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    actionLabel: { ...theme.textVariants.caption1, color: theme.colors.mutedForeground },
     title: {
       color: theme.colors.foreground,
       fontFamily: fontFamilies.sans,
@@ -178,7 +178,9 @@ function InboxItemActionPanel({
             tintColor={isChat ? primaryForeground : destructiveForeground}
           />
         </View>
-        <Text style={styles.actionLabel}>{label}</Text>
+        <AppText variant="caption1" tone="mutedForeground">
+          {label}
+        </AppText>
       </Pressable>
     </Reanimated.View>
   );

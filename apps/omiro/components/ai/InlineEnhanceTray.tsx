@@ -2,9 +2,9 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
-import { TextField } from '~/components/ui';
 import { Button } from '~/components/ui/button';
 import AppIcon, { type IconName } from '~/components/ui/icon';
+import { TextField } from '~/components/ui/text-field';
 import t from '~/translations';
 
 interface InlineEnhanceTrayProps {

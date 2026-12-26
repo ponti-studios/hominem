@@ -52,7 +52,6 @@ export function CarriedOverRow({
         {actions.map((action) => (
           <PressableScale
             accessibilityLabel={`${action.label} ${task.title}`}
-            accessibilityRole="button"
             key={action.key}
             onPress={() => action.run(task)}
             style={[styles.button, action.button]}

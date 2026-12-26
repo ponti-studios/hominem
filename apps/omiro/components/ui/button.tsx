@@ -95,7 +95,6 @@ export function Button({
 
   return (
     <PressableScale
-      accessibilityRole="button"
       accessibilityState={{ busy: loading, disabled }}
       disabled={disabled || loading}
       onPress={onPress}

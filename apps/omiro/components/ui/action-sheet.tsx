@@ -86,7 +86,6 @@ export function ActionSheet({
           ))}
         </Surface>
         <PressableScale
-          accessibilityRole="button"
           onPress={onClose}
           style={styles.cancelWrap}
           testID={testID ? `${testID}-cancel` : undefined}

@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
-import { BottomSheet } from '~/components/ui';
+import { BottomSheet } from '~/components/ui/bottom-sheet';
 import AppIcon from '~/components/ui/icon';
 import type { TaskListItem } from '~/services/tasks/task-types';
 

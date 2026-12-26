@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
-import { BottomSheet, Chip } from '~/components/ui';
+import { AppText } from '~/components/ui/app-text';
+import { BottomSheet } from '~/components/ui/bottom-sheet';
 import { Button } from '~/components/ui/button';
+import { Chip } from '~/components/ui/chip';
 import { useKitchenEdits, type KitchenEdit } from '~/services/health/use-health-kitchen';
 
 import { parseKitchenAmount, slugify } from './health-tools';
@@ -38,7 +40,6 @@ function Stepper({
       justifyContent: 'center',
       width: 44,
     },
-    glyph: { ...theme.textVariants.title2, color: theme.colors.foreground },
     input: {
       color: foreground,
       fontFamily: fontFamilies.sans,
@@ -63,7 +64,7 @@ function Stepper({
         style={styles.button}
         testID="health-kitchen-less"
       >
-        <Text style={styles.glyph}>−</Text>
+        <AppText variant="title2">−</AppText>
       </Pressable>
       <TextInput
         accessibilityLabel="Quantity"
@@ -82,7 +83,7 @@ function Stepper({
         style={styles.button}
         testID="health-kitchen-more"
       >
-        <Text style={styles.glyph}>+</Text>
+        <AppText variant="title2">+</AppText>
       </Pressable>
     </View>
   );
@@ -228,7 +229,6 @@ function SheetBody({
   const edits = useKitchenEdits();
   const styles = useStyles((theme) => ({
     body: { gap: 16 },
-    title: { ...theme.textVariants.title2, color: theme.colors.foreground },
     result: {
       ...theme.textVariants.subhead,
       color: theme.colors.mutedForeground,
@@ -262,7 +262,7 @@ function SheetBody({
 
   return (
     <View style={styles.body}>
-      <Text style={styles.title}>{item ? item.name : 'New item'}</Text>
+      <AppText variant="title2">{item ? item.name : 'New item'}</AppText>
       {error ? <HealthNotice>{error}</HealthNotice> : null}
       {item ? (
         <StockModeControl item={item} mode={mode} onModeChange={changeMode} />

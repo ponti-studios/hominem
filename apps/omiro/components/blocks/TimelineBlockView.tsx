@@ -1,7 +1,8 @@
 import type { TimelineBlock } from '@hominem/chat';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
+import { AppText } from '~/components/ui/app-text';
 
 /** A rail of items in order: dots for dated ones, numbers for steps. */
 export function TimelineBlockView({ block }: { block: TimelineBlock }) {
@@ -15,8 +16,6 @@ export function TimelineBlockView({ block }: { block: TimelineBlock }) {
       paddingVertical: 16,
     },
     header: { marginBottom: 12 },
-    title: { ...theme.textVariants.headline, color: theme.colors.foreground },
-    secondary: { ...theme.textVariants.footnote, color: theme.colors.mutedForeground },
     item: { flexDirection: 'row', gap: 12 },
     rail: { alignItems: 'center', minWidth: 20 },
     dot: {
@@ -26,10 +25,8 @@ export function TimelineBlockView({ block }: { block: TimelineBlock }) {
       marginTop: 4,
       width: 10,
     },
-    number: { ...theme.textVariants.headline, color: theme.colors.primary },
     line: { backgroundColor: theme.colors.border, flex: 1, marginTop: 4, width: 2 },
     content: { flex: 1, paddingBottom: 16 },
-    label: { ...theme.textVariants.body, color: theme.colors.foreground },
   }));
   const { title, subtitle, items, totalItems } = block.data;
   const hidden = (totalItems ?? items.length) - items.length;
@@ -37,10 +34,14 @@ export function TimelineBlockView({ block }: { block: TimelineBlock }) {
   return (
     <View style={styles.card} testID="block-timeline">
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.title}>
+        <AppText variant="headline" accessibilityRole="header">
           {title}
-        </Text>
-        {subtitle ? <Text style={styles.secondary}>{subtitle}</Text> : null}
+        </AppText>
+        {subtitle ? (
+          <AppText variant="footnote" tone="mutedForeground">
+            {subtitle}
+          </AppText>
+        ) : null}
       </View>
       {items.map((entry, index) => (
         <View
@@ -56,18 +57,30 @@ export function TimelineBlockView({ block }: { block: TimelineBlock }) {
             {entry.time ? (
               <View style={styles.dot} />
             ) : (
-              <Text style={styles.number}>{index + 1}</Text>
+              <AppText variant="headline" tone="primary">
+                {index + 1}
+              </AppText>
             )}
             {index < items.length - 1 ? <View style={styles.line} /> : null}
           </View>
           <View style={styles.content}>
-            {entry.time ? <Text style={styles.secondary}>{entry.time}</Text> : null}
-            <Text style={styles.label}>{entry.title}</Text>
-            {entry.detail ? <Text style={styles.secondary}>{entry.detail}</Text> : null}
+            {entry.time ? (
+              <AppText variant="footnote" tone="mutedForeground">
+                {entry.time}
+              </AppText>
+            ) : null}
+            <AppText variant="body">{entry.title}</AppText>
+            {entry.detail ? (
+              <AppText variant="footnote" tone="mutedForeground">
+                {entry.detail}
+              </AppText>
+            ) : null}
           </View>
         </View>
       ))}
-      {hidden > 0 ? <Text style={styles.secondary}>{`${hidden} more not shown`}</Text> : null}
+      {hidden > 0 ? (
+        <AppText variant="footnote" tone="mutedForeground">{`${hidden} more not shown`}</AppText>
+      ) : null}
     </View>
   );
 }

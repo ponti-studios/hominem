@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
-import { Chip } from '~/components/ui';
 import { Button } from '~/components/ui/button';
+import { Chip } from '~/components/ui/chip';
 import { FadeScrollRow } from '~/components/ui/fade-scroll-row';
 import { useCreateHealthAppointment } from '~/services/health/use-health-appointments';
 

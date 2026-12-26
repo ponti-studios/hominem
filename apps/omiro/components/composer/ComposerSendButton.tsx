@@ -36,7 +36,6 @@ export function ComposerSendButton({
   return (
     <PressableScale
       accessibilityLabel={accessibilityLabel}
-      accessibilityRole="button"
       disabled={disabled || isLoading}
       onPress={onPress}
       testID={testID}

@@ -36,7 +36,6 @@ export function ChatGenerationFailedBar({ onEdit, onRetry }: ChatGenerationFaile
           {onEdit ? (
             <PressableScale
               accessibilityLabel={t.chat.generation.editA11y}
-              accessibilityRole="button"
               onPress={onEdit}
               style={styles.button}
               testID="chat-generation-edit"
@@ -47,7 +46,6 @@ export function ChatGenerationFailedBar({ onEdit, onRetry }: ChatGenerationFaile
           {onRetry ? (
             <PressableScale
               accessibilityLabel={t.chat.generation.retryA11y}
-              accessibilityRole="button"
               haptic
               onPress={onRetry}
               style={[styles.button, styles.buttonPrimary]}

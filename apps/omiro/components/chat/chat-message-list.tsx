@@ -407,7 +407,6 @@ export function ChatMessageList({
         {showJump ? (
           <PressableScale
             accessibilityLabel="Jump to latest message"
-            accessibilityRole="button"
             onPress={jumpToLatest}
             style={styles.jumpPill}
             testID="chat-jump-to-latest"
