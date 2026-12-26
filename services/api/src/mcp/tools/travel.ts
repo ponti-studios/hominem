@@ -1,3 +1,4 @@
+import { getTravelAirport, listTravelAirports } from '../../application/airport-catalogue.service';
 /**
  * Place and Travel model. A person discovers and saves places and records independent
  * relationships and events involving them. A physical location has one canonical Place per owner
@@ -54,14 +55,12 @@
  * delete or request tool.
  */
 import { importTravelRows } from '../../application/travel-import.service';
+import { listTravelCountries } from '../../application/travel-presence.service';
 import {
-  getTravelAirport,
   getTravelJourney,
   getTravelPlace,
   getTravelSegment,
   getTravelWishlist,
-  listTravelAirports,
-  listTravelCountries,
   listTravelIdeas,
   listTravelJourneys,
   listTravelPlaces,
@@ -249,7 +248,7 @@ registerTool(
     inputSchema: travelAirportGetInputSchema,
     outputSchema: travelEntityOutputSchema,
   },
-  (owner, input) => getTravelAirport(owner, input),
+  (owner, input) => getTravelAirport(owner, input.code),
 );
 registerTool(
   {

@@ -1,17 +1,12 @@
 import { z } from 'zod';
 
+import { isoDate as date } from './travel.schema';
+
 const pagination = {
   limit: z.number().int().min(1).max(200).default(100),
   offset: z.number().int().min(0).default(0),
 };
 const selector = z.object({ id: z.string().uuid() });
-const date = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Expected an ISO date (YYYY-MM-DD).')
-  .refine((value) => {
-    const parsed = new Date(`${value}T00:00:00.000Z`);
-    return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
-  }, 'Expected a valid calendar date.');
 const orderedRange = <T extends { from?: string; to?: string }>(schema: z.ZodType<T>) =>
   schema.superRefine((value, context) => {
     if (value.from && value.to && value.from > value.to) {
@@ -105,55 +100,21 @@ export const travelIdeaListInputSchema = z.object({
   type: z.string().optional(),
 });
 
-export const travelJourneyListOutputSchema = z.object({
-  journeys: z.array(row),
+const pageFields = {
   total: z.number().int(),
   limit: z.number().int(),
   offset: z.number().int(),
   truncated: z.boolean(),
-});
-export const travelSegmentListOutputSchema = z.object({
-  segments: z.array(row),
-  total: z.number().int(),
-  limit: z.number().int(),
-  offset: z.number().int(),
-  truncated: z.boolean(),
-});
-export const travelPlaceListOutputSchema = z.object({
-  places: z.array(row),
-  total: z.number().int(),
-  limit: z.number().int(),
-  offset: z.number().int(),
-  truncated: z.boolean(),
-});
-export const travelTransportListOutputSchema = z.object({
-  transport: z.array(row),
-  total: z.number().int(),
-  limit: z.number().int(),
-  offset: z.number().int(),
-  truncated: z.boolean(),
-});
-export const travelAirportListOutputSchema = z.object({
-  airports: z.array(row),
-  total: z.number().int(),
-  limit: z.number().int(),
-  offset: z.number().int(),
-  truncated: z.boolean(),
-});
-export const travelStayListOutputSchema = z.object({
-  stays: z.array(row),
-  total: z.number().int(),
-  limit: z.number().int(),
-  offset: z.number().int(),
-  truncated: z.boolean(),
-});
-export const travelIdeaListOutputSchema = z.object({
-  ideas: z.array(row),
-  total: z.number().int(),
-  limit: z.number().int(),
-  offset: z.number().int(),
-  truncated: z.boolean(),
-});
+};
+const rows = z.array(row);
+
+export const travelJourneyListOutputSchema = z.object({ journeys: rows, ...pageFields });
+export const travelSegmentListOutputSchema = z.object({ segments: rows, ...pageFields });
+export const travelPlaceListOutputSchema = z.object({ places: rows, ...pageFields });
+export const travelTransportListOutputSchema = z.object({ transport: rows, ...pageFields });
+export const travelAirportListOutputSchema = z.object({ airports: rows, ...pageFields });
+export const travelStayListOutputSchema = z.object({ stays: rows, ...pageFields });
+export const travelIdeaListOutputSchema = z.object({ ideas: rows, ...pageFields });
 export const travelEntityOutputSchema = row.nullable();
 const travelPresenceEvidence = z.discriminatedUnion('type', [
   z.object({
@@ -191,6 +152,7 @@ const travelPresenceEvidence = z.discriminatedUnion('type', [
     date: z.string().nullable(),
   }),
 ]);
+export type TravelPresenceEvidence = z.infer<typeof travelPresenceEvidence>;
 export const travelCountriesOutputSchema = z.object({
   countries: z.array(
     z.object({
@@ -210,33 +172,13 @@ export const travelCountriesOutputSchema = z.object({
   evidenceTypes: z.array(z.enum(['stop', 'visit', 'residence', 'layover'])),
 });
 export const travelBookingLookupOutputSchema = z.object({
-  transport: z.array(row),
-  stays: z.array(row),
-  total: z.number().int(),
-  limit: z.number().int(),
-  offset: z.number().int(),
-  truncated: z.boolean(),
+  transport: rows,
+  stays: rows,
+  ...pageFields,
 });
+const itemPage = z.object({ items: rows, ...pageFields });
 export const travelWishlistOutputSchema = z.object({
-  places: z.object({
-    groups: z.array(row),
-    total: z.number().int(),
-    limit: z.number().int(),
-    offset: z.number().int(),
-    truncated: z.boolean(),
-  }),
-  stays: z.object({
-    items: z.array(row),
-    total: z.number().int(),
-    limit: z.number().int(),
-    offset: z.number().int(),
-    truncated: z.boolean(),
-  }),
-  ideas: z.object({
-    items: z.array(row),
-    total: z.number().int(),
-    limit: z.number().int(),
-    offset: z.number().int(),
-    truncated: z.boolean(),
-  }),
+  places: z.object({ groups: rows, ...pageFields }),
+  stays: itemPage,
+  ideas: itemPage,
 });
