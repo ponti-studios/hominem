@@ -34,10 +34,6 @@ export function AccountUsagePage({
   return (
     <AccountShell active="/account/usage" hidePlans={unlimitedPlan}>
       <div className={styles.page}>
-        <h1 className={styles.pageTitle} id="usage-title">
-          Usage
-        </h1>
-
         <section className={styles.hero} aria-label="AI allowance usage">
           <div className={styles.heroHead}>
             <div>

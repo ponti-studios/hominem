@@ -24,7 +24,7 @@ export function AccountShell({
 }) {
   const visibleLinks = hidePlans ? links.filter((link) => link.href !== '/account/upgrade') : links;
   return (
-    <div className={styles.root}>
+    <div className={`${styles.root} dark`}>
       <header className={styles.header}>
         <a aria-label="Omiro" className={styles.wordmark} href="/account">
           <img alt="" aria-hidden="true" className={styles.logo} src={logo} />
