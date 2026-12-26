@@ -12,6 +12,8 @@ export type TrialRecord = {
   /** Names of the metrics (graders) that failed, e.g. `trajectory`, `judge`. */
   failedMetrics: string[];
   reason?: string;
+  /** What the model said, kept for side-by-side reading. Left out of baselines. */
+  output?: string;
 };
 
 export type CaseRecord = {

@@ -4,15 +4,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 
-import { evaluate } from 'promptfoo';
-
-import { judgeModel, targetModel } from '../lib/golden';
 import type { Suite } from '../lib/suite';
 import { compareToBaseline, type Comparison } from './compare';
 import { discoverSuites } from './discover';
 import { printLedger, writeLedger } from './ledger';
-import { summarize, toCases, type RawResult } from './normalize';
 import { renderReport } from './report';
+import { runSuite, testsOf } from './run-suite';
 import type { RunManifest, SuiteRecord } from './types';
 
 const packageRoot = new URL('../', import.meta.url).pathname;
@@ -30,6 +27,8 @@ Commands
   run                      run suites against the live model and gate against baselines
   baseline                 promote the latest full run to the committed baselines
   calibrate                score the judge against human-labeled cases
+  models                   compare reply models on the chat checks and write one HTML report
+                           (--model <id> repeatable, default the app's list; --trials <n>)
   ledger                   rebuild ledger.csv from every past run and print the recent ones
 
 Options for run
@@ -51,6 +50,7 @@ const { positionals, values } = parseArgs({
     trials: { type: 'string' },
     limit: { type: 'string' },
     case: { type: 'string', multiple: true },
+    model: { type: 'string', multiple: true },
     concurrency: { type: 'string' },
     cache: { type: 'boolean' },
     'no-gate': { type: 'boolean' },
@@ -101,8 +101,6 @@ const loadBaseline = async (name: string): Promise<SuiteRecord | undefined> => {
   const file = `${baselinesDir}/${name}.json`;
   return existsSync(file) ? (JSON.parse(await readFile(file, 'utf8')) as SuiteRecord) : undefined;
 };
-
-const testsOf = (suite: Suite) => suite.config.tests as Array<{ description?: string }>;
 
 async function list(): Promise<void> {
   for (const suite of await discoverSuites()) {
@@ -173,58 +171,6 @@ async function check(): Promise<void> {
   } else if (drift.length === 0) {
     console.log('all suites valid, baselines match datasets and prompts');
   }
-}
-
-async function runSuite(
-  suite: Suite,
-  options: {
-    trials: number;
-    limit?: number;
-    cases?: string[];
-    concurrency: number;
-    cache: boolean;
-  },
-): Promise<SuiteRecord> {
-  const all = testsOf(suite);
-  const picked = options.cases
-    ? all.filter((t) => options.cases?.includes(t.description ?? ''))
-    : all;
-  if (options.cases && picked.length === 0) {
-    throw new Error(`no case in ${suite.name} matches ${options.cases.join(', ')}`);
-  }
-  const tests = options.limit ? picked.slice(0, options.limit) : picked;
-  const evalRecord = await evaluate(
-    { ...suite.config, tests, writeLatestResults: true } as Parameters<typeof evaluate>[0],
-    {
-      maxConcurrency: options.concurrency,
-      repeat: options.trials,
-      cache: options.cache,
-      showProgressBar: false,
-    },
-  );
-  const rows = (await evalRecord.getResults()) as unknown as RawResult[];
-  const cases = toCases(
-    rows,
-    tests.map((test) => test.description ?? 'unnamed'),
-  );
-  const metadata = suite.config.metadata as {
-    datasetHash: string;
-    promptHash: string;
-    graderHash: string;
-  };
-  return {
-    suite: suite.name,
-    tier: suite.tier,
-    datasetHash: metadata.datasetHash,
-    promptHash: metadata.promptHash,
-    graderHash: metadata.graderHash,
-    targetModel: suite.model ?? targetModel,
-    judgeModel,
-    trialsPerCase: options.trials,
-    limited: Boolean(options.limit || options.cases),
-    summary: summarize(cases),
-    cases,
-  };
 }
 
 async function run(): Promise<void> {
@@ -332,6 +278,11 @@ async function main(): Promise<void> {
       return baseline();
     case 'ledger':
       return printLedger();
+    case 'models':
+      return (await import('./models')).compareModels({
+        models: values.model,
+        trials: positive(values.trials, 3, '--trials'),
+      });
     case 'calibrate':
       return (await import('./calibrate')).calibrate();
     default:
