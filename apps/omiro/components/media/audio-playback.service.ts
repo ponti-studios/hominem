@@ -190,7 +190,11 @@ function createPlaybackController() {
     publish({ activeMessageId: messageId, playing: true, auto });
 
     try {
-      await Audio.setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      await Audio.setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true,
+        shouldPlayInBackground: true,
+      });
     } catch (error) {
       logger.error('[audio-playback] set audio mode failed', toError(error));
     }
@@ -352,7 +356,11 @@ function createPlaybackController() {
         auto: true,
       });
       try {
-        await Audio.setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+        await Audio.setAudioModeAsync({
+          allowsRecording: false,
+          playsInSilentMode: true,
+          shouldPlayInBackground: true,
+        });
       } catch (error) {
         logger.error('[audio-playback] set audio mode failed', toError(error));
       }
