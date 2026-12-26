@@ -4,7 +4,6 @@ import { ThemeProvider as RestyleThemeProvider } from '@shopify/restyle';
 import { useIsRestoring } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import {
-  DefaultTheme,
   SplashScreen,
   Stack,
   ThemeProvider,
@@ -27,6 +26,7 @@ import { preloadMarkdown } from '~/components/chat/chat-markdown-loader';
 import { logError } from '~/components/error-boundary/log-error';
 import { RootErrorBoundary } from '~/components/error-boundary/RootErrorBoundary';
 import { LaunchOverlay } from '~/components/launch/LaunchOverlay';
+import { getNavigationTheme } from '~/components/navigation/navigation-theme';
 import { darkTheme, lightTheme, useAppTheme } from '~/components/theme';
 import { E2E_TESTING } from '~/constants';
 import { useScreenCapture } from '~/hooks/use-screen-capture';
@@ -201,20 +201,7 @@ function RootLayout() {
 
   const colorScheme = useColorScheme();
   const restyleTheme = colorScheme === 'dark' ? darkTheme : lightTheme;
-  const { background, border, card, primary, foreground: text } = restyleTheme.colors;
-
-  const navigationTheme = {
-    ...DefaultTheme,
-    colors: {
-      ...DefaultTheme.colors,
-      background,
-      border,
-      card,
-      notification: primary,
-      primary,
-      text,
-    },
-  };
+  const navigationTheme = getNavigationTheme(colorScheme === 'dark', restyleTheme.colors);
 
   useEffect(() => {
     if (E2E_TESTING) {
