@@ -7,6 +7,7 @@ import { useNativeHeaderOptions } from '~/components/navigation/native-header';
 import { SideDrawer } from '~/components/navigation/side-drawer';
 import { ProtectedRouteFallback } from '~/components/protected/protected-route-fallback';
 import { useAppTheme, useStyles } from '~/components/theme';
+import { spring } from '~/components/theme/motion';
 import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
 import { APP_NAME } from '~/constants';
@@ -22,13 +23,6 @@ import { WatchBridgeProvider } from '~/services/watch/watch-bridge-provider';
 import t from '~/translations';
 
 const clearSheetContent = { backgroundColor: 'transparent' };
-
-const springAnimationConfig = {
-  damping: 18,
-  mass: 0.8,
-  stiffness: 200,
-  overshootClamping: false,
-};
 
 function ProtectedShell() {
   const { background } = useAppTheme().colors;
@@ -64,8 +58,8 @@ function ProtectedShell() {
             animation: 'default' as const,
             animationEnabled: true,
             transitionSpec: {
-              open: { animation: 'spring', config: springAnimationConfig },
-              close: { animation: 'spring', config: springAnimationConfig },
+              open: { animation: 'spring', config: spring.screen },
+              close: { animation: 'spring', config: spring.screen },
             },
             gestureEnabled: true,
             gestureDirection: 'horizontal' as const,

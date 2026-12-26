@@ -10,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useAppTheme } from '~/components/theme';
+import { duration } from '~/components/theme/motion';
 import { borderRadii } from '~/components/theme/tokens';
 
 import AppIcon from './icon';
@@ -31,7 +32,7 @@ export function Checkbox({ accessibilityLabel, checked, onToggle, testID }: Chec
 
   useEffect(() => {
     if (previous.current !== checked && !reducedMotion) {
-      scale.set(withSequence(withTiming(0.82, { duration: 80 }), withSpring(1)));
+      scale.set(withSequence(withTiming(0.82, { duration: duration.press }), withSpring(1)));
     }
     previous.current = checked;
   }, [checked, reducedMotion, scale]);

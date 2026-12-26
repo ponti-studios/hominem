@@ -3,7 +3,6 @@ import { useEffect } from 'react';
 import { View, type TextStyle } from 'react-native';
 import Animated, {
   cancelAnimation,
-  Easing,
   interpolate,
   useAnimatedStyle,
   useSharedValue,
@@ -12,7 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useAppTheme, useStyles } from '~/components/theme';
-import { rowMotion } from '~/components/theme/motion';
+import { easing, loop, rowMotion } from '~/components/theme/motion';
 import { AppLogo } from '~/components/ui/app-logo';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 import t from '~/translations';
@@ -31,7 +30,6 @@ export function ShimmerText({
 }
 
 const LOGO_WIDTH = 24;
-const BOB_MS = 900;
 
 function ThinkingLogo({ reduced }: { reduced: boolean }) {
   const bob = useSharedValue(0);
@@ -40,9 +38,7 @@ function ThinkingLogo({ reduced }: { reduced: boolean }) {
     if (reduced) {
       return;
     }
-    bob.set(
-      withRepeat(withTiming(1, { duration: BOB_MS, easing: Easing.inOut(Easing.ease) }), -1, true),
-    );
+    bob.set(withRepeat(withTiming(1, { duration: loop.bob, easing: easing.breathe }), -1, true));
     return () => cancelAnimation(bob);
   }, [bob, reduced]);
 

@@ -2,10 +2,11 @@ import { REPLY_MODEL_PRICE_LABEL, replyModelPriceValue } from '@hominem/ai/reply
 import { REPLY_MODELS } from '@hominem/ai/reply-models';
 import { REPLY_LENGTHS, REPLY_STYLES } from '@hominem/ai/reply-profile';
 import { ChoicePicker, FormGroup } from '@ponti-studios/ui/native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { SettingsRow } from '~/components/settings/SettingsRow';
 import { useAppTheme } from '~/components/theme';
+import { transition } from '~/components/theme/motion';
 import {
   CHAT_REPLY_STYLES,
   setChatReplyModel,
@@ -37,7 +38,7 @@ export function ChatReplyPrefsSection({ onOpen }: { onOpen: (kind: ChatReplyPick
   const valueText = (name: string) => (
     <Animated.Text
       key={name}
-      entering={FadeIn.duration(180)}
+      entering={transition.fadeIn}
       style={{ color: mutedForeground, fontSize: 15 }}
     >
       {name}
