@@ -2,6 +2,7 @@ import { createElement, type ReactNode } from 'react';
 
 interface SurfaceProps {
   children?: ReactNode;
+  style?: unknown;
   testID?: string;
 }
 
@@ -13,8 +14,8 @@ interface PressableProps extends SurfaceProps {
 }
 
 export const surfaceModuleMock = {
-  Surface: ({ children, testID }: SurfaceProps) =>
-    createElement('div', { 'data-testid': testID }, children),
+  Surface: ({ children, style, testID }: SurfaceProps) =>
+    createElement('div', { 'data-style': JSON.stringify(style), 'data-testid': testID }, children),
 };
 
 export const pressableScaleModuleMock = {
