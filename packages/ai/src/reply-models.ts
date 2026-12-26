@@ -12,7 +12,7 @@ export const REPLY_MODELS: readonly ReplyModel[] = [
     name: 'DeepSeek V4.1 Flash',
     note: 'DeepSeek · cheapest, offers new angles',
   },
-  { id: 'meta/muse-glimmer-1.5', name: 'Muse Glimmer 1.5', note: 'Meta · thinks briefly' },
+  { id: 'meta/muse-ember-1.1', name: 'Muse Ember 1.1', note: 'Meta · thinks briefly' },
   { id: 'z-ai/glm-5.3-flash', name: 'GLM 5.3 Flash', note: 'Z.ai' },
 ];
 
@@ -21,7 +21,7 @@ export const DEFAULT_REPLY_MODEL = REPLY_MODELS[0].id;
 // Installed apps and saved preferences still hold these.
 const REPLACED_REPLY_MODELS: Partial<Record<string, string>> = {
   'deepseek/deepseek-v4.1-flash': 'deepseek/deepseek-v4.1-flash-1214',
-  'meta/muse-glimmer-30b': 'meta/muse-glimmer-1.5',
+  'meta/muse-glimmer-30b': 'meta/muse-ember-1.1',
   'z-ai/glm-4.7-flash': 'z-ai/glm-5.3-flash',
 };
 

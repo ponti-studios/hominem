@@ -17,6 +17,6 @@ describe('reply model contract', () => {
       generationId: '00000000-0000-4000-8000-000000000000',
       replyModel: 'meta/muse-glimmer-30b',
     });
-    expect(parsed.replyModel).toBe('meta/muse-glimmer-1.5');
+    expect(parsed.replyModel).toBe('meta/muse-ember-1.1');
   });
 });
