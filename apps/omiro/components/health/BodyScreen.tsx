@@ -1,10 +1,10 @@
+import type { HealthWorkout } from '@hominem/rpc/types';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { Button } from '~/components/ui/button';
-import type { HealthWorkout } from '~/services/health/health-types';
 import {
   useAutoHealthKitSync,
   useHealthKitConnect,

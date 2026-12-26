@@ -15,11 +15,11 @@ import {
   HealthKitListQuerySchema,
   HealthKitSyncInputSchema,
   HealthParamSchema,
-  KitchenApplyInputSchema,
   UpdateSymptomInputSchema,
 } from '../../schemas/health.schema';
 import { authMiddleware, type AppContext } from '../middleware/auth';
 import { zValidator } from '../validator';
+import { kitchenRoutes } from './health.kitchen';
 
 // Health domain routes. Repository DTOs are returned directly; the repository enforces owner
 // scoping on every mutation.
@@ -28,8 +28,9 @@ import { zValidator } from '../validator';
 // visits and kitchen stock/meals live in Postgres, owned per user; Omiro has the screens and web
 // will follow the Finance/Career registry pattern in apps/web/app/domains.tsx.
 // - Kitchen is single-owner (`owner_userId` scopes every query). Household sharing is undecided.
-//   Kitchen apply is idempotent by client UUID, takes an advisory lock, supports meal deduct/undo,
-//   and validates whole units unless packs.
+//   Kitchen writes take an advisory lock. Creating an item or a restock needs an
+//   `Idempotency-Key`; a meal's ID comes from the client, so a repeated PUT logs one meal.
+//   Quantities are whole numbers unless the unit is packs.
 // - Symptoms/visits/kitchen are personal record-keeping, separate from the wearable tables
 //   (`app.health_observations`, `health_activities`, `health_profiles`, `health_supplements`) that
 //   back the MCP health summaries. Whether symptoms become observations is an open question.
@@ -125,21 +126,7 @@ export const healthRoutes = new Hono<AppContext>()
     await HealthRepository.removeAppointment(db, { userId, id });
     return c.json({ removed: true });
   })
-  .get('/kitchen', async (c) => {
-    const userId = c.get('auth')!.userId;
-    const snapshot = await HealthRepository.getKitchenSnapshot(db, { userId });
-    return c.json(snapshot);
-  })
-  .post('/kitchen/apply', zValidator('json', KitchenApplyInputSchema), async (c) => {
-    const userId = c.get('auth')!.userId;
-    const input = c.req.valid('json');
-    const snapshot = await HealthRepository.applyKitchenEdit({
-      userId,
-      id: input.id,
-      request: input.request,
-    });
-    return c.json(snapshot);
-  })
+  .route('/kitchen', kitchenRoutes)
   .get('/healthkit/cursor', async (c) => {
     const userId = c.get('auth')!.userId;
     return c.json(await getHealthKitCursor(db, { userId }));

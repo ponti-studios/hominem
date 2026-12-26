@@ -3,6 +3,7 @@ import { z } from 'zod';
 const errorCodeSchema = z.enum([
   'VALIDATION_ERROR',
   'NOT_FOUND',
+  'CONFLICT',
   'UNAUTHORIZED',
   'FORBIDDEN',
   'INTERNAL_ERROR',
@@ -12,6 +13,7 @@ const errorCodeSchema = z.enum([
 const failureTypeSchema = z.enum([
   'validation.invalid_input',
   'resource.not_found',
+  'resource.conflict',
   'auth.unauthenticated',
   'auth.forbidden',
   'service.unavailable',
@@ -100,6 +102,7 @@ export type FailureType = z.infer<typeof failureTypeSchema>;
 const defaultFailureTypes: Record<ErrorCode, FailureType> = {
   VALIDATION_ERROR: 'validation.invalid_input',
   NOT_FOUND: 'resource.not_found',
+  CONFLICT: 'resource.conflict',
   UNAUTHORIZED: 'auth.unauthenticated',
   FORBIDDEN: 'auth.forbidden',
   UNAVAILABLE: 'service.unavailable',
@@ -167,6 +170,13 @@ export class NotFoundError extends ServiceError {
   ) {
     super(`${resourceName(resource)} not found`, 'NOT_FOUND', 404, details, failureType);
     Object.setPrototypeOf(this, NotFoundError.prototype);
+  }
+}
+
+export class ConflictError extends ServiceError {
+  constructor(message: string) {
+    super(message, 'CONFLICT', 409);
+    Object.setPrototypeOf(this, ConflictError.prototype);
   }
 }
 

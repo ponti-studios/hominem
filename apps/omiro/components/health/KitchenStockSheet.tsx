@@ -1,10 +1,11 @@
+import type { KitchenStock, KitchenUnit } from '@hominem/rpc/types';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
 import { BottomSheet, Chip } from '~/components/ui';
 import { Button } from '~/components/ui/button';
-import type { KitchenStock, KitchenUnit } from '~/services/health/health-types';
+import { useKitchenEdits, type KitchenEdit } from '~/services/health/use-health-kitchen';
 
 import { parseKitchenAmount, slugify } from './health-tools';
 import { HealthGroup, HealthInputRow, HealthNotice, HealthSegmented } from './health-ui';
@@ -16,10 +17,6 @@ function stepFor(unit: KitchenUnit) {
 }
 
 export type StockSheetTarget = { kind: 'new' } | { kind: 'item'; item: KitchenStock };
-
-export type StockEdit =
-  | { kind: 'new'; name: string; unit: KitchenUnit; amount: number }
-  | { kind: 'restock' | 'count'; item: string; amount: number };
 
 function Stepper({
   onChange,
@@ -101,7 +98,7 @@ export function KitchenStockSheet({
   busy: boolean;
   error: string;
   onClose: () => void;
-  onSave: (edit: StockEdit) => Promise<boolean>;
+  onSave: (edit: KitchenEdit) => Promise<boolean>;
   target: StockSheetTarget | null;
 }) {
   return (
@@ -190,18 +187,6 @@ function NewStockFields({
   );
 }
 
-function stockEditFor(
-  item: KitchenStock | null,
-  mode: 'restock' | 'count',
-  name: string,
-  unit: KitchenUnit,
-  qty: string,
-): StockEdit {
-  return item
-    ? { kind: mode, item: String(item.id), amount: parseKitchenAmount(qty) }
-    : { kind: 'new', name, unit, amount: parseKitchenAmount(qty) };
-}
-
 function isValidAmount(
   item: KitchenStock | null,
   mode: 'restock' | 'count',
@@ -231,7 +216,7 @@ function SheetBody({
   busy: boolean;
   error: string;
   onClose: () => void;
-  onSave: (edit: StockEdit) => Promise<boolean>;
+  onSave: (edit: KitchenEdit) => Promise<boolean>;
   target: StockSheetTarget;
 }) {
   const item = target.kind === 'item' ? target.item : null;
@@ -240,6 +225,7 @@ function SheetBody({
   const [unit, setUnit] = useState<KitchenUnit>('g');
   const [qty, setQty] = useState('0');
   const activeUnit = item ? item.unit : unit;
+  const edits = useKitchenEdits();
   const styles = useStyles((theme) => ({
     body: { gap: 16 },
     title: { ...theme.textVariants.title2, color: theme.colors.foreground },
@@ -262,7 +248,13 @@ function SheetBody({
   };
 
   const submit = async () => {
-    const saved = await onSave(stockEditFor(item, mode, name, unit, qty));
+    const quantity = parseKitchenAmount(qty);
+    const edit = !item
+      ? edits.addItem({ name, unit, quantity })
+      : mode === 'restock'
+        ? edits.restock(item.id, quantity)
+        : edits.recount(item.id, quantity);
+    const saved = await onSave(edit);
     if (saved) {
       onClose();
     }

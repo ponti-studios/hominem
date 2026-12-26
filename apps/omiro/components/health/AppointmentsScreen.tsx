@@ -1,3 +1,4 @@
+import type { HealthAppointment } from '@hominem/rpc/types';
 import { Stack, useRouter } from 'expo-router';
 import { useRef } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
@@ -6,7 +7,6 @@ import ReanimatedSwipeable, {
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import { useStyles } from '~/components/theme';
-import type { HealthAppointment } from '~/services/health/health-types';
 import {
   useHealthAppointments,
   useRemoveHealthAppointment,

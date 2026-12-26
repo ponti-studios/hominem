@@ -3,8 +3,11 @@ import { randomUUID } from 'expo-crypto';
 import { useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
 
-import type { KitchenEditRequest } from '~/services/health/health-types';
-import { didServerReject, useApplyKitchenEdit } from '~/services/health/use-health-kitchen';
+import {
+  didServerReject,
+  useSaveKitchenEdit,
+  type KitchenEdit,
+} from '~/services/health/use-health-kitchen';
 
 export function messageFor(error: unknown, fallback: string) {
   return isObject(error) && typeof error.message === 'string' && error.message
@@ -13,28 +16,28 @@ export function messageFor(error: unknown, fallback: string) {
 }
 
 export function useKitchenSave() {
-  const applyEdit = useApplyKitchenEdit();
+  const saveEdit = useSaveKitchenEdit();
   const lock = useRef(false);
   const pending = useRef<{ key: string; id: string } | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const save = async (operation: () => KitchenEditRequest): Promise<boolean> => {
+  const save = async (operation: () => KitchenEdit): Promise<boolean> => {
     if (lock.current) {
       return false;
     }
     lock.current = true;
     setBusy(true);
     try {
-      const request = operation();
-      const key = JSON.stringify(request);
+      const edit = operation();
+      const { key } = edit;
       if (pending.current && pending.current.key !== key) {
         setError('A previous save is unconfirmed. Retry it before making another change.');
         return false;
       }
       const id = pending.current?.id ?? randomUUID();
       pending.current = { id, key };
-      await applyEdit.mutateAsync({ id, request });
+      await saveEdit.mutateAsync({ edit, id });
       pending.current = undefined;
       setError('');
       Keyboard.dismiss();
