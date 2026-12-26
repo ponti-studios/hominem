@@ -8,6 +8,7 @@ import ReanimatedSwipeable, {
 
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
+import { Column } from '~/components/ui/layout';
 import {
   useHealthAppointments,
   useRemoveHealthAppointment,
@@ -47,7 +48,6 @@ function VisitRow({
     },
     date: { alignItems: 'center', width: 44 },
     day: { fontVariant: ['tabular-nums'] },
-    text: { flex: 1, gap: 1, minWidth: 0 },
     remove: {
       alignItems: 'center',
       backgroundColor: theme.colors.destructive,
@@ -77,7 +77,7 @@ function VisitRow({
           </AppText>
         </View>
       ) : null}
-      <View style={styles.text}>
+      <Column fill gap={1} minWidth={0}>
         <AppText variant="body" numberOfLines={1}>
           {appointment.doctorName}
         </AppText>
@@ -86,7 +86,7 @@ function VisitRow({
             {meta}
           </AppText>
         ) : null}
-      </View>
+      </Column>
     </View>
   );
   if (!onRemove) {

@@ -1,8 +1,8 @@
-import { Pressable, View } from 'react-native';
+import { Pressable } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
-import { Row } from '~/components/ui/layout';
+import { Row, Column } from '~/components/ui/layout';
 import { Surface } from '~/components/ui/surface';
 import type { OutboxRecord } from '~/services/outbox/core/types';
 import { useOutboxOperations } from '~/services/outbox/expo/outbox-provider';
@@ -56,21 +56,22 @@ function PendingOutboxRow({
   onDiscard: (id: string) => void;
 }) {
   const styles = useStyles(() => ({
-    row: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      gap: 8,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-    },
-    message: { flex: 1 },
     action: { fontWeight: '600' },
     destructive: { fontWeight: '600' },
   }));
 
   return (
-    <Surface radius="xl" shadow={false} style={styles.row} testID={`outbox-row-${operation.id}`}>
-      <AppText variant="footnote" style={styles.message}>
+    <Surface
+      align="center"
+      gap={8}
+      paddingHorizontal={12}
+      paddingVertical={8}
+      row
+      radius="xl"
+      shadow={false}
+      testID={`outbox-row-${operation.id}`}
+    >
+      <AppText fill variant="footnote">
         {rowMessage(operation)}
       </AppText>
       <Row gap={10} align="center">
@@ -105,9 +106,6 @@ function PendingOutboxRow({
 
 export function PendingOutboxTurns({ orderingKey }: { orderingKey: string }) {
   const { operations, retry, discard } = useOutboxOperations();
-  const styles = useStyles(() => ({
-    list: { gap: 6, marginBottom: 6 },
-  }));
   const pending = operations.filter(
     (operation) => operation.orderingKey === orderingKey && operation.state !== 'delivered',
   );
@@ -122,7 +120,7 @@ export function PendingOutboxTurns({ orderingKey }: { orderingKey: string }) {
   };
 
   return (
-    <View style={styles.list} testID="pending-outbox-turns">
+    <Column gap={6} marginBottom={6} testID="pending-outbox-turns">
       {pending.map((operation) => (
         <PendingOutboxRow
           key={operation.id}
@@ -131,6 +129,6 @@ export function PendingOutboxTurns({ orderingKey }: { orderingKey: string }) {
           onDiscard={handleDiscard}
         />
       ))}
-    </View>
+    </Column>
   );
 }

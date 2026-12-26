@@ -74,13 +74,6 @@ export function CameraModal({ visible, onCapture, onClose }: CameraModalProps) {
       borderRadius: theme.borderRadii.md,
       backgroundColor: theme.colors.overlayScrim,
     },
-    permissionContainer: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 16,
-      paddingHorizontal: 24,
-    },
     grantButton: {
       borderWidth: 1,
       borderColor: theme.colors.border,
@@ -212,7 +205,7 @@ export function CameraModal({ visible, onCapture, onClose }: CameraModalProps) {
             </View>
           </Column>
         ) : (
-          <View style={styles.permissionContainer}>
+          <Column fill align="center" justify="center" gap={16} paddingHorizontal={24}>
             <AppText variant="body">
               {canRequestPermission
                 ? t.camera.permission.message
@@ -235,7 +228,7 @@ export function CameraModal({ visible, onCapture, onClose }: CameraModalProps) {
                 {t.camera.permission.cancel}
               </AppText>
             </Pressable>
-          </View>
+          </Column>
         )}
       </BottomSheetView>
     </BottomSheetModal>

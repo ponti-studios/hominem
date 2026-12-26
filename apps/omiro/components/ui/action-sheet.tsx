@@ -48,7 +48,6 @@ export function ActionSheet({
       borderTopWidth: 1,
       borderTopColor: withAlpha(theme.colors.foreground, 0.12),
     },
-    cancelWrap: { marginTop: 10 },
     cancel: {
       height: 60,
       alignItems: 'center',
@@ -81,8 +80,8 @@ export function ActionSheet({
           ))}
         </Surface>
         <PressableScale
+          marginTop={10}
           onPress={onClose}
-          style={styles.cancelWrap}
           testID={testID ? `${testID}-cancel` : undefined}
         >
           <Surface radius="2xl" style={styles.cancel}>

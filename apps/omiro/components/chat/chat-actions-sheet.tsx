@@ -49,15 +49,6 @@ export function ChatActionsSheet({
   const { background, border, destructive } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     content: { paddingHorizontal: 16 },
-    sectionTitle: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 4 },
-    row: {
-      minHeight: 52,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 14,
-      paddingHorizontal: 12,
-    },
-    label: { flex: 1 },
     destructive: { color: theme.colors.destructive },
   }));
 
@@ -126,18 +117,28 @@ export function ChatActionsSheet({
           sections.map((section) => (
             <View key={section.key}>
               {section.title ? (
-                <AppText variant="overline" tone="mutedForeground" style={styles.sectionTitle}>
+                <AppText
+                  paddingHorizontal={12}
+                  paddingTop={12}
+                  paddingBottom={4}
+                  variant="overline"
+                  tone="mutedForeground"
+                >
                   {section.title}
                 </AppText>
               ) : null}
               {section.items.map((item) => (
                 <PressableRow
+                  minHeight={52}
+                  align="center"
+                  gap={14}
+                  paddingHorizontal={12}
+                  row
                   accessibilityLabel={item.label}
                   accessibilityState={{ disabled: item.disabled, selected: item.isOn }}
                   disabled={item.disabled}
                   key={item.key}
                   onPress={() => select(item)}
-                  style={styles.row}
                   testID={`chat-actions-menu-${item.key}`}
                 >
                   <AppIcon
@@ -145,10 +146,7 @@ export function ChatActionsSheet({
                     size={22}
                     tintColor={item.destructive ? destructive : undefined}
                   />
-                  <AppText
-                    variant="headline"
-                    style={[styles.label, item.destructive && styles.destructive]}
-                  >
+                  <AppText fill variant="headline" style={item.destructive && styles.destructive}>
                     {item.label}
                   </AppText>
                   {item.isOn ? <AppIcon name="checkmark" size={18} /> : null}

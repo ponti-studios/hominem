@@ -71,7 +71,6 @@ export function TaskLocationField({
       paddingVertical: 10,
     },
     suggestionLast: { borderBottomWidth: 0 },
-    suggestionText: { flex: 1, gap: 2, minWidth: 0 },
     mapButton: {
       borderColor: theme.colors.border,
       borderRadius: theme.borderRadii.xl,
@@ -250,7 +249,7 @@ export function TaskLocationField({
               testID={`task-location-suggestion-${index}`}
             >
               <AppIcon name="mappin.and.ellipse" size={16} tintColor={mutedForeground} />
-              <View style={styles.suggestionText}>
+              <Column fill gap={2} minWidth={0}>
                 <AppText variant="footnote" numberOfLines={1}>
                   {place.title}
                 </AppText>
@@ -259,7 +258,7 @@ export function TaskLocationField({
                     {place.subtitle}
                   </AppText>
                 ) : null}
-              </View>
+              </Column>
             </Pressable>
           ))}
         </Surface>

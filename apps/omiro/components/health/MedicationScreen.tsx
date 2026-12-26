@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 
 import { medicationSupply } from './health-tools';
@@ -10,9 +9,6 @@ export function MedicationScreen() {
   const [supply, setSupply] = useState('');
   const [dose, setDose] = useState('');
   const result = medicationSupply(supply, dose);
-  const styles = useStyles(() => ({
-    note: { paddingHorizontal: 6 },
-  }));
   return (
     <HealthScreen testID="health-medication-screen">
       <HealthHero
@@ -44,7 +40,7 @@ export function MedicationScreen() {
           value={dose}
         />
       </HealthGroup>
-      <AppText variant="footnote" tone="mutedForeground" style={styles.note}>
+      <AppText paddingHorizontal={6} variant="footnote" tone="mutedForeground">
         Same units for both. Ask your pharmacist about usable doses.
       </AppText>
     </HealthScreen>

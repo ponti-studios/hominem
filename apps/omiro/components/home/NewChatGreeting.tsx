@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 
 import { fontFamilies, useStyles } from '~/components/theme';
 import { AppLogo } from '~/components/ui/app-logo';
+import { Column } from '~/components/ui/layout';
 import t from '~/translations';
 
 function greetingFor(hour: number) {
@@ -17,13 +18,6 @@ const LOGO_WIDTH = 72;
 export function NewChatGreeting() {
   const [greeting] = useState(() => greetingFor(new Date().getHours()));
   const styles = useStyles((theme) => ({
-    container: {
-      alignItems: 'center',
-      flex: 1,
-      gap: 16,
-      justifyContent: 'center',
-      paddingHorizontal: 32,
-    },
     text: {
       color: theme.colors.foreground,
       fontFamily: fontFamilies.serif,
@@ -33,9 +27,9 @@ export function NewChatGreeting() {
     },
   }));
   return (
-    <View style={styles.container}>
+    <Column align="center" fill gap={16} justify="center" paddingHorizontal={32}>
       <AppLogo width={LOGO_WIDTH} />
       <Text style={styles.text}>{greeting}</Text>
-    </View>
+    </Column>
   );
 }

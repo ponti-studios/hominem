@@ -18,26 +18,23 @@ interface InlineErrorBannerProps {
 export function InlineErrorBanner({ message, onDismiss, onRetry }: InlineErrorBannerProps) {
   const theme = useAppTheme();
   const styles = useStyles(() => ({
-    banner: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-      paddingLeft: 12,
-      paddingRight: 4,
-      paddingVertical: 4,
-    },
-    message: { flex: 1 },
     retry: { fontWeight: '600' },
   }));
 
   return (
     <Surface
+      align="center"
+      justify="space-between"
+      gap={8}
+      paddingLeft={12}
+      paddingRight={4}
+      paddingVertical={4}
+      row
       radius="xl"
       shadow={false}
-      style={[styles.banner, { borderCurve: 'continuous', boxShadow: theme.shadows.md }]}
+      style={{ borderCurve: 'continuous', boxShadow: theme.shadows.md }}
     >
-      <AppText variant="footnote" tone="destructive" style={styles.message}>
+      <AppText fill variant="footnote" tone="destructive">
         {message}
       </AppText>
       <Row gap={4} align="center">

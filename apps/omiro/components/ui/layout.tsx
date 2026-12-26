@@ -1,34 +1,17 @@
-import { View, type ViewProps, type ViewStyle } from 'react-native';
+import { View, type ViewProps } from 'react-native';
 
-export interface ColumnProps extends ViewProps {
-  gap?: number;
-  align?: ViewStyle['alignItems'];
-  justify?: ViewStyle['justifyContent'];
-  wrap?: boolean;
-  /** Takes up the remaining space. */
-  fill?: boolean;
-}
+import { splitLayout, type LayoutProps } from './layout-props';
+
+export type ColumnProps = ViewProps & LayoutProps;
 
 /** Children laid out top to bottom. */
-export function Column({ gap, align, justify, wrap, fill, style, ...props }: ColumnProps) {
-  return (
-    <View
-      {...props}
-      style={[
-        {
-          gap,
-          alignItems: align,
-          justifyContent: justify,
-          flexWrap: wrap ? 'wrap' : undefined,
-          flex: fill ? 1 : undefined,
-        },
-        style,
-      ]}
-    />
-  );
+export function Column(props: ColumnProps) {
+  const [layout, { style, ...rest }] = splitLayout(props);
+
+  return <View {...rest} style={[layout, style]} />;
 }
 
 /** Children laid out side by side. */
-export function Row({ style, ...props }: ColumnProps) {
-  return <Column {...props} style={[{ flexDirection: 'row' }, style]} />;
+export function Row(props: ColumnProps) {
+  return <Column row {...props} />;
 }

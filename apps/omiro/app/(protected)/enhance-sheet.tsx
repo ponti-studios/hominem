@@ -1,9 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { View } from 'react-native';
 
 import { InlineEnhanceTray } from '~/components/ai/InlineEnhanceTray';
-import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { Column } from '~/components/ui/layout';
 import { consumeActiveEnhanceSession } from '~/services/ai/active-enhance-session';
@@ -16,10 +14,6 @@ export default function EnhanceSheetScreen() {
   const { enhance, isEnhancing } = useTextEnhance();
   const [instruction, setInstruction] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const styles = useStyles(() => ({
-    container: { flex: 1, paddingHorizontal: 20, paddingTop: 28 },
-    subtitle: { textAlign: 'center' },
-  }));
 
   const runEnhance = useCallback(
     async (presetInstruction?: string) => {
@@ -44,10 +38,10 @@ export default function EnhanceSheetScreen() {
   );
 
   return (
-    <View style={styles.container}>
+    <Column fill paddingHorizontal={20} paddingTop={28}>
       <Column gap={6} align="center">
         <AppText variant="title2">{t.enhance.title}</AppText>
-        <AppText variant="subhead" tone="mutedForeground" style={styles.subtitle}>
+        <AppText textAlign="center" variant="subhead" tone="mutedForeground">
           {t.enhance.subtitle}
         </AppText>
       </Column>
@@ -64,6 +58,6 @@ export default function EnhanceSheetScreen() {
         isEnhancing={isEnhancing}
         error={error}
       />
-    </View>
+    </Column>
   );
 }

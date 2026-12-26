@@ -92,7 +92,6 @@ function useChatScreenStyles() {
       paddingHorizontal: 16,
       paddingVertical: 8,
     },
-    offlineText: { textAlign: 'center' },
   }));
 }
 
@@ -290,7 +289,7 @@ export function ChatScreen({ id }: { id: string }) {
             style={styles.offlineIndicator}
             testID="chat-offline-indicator"
           >
-            <AppText variant="footnote" tone="mutedForeground" style={styles.offlineText}>
+            <AppText textAlign="center" variant="footnote" tone="mutedForeground">
               {t.chat.offlineIndicator}
             </AppText>
           </View>

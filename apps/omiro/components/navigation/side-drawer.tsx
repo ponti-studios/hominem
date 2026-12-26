@@ -9,7 +9,7 @@ import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
-import { Row } from '~/components/ui/layout';
+import { Row, Column } from '~/components/ui/layout';
 import { PressableRow } from '~/components/ui/pressable-row';
 import { usePin, useSidebar, type SidebarItem } from '~/services/inbox/use-sidebar';
 import {
@@ -61,8 +61,6 @@ function DrawerMenu() {
   const hasPinnedChats = sidebar.pinned.some((item) => item.kind === 'chat');
   const hasPinnedNotes = sidebar.pinned.some((item) => item.kind === 'note');
   const styles = useStyles((theme) => ({
-    menu: { flex: 1, paddingTop: insets.top + 12 },
-    top: { gap: 10, paddingHorizontal: 16 },
     search: {
       alignItems: 'center',
       backgroundColor: theme.colors.secondary,
@@ -97,9 +95,7 @@ function DrawerMenu() {
       paddingHorizontal: 12,
     },
     rowActive: { backgroundColor: theme.colors.secondary },
-    rowText: { flex: 1 },
     seeAll: { paddingLeft: 42 },
-    seeAllText: { flex: 1 },
     footer: {
       alignItems: 'center',
       borderTopColor: theme.colors.border,
@@ -170,7 +166,7 @@ function DrawerMenu() {
             size={18}
             tintColor={mutedForeground}
           />
-          <AppText variant="body" numberOfLines={1} style={styles.rowText}>
+          <AppText fill variant="body" numberOfLines={1}>
             {title}
           </AppText>
         </PressableRow>
@@ -186,7 +182,7 @@ function DrawerMenu() {
       style={[styles.row, styles.seeAll]}
       testID={testID}
     >
-      <AppText variant="callout" tone="mutedForeground" style={styles.seeAllText}>
+      <AppText fill variant="callout" tone="mutedForeground">
         {label}
       </AppText>
       <AppIcon name="chevron.right" size={14} tintColor={mutedForeground} />
@@ -194,8 +190,8 @@ function DrawerMenu() {
   );
 
   return (
-    <View style={styles.menu}>
-      <View style={styles.top}>
+    <Column fill paddingTop={insets.top + 12}>
+      <Column gap={10} paddingHorizontal={16}>
         <Pressable
           accessibilityLabel={t.sidebar.search}
           accessibilityRole="search"
@@ -235,7 +231,7 @@ function DrawerMenu() {
             </AppText>
           </Pressable>
         </Row>
-      </View>
+      </Column>
 
       <ScrollView
         contentContainerStyle={styles.listContent}
@@ -309,7 +305,7 @@ function DrawerMenu() {
           <AppIcon name="checkmark.circle" size={22} tintColor={foreground} />
         </Pressable>
       </View>
-    </View>
+    </Column>
   );
 }
 

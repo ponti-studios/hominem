@@ -8,11 +8,11 @@ import {
   ChatReplyPrefsSection,
   type ChatReplyPickerKind,
 } from '~/components/chat/chat-reply-prefs-section';
-import { useAppTheme, useStyles } from '~/components/theme';
+import { useAppTheme } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
-import { Column } from '~/components/ui/layout';
+import { Column, Row } from '~/components/ui/layout';
 import { ListRow } from '~/components/ui/list-row';
 import { PressableRow } from '~/components/ui/pressable-row';
 import {
@@ -42,11 +42,8 @@ type Choice = { id: string; name: string; note?: string; value?: string };
 
 export function ChatSheetHeader({ title, onBack }: { title: string; onBack: () => void }) {
   const { foreground } = useAppTheme().colors;
-  const styles = useStyles(() => ({
-    row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
-  }));
   return (
-    <View style={styles.row}>
+    <Row align="center" gap={8} paddingVertical={8}>
       <IconButton
         accessibilityLabel={t.chat.settings.close}
         onPress={onBack}
@@ -58,7 +55,7 @@ export function ChatSheetHeader({ title, onBack }: { title: string; onBack: () =
       <AppText variant="title1" accessibilityRole="header" style={{ color: foreground }}>
         {title}
       </AppText>
-    </View>
+    </Row>
   );
 }
 
@@ -152,26 +149,21 @@ export function ChatPickerPage({
 }) {
   const { foreground, mutedForeground } = useAppTheme().colors;
   const { choices, selected, onSelect, valueLabel, testIDPrefix } = useChoices(kind);
-  const styles = useStyles(() => ({
-    row: {
-      minHeight: 56,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      paddingVertical: 8,
-    },
-    valueLabel: { paddingTop: 4 },
-  }));
 
   return (
     <View>
       {valueLabel ? (
-        <AppText variant="overline" style={[styles.valueLabel, { color: mutedForeground }]}>
+        <AppText paddingTop={4} variant="overline" style={{ color: mutedForeground }}>
           {valueLabel}
         </AppText>
       ) : null}
       {choices.map((choice) => (
         <PressableRow
+          minHeight={56}
+          align="center"
+          gap={12}
+          paddingVertical={8}
+          row
           accessibilityLabel={choice.name}
           accessibilityState={{ selected: choice.id === selected }}
           key={choice.id}
@@ -179,7 +171,6 @@ export function ChatPickerPage({
             onSelect(choice.id);
             onDone();
           }}
-          style={styles.row}
           testID={`${testIDPrefix}-${choice.id}`}
         >
           <Column gap={2} fill>
@@ -204,9 +195,6 @@ export function ChatPickerPage({
 
 export function ChatSourcesPage({ chatId }: { chatId: string }) {
   const { mutedForeground: textSecondary, destructive } = useAppTheme().colors;
-  const styles = useStyles(() => ({
-    empty: { paddingVertical: 8 },
-  }));
 
   const { data: sources = [] } = useChatSources(chatId);
   const { mutate: addSource } = useAddChatSource();
@@ -227,7 +215,7 @@ export function ChatSourcesPage({ chatId }: { chatId: string }) {
 
       <Column gap={4}>
         {sources.length === 0 ? (
-          <AppText variant="footnote" style={[styles.empty, { color: textSecondary }]}>
+          <AppText paddingVertical={8} variant="footnote" style={{ color: textSecondary }}>
             {t.chat.sources.empty}
           </AppText>
         ) : (

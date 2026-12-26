@@ -37,7 +37,6 @@ function ProtectedShell() {
       gap: 16,
       justifyContent: 'center',
     },
-    unlockButtonContainer: { minWidth: 160 },
   }));
   const { isPending, isSignedIn } = useAuth();
   const { isUnlocked, authenticate } = useAppLock();
@@ -80,7 +79,7 @@ function ProtectedShell() {
         <AppText variant="body" tone="mutedForeground">
           {t.auth.unlockMessage}
         </AppText>
-        <View style={styles.unlockButtonContainer}>
+        <Column minWidth={160}>
           <Button
             label={t.auth.unlockButton}
             onPress={() => {
@@ -88,7 +87,7 @@ function ProtectedShell() {
             }}
             variant="secondary"
           />
-        </View>
+        </Column>
       </View>
     );
   }

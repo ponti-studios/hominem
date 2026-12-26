@@ -1,5 +1,4 @@
 import type { ChartBlock, ChartUnit } from '@hominem/chat';
-import { View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
@@ -18,9 +17,6 @@ function formatPoint(value: number, unit: ChartUnit): string {
 /** Horizontal bars: a long label gets its own line, at any text size. */
 export function ChartBlockView({ block }: { block: ChartBlock }) {
   const styles = useStyles(() => ({
-    card: { paddingHorizontal: 16, paddingVertical: 16, gap: 16 },
-    heading: { flexGrow: 1, flexShrink: 1 },
-    label: { flexShrink: 1 },
     fill: { height: 8, minWidth: 4 },
   }));
   const { title, subtitle, total, unit, series } = block.data;
@@ -28,9 +24,15 @@ export function ChartBlockView({ block }: { block: ChartBlock }) {
   const largest = Math.max(...points.map((point) => point.y));
 
   return (
-    <Surface shadow={false} style={styles.card} testID="block-chart">
+    <Surface
+      paddingHorizontal={16}
+      paddingVertical={16}
+      gap={16}
+      shadow={false}
+      testID="block-chart"
+    >
       <Row gap={12} wrap>
-        <View style={styles.heading}>
+        <Column flexGrow={1} flexShrink={1}>
           <AppText variant="headline" accessibilityRole="header">
             {title}
           </AppText>
@@ -39,7 +41,7 @@ export function ChartBlockView({ block }: { block: ChartBlock }) {
               {subtitle}
             </AppText>
           ) : null}
-        </View>
+        </Column>
         {total ? <AppText variant="headline">{formatBlockValue(total)}</AppText> : null}
       </Row>
       {points.map((point, index) => {
@@ -53,7 +55,7 @@ export function ChartBlockView({ block }: { block: ChartBlock }) {
             testID={`block-bar-${index}`}
           >
             <Row gap={8} justify="space-between" wrap>
-              <AppText variant="body" style={styles.label}>
+              <AppText flexShrink={1} variant="body">
                 {point.x}
               </AppText>
               <AppText variant="body">{value}</AppText>

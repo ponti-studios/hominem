@@ -1,12 +1,12 @@
 import DateTimePicker from '@expo/ui/community/datetime-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert } from 'react-native';
 
-import { useStyles } from '~/components/theme';
 import { Button } from '~/components/ui/button';
 import { Chip } from '~/components/ui/chip';
 import { FadeScrollRow } from '~/components/ui/fade-scroll-row';
+import { Row } from '~/components/ui/layout';
 import { useCreateHealthAppointment } from '~/services/health/use-health-appointments';
 
 import { defaultVisitTime, toVisitDateTime, visitQuickTimes } from './health-tools';
@@ -20,9 +20,6 @@ export function NewAppointmentScreen() {
   const [location, setLocation] = useState('');
   const [visitDate, setVisitDate] = useState(() => defaultVisitTime());
   const [quick, setQuick] = useState<string | null>(null);
-  const styles = useStyles(() => ({
-    pickers: { alignItems: 'center', flexDirection: 'row', gap: 12, padding: 12 },
-  }));
   const saving = createAppointment.isPending;
   const trimmedName = doctorName.trim();
   const quickTimes = visitQuickTimes();
@@ -91,7 +88,7 @@ export function NewAppointmentScreen() {
         ))}
       </FadeScrollRow>
       <HealthGroup>
-        <View style={styles.pickers}>
+        <Row align="center" gap={12} padding={12}>
           <DateTimePicker
             display="compact"
             mode="date"
@@ -116,7 +113,7 @@ export function NewAppointmentScreen() {
             testID="health-appointment-time-picker"
             value={visitDate}
           />
-        </View>
+        </Row>
       </HealthGroup>
 
       <Button

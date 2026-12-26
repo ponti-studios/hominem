@@ -113,7 +113,6 @@ function TaskDetailBody({
   const remove = useTaskDelete();
   const update = useTaskUpdate();
   const styles = useStyles((theme) => ({
-    title: { flex: 1 },
     notes: {
       backgroundColor: theme.colors.background,
       borderCurve: 'continuous',
@@ -157,7 +156,7 @@ function TaskDetailBody({
           checked={completed}
           onToggle={toggle}
         />
-        <AppText variant="title1" style={styles.title}>
+        <AppText fill variant="title1">
           {task.title}
         </AppText>
       </Row>

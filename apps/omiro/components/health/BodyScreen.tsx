@@ -1,10 +1,11 @@
 import type { HealthWorkout } from '@hominem/rpc/types';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 import Svg, { Polyline } from 'react-native-svg';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { Button } from '~/components/ui/button';
+import { Column } from '~/components/ui/layout';
 import {
   useAutoHealthKitSync,
   useHealthKitConnect,
@@ -32,12 +33,11 @@ const SPARK_POINTS = 30;
 function Sparkline({ values }: { values: number[] }) {
   const { primary } = useAppTheme().colors;
   const points = sparklinePoints(values, SPARK_WIDTH, SPARK_HEIGHT);
-  const styles = useStyles(() => ({ wrap: { paddingHorizontal: 6 } }));
   if (!points) {
     return null;
   }
   return (
-    <View style={styles.wrap} testID="health-body-sparkline">
+    <Column paddingHorizontal={6} testID="health-body-sparkline">
       <Svg
         height={SPARK_HEIGHT}
         preserveAspectRatio="none"
@@ -54,7 +54,7 @@ function Sparkline({ values }: { values: number[] }) {
           vectorEffect="non-scaling-stroke"
         />
       </Svg>
-    </View>
+    </Column>
   );
 }
 

@@ -32,7 +32,6 @@ export function UsageSection({ monthlyUsage }: { monthlyUsage: PlanMonthlyUsageS
     tertiary: tertiaryColor,
   } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
-    cardContent: { gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
     iconSlot: { alignItems: 'center', width: 24 },
     usageLimit: { color: theme.colors.mutedForeground },
     meterTrack: { height: 6, overflow: 'hidden' },
@@ -48,7 +47,7 @@ export function UsageSection({ monthlyUsage }: { monthlyUsage: PlanMonthlyUsageS
     <Column gap={8} testID="settings-usage-section">
       <SectionLabel>{t.settings.usage.section}</SectionLabel>
       <SettingsGroup>
-        <View style={styles.cardContent}>
+        <Column gap={10} paddingHorizontal={16} paddingVertical={12}>
           <Row gap={10} align="center">
             <View style={styles.iconSlot}>
               <AppIcon name="chart.bar" size={18} tintColor={tertiaryColor} />
@@ -92,7 +91,7 @@ export function UsageSection({ monthlyUsage }: { monthlyUsage: PlanMonthlyUsageS
                 : t.settings.usage.resetsOn(resetDate)}
             </AppText>
           </Row>
-        </View>
+        </Column>
       </SettingsGroup>
     </Column>
   );

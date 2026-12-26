@@ -69,7 +69,6 @@ export function Button({
       borderCurve: 'continuous',
       borderRadius: theme.borderRadii.md,
     },
-    floating: { alignItems: 'center', justifyContent: 'center' },
     smallButton: { paddingHorizontal: 16, height: 36 },
     mediumButton: { paddingHorizontal: 20, height: 48 },
     largeButton: { paddingHorizontal: 24, height: 56 },
@@ -108,7 +107,9 @@ export function Button({
       testID={testID}
     >
       {variant === 'floating' ? (
-        <Surface style={[styles.floating, sizeStyle]}>{content}</Surface>
+        <Surface align="center" justify="center" style={sizeStyle}>
+          {content}
+        </Surface>
       ) : (
         content
       )}

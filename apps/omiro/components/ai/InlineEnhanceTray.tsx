@@ -1,11 +1,11 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
 import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import AppIcon, { type IconName } from '~/components/ui/icon';
-import { Row } from '~/components/ui/layout';
+import { Row, Column } from '~/components/ui/layout';
 import { TextField } from '~/components/ui/text-field';
 import t from '~/translations';
 
@@ -38,7 +38,6 @@ export function InlineEnhanceTray({
 }: InlineEnhanceTrayProps) {
   const { destructiveSubtle, foreground, secondary, muted, accent } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
-    container: { gap: 12, marginVertical: 12 },
     action: { flex: 1 },
     errorText: { color: theme.colors.destructive, lineHeight: 16 },
     suggestion: {
@@ -69,7 +68,7 @@ export function InlineEnhanceTray({
   };
 
   return (
-    <View style={styles.container}>
+    <Column gap={12} marginVertical={12}>
       <Row gap={8}>
         {t.enhance.suggestions.map((suggestion) => (
           <Pressable
@@ -115,6 +114,6 @@ export function InlineEnhanceTray({
       </Row>
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
-    </View>
+    </Column>
   );
 }

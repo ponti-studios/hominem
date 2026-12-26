@@ -7,6 +7,7 @@ import { borderRadii } from '~/components/theme/tokens';
 import { AppText } from '~/components/ui/app-text';
 import { BottomSheet } from '~/components/ui/bottom-sheet';
 import AppIcon from '~/components/ui/icon';
+import { Column } from '~/components/ui/layout';
 import type { TaskListItem } from '~/services/tasks/task-types';
 
 import { moveOptions } from './task-time';
@@ -28,7 +29,6 @@ export function MoveSheet({ task, onClose, onMove }: MoveSheetProps) {
   }
   const shown = task ?? lastTask;
   const styles = useStyles((theme) => ({
-    title: { paddingBottom: 6, textAlign: 'center' },
     row: {
       alignItems: 'center',
       borderBottomColor: theme.colors.border,
@@ -48,10 +48,7 @@ export function MoveSheet({ task, onClose, onMove }: MoveSheetProps) {
       width: 40,
     },
     tilePick: { backgroundColor: theme.colors.accent },
-    label: { flex: 1 },
-    pickLabel: { flex: 1 },
     detail: { fontWeight: '600' },
-    picker: { alignItems: 'center', paddingTop: 8 },
   }));
 
   const move = (date: Date) => {
@@ -63,7 +60,7 @@ export function MoveSheet({ task, onClose, onMove }: MoveSheetProps) {
   return (
     <BottomSheet onClose={onClose} testID="move-sheet" visible={task !== null}>
       <View>
-        <AppText variant="title2" style={styles.title}>
+        <AppText paddingBottom={6} textAlign="center" variant="title2">
           Move to
         </AppText>
         {moveOptions().map((option) => (
@@ -77,7 +74,7 @@ export function MoveSheet({ task, onClose, onMove }: MoveSheetProps) {
             <View style={styles.tile}>
               <AppIcon name="calendar" size={20} tintColor={mutedForeground} />
             </View>
-            <AppText variant="headline" style={styles.label}>
+            <AppText fill variant="headline">
               {option.label}
             </AppText>
             <AppText variant="footnote" tone="mutedForeground" style={styles.detail}>
@@ -99,12 +96,12 @@ export function MoveSheet({ task, onClose, onMove }: MoveSheetProps) {
           <View style={[styles.tile, styles.tilePick]}>
             <AppIcon name="calendar" size={20} tintColor={primary} />
           </View>
-          <AppText variant="headline" tone="primaryText" style={styles.pickLabel}>
+          <AppText fill variant="headline" tone="primaryText">
             Pick a date
           </AppText>
         </Pressable>
         {picking ? (
-          <View style={styles.picker}>
+          <Column align="center" paddingTop={8}>
             <DateTimePicker
               display="inline"
               minimumDate={today}
@@ -113,7 +110,7 @@ export function MoveSheet({ task, onClose, onMove }: MoveSheetProps) {
               testID="move-date-picker"
               value={today}
             />
-          </View>
+          </Column>
         ) : null}
       </View>
     </BottomSheet>

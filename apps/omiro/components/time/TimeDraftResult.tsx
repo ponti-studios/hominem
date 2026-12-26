@@ -1,6 +1,5 @@
 import DateTimePicker from '@expo/ui/community/datetime-picker';
 import { useState } from 'react';
-import { View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
@@ -172,11 +171,10 @@ function DraftActions({
   onSubmitDraft?: () => void;
 }) {
   const styles = useStyles(() => ({
-    actions: { flexDirection: 'row', gap: 10, marginTop: 4 },
     actionButton: { flex: 1 },
   }));
   return (
-    <View style={styles.actions}>
+    <Row gap={10} marginTop={4}>
       <Button
         label="Not now"
         onPress={() => onCancel?.()}
@@ -195,7 +193,7 @@ function DraftActions({
         testID="time-draft-submit"
         variant="primary"
       />
-    </View>
+    </Row>
   );
 }
 

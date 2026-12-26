@@ -10,19 +10,8 @@ import { Surface } from '~/components/ui/surface';
 
 function useSettingsRowStyles() {
   return useStyles(() => ({
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 12,
-      paddingVertical: 6,
-    },
     iconSlot: { width: 24, alignItems: 'center' },
     switchSlot: { height: 31, justifyContent: 'center' },
-    staticRow: { paddingHorizontal: 16 },
-    pressableRow: { paddingHorizontal: 16 },
-    group: { marginHorizontal: 16, paddingVertical: 4 },
-    sectionLabel: { paddingHorizontal: 16 },
   }));
 }
 
@@ -53,7 +42,13 @@ export function SettingsRow({
   const labelColor = destructive ? destructiveColor : textPrimaryColor;
 
   const content = (
-    <View style={[styles.row, { minHeight: 44 }]}>
+    <Row
+      align="center"
+      justify="space-between"
+      gap={12}
+      paddingVertical={6}
+      style={{ minHeight: 44 }}
+    >
       <Row gap={10} align="center" fill>
         <View style={styles.iconSlot}>
           <AppIcon
@@ -74,19 +69,19 @@ export function SettingsRow({
         </Column>
       </Row>
       {accessory}
-    </View>
+    </Row>
   );
 
   if (!onPress) {
     return (
-      <View testID={testID} style={styles.staticRow}>
+      <Column paddingHorizontal={16} testID={testID}>
         {content}
-      </View>
+      </Column>
     );
   }
 
   return (
-    <PressableRow onPress={onPress} style={styles.pressableRow} testID={testID}>
+    <PressableRow paddingHorizontal={16} onPress={onPress} testID={testID}>
       {content}
     </PressableRow>
   );
@@ -123,18 +118,16 @@ export function SettingsSwitchRow({
 }
 
 export function SettingsGroup({ children }: { children: ReactNode }) {
-  const styles = useSettingsRowStyles();
   return (
-    <Surface radius="sm" shadow={false} style={styles.group}>
+    <Surface marginHorizontal={16} paddingVertical={4} radius="sm" shadow={false}>
       {children}
     </Surface>
   );
 }
 
 export function SectionLabel({ children }: { children: string }) {
-  const styles = useSettingsRowStyles();
   return (
-    <AppText variant="overline" tone="mutedForeground" style={styles.sectionLabel}>
+    <AppText paddingHorizontal={16} variant="overline" tone="mutedForeground">
       {children}
     </AppText>
   );

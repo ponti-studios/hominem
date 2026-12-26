@@ -2,6 +2,7 @@ import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from '
 
 import { useStyles, withAlpha } from '~/components/theme';
 
+import { splitLayout, type LayoutProps } from './layout-props';
 import { DISABLED_OPACITY } from './press-feedback';
 
 /** The tint a row in a list takes while touched. Rows highlight; buttons shrink. */
@@ -11,11 +12,12 @@ export function useRowHighlight() {
   })).pressed;
 }
 
-export interface PressableRowProps extends Omit<PressableProps, 'style'> {
+export interface PressableRowProps extends Omit<PressableProps, 'style'>, LayoutProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export function PressableRow({ disabled, style, ...props }: PressableRowProps) {
+export function PressableRow(allProps: PressableRowProps) {
+  const [layout, { disabled, style, ...props }] = splitLayout(allProps);
   const highlight = useRowHighlight();
 
   return (
@@ -24,6 +26,7 @@ export function PressableRow({ disabled, style, ...props }: PressableRowProps) {
       {...props}
       disabled={disabled}
       style={({ pressed }) => [
+        layout,
         style,
         pressed && highlight,
         disabled ? { opacity: DISABLED_OPACITY } : null,

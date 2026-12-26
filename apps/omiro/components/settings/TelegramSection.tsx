@@ -5,7 +5,7 @@ import * as Linking from 'expo-linking';
 import { ActivityIndicator, Alert, View } from 'react-native';
 
 import { SectionLabel, SettingsGroup, SettingsRow } from '~/components/settings/SettingsRow';
-import { useAppTheme, useStyles } from '~/components/theme';
+import { useAppTheme } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import t from '~/translations';
@@ -60,9 +60,6 @@ export function TelegramSection() {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const { tertiary: tertiaryColor } = useAppTheme().colors;
-  const styles = useStyles(() => ({
-    disclosure: { paddingHorizontal: 16 },
-  }));
   const connection = useQuery({
     queryKey: telegramConnectionKey,
     queryFn: async () => {
@@ -149,7 +146,7 @@ export function TelegramSection() {
         />
       </SettingsGroup>
       <View>
-        <AppText variant="caption1" tone="mutedForeground" style={styles.disclosure}>
+        <AppText paddingHorizontal={16} variant="caption1" tone="mutedForeground">
           {t.settings.telegram.privacyDisclosure}
         </AppText>
       </View>

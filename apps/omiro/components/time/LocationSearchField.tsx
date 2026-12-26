@@ -1,12 +1,12 @@
 import * as Location from 'expo-location';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
 import { useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
-import { Column } from '~/components/ui/layout';
+import { Column, Row } from '~/components/ui/layout';
 import { PressableRow } from '~/components/ui/pressable-row';
 import { TextField } from '~/components/ui/text-field';
 
@@ -35,7 +35,6 @@ export function LocationSearchField({
   const [settledQuery, setSettledQuery] = useState<string | null>(null);
   const requestId = useRef(0);
   const styles = useStyles((theme) => ({
-    searchingState: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
     suggestion: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -45,7 +44,6 @@ export function LocationSearchField({
       paddingHorizontal: 12,
       paddingVertical: 10,
     },
-    suggestionText: { flex: 1 },
   }));
 
   const isQueryLongEnough = value.trim().length >= MIN_QUERY_LENGTH;
@@ -104,12 +102,12 @@ export function LocationSearchField({
         value={value}
       />
       {isSearching ? (
-        <View style={styles.searchingState}>
+        <Row align="center" gap={8} paddingHorizontal={4}>
           <ActivityIndicator size="small" />
           <AppText variant="footnote" tone="mutedForeground">
             Searching…
           </AppText>
-        </View>
+        </Row>
       ) : null}
       {isQueryLongEnough && suggestions.length > 0 ? (
         <Column gap={4}>
@@ -122,7 +120,7 @@ export function LocationSearchField({
               testID="time-block-location-suggestion"
             >
               <AppIcon name="mappin.and.ellipse" size={16} />
-              <AppText variant="body" style={styles.suggestionText}>
+              <AppText fill variant="body">
                 {suggestion}
               </AppText>
             </PressableRow>

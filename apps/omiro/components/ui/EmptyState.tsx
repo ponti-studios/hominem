@@ -29,8 +29,6 @@ function EmptyState({ action, description, icon, title }: EmptyStateProps) {
       justifyContent: 'center',
       width: 56,
     },
-    title: { marginTop: 8, textAlign: 'center' },
-    description: { textAlign: 'center' },
   }));
 
   return (
@@ -41,11 +39,11 @@ function EmptyState({ action, description, icon, title }: EmptyStateProps) {
             <AppIcon name={icon} size={24} tintColor={colors.foreground} />
           </View>
         ) : null}
-        <AppText variant="title2" style={styles.title}>
+        <AppText marginTop={8} textAlign="center" variant="title2">
           {title}
         </AppText>
         {description ? (
-          <AppText variant="callout" tone="mutedForeground" style={styles.description}>
+          <AppText textAlign="center" variant="callout" tone="mutedForeground">
             {description}
           </AppText>
         ) : null}

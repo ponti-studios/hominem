@@ -1,5 +1,5 @@
 import type { ChatsUsageOutput } from '@hominem/rpc/types';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
 import { hairline, useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
@@ -45,21 +45,9 @@ function formatTokens(value: number): string {
 
 function useChatCostStyles() {
   return useStyles(() => ({
-    summaryCard: { gap: 4, padding: 16 },
-    metricCard: { flex: 1, gap: 2, paddingHorizontal: 12, paddingVertical: 10 },
     modelList: { overflow: 'hidden' },
-    modelRow: {
-      alignItems: 'flex-start',
-      flexDirection: 'row',
-      gap: 12,
-      justifyContent: 'space-between',
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-    },
-    modelText: { flex: 1, gap: 2, minWidth: 0 },
     tabular: { fontVariant: ['tabular-nums'] },
     emptyCard: { borderStyle: 'dashed', gap: 12, padding: 16 },
-    loading: { alignItems: 'center', gap: 10, justifyContent: 'center', paddingVertical: 24 },
   }));
 }
 
@@ -76,7 +64,7 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
 
   return (
     <Column gap={16} testID="chat-cost-breakdown">
-      <Surface radius="sm" shadow={false} style={styles.summaryCard}>
+      <Surface gap={4} padding={16} radius="sm" shadow={false}>
         <AppText variant="overline" tone="mutedForeground">
           {t.chat.cost.totalCost}
         </AppText>
@@ -92,7 +80,14 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
       </Surface>
 
       <Row gap={8}>
-        <Surface radius="sm" shadow={false} style={styles.metricCard}>
+        <Surface
+          fill
+          gap={2}
+          paddingHorizontal={12}
+          paddingVertical={10}
+          radius="sm"
+          shadow={false}
+        >
           <AppText variant="overline" tone="mutedForeground">
             {t.chat.cost.tokens}
           </AppText>
@@ -103,7 +98,14 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
             {t.chat.cost.inOut(formatTokens(data.promptTokens), formatTokens(data.outputTokens))}
           </AppText>
         </Surface>
-        <Surface radius="sm" shadow={false} style={styles.metricCard}>
+        <Surface
+          fill
+          gap={2}
+          paddingHorizontal={12}
+          paddingVertical={10}
+          radius="sm"
+          shadow={false}
+        >
           <AppText variant="overline" tone="mutedForeground">
             {t.chat.cost.requests}
           </AppText>
@@ -123,15 +125,17 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
         {data.byModel.length > 0 ? (
           <Surface radius="sm" shadow={false} style={styles.modelList}>
             {data.byModel.map((row, index) => (
-              <View
+              <Row
+                align="flex-start"
+                gap={12}
+                justify="space-between"
+                paddingHorizontal={12}
+                paddingVertical={10}
                 key={row.model ?? 'unknown'}
-                style={[
-                  styles.modelRow,
-                  index > 0 && { borderTopColor: border, borderTopWidth: hairline },
-                ]}
+                style={index > 0 && { borderTopColor: border, borderTopWidth: hairline }}
                 testID={`chat-cost-model-${index}`}
               >
-                <View style={styles.modelText}>
+                <Column fill gap={2} minWidth={0}>
                   <AppText variant="headline" numberOfLines={1}>
                     {row.model ?? 'Unknown model'}
                   </AppText>
@@ -139,11 +143,11 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
                     {t.chat.cost.requestCount(row.requestCount)} ·{' '}
                     {t.chat.cost.tokensValue(formatTokens(row.totalTokens))}
                   </AppText>
-                </View>
+                </Column>
                 <AppText variant="headline" style={styles.tabular}>
                   {formatUsdCost(row.totalCostUsd)}
                 </AppText>
-              </View>
+              </Row>
             ))}
           </Surface>
         ) : (
@@ -169,12 +173,18 @@ export function ChatCostBreakdown({ chatId }: { chatId: string }) {
 
   if (query.isPending) {
     return (
-      <View style={styles.loading} testID="chat-cost-loading">
+      <Column
+        align="center"
+        gap={10}
+        justify="center"
+        paddingVertical={24}
+        testID="chat-cost-loading"
+      >
         <ActivityIndicator />
         <AppText variant="footnote" tone="mutedForeground">
           {t.chat.cost.loading}
         </AppText>
-      </View>
+      </Column>
     );
   }
 

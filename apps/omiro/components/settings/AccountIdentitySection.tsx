@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
-import { Column } from '~/components/ui/layout';
+import { Column, Row } from '~/components/ui/layout';
 import { TextField } from '~/components/ui/text-field';
 import t from '~/translations';
 
@@ -40,7 +40,6 @@ export function AccountIdentitySection({
 }) {
   const { popover: popoverColor, foreground: textPrimaryColor } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
-    identityRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
     avatar: {
       alignItems: 'center',
       justifyContent: 'center',
@@ -49,14 +48,11 @@ export function AccountIdentitySection({
       width: 52,
     },
     nameField: { fontSize: 20, fontWeight: '600', letterSpacing: -0.2, padding: 0 },
-    saveRow: { alignItems: 'flex-start', paddingHorizontal: 16 },
-    savedMessage: { paddingHorizontal: 16 },
-    saveError: { paddingHorizontal: 16 },
   }));
 
   return (
     <View style={{ gap: 8 }}>
-      <View style={styles.identityRow}>
+      <Row align="center" gap={12} paddingHorizontal={16}>
         <View style={[styles.avatar, { backgroundColor: popoverColor }]}>
           <AppText variant="cardTitle">{getInitials(name, email ?? '?')}</AppText>
         </View>
@@ -80,10 +76,10 @@ export function AccountIdentitySection({
             {email ?? t.settings.emailMissing}
           </AppText>
         </Column>
-      </View>
+      </Row>
 
       {nameChanged ? (
-        <View style={styles.saveRow}>
+        <Column align="flex-start" paddingHorizontal={16}>
           <Button
             label={saveStatus === 'saving' ? t.settings.name.saving : t.settings.name.save}
             onPress={onSavePress}
@@ -91,15 +87,15 @@ export function AccountIdentitySection({
             variant="secondary"
             size="sm"
           />
-        </View>
+        </Column>
       ) : null}
       {saveStatus === 'saved' ? (
-        <AppText variant="footnote" tone="mutedForeground" style={styles.savedMessage}>
+        <AppText paddingHorizontal={16} variant="footnote" tone="mutedForeground">
           {t.settings.name.saved}
         </AppText>
       ) : null}
       {saveError ? (
-        <AppText variant="footnote" tone="destructive" style={styles.saveError}>
+        <AppText paddingHorizontal={16} variant="footnote" tone="destructive">
           {saveError}
         </AppText>
       ) : null}

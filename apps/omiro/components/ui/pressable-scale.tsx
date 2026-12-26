@@ -6,28 +6,25 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { pressScale, spring } from '~/components/theme/motion';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
 
+import { splitLayout, type LayoutProps } from './layout-props';
 import { DISABLED_OPACITY } from './press-feedback';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 const REDUCED_MOTION_PRESSED_OPACITY = 0.7;
 
-export interface PressableScaleProps extends Omit<PressableProps, 'children' | 'style'> {
+export interface PressableScaleProps
+  extends Omit<PressableProps, 'children' | 'style'>, LayoutProps {
   children?: ReactNode;
   haptic?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
-export function PressableScale({
-  children,
-  disabled,
-  haptic = false,
-  onPress,
-  onPressIn,
-  onPressOut,
-  style,
-  ...props
-}: PressableScaleProps) {
+export function PressableScale(allProps: PressableScaleProps) {
+  const [
+    layout,
+    { children, disabled, haptic = false, onPress, onPressIn, onPressOut, style, ...props },
+  ] = splitLayout(allProps);
   const reducedMotion = useReducedMotion();
   const pressed = useSharedValue(0);
   const animatedStyle = useAnimatedStyle(() =>
@@ -55,7 +52,7 @@ export function PressableScale({
         pressed.set(withSpring(0, spring.snappy));
         onPressOut?.(event);
       }}
-      style={[style, animatedStyle, disabled ? { opacity: DISABLED_OPACITY } : null]}
+      style={[layout, style, animatedStyle, disabled ? { opacity: DISABLED_OPACITY } : null]}
     >
       {children}
     </AnimatedPressable>

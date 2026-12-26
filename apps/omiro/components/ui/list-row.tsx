@@ -66,7 +66,6 @@ export function ListRow({
     rowFlat: { borderBottomWidth: 0 } satisfies ViewStyle,
     leading: { width: 24 } satisfies ViewStyle,
     alignTop: { alignSelf: 'flex-start' } satisfies ViewStyle,
-    content: { flex: 1, gap: 2, minWidth: 0 } satisfies ViewStyle,
   }));
   return (
     <PressableRow
@@ -83,7 +82,7 @@ export function ListRow({
           {leading}
         </View>
       ) : null}
-      <View style={[styles.content, leadingAlign === 'top' && styles.alignTop]}>
+      <Column fill gap={2} minWidth={0} style={leadingAlign === 'top' && styles.alignTop}>
         <AppText
           variant="body"
           ellipsizeMode="tail"
@@ -97,7 +96,7 @@ export function ListRow({
             {subtitle}
           </AppText>
         ) : null}
-      </View>
+      </Column>
       {trailing ? (
         <Column align="center" justify="center">
           {trailing}

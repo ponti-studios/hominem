@@ -61,14 +61,6 @@ export function TaskCommandBox({
       minHeight: 44,
       paddingHorizontal: 16,
     },
-    bar: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      gap: 8,
-      paddingLeft: 20,
-      paddingRight: 4,
-      paddingVertical: 2,
-    },
     send: {
       alignItems: 'center',
       backgroundColor: theme.colors.primary,
@@ -203,7 +195,16 @@ export function TaskCommandBox({
           ))}
         </FadeScrollRow>
       ) : null}
-      <Surface radius="pill" shadow={false} style={styles.bar}>
+      <Surface
+        align="center"
+        gap={8}
+        paddingLeft={20}
+        paddingRight={4}
+        paddingVertical={2}
+        row
+        radius="pill"
+        shadow={false}
+      >
         <Column fill>
           <TextField
             accessibilityLabel="Tell Hominem what to do"

@@ -8,7 +8,7 @@ import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
-import { Row } from '~/components/ui/layout';
+import { Row, Column } from '~/components/ui/layout';
 import { Surface } from '~/components/ui/surface';
 import { useCreateNote } from '~/services/notes/use-create-note';
 import type { TaskListItem } from '~/services/tasks/task-types';
@@ -38,16 +38,6 @@ export function PlaceScreen() {
 
   const styles = useStyles((theme) => ({
     content: { gap: 14, padding: 16, paddingBottom: bottom + 16 },
-    counter: {
-      alignItems: 'center',
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      paddingHorizontal: 4,
-      paddingTop: 10,
-    },
-    card: { gap: 18, paddingHorizontal: 20, paddingVertical: 22 },
-    meta: { marginTop: 6 },
-    question: { marginBottom: 10 },
     chip: {
       alignItems: 'center',
       backgroundColor: theme.colors.background,
@@ -63,7 +53,6 @@ export function PlaceScreen() {
       borderColor: theme.colors.primary,
       borderWidth: 2,
     },
-    picker: { alignItems: 'flex-start', marginTop: 12 },
     divider: { backgroundColor: theme.colors.border, height: 1 },
     action: { alignItems: 'center', flexDirection: 'row', gap: 12, minHeight: 48 },
     tile: {
@@ -103,7 +92,7 @@ export function PlaceScreen() {
         contentInsetAdjustmentBehavior="automatic"
         testID="place-screen"
       >
-        <Surface radius="2xl" shadow={false} style={styles.card}>
+        <Surface gap={18} paddingHorizontal={20} paddingVertical={22} radius="2xl" shadow={false}>
           <AppText variant="title2">All placed</AppText>
           <AppText variant="callout" tone="mutedForeground">
             {skipped.length > 0
@@ -127,7 +116,7 @@ export function PlaceScreen() {
       keyboardShouldPersistTaps="handled"
       testID="place-screen"
     >
-      <View style={styles.counter}>
+      <Row align="center" justify="space-between" paddingHorizontal={4} paddingTop={10}>
         <AppText variant="overline" tone="mutedForeground">
           To place
         </AppText>
@@ -135,21 +124,16 @@ export function PlaceScreen() {
           variant="footnote"
           tone="mutedForeground"
         >{`${position} of ${inbox.length}`}</AppText>
-      </View>
-      <Surface radius="2xl" shadow={false} style={styles.card}>
+      </Row>
+      <Surface gap={18} paddingHorizontal={20} paddingVertical={22} radius="2xl" shadow={false}>
         <View>
           <AppText variant="title1">{current.title}</AppText>
-          <AppText
-            variant="footnote"
-            tone="mutedForeground"
-            style={styles.meta}
-            testID="place-meta"
-          >
+          <AppText marginTop={6} variant="footnote" tone="mutedForeground" testID="place-meta">
             {meta}
           </AppText>
         </View>
         <View>
-          <AppText variant="headline" style={styles.question}>
+          <AppText marginBottom={10} variant="headline">
             When?
           </AppText>
           <Row gap={8} wrap>
@@ -182,7 +166,7 @@ export function PlaceScreen() {
             </Pressable>
           </Row>
           {picking ? (
-            <View style={styles.picker}>
+            <Column align="flex-start" marginTop={12}>
               <DateTimePicker
                 display="inline"
                 minimumDate={today}
@@ -191,7 +175,7 @@ export function PlaceScreen() {
                 testID="place-date-picker"
                 value={today}
               />
-            </View>
+            </Column>
           ) : null}
         </View>
         <View style={styles.divider} />

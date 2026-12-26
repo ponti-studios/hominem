@@ -225,7 +225,6 @@ function SheetBody({
   const activeUnit = item ? item.unit : unit;
   const edits = useKitchenEdits();
   const styles = useStyles((theme) => ({
-    result: { textAlign: 'center' },
     resultValue: { color: theme.colors.foreground, fontWeight: '600' },
   }));
 
@@ -263,7 +262,7 @@ function SheetBody({
       )}
       <Stepper onChange={setQty} step={stepFor(activeUnit)} value={qty} />
       {item && valid ? (
-        <AppText variant="subhead" tone="mutedForeground" style={styles.result}>
+        <AppText textAlign="center" variant="subhead" tone="mutedForeground">
           {item.quantity} → <Text style={styles.resultValue}>{`${after} ${item.unit}`}</Text>
         </AppText>
       ) : null}

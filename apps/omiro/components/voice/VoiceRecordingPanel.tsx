@@ -43,7 +43,6 @@ export function VoiceRecordingPanel({
   const { foreground, primary, primaryForeground } = useAppTheme().colors;
   const transcriptRef = useRef<ScrollViewInstance>(null);
   const styles = useStyles((theme) => ({
-    capture: { padding: 8, gap: 12 },
     panel: { gap: 8, width: '100%' },
     transcript: { maxHeight: 96, paddingHorizontal: 12, paddingTop: 8 },
     transcribing: {
@@ -123,7 +122,7 @@ export function VoiceRecordingPanel({
     );
   } else if (capture) {
     controls = (
-      <View style={styles.capture} testID="voice-dock">
+      <Column padding={8} gap={12} testID="voice-dock">
         <Column align="center" justify="center">
           <VoiceOrb
             input={{ kind: 'microphone' }}
@@ -164,7 +163,7 @@ export function VoiceRecordingPanel({
             testID="voice-dock-stop"
           />
         </View>
-      </View>
+      </Column>
     );
   } else {
     controls = (
