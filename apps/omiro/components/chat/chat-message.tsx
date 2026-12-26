@@ -5,8 +5,8 @@ import Animated from 'react-native-reanimated';
 
 import { BlockView } from '~/components/blocks/BlockView';
 import { useStyles } from '~/components/theme';
+import { rowMotion } from '~/components/theme/motion';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
-import { nativeMotionAnimations } from '~/services/motion/native-motion';
 
 import { ActiveMessageActions } from './chat-message-actions';
 import { ChatMessageBubble } from './chat-message-bubble';
@@ -38,9 +38,7 @@ function getRowEntering(
   if (!isUser || entrance !== 'new-message') {
     return undefined;
   }
-  return reducedMotion
-    ? nativeMotionAnimations.fadeInQuick
-    : nativeMotionAnimations.fadeInDownQuick;
+  return rowMotion(reducedMotion).entering;
 }
 
 function getActions({

@@ -26,14 +26,8 @@ vi.mock('~/components/theme', () => ({
 vi.mock('~/components/ui/icon', () => ({
   default: ({ name }: { name: string }) => <span data-testid={`icon-${name}`} />,
 }));
-vi.mock('~/services/motion/native-motion', () => ({
-  nativeMotionAnimations: {
-    fadeInQuick: {},
-    fadeInDownQuick: {},
-    fadeOutQuick: {},
-    fadeOutUpQuick: {},
-    layoutQuick: {},
-  },
+vi.mock('~/components/theme/motion', () => ({
+  rowMotion: () => ({ entering: {}, exiting: {}, layout: {} }),
 }));
 vi.mock('react-native-reanimated', () => ({
   default: { View: ({ children }: { children: React.ReactNode }) => <div>{children}</div> },

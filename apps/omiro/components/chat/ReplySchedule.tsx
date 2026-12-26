@@ -3,9 +3,9 @@ import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { useAppTheme } from '~/components/theme';
+import { transition } from '~/components/theme/motion';
 import AppIcon from '~/components/ui/icon';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
-import { nativeMotionAnimations as motion } from '~/services/motion/native-motion';
 import t from '~/translations';
 
 import type { parseReplySchedule } from './reply-schedule';
@@ -23,10 +23,10 @@ export function ReplySchedule({
   const { fontScale, width } = useWindowDimensions();
   const stacked = width / fontScale < 340;
   return (
-    <Animated.View layout={reduced ? undefined : motion.layoutQuick} style={{ gap: 10 }}>
+    <Animated.View layout={reduced ? undefined : transition.layout} style={{ gap: 10 }}>
       {schedule.intro ? markdown(schedule.intro) : null}
       <Animated.View
-        entering={motion.fadeInQuick}
+        entering={transition.fadeIn}
         style={{
           borderLeftWidth: 3,
           borderColor: primary,
@@ -84,7 +84,7 @@ export function ReplySchedule({
         </Pressable>
       ) : null}
       {expanded ? (
-        <Animated.View entering={motion.fadeInQuick}>{markdown(schedule.reason)}</Animated.View>
+        <Animated.View entering={transition.fadeIn}>{markdown(schedule.reason)}</Animated.View>
       ) : null}
     </Animated.View>
   );

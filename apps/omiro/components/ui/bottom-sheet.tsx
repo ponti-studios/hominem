@@ -13,13 +13,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useAppTheme } from '~/components/theme';
-import { nativeMotionSprings } from '~/services/motion/native-motion';
+import { spring } from '~/components/theme/motion';
 
 import { Surface } from './surface';
 
 const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 900;
-const SHEET_SPRING = nativeMotionSprings.smooth;
+const SHEET_SPRING = spring.smooth;
 const SHEET_INSET = 8;
 const CLOSE_MS = 180;
 const SCRIM_OPACITY = 0.25;

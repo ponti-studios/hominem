@@ -4,8 +4,6 @@ import { View, type TextStyle } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
-  FadeOut,
-  FadeOutUp,
   interpolate,
   useAnimatedStyle,
   useSharedValue,
@@ -14,9 +12,9 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useAppTheme, useStyles } from '~/components/theme';
+import { rowMotion } from '~/components/theme/motion';
 import { AppLogo } from '~/components/ui/app-logo';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
-import { nativeMotionContracts } from '~/services/motion/native-motion';
 import t from '~/translations';
 
 export function ShimmerText({
@@ -72,11 +70,7 @@ export function ChatThinkingIndicator() {
     <Animated.View
       accessibilityLabel={t.chat.thinkingIndicator}
       accessibilityRole="progressbar"
-      exiting={
-        reducedMotion
-          ? FadeOut.duration(nativeMotionContracts.duration.quick)
-          : FadeOutUp.duration(nativeMotionContracts.duration.quick)
-      }
+      exiting={rowMotion(reducedMotion).exiting}
       style={styles.container}
       testID="chat-assistant-activity"
     >

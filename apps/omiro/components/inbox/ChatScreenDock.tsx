@@ -5,18 +5,14 @@ import { ChatSearchBar } from '~/components/chat';
 import { Composer } from '~/components/composer/Composer';
 import { ComposerDock } from '~/components/composer/ComposerDock';
 import { PendingOutboxTurns } from '~/components/outbox/PendingOutboxTurns';
+import { transition } from '~/components/theme/motion';
 import type { useChatSearch } from '~/hooks/use-chat-search';
 import type { ChatGenerationState } from '~/services/chat/chat-generation';
 import type { useSendMessage } from '~/services/chat/use-send-message';
-import { nativeMotionAnimations } from '~/services/motion/native-motion';
 
 function DockSlot({ children, slot }: { children: ReactNode; slot: string }) {
   return (
-    <Animated.View
-      entering={nativeMotionAnimations.fadeInQuick}
-      exiting={nativeMotionAnimations.fadeOutQuick}
-      key={slot}
-    >
+    <Animated.View entering={transition.fadeIn} exiting={transition.fadeOut} key={slot}>
       {children}
     </Animated.View>
   );

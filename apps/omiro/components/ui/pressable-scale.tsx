@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
+import { pressScale, spring } from '~/components/theme/motion';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
-import { nativeMotionSprings, PRESS_SCALE } from '~/services/motion/native-motion';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -25,7 +25,7 @@ export function PressableScale({
   onPress,
   onPressIn,
   onPressOut,
-  scale = PRESS_SCALE,
+  scale = pressScale.control,
   style,
   ...props
 }: PressableScaleProps) {
@@ -48,11 +48,11 @@ export function PressableScale({
         onPress?.(event);
       }}
       onPressIn={(event) => {
-        pressed.set(withSpring(1, nativeMotionSprings.snappy));
+        pressed.set(withSpring(1, spring.snappy));
         onPressIn?.(event);
       }}
       onPressOut={(event) => {
-        pressed.set(withSpring(0, nativeMotionSprings.snappy));
+        pressed.set(withSpring(0, spring.snappy));
         onPressOut?.(event);
       }}
       style={[style, animatedStyle, disabled ? { opacity: DISABLED_OPACITY } : null]}
