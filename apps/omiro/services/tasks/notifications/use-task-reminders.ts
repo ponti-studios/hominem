@@ -1,5 +1,7 @@
+import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
+import { TASKS_ROUTE } from '~/services/navigation/routes';
 import { subscribeToStorageKey } from '~/services/storage/mmkv';
 
 import { getTaskService } from '../task-service-instance';
@@ -21,6 +23,7 @@ import { applyReminderAction } from './reminder-actions';
 import { planReminders, reconcileReminders } from './task-reminders';
 
 export function useTaskReminders() {
+  const router = useRouter();
   useEffect(() => {
     const service = getTaskService();
     let running = false;
@@ -53,6 +56,9 @@ export function useTaskReminders() {
 
     void registerReminderActions().catch(() => undefined);
     const stopResponses = onReminderResponse((response) => {
+      if (response.opensTasks) {
+        router.navigate(TASKS_ROUTE);
+      }
       if (applyReminderAction(service, response, new Date())) {
         void service.sync();
       }
@@ -74,5 +80,5 @@ export function useTaskReminders() {
       stopAccess();
       stopBriefSetting();
     };
-  }, []);
+  }, [router]);
 }
