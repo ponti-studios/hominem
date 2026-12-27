@@ -73,7 +73,11 @@ describe('design boundary', () => {
     expect(offenders(/['"`](#[0-9a-fA-F]{3,8}|rgba?\()/)).toEqual([]);
   });
 
-  it('keeps glass, gradients and heavy type from coming back', () => {
-    expect(offenders(/expo-glass-effect|backgroundImage|fontWeight: '[89]00'/)).toEqual([]);
+  it('keeps gradients and heavy type from coming back', () => {
+    expect(offenders(/backgroundImage|fontWeight: '[89]00'/)).toEqual([]);
+  });
+
+  it('keeps glass to the composer', () => {
+    expect(offenders(/expo-glass-effect/)).toEqual(['components/composer/Composer.tsx']);
   });
 });
