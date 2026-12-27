@@ -17,6 +17,10 @@ vi.mock('expo-crypto', () => ({
 
 vi.mock('expo-notifications', () => ({}));
 
+vi.mock('expo-glass-effect', async () => ({
+  GlassView: (await import('./mocks/surface')).surfaceModuleMock.Surface,
+}));
+
 vi.mock(
   '~/components/ui/app-text',
   async () => (await import('./mocks/surface')).appTextModuleMock,

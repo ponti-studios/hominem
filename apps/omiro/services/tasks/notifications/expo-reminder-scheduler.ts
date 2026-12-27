@@ -72,18 +72,25 @@ export const registerReminderActions = () =>
 interface ReminderResponse {
   actionIdentifier: string;
   taskId: unknown;
+  opensTasks: boolean;
 }
 
 export function onReminderResponse(listener: (response: ReminderResponse) => void) {
-  const deliver = (response: Notifications.NotificationResponse) =>
+  const deliver = (response: Notifications.NotificationResponse) => {
+    const { content, identifier } = response.notification.request;
+    // Cleared so that remounting after the app lock does not open tasks a second time.
+    Notifications.clearLastNotificationResponse();
     listener({
       actionIdentifier: response.actionIdentifier,
-      taskId: response.notification.request.content.data?.['taskId'],
+      opensTasks:
+        response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER &&
+        (identifier.startsWith(PREFIX) || identifier.startsWith(BRIEF_PREFIX)),
+      taskId: content.data?.['taskId'],
     });
+  };
   const launchResponse = Notifications.getLastNotificationResponse();
   if (launchResponse) {
     deliver(launchResponse);
-    Notifications.clearLastNotificationResponse();
   }
   const subscription = Notifications.addNotificationResponseReceivedListener(deliver);
   return () => subscription.remove();

@@ -1,5 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 import { File } from 'expo-file-system';
+import { GlassView } from 'expo-glass-effect';
 import { useCallback, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
@@ -15,7 +16,6 @@ import { rowMotion, transition } from '~/components/theme/motion';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
 import { InlineErrorBanner } from '~/components/ui/InlineErrorBanner';
-import { Surface } from '~/components/ui/surface';
 import { VoiceDock } from '~/components/voice/VoiceDock';
 import { VoiceRecordingPanel } from '~/components/voice/VoiceRecordingPanel';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
@@ -76,7 +76,7 @@ function useComposerStyles() {
     toolbarBeside: { bottom: 0, left: 0, position: 'absolute', right: 0 },
     besideExpand: { paddingRight: 40 },
     expand: { height: 32, position: 'absolute', right: 4, top: 4, width: 32 },
-    surface: { borderRadius: 24 },
+    surface: { borderCurve: 'continuous', borderRadius: 24 },
     surfaceContent: { gap: 8, minHeight: 48, padding: 4 },
   }));
 }
@@ -476,9 +476,8 @@ function ComposerContent(props: ComposerProps) {
       {steering.visible && props.mode === 'chat' ? (
         <ReplyStatus chatId={props.chatId} state={steering} />
       ) : null}
-      <Surface
+      <GlassView
         collapsable={false}
-        shadow={false}
         style={styles.surface}
         testID={`${presentation.shellTestID ?? 'composer'}-surface`}
       >
@@ -512,7 +511,7 @@ function ComposerContent(props: ComposerProps) {
             voice={controller.voice}
           />
         </View>
-      </Surface>
+      </GlassView>
     </Animated.View>
   );
 }
