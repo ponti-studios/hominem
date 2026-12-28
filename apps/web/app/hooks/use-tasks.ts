@@ -1,9 +1,8 @@
-import { useApiClient } from '@hominem/rpc/react';
+import { queryKeys, useApiClient } from '@hominem/rpc/react';
 import type { TasksCreateInput, TasksUpdateInput } from '@hominem/rpc/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-export const tasksKey = ['tasks'] as const;
-const taskDetailKey = (id: string) => [...tasksKey, id] as const;
+export const tasksKey = queryKeys.tasks.all;
 
 // The API returns `{ error, code, message }` JSON on failure — but without
 // an ok-check that error body would be parsed as success data and cached
@@ -39,7 +38,7 @@ export function useTaskDetail(taskId: string) {
   const client = useApiClient();
 
   return useQuery({
-    queryKey: taskDetailKey(taskId),
+    queryKey: queryKeys.tasks.detail(taskId),
     staleTime: 1000 * 15,
     queryFn: async () => {
       const response = await client.api.tasks[':id'].$get({ param: { id: taskId } });
@@ -98,7 +97,7 @@ export function useCompleteTask(taskId: string) {
       return response.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: taskDetailKey(taskId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tasks.detail(taskId) });
       void queryClient.invalidateQueries({ queryKey: tasksKey });
     },
   });

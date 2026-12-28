@@ -1,3 +1,4 @@
+import { queryKeys } from '@hominem/rpc';
 import type { ProactivityOverview } from '@hominem/rpc/types';
 
 import type { SuggestionModel, SuggestionState } from './proactivity-suggestion';
@@ -12,7 +13,7 @@ export type ApplyActionInput = {
   triggerId: string;
 };
 
-export const OVERVIEW_KEY = ['proactivity', 'overview'] as const;
+export const OVERVIEW_KEY = queryKeys.proactivity.overview;
 const DAY_MS = 86_400_000;
 
 export const formatRunTime = new Intl.DateTimeFormat('en-GB', {

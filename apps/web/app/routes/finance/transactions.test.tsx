@@ -11,7 +11,10 @@ const mocks = vi.hoisted(() => ({
   accountsMap: new Map([['account-1', { id: 'account-1', name: 'Everyday' }]]),
 }));
 
-vi.mock('@hominem/rpc/react', () => ({ useApiClient: () => ({}) }));
+vi.mock('@hominem/rpc/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@hominem/rpc/react')>()),
+  useApiClient: () => ({}),
+}));
 vi.mock('@tanstack/react-query', () => ({
   useQuery: ({ queryKey }: { queryKey: unknown[] }) => {
     const key = queryKey.map(String).join('.');

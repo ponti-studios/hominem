@@ -1,3 +1,4 @@
+import { queryKeys } from '@hominem/rpc';
 import { format } from 'date-fns';
 
 import { useFinanceQuery } from '~/modules/finance/lib/api';
@@ -41,19 +42,14 @@ export function useTagBreakdown({
   currency,
 }: TagBreakdownParams) {
   return useFinanceQuery<TagBreakdownOutput>(
-    [
-      'finance',
-      'analyze',
-      'tag-breakdown',
-      {
-        from: from?.toISOString(),
-        to: to?.toISOString(),
-        account,
-        tag,
-        limit,
-        currency,
-      },
-    ],
+    queryKeys.finance.analyze.tagBreakdown({
+      from: from?.toISOString(),
+      to: to?.toISOString(),
+      account,
+      tag,
+      limit,
+      currency,
+    }),
     ({ finance }) =>
       finance.analyze['tag-breakdown']
         .$get({
@@ -75,7 +71,7 @@ export function useTagBreakdown({
 
 export function useFinanceTags() {
   return useFinanceQuery<FinanceTagsOutput>(
-    ['finance', 'tags', 'list'],
+    queryKeys.finance.tags.list,
     ({ finance }) => finance.tags.list.$get({ query: {} }).then((r) => r.json()),
     {
       staleTime: 10 * 60 * 1000, // 10 minutes - tags don't change often

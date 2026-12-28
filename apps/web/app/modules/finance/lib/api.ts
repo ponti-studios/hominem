@@ -14,7 +14,7 @@ function useFinanceApiClient(): FinanceClient {
 }
 
 export function useFinanceQuery<TData = unknown>(
-  queryKey: unknown[],
+  queryKey: readonly unknown[],
   queryFn: (client: { finance: FinanceClient }) => Promise<TData>,
   options?: Partial<UseQueryOptions<TData>>,
 ) {

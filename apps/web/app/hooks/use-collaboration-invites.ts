@@ -1,14 +1,12 @@
-import { useApiClient } from '@hominem/rpc/react';
+import { queryKeys, useApiClient } from '@hominem/rpc/react';
 import type { AcceptCollectionInviteOutput } from '@hominem/rpc/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-const collaborationInvitesKey = ['collaboration-invites'] as const;
 
 export function useCollaborationInvites(options: { enabled?: boolean } = {}) {
   const client = useApiClient();
 
   const generic = useQuery({
-    queryKey: [...collaborationInvitesKey, 'collections'],
+    queryKey: queryKeys.collaborationInvites.collections,
     enabled: options.enabled ?? true,
     staleTime: 1000 * 15,
     queryFn: async () => {
@@ -38,7 +36,7 @@ export function useAcceptCollaborationInvite() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: collaborationInvitesKey });
+      queryClient.invalidateQueries({ queryKey: queryKeys.collaborationInvites.all });
     },
   });
 }
@@ -54,7 +52,7 @@ export function useDeclineCollaborationInvite() {
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: collaborationInvitesKey });
+      queryClient.invalidateQueries({ queryKey: queryKeys.collaborationInvites.all });
     },
   });
 }

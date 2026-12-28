@@ -1,4 +1,4 @@
-import { useApiClient } from '@hominem/rpc/react';
+import { queryKeys, useApiClient } from '@hominem/rpc/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
@@ -69,7 +69,7 @@ export function TransactionDialog({ transaction, open, onClose, accounts, catego
       }
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['finance'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.finance.all });
     },
   });
   const unlinkTransfer = useMutation({
@@ -80,7 +80,7 @@ export function TransactionDialog({ transaction, open, onClose, accounts, catego
       if (!response.ok) throw new Error('Could not unlink this transfer.');
       return response.json();
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['finance'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.finance.all }),
   });
 
   return (

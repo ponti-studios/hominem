@@ -6,7 +6,8 @@ import { renderHookWithQueryClient } from '../../utils/render-hook';
 
 const mockGet = vi.fn();
 
-vi.mock('@hominem/rpc/react', () => ({
+vi.mock('@hominem/rpc/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@hominem/rpc/react')>()),
   useApiClient: () => ({
     api: {
       usage: {

@@ -1,3 +1,4 @@
+import { queryKeys } from '@hominem/rpc';
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 import type { Query, QueryClient } from '@tanstack/react-query';
 import type { PersistQueryClientOptions } from '@tanstack/react-query-persist-client';
@@ -42,8 +43,8 @@ export const mobilePersistOptions: Omit<PersistQueryClientOptions, 'queryClient'
 };
 
 export function refreshRestoredChats(queryClient: QueryClient) {
-  void queryClient.invalidateQueries({ queryKey: ['chats'] });
-  void queryClient.invalidateQueries({ queryKey: ['inbox', 'pages'] });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.chats.all });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.inbox.pages() });
 }
 
 export function clearPersistedQueryCache() {

@@ -1,4 +1,4 @@
-import { useApiClient } from '@hominem/rpc/react';
+import { queryKeys, useApiClient } from '@hominem/rpc/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 export type ManagedCategory = { id: string; name: string; transactionCount: number };
@@ -13,7 +13,7 @@ export function useCategories() {
   const client = useApiClient();
 
   return useQuery({
-    queryKey: ['finance', 'categories'],
+    queryKey: queryKeys.finance.categories.all,
     queryFn: async (): Promise<ManagedCategory[]> => {
       // The client throws the API's own message on failure, here and below.
       const response = await client.api.finance.categories.list.$get();
@@ -42,6 +42,6 @@ export function useChangeCategory() {
       }
     },
     // Names and totals show all over Finance, so refresh the lot.
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['finance'] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.finance.all }),
   });
 }
