@@ -3,8 +3,14 @@ import {
   HealthWeightSampleSchema,
   KitchenItemIdSchema,
   HealthWorkoutSampleSchema,
+  KitchenRecountSchema,
+  KitchenRestockSchema,
+  NewKitchenItemSchema,
+  NewKitchenMealSchema,
 } from '@hominem/db/health/contracts';
 import { z } from 'zod';
+
+export { KitchenRecountSchema, KitchenRestockSchema, NewKitchenItemSchema, NewKitchenMealSchema };
 
 function isIsoDate(value: string): boolean {
   const parsed = new Date(`${value}T00:00:00.000Z`);

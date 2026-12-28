@@ -1,13 +1,20 @@
-import { db } from '@hominem/db/core';
-import {
-  getHealthKitCursor,
-  HealthRepository,
-  listHealthWeights,
-  listHealthWorkouts,
-  syncHealthKit,
-} from '@hominem/db/health';
 import { Hono } from 'hono';
 
+import {
+  createHealthAppointment,
+  createHealthSymptom,
+  deleteHealthAppointment,
+  deleteHealthSymptom,
+  getHealthKitCursor,
+  listHealthAppointments,
+  listHealthKitWeights,
+  listHealthKitWorkouts,
+  listHealthSymptoms,
+  resolveHealthSymptom,
+  setHealthAppointmentStatus,
+  syncHealthKit,
+  updateHealthSymptom,
+} from '../../application/health.service';
 import {
   AppointmentStatusInputSchema,
   CreateAppointmentInputSchema,
@@ -21,9 +28,7 @@ import { authMiddleware, type AppContext } from '../middleware/auth';
 import { zValidator } from '../validator';
 import { kitchenRoutes } from './health.kitchen';
 
-// Health domain routes. Repository DTOs are returned directly; the repository enforces owner
-// scoping on every mutation.
-//
+// Thin adapter: validate HTTP input, call the health application service, return its DTOs.
 // Health is a first-class Hominem domain (the standalone Health app was folded in). Symptoms,
 // visits and kitchen stock/meals live in Postgres, owned per user; Omiro has the screens and web
 // will follow the Finance/Career registry pattern in apps/web/app/domains.tsx.
@@ -46,18 +51,11 @@ import { kitchenRoutes } from './health.kitchen';
 export const healthRoutes = new Hono<AppContext>()
   .use('*', authMiddleware)
   .get('/symptoms', async (c) => {
-    const userId = c.get('auth')!.userId;
-    const symptoms = await HealthRepository.listSymptoms(db, { userId });
+    const symptoms = await listHealthSymptoms(c.get('auth')!.userId);
     return c.json({ symptoms });
   })
   .post('/symptoms', zValidator('json', CreateSymptomInputSchema), async (c) => {
-    const userId = c.get('auth')!.userId;
-    const input = c.req.valid('json');
-    const symptom = await HealthRepository.createSymptom(db, {
-      userId,
-      name: input.name,
-      description: input.description ?? null,
-    });
+    const symptom = await createHealthSymptom(c.get('auth')!.userId, c.req.valid('json'));
     return c.json(symptom, 201);
   })
   .patch(
@@ -65,47 +63,25 @@ export const healthRoutes = new Hono<AppContext>()
     zValidator('param', HealthParamSchema),
     zValidator('json', UpdateSymptomInputSchema),
     async (c) => {
-      const userId = c.get('auth')!.userId;
       const { id } = c.req.valid('param');
-      const input = c.req.valid('json');
-      const symptom = await HealthRepository.updateSymptom(db, {
-        userId,
-        id,
-        painLevel: input.painLevel,
-        notes: input.notes,
-      });
+      const symptom = await updateHealthSymptom(c.get('auth')!.userId, id, c.req.valid('json'));
       return c.json(symptom);
     },
   )
   .post('/symptoms/:id/resolve', zValidator('param', HealthParamSchema), async (c) => {
-    const userId = c.get('auth')!.userId;
-    const { id } = c.req.valid('param');
-    const symptom = await HealthRepository.resolveSymptom(db, { userId, id });
+    const symptom = await resolveHealthSymptom(c.get('auth')!.userId, c.req.valid('param').id);
     return c.json(symptom);
   })
   .delete('/symptoms/:id', zValidator('param', HealthParamSchema), async (c) => {
-    const userId = c.get('auth')!.userId;
-    const { id } = c.req.valid('param');
-    await HealthRepository.removeSymptom(db, { userId, id });
+    await deleteHealthSymptom(c.get('auth')!.userId, c.req.valid('param').id);
     return c.json({ removed: true });
   })
   .get('/appointments', async (c) => {
-    const userId = c.get('auth')!.userId;
-    const appointments = await HealthRepository.listAppointments(db, { userId });
+    const appointments = await listHealthAppointments(c.get('auth')!.userId);
     return c.json({ appointments });
   })
   .post('/appointments', zValidator('json', CreateAppointmentInputSchema), async (c) => {
-    const userId = c.get('auth')!.userId;
-    const input = c.req.valid('json');
-    const appointment = await HealthRepository.createAppointment(db, {
-      userId,
-      doctorName: input.doctorName,
-      specialty: input.specialty ?? '',
-      location: input.location ?? '',
-      date: input.date,
-      time: input.time,
-      notes: input.notes ?? null,
-    });
+    const appointment = await createHealthAppointment(c.get('auth')!.userId, c.req.valid('json'));
     return c.json(appointment, 201);
   })
   .patch(
@@ -113,36 +89,29 @@ export const healthRoutes = new Hono<AppContext>()
     zValidator('param', HealthParamSchema),
     zValidator('json', AppointmentStatusInputSchema),
     async (c) => {
-      const userId = c.get('auth')!.userId;
       const { id } = c.req.valid('param');
       const { status } = c.req.valid('json');
-      const appointment = await HealthRepository.setAppointmentStatus(db, { userId, id, status });
+      const appointment = await setHealthAppointmentStatus(c.get('auth')!.userId, id, status);
       return c.json(appointment);
     },
   )
   .delete('/appointments/:id', zValidator('param', HealthParamSchema), async (c) => {
-    const userId = c.get('auth')!.userId;
-    const { id } = c.req.valid('param');
-    await HealthRepository.removeAppointment(db, { userId, id });
+    await deleteHealthAppointment(c.get('auth')!.userId, c.req.valid('param').id);
     return c.json({ removed: true });
   })
   .route('/kitchen', kitchenRoutes)
   .get('/healthkit/cursor', async (c) => {
-    const userId = c.get('auth')!.userId;
-    return c.json(await getHealthKitCursor(db, { userId }));
+    return c.json(await getHealthKitCursor(c.get('auth')!.userId));
   })
   .post('/healthkit/sync', zValidator('json', HealthKitSyncInputSchema), async (c) => {
-    const userId = c.get('auth')!.userId;
     const { weights, workouts } = c.req.valid('json');
-    return c.json(await syncHealthKit({ userId, weights, workouts }));
+    return c.json(await syncHealthKit(c.get('auth')!.userId, { weights, workouts }));
   })
   .get('/healthkit/weights', zValidator('query', HealthKitListQuerySchema), async (c) => {
-    const userId = c.get('auth')!.userId;
     const { limit } = c.req.valid('query');
-    return c.json({ weights: await listHealthWeights(db, { userId, limit }) });
+    return c.json({ weights: await listHealthKitWeights(c.get('auth')!.userId, limit) });
   })
   .get('/healthkit/workouts', zValidator('query', HealthKitListQuerySchema), async (c) => {
-    const userId = c.get('auth')!.userId;
     const { limit } = c.req.valid('query');
-    return c.json({ workouts: await listHealthWorkouts(db, { userId, limit }) });
+    return c.json({ workouts: await listHealthKitWorkouts(c.get('auth')!.userId, limit) });
   });
