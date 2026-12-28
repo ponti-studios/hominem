@@ -5,7 +5,10 @@
     "disableSolutionSearching": true
   },
   "files": [],
-  // Only lists composite projects with a safe outDir (packages/*/build).
+  // Only lists composite library packages with a safe outDir (packages/*/build).
+  // Apps (web, omiro, cli) are not in this graph: nothing consumes them, and
+  // Docker build contexts omit apps they don't build, so a root reference
+  // would make unrelated image builds try to load that app's tsconfig.
   // packages/rpc and services/api are deliberately excluded: both are
   // non-composite boundary projects (see their own tsconfig.json comments)
   // with no outDir, so a `tsc -b` run would emit generated .js/.d.ts files
@@ -13,7 +16,6 @@
   "references": [
     { "path": "packages/ai" },
     { "path": "packages/auth" },
-    { "path": "apps/cli" },
     { "path": "packages/career" },
     { "path": "packages/chat" },
     { "path": "packages/db" },

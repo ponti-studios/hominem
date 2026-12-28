@@ -65,7 +65,6 @@ const STATUSES: readonly BillingStatus[] = [
   'incomplete_expired',
   'paused',
 ];
-const USAGE_KINDS: readonly BillingUsageKind[] = ['chat', 'skill'];
 
 function parseTier(value: string): BillingTier {
   const tier = TIERS.find((candidate) => candidate === value);
@@ -77,12 +76,6 @@ function parseStatus(value: string): BillingStatus {
   const status = STATUSES.find((candidate) => candidate === value);
   if (!status) throw new Error(`Invalid billing status: ${value}`);
   return status;
-}
-
-function parseUsageKind(value: string): BillingUsageKind {
-  const kind = USAGE_KINDS.find((candidate) => candidate === value);
-  if (!kind) throw new Error(`Invalid billing usage kind: ${value}`);
-  return kind;
 }
 
 function toRecord(row: BillingSubscriptionRow): BillingSubscriptionRecord {
@@ -300,5 +293,3 @@ export const BillingRepository = {
   recordUsage,
   usageCount,
 };
-
-export { parseUsageKind, parseStatus, parseTier };

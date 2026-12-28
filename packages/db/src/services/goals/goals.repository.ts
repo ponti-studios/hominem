@@ -37,7 +37,7 @@ export interface UpdateGoalInput {
   targetAt?: string | null;
 }
 
-export const GOAL_STATUSES: readonly GoalStatus[] = ['active', 'paused', 'achieved'];
+const GOAL_STATUSES: readonly GoalStatus[] = ['active', 'paused', 'achieved'];
 
 function toGoalRecord(row: GoalRow): GoalRecord {
   const status = GOAL_STATUSES.find((candidate) => candidate === row.status);

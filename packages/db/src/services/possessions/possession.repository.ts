@@ -377,7 +377,7 @@ export interface ContainerImpact {
   childContainers: number;
 }
 
-export const VALUE_CURRENCY_LIMIT = 20;
+const VALUE_CURRENCY_LIMIT = 20;
 
 const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
 

@@ -17,7 +17,7 @@ function parseBillEnum<const Values extends readonly string[]>(
   return parsed;
 }
 
-export const FINANCE_BILL_KINDS = [
+const FINANCE_BILL_KINDS = [
   'electricity',
   'heating',
   'water',
@@ -28,7 +28,7 @@ export const FINANCE_BILL_KINDS = [
   'other',
 ] as const;
 
-export const FINANCE_BILL_PAYMENT_METHODS = [
+const FINANCE_BILL_PAYMENT_METHODS = [
   'direct_debit',
   'pay_as_you_go',
   'card',
@@ -36,23 +36,17 @@ export const FINANCE_BILL_PAYMENT_METHODS = [
   'other',
 ] as const;
 
-export const FINANCE_BILL_AMOUNT_MODELS = ['fixed', 'variable', 'top_up'] as const;
+const FINANCE_BILL_AMOUNT_MODELS = ['fixed', 'variable', 'top_up'] as const;
 
-export const FINANCE_BILL_CADENCES = [
-  'weekly',
-  'monthly',
-  'quarterly',
-  'annual',
-  'one_off',
-] as const;
+const FINANCE_BILL_CADENCES = ['weekly', 'monthly', 'quarterly', 'annual', 'one_off'] as const;
 
-export const FINANCE_BILL_STATUSES = ['active', 'paused', 'closed'] as const;
+const FINANCE_BILL_STATUSES = ['active', 'paused', 'closed'] as const;
 
-export const FINANCE_BILL_TYPES = ['suggested', 'confirmed', 'cancelled'] as const;
+const FINANCE_BILL_TYPES = ['suggested', 'confirmed', 'cancelled'] as const;
 
-export const FINANCE_BILL_SUPPLY_STATUSES = ['connected', 'disconnected', 'unknown'] as const;
+const FINANCE_BILL_SUPPLY_STATUSES = ['connected', 'disconnected', 'unknown'] as const;
 
-export const FINANCE_BILL_BALANCE_SOURCES = ['agent_portal', 'user_report', 'meter_photo'] as const;
+const FINANCE_BILL_BALANCE_SOURCES = ['agent_portal', 'user_report', 'meter_photo'] as const;
 
 export type FinanceBillKind = (typeof FINANCE_BILL_KINDS)[number];
 export type FinanceBillPaymentMethod = (typeof FINANCE_BILL_PAYMENT_METHODS)[number];

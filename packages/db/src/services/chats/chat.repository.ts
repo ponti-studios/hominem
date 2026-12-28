@@ -71,7 +71,7 @@ export interface InsertChatMessageInput {
   parentMessageId?: string | null;
 }
 
-export type { ChatGenerationKind, GenerationPhase } from '@hominem/chat';
+export type { GenerationPhase } from '@hominem/chat';
 
 export interface ChatGenerationRunRecord {
   id: string;

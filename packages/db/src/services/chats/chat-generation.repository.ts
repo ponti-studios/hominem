@@ -90,7 +90,7 @@ export function parseGenerationKind(value: string): GenerationRunIdentity['kind'
   throw invalidGenerationData('kind');
 }
 
-export function parseGenerationStatus(value: string): GenerationPhase {
+function parseGenerationStatus(value: string): GenerationPhase {
   const status = GENERATION_STATUSES.find((candidate) => candidate === value);
   if (status) return status;
   throw invalidGenerationData('status');

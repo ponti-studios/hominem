@@ -15,7 +15,7 @@ import {
   type CareerPage,
 } from './pagination';
 
-export type CareerEngagementSummary = Pick<
+type CareerEngagementSummary = Pick<
   Selectable<AppCareerEngagements>,
   'id' | 'company' | 'title' | 'kind'
 >;
