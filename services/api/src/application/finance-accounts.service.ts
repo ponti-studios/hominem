@@ -1,0 +1,161 @@
+import { db } from '@hominem/db/core';
+import { NotFoundError } from '@hominem/db/errors';
+import { getFinanceAccountList } from '@hominem/finance-services';
+
+async function getAccountBalances(accountIds: string[]): Promise<Map<string, number>> {
+  if (accountIds.length === 0) {
+    return new Map();
+  }
+
+  const rows = await db
+    .selectFrom('app.financeTransactions')
+    .select((eb) => ['accountId', eb.fn.sum<number>('amount').as('balance')])
+    .where('accountId', 'in', accountIds)
+    .where('pending', '=', false)
+    .groupBy('accountId')
+    .execute();
+
+  return new Map(rows.map((row) => [row.accountId, Number(row.balance ?? 0)]));
+}
+
+async function getAccountBalance(accountId: string): Promise<number> {
+  const balances = await getAccountBalances([accountId]);
+  return balances.get(accountId) ?? 0;
+}
+
+async function getAccountWithOwnershipCheck(accountId: string, userId: string) {
+  const account = await db
+    .selectFrom('app.financeAccounts')
+    .selectAll()
+    .where((eb) => eb.and([eb('id', '=', accountId), eb('userId', '=', userId)]))
+    .executeTakeFirst();
+
+  if (!account) {
+    throw new NotFoundError('Account not found');
+  }
+  return account;
+}
+
+async function getTransactionsForAccount(
+  accountId: string,
+  limit: number = 200,
+  offset: number = 0,
+) {
+  return db
+    .selectFrom('app.financeTransactions')
+    .selectAll()
+    .where('accountId', '=', accountId)
+    .orderBy('postedOn', 'desc')
+    .limit(limit)
+    .offset(offset)
+    .execute();
+}
+
+type TransactionRow = Awaited<ReturnType<typeof getTransactionsForAccount>>[number];
+
+function normalizeAccountRow(
+  account: {
+    id: string;
+    userId: string;
+    name: string;
+    accountType: string;
+    currencyCode: string;
+    archivedAt: unknown;
+  },
+  currentBalance: number,
+) {
+  return {
+    id: String(account.id),
+    userId: account.userId,
+    name: account.name,
+    accountType: account.accountType,
+    currencyCode: account.currencyCode,
+    currentBalance,
+    archived: account.archivedAt != null,
+  };
+}
+
+function normalizeTransactionRow(transaction: TransactionRow) {
+  return {
+    id: String(transaction.id),
+    userId: transaction.userId,
+    accountId: String(transaction.accountId),
+    amount: transaction.amount ? Number(transaction.amount) : 0,
+    description: transaction.description ?? null,
+    postedOn: String(transaction.postedOn),
+    merchantName: transaction.merchantName ?? null,
+    currencyCode: transaction.currencyCode,
+  };
+}
+
+export async function listFinanceAccounts(
+  userId: string,
+  input: { includeClosed?: boolean | undefined },
+) {
+  return getFinanceAccountList(userId, { includeClosed: input.includeClosed });
+}
+
+export async function getFinanceAccount(userId: string, accountId: string) {
+  const account = await getAccountWithOwnershipCheck(accountId, userId);
+  const [transactions, balance] = await Promise.all([
+    getTransactionsForAccount(accountId, 200, 0),
+    getAccountBalance(accountId),
+  ]);
+
+  return {
+    ...normalizeAccountRow(account, balance),
+    transactions: transactions.map(normalizeTransactionRow),
+  };
+}
+
+export async function updateFinanceAccount(
+  userId: string,
+  input: {
+    id: string;
+    name?: string | undefined;
+    type?: string | undefined;
+    institutionId?: string | undefined;
+    archived?: boolean | undefined;
+  },
+) {
+  await getAccountWithOwnershipCheck(input.id, userId);
+
+  const now = new Date().toISOString();
+  const updateValues: Record<string, unknown> = { updatedAt: now };
+
+  if (input.name !== undefined) updateValues.name = input.name;
+  if (input.type !== undefined) updateValues.accountType = input.type;
+  if (input.archived !== undefined) updateValues.archivedAt = input.archived ? now : null;
+
+  await db
+    .updateTable('app.financeAccounts')
+    .set(updateValues)
+    .where('id', '=', input.id)
+    .execute();
+
+  const [updated, balance] = await Promise.all([
+    db.selectFrom('app.financeAccounts').selectAll().where('id', '=', input.id).executeTakeFirst(),
+    getAccountBalance(input.id),
+  ]);
+
+  if (!updated) throw new NotFoundError('Account not found after update');
+
+  return normalizeAccountRow(updated, balance);
+}
+
+export async function listAllFinanceAccounts(userId: string) {
+  const accounts = await db
+    .selectFrom('app.financeAccounts')
+    .selectAll()
+    .where('userId', '=', userId)
+    .orderBy('createdAt', 'desc')
+    .execute();
+  const balances = await getAccountBalances(accounts.map((account) => account.id));
+
+  return {
+    accounts: accounts.map((account) => ({
+      ...normalizeAccountRow(account, balances.get(account.id) ?? 0),
+      transactions: [],
+    })),
+  };
+}
