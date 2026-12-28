@@ -1,4 +1,3 @@
-import { ValidationError } from '@hominem/db/errors';
 import { Hono } from 'hono';
 
 import { uploadCareerProfileImage } from '../../application/career-profile-image.service';
@@ -15,6 +14,7 @@ import {
   careerSlugAvailabilityOutputSchema,
   careerSlugAvailabilityQuerySchema,
 } from '../../schemas/career.schema';
+import { ValidationError } from '../errors';
 import { authMiddleware, type AppContext } from '../middleware/auth';
 import { zValidator } from '../validator';
 

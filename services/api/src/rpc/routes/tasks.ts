@@ -1,4 +1,3 @@
-import { NotFoundError } from '@hominem/db/errors';
 import { Hono } from 'hono';
 
 import {
@@ -19,6 +18,7 @@ import {
   UpdateTaskSchema,
   UpdateTaskStatusSchema,
 } from '../../schemas/tasks.schema';
+import { NotFoundError } from '../errors';
 import { authMiddleware, type AppContext } from '../middleware/auth';
 import { zValidator } from '../validator';
 import { taskCommandRoutes } from './tasks.command';
