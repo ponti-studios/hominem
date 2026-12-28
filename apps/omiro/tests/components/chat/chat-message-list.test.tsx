@@ -116,7 +116,18 @@ describe('ChatMessageList', () => {
   it('leaves a short chat its own height, so the composer inset cannot scroll it away', () => {
     renderChatMessageList({
       bottomInset: 96,
-      displayMessages: [{ id: '1', role: 'user', message: 'Hi' } as never],
+      displayMessages: [
+        {
+          id: 'user-1',
+          role: 'user',
+          message: 'Hi',
+          createdAt: new Date().toISOString(),
+          chatId: 'chat-1',
+          reasoning: null,
+          toolCalls: null,
+          isStreaming: false,
+        },
+      ],
     });
 
     expect(flashListProps.mock.lastCall?.[0].contentContainerStyle).not.toHaveProperty('flexGrow');
