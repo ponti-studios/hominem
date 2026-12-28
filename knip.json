@@ -44,5 +44,6 @@
     "@shopify/react-native-skia"
   ],
   "ignoreBinaries": ["eas", "ffprobe", "just"],
-  "ignore": ["packages/*/build/**", "packages/youtube-music/src/vendor/**"]
+  "ignore": ["packages/*/build/**", "packages/youtube-music/src/vendor/**"],
+  "ignoreUnresolved": ["^\\./\\+types/"]
 }
