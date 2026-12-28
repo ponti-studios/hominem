@@ -12,7 +12,7 @@ BEGIN
 
   CREATE TABLE "labs"."games_puzzle_attempts" (
     "id" serial PRIMARY KEY NOT NULL,
-    "hominem_user_id" text NOT NULL,
+    "user_id" text NOT NULL,
     "game" text NOT NULL,
     "date_utc" date NOT NULL,
     "number" integer DEFAULT 1 NOT NULL,
@@ -22,7 +22,7 @@ BEGIN
     "created_at" timestamp DEFAULT now() NOT NULL
   );
   CREATE UNIQUE INDEX "games_puzzle_attempts_user_game_date_number_idx"
-    ON "labs"."games_puzzle_attempts" ("hominem_user_id", "game", "date_utc", "number");
+    ON "labs"."games_puzzle_attempts" ("user_id", "game", "date_utc", "number");
 
   -- The Newsboy that's live until its next deploy still writes Hot Type to the old table,
   -- so mirror those writes. Goes away when the old table is dropped.
@@ -30,10 +30,10 @@ BEGIN
   LANGUAGE plpgsql AS $mirror$
   BEGIN
     INSERT INTO "labs"."games_puzzle_attempts" AS shared
-      ("hominem_user_id", "game", "date_utc", "number", "mistakes", "solved_at", "created_at")
+      ("user_id", "game", "date_utc", "number", "mistakes", "solved_at", "created_at")
     VALUES
       (NEW."hominem_user_id", 'scramble', NEW."date_utc", NEW."number", NEW."misses", NEW."solved_at", NEW."created_at")
-    ON CONFLICT ("hominem_user_id", "game", "date_utc", "number") DO UPDATE
+    ON CONFLICT ("user_id", "game", "date_utc", "number") DO UPDATE
       SET "mistakes" = EXCLUDED."mistakes", "solved_at" = EXCLUDED."solved_at"
       WHERE shared."solved_at" IS NULL;
     RETURN NEW;
@@ -45,7 +45,7 @@ BEGIN
 
   -- Bring the solves already there across.
   INSERT INTO "labs"."games_puzzle_attempts"
-    ("hominem_user_id", "game", "date_utc", "number", "mistakes", "solved_at", "created_at")
+    ("user_id", "game", "date_utc", "number", "mistakes", "solved_at", "created_at")
   SELECT "hominem_user_id", 'scramble', "date_utc", "number", "misses", "solved_at", "created_at"
   FROM "labs"."games_scramble_attempts"
   ON CONFLICT DO NOTHING;
@@ -58,7 +58,7 @@ BEGIN
 
   -- Newsboy's release check looks for this hash before it deploys.
   INSERT INTO "labs"."__drizzle_migrations" ("hash", "created_at")
-  VALUES ('19d06bca3d66e80cf70ff7801b50a6051911b5d3876826e5cc27b465bffe283b', 1798450619519);
+  VALUES ('94abe8e497226330496361b62ce7e3bc42ae88f1d97d37b8a8bf3c84cb4bb9ec', 1798451435232);
 END $$;
 -- +goose StatementEnd
 
@@ -73,6 +73,6 @@ BEGIN
   DROP FUNCTION IF EXISTS "labs"."games_mirror_scramble_attempt"();
   DROP TABLE "labs"."games_puzzle_attempts";
   DELETE FROM "labs"."__drizzle_migrations"
-  WHERE "hash" = '19d06bca3d66e80cf70ff7801b50a6051911b5d3876826e5cc27b465bffe283b';
+  WHERE "hash" = '94abe8e497226330496361b62ce7e3bc42ae88f1d97d37b8a8bf3c84cb4bb9ec';
 END $$;
 -- +goose StatementEnd
