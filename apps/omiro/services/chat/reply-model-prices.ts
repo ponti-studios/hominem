@@ -2,7 +2,7 @@ import {
   fetchReplyModelPrices as fetchLivePrices,
   replyModelPricesSchema,
   type ReplyModelPrices,
-} from '@hominem/ai/reply-model-prices';
+} from '@hominem/chat/reply-model-prices';
 
 import { storage } from '~/services/storage/mmkv';
 

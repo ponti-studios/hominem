@@ -1,4 +1,4 @@
-import type { ReplyModelPrices } from '@hominem/ai/reply-model-prices';
+import type { ReplyModelPrices } from '@hominem/chat/reply-model-prices';
 import { useQuery } from '@tanstack/react-query';
 
 import { cachedReplyModelPrices, fetchReplyModelPrices } from '~/services/chat/reply-model-prices';

@@ -30,6 +30,18 @@
       "types": "./build/server.d.ts",
       "default": "./src/server.ts"
     },
+    "./reply-models": {
+      "types": "./build/reply-models.d.ts",
+      "default": "./src/reply-models.ts"
+    },
+    "./reply-profile": {
+      "types": "./build/reply-profile.d.ts",
+      "default": "./src/reply-profile.ts"
+    },
+    "./reply-model-prices": {
+      "types": "./build/reply-model-prices.d.ts",
+      "default": "./src/reply-model-prices.ts"
+    },
     "./client": {
       "types": "./build/client.d.ts",
       "default": "./src/client.ts"

@@ -1,5 +1,13 @@
-import { DEFAULT_REPLY_MODEL, currentReplyModelId, isReplyModelId } from '@hominem/ai/reply-models';
-import { DEFAULT_REPLY_STYLE, REPLY_STYLE_IDS, type ReplyStyleId } from '@hominem/ai/reply-profile';
+import {
+  DEFAULT_REPLY_MODEL,
+  currentReplyModelId,
+  isReplyModelId,
+} from '@hominem/chat/reply-models';
+import {
+  DEFAULT_REPLY_STYLE,
+  REPLY_STYLE_IDS,
+  type ReplyStyleId,
+} from '@hominem/chat/reply-profile';
 import { useSyncExternalStore } from 'react';
 
 import { storage, subscribeToStorageKey } from '~/services/storage/mmkv';

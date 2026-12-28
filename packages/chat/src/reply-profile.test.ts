@@ -1,4 +1,3 @@
-import type { ChatMessages } from '@openrouter/sdk/models';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -11,7 +10,7 @@ import {
 } from './reply-profile';
 
 describe('withLengthReminder', () => {
-  const messages: ChatMessages[] = [
+  const messages = [
     { role: 'system', content: 'sys' },
     { role: 'user', content: 'Hello' },
   ];
@@ -32,7 +31,7 @@ describe('withLengthReminder', () => {
 
   it('leaves the conversation alone with no length or no trailing user turn', () => {
     expect(withLengthReminder(messages, undefined)).toBe(messages);
-    const endsOnAssistant: ChatMessages[] = [...messages, { role: 'assistant', content: 'Hi' }];
+    const endsOnAssistant = [...messages, { role: 'assistant', content: 'Hi' }];
     expect(withLengthReminder(endsOnAssistant, 'deep')).toBe(endsOnAssistant);
   });
 });

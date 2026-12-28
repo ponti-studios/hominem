@@ -1,10 +1,10 @@
-import { currentReplyModelId, isReplyModelId } from '@hominem/ai/reply-models';
+import { MAX_LOCATION_LENGTH } from '@hominem/chat';
+import { currentReplyModelId, isReplyModelId } from '@hominem/chat/reply-models';
 import {
   DEFAULT_REPLY_LENGTH,
   normalizeReplyLength,
   REPLY_LENGTH_IDS,
-} from '@hominem/ai/reply-profile';
-import { MAX_LOCATION_LENGTH } from '@hominem/chat';
+} from '@hominem/chat/reply-profile';
 import { speechHeardReportSchema } from '@hominem/chat/schemas';
 import { z } from 'zod';
 

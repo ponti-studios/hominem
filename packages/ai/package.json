@@ -22,19 +22,7 @@
       "types": "./build/model-capabilities.d.ts",
       "default": "./src/model-capabilities.ts"
     },
-    "./package.json": "./package.json",
-    "./reply-profile": {
-      "types": "./build/reply-profile.d.ts",
-      "default": "./src/reply-profile.ts"
-    },
-    "./reply-models": {
-      "types": "./build/reply-models.d.ts",
-      "default": "./src/reply-models.ts"
-    },
-    "./reply-model-prices": {
-      "types": "./build/reply-model-prices.d.ts",
-      "default": "./src/reply-model-prices.ts"
-    }
+    "./package.json": "./package.json"
   },
   "scripts": {
     "build": "tsrs -p tsconfig.json",

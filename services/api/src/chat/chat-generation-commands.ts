@@ -1,6 +1,6 @@
 import { CHAT_MODEL, type ChatMessages } from '@hominem/ai';
-import { getMaxOutputTokens } from '@hominem/ai/reply-profile';
 import { LOCATION_TOOL_NAME, type ChatSnapshot, type GenerationEvent } from '@hominem/chat';
+import { getMaxOutputTokens } from '@hominem/chat/reply-profile';
 import { restoreGenerationState } from '@hominem/chat/server';
 import { ChatGenerationRepository, ChatRepository } from '@hominem/db/chats';
 import { db } from '@hominem/db/core';

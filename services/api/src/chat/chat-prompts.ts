@@ -3,7 +3,7 @@ import {
   REPLY_STYLES,
   type ReplyLengthId,
   type ReplyStyleId,
-} from '@hominem/ai/reply-profile';
+} from '@hominem/chat/reply-profile';
 
 export type ChatResponseLength = ReplyLengthId;
 

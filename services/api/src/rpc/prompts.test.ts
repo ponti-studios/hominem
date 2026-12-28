@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { REPLY_LENGTHS, REPLY_STYLES } from '@hominem/ai/reply-profile';
+import { REPLY_LENGTHS, REPLY_STYLES } from '@hominem/chat/reply-profile';
 import { describe, expect, it } from 'vitest';
 
 import { labelUtcDate, type ChatResponseLength } from '../chat/chat-prompts';
