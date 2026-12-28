@@ -34,6 +34,8 @@ The user is the product manager and software architect.
 - For smoke checks, remember there are two kinds of local URL: fixed ports (`http://localhost:4040`
   for the API, `:4445`) and portless (`https://api.hominem.localhost`, `https://web.hominem.localhost`).
   An unauthenticated web `302` to the hosted login is normal, not a failure.
+- Production web app: `https://omiro.ponti.io`. It deploys from `main` via the `deploy-web`
+  workflow after `validate-web` passes.
 - **Database work** (`packages/db` schema, migrations, repository methods, direct DB access): load
   the `hominem-database` skill first. After any schema or migration change, run `just db migrate`
   (and `just db migrate test` if a test DB is up), then `just db codegen`, against the databases
