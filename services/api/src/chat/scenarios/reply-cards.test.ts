@@ -4,9 +4,9 @@ import { Hono } from 'hono';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
+import { toChatMessageDtos } from '../../application/chats.mapper';
 import type { AppContext } from '../../rpc/middleware/auth';
 import { chatMessageRoutes } from '../../rpc/routes/chats.$chatId.message';
-import { toChatMessageDtos } from '../../rpc/routes/chats.mapper';
 import {
   ChatGenerationHarness,
   multipleToolCallTurn,

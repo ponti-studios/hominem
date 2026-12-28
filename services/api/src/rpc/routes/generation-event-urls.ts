@@ -1,6 +1,6 @@
 import type { GenerationEvent } from '@hominem/chat';
 
-import { signMessageFiles } from './chats.mapper';
+import { signMessageFiles } from '../../application/chats.mapper';
 
 // Events are stored with permanent attachment URLs (replay needs them stable), but anything that
 // goes out over the wire gets short-lived signed ones, same as the REST message DTOs.
