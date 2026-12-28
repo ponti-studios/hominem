@@ -21,6 +21,9 @@ sign in as `test@hominem.localhost`; the code lands in the scripted mailbox
 A Claude Code cloud session's egress proxy has a separate, port-based
 restriction on non-443 HTTPS ports.
 
+Adding a workspace package, app, or service? Follow
+[references/adding-package-or-service.md](references/adding-package-or-service.md).
+
 ## First-time setup: env files in a new worktree
 
 A freshly created worktree has none of the git-ignored `.env` files each
