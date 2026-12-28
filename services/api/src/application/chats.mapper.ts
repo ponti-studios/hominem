@@ -2,8 +2,8 @@ import type { ChatMessageJsonObject, ChatMessageSnapshot, ChatSnapshot } from '@
 import { ChatGenerationRepository, ChatRepository, type ChatSourceRecord } from '@hominem/db/chats';
 import { db } from '@hominem/db/core';
 
-import { signFileUrl } from '../../application/file-urls';
-import { toToolExchanges } from '../../chat/chat-transcript';
+import { toToolExchanges } from '../chat/chat-transcript';
+import { signFileUrl } from './file-urls';
 
 export function toChatDto(record: ChatSnapshot) {
   return {

@@ -1,37 +1,28 @@
-import { ChatRepository } from '@hominem/db/chats';
-import { db } from '@hominem/db/core';
 import { Hono } from 'hono';
 
+import { addChatSource, listChatSources, removeChatSource } from '../../application/chats.service';
 import { ChatsAddSourceSchema } from '../../schemas/chats.schema';
-import { NotFoundError } from '../errors';
 import type { AppContext } from '../middleware/auth';
 import { zValidator } from '../validator';
-import { toChatSourceDto } from './chats.mapper';
 import { getChatId } from './chats.route-helpers';
 
 export const chatSourceRoutes = new Hono<AppContext>()
   .get('/sources', async (c) => {
-    const userId = c.get('auth')!.userId;
-    const chatId = getChatId(c);
-    // listChatSourcesForOwner combines the ownership check and the fetch
-    // into one query; null means the chat doesn't exist or isn't owned.
-    const sources = await ChatRepository.listChatSourcesForOwner(db, chatId, userId);
-    if (!sources) throw new NotFoundError('Chat', { chatId });
-    return c.json(sources.map(toChatSourceDto));
+    return c.json(await listChatSources(c.get('auth')!.userId, getChatId(c)));
   })
   .post('/sources', zValidator('json', ChatsAddSourceSchema), async (c) => {
-    const userId = c.get('auth')!.userId;
-    const chatId = getChatId(c);
-    const { noteId } = c.req.valid('json');
-    await ChatRepository.getOwnedOrThrow(db, chatId, userId);
-    const source = await ChatRepository.addChatSource(db, chatId, noteId, userId);
-    return c.json(toChatSourceDto(source), 201);
+    const source = await addChatSource(
+      c.get('auth')!.userId,
+      getChatId(c),
+      c.req.valid('json').noteId,
+    );
+    return c.json(source, 201);
   })
   .delete('/sources/:noteId', async (c) => {
-    const userId = c.get('auth')!.userId;
-    const chatId = getChatId(c);
-    const noteId = c.req.param('noteId');
-    await ChatRepository.getOwnedOrThrow(db, chatId, userId);
-    const removed = await ChatRepository.removeChatSource(db, chatId, noteId);
+    const removed = await removeChatSource(
+      c.get('auth')!.userId,
+      getChatId(c),
+      c.req.param('noteId'),
+    );
     return c.json({ removed });
   });

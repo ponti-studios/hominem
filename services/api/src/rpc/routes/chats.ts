@@ -1,7 +1,6 @@
-import { ChatRepository } from '@hominem/db/chats';
-import { db } from '@hominem/db/core';
 import { Hono } from 'hono';
 
+import { createChat, listChats } from '../../application/chats.service';
 import { ChatsCreateSchema, ChatsListQuerySchema } from '../../schemas/chats.schema';
 import type { AppContext } from '../middleware/auth';
 import { authMiddleware } from '../middleware/auth';
@@ -12,24 +11,13 @@ import { chatGenerationRoutes, chatStartGenerationRoute } from './chats.$chatId.
 import { chatMessageRoutes } from './chats.$chatId.message';
 import { chatSourceRoutes } from './chats.$chatId.source';
 import { chatUsageRoutes } from './chats.$chatId.usage';
-import { toChatDto } from './chats.mapper';
 
 const chatCollectionRoutes = new Hono<AppContext>()
   .get('/', zValidator('query', ChatsListQuerySchema), async (c) => {
-    const userId = c.get('auth')!.userId;
-    const { cursor, includeArchived, limit } = c.req.valid('query');
-    const page = await ChatRepository.listForUser(db, userId, {
-      cursor,
-      includeArchived: includeArchived === 'true',
-      limit,
-    });
-    return c.json({ items: page.chats.map(toChatDto), nextCursor: page.nextCursor });
+    return c.json(await listChats(c.get('auth')!.userId, c.req.valid('query')));
   })
   .post('/', zValidator('json', ChatsCreateSchema), async (c) => {
-    const userId = c.get('auth')!.userId;
-    const { title } = c.req.valid('json');
-    const chat = await ChatRepository.create(db, { userId, title });
-    return c.json(toChatDto(chat), 201);
+    return c.json(await createChat(c.get('auth')!.userId, c.req.valid('json')), 201);
   });
 
 const chatByIdRoutes = new Hono<AppContext>()
