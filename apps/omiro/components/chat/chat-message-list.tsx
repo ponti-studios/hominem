@@ -132,7 +132,8 @@ function useChatMessageListStyles() {
       borderRadius: borderRadii.md,
     },
     jumpGlass: { alignItems: 'center', flex: 1, justifyContent: 'center' },
-    content: { flexGrow: 1, paddingHorizontal: 16 },
+    // No flexGrow: a short chat stretched to the list's height scrolls up by the composer's inset.
+    content: { paddingHorizontal: 16 },
   }));
   return { foreground, styles };
 }
