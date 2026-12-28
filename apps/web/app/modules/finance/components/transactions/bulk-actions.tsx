@@ -1,4 +1,4 @@
-import { useApiClient } from '@hominem/rpc/react';
+import { queryKeys, useApiClient } from '@hominem/rpc/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftRight, Ellipsis } from 'lucide-react';
 import { useState } from 'react';
@@ -86,7 +86,7 @@ export function BulkActions({
     },
     onSuccess: () => {
       onSelectedChange([]);
-      void queryClient.invalidateQueries({ queryKey: ['finance'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.finance.all });
     },
   });
 

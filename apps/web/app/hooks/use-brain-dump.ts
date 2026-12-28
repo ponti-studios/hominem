@@ -1,15 +1,12 @@
 // Client data access for brain-dump capture: extraction stores a reviewable draft and returns
 // its captureId; only `useCommitBrainDump` writes, invalidating tasks, notes, and that capture.
-import { useApiClient } from '@hominem/rpc/react';
+import { queryKeys, useApiClient } from '@hominem/rpc/react';
 import type { BrainDumpCommitInput, BrainDumpExtractInput } from '@hominem/rpc/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { z } from 'zod';
 
-import { tasksKey, throwIfFailed } from './use-tasks';
-
-const notesKey = ['notes'] as const;
-const captureKey = (captureId: string) => ['capture', captureId] as const;
+import { throwIfFailed } from './use-tasks';
 
 const brainDumpTaskDraftSchema = z.object({
   title: z.string(),
@@ -54,7 +51,7 @@ export function useCaptureProposal(captureId: string | undefined) {
   const client = useApiClient();
 
   return useQuery({
-    queryKey: captureKey(captureId ?? 'missing'),
+    queryKey: queryKeys.capture.detail(captureId ?? 'missing'),
     enabled: Boolean(captureId),
     staleTime: 1000 * 15,
     queryFn: async () => {
@@ -98,10 +95,10 @@ export function useCommitBrainDump() {
     },
     onSuccess: (_result, input) =>
       Promise.all([
-        queryClient.invalidateQueries({ queryKey: tasksKey }),
-        queryClient.invalidateQueries({ queryKey: notesKey }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.tasks.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.notes.all }),
         ...(input.captureId
-          ? [queryClient.invalidateQueries({ queryKey: captureKey(input.captureId) })]
+          ? [queryClient.invalidateQueries({ queryKey: queryKeys.capture.detail(input.captureId) })]
           : []),
       ]),
   });

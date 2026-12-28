@@ -1,3 +1,4 @@
+import { queryKeys } from '@hominem/rpc';
 import { CHAT_TITLE_MAX_LENGTH } from '@hominem/rpc/types';
 import type { Chat, SessionSource } from '@hominem/rpc/types';
 import type { QueryClient } from '@tanstack/react-query';
@@ -43,7 +44,7 @@ export function updateChatTitleCaches(
 ) {
   const { chatId, title, updatedAt } = input;
 
-  queryClient.setQueriesData<Chat | null>({ queryKey: ['chats', 'detail'] }, (currentChat) =>
+  queryClient.setQueriesData<Chat | null>({ queryKey: queryKeys.chats.details }, (currentChat) =>
     currentChat?.id === chatId
       ? { ...currentChat, title, ...(updatedAt ? { updatedAt } : null) }
       : currentChat,

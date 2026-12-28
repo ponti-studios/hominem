@@ -1,3 +1,4 @@
+import { queryKeys } from '@hominem/rpc';
 import type { TopMerchantsOutput } from '@hominem/rpc/finance';
 
 import { useFinanceQuery } from '~/modules/finance/lib/api';
@@ -20,7 +21,7 @@ export function useFinanceTopMerchants({
   currency,
 }: UseFinanceTopMerchantsParams) {
   return useFinanceQuery<TopMerchantsOutput>(
-    ['finance', 'analyze', 'top-merchants', { from, to, account, tag, limit, currency }],
+    queryKeys.finance.analyze.topMerchants({ from, to, account, tag, limit, currency }),
     ({ finance }) =>
       finance.analyze['top-merchants']
         .$get({

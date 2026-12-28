@@ -1,3 +1,4 @@
+import { queryKeys } from '@hominem/rpc/react';
 import { Alert, AlertDescription, AlertTitle } from '@ponti-studios/ui/feedback';
 import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCcw } from 'lucide-react';
@@ -87,7 +88,7 @@ export default function AccountDetailsPage({ loaderData }: Route.ComponentProps)
   const refreshData = async () => {
     await Promise.all([
       refetchAccount(),
-      queryClient.invalidateQueries({ queryKey: ['finance', 'transactions'] }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.finance.transactions.all }),
     ]);
   };
 

@@ -5,7 +5,7 @@ import type {
   AccountWithTransactions,
   TransactionListOutput,
 } from '@hominem/rpc/finance';
-import { useApiClient } from '@hominem/rpc/react';
+import { queryKeys, useApiClient } from '@hominem/rpc/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -46,7 +46,7 @@ interface UseFinanceAccountsOptions {
 
 export const useFinanceAccounts = ({ initialData }: UseFinanceAccountsOptions = {}) => {
   const { data, isLoading, error, refetch } = useFinanceQuery<AccountListOutput>(
-    ['finance', 'accounts', 'list'],
+    queryKeys.finance.accounts.list,
     ({ finance }) =>
       finance.accounts.list.$get({ query: { includeInactive: 'false' } }).then((r) => r.json()),
     initialData ? { initialData } : {},
@@ -69,7 +69,7 @@ export const useFinanceAccounts = ({ initialData }: UseFinanceAccountsOptions = 
 
 export function useAllAccounts(options?: { initialData?: AccountAllOutput }) {
   const allAccountsQuery = useFinanceQuery<AccountAllOutput>(
-    ['finance', 'accounts', 'all'],
+    queryKeys.finance.accounts.full,
     async ({ finance }) => {
       const data = await finance.accounts.all.$get({ query: {} }).then((r) => r.json());
       return {
@@ -92,7 +92,7 @@ export function useAllAccounts(options?: { initialData?: AccountAllOutput }) {
 
 export function useAccountById(id: string, options?: { initialData?: AccountGetOutput }) {
   const accountQuery = useFinanceQuery<AccountGetOutput>(
-    ['finance', 'accounts', 'get', id],
+    queryKeys.finance.accounts.detail(id),
     async ({ finance }) => {
       const data = await finance.accounts.get.$get({ query: { id } }).then((r) => r.json());
       return normalizeAccountWithTransactions(data);
@@ -121,7 +121,7 @@ export function useSetAccountArchived() {
       if (!response.ok) throw new Error('Could not update the account');
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['finance', 'accounts'] });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.finance.accounts.all });
     },
   });
 }
@@ -161,7 +161,7 @@ export function useFinanceTransactions({
   const cursor = pagination.cursors[page] ?? undefined;
 
   const query = useFinanceQuery<TransactionListOutput>(
-    ['finance', 'transactions', 'list', { filters, cursor, limit }],
+    queryKeys.finance.transactions.list({ filters, cursor, limit }),
     ({ finance }) =>
       finance.transactions.list
         .$get({ query: { ...filters, limit: String(limit), ...(cursor ? { cursor } : {}) } })

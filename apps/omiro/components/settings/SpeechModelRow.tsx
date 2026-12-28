@@ -1,3 +1,4 @@
+import { queryKeys } from '@hominem/rpc';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ActivityIndicator, Alert } from 'react-native';
 
@@ -6,7 +7,7 @@ import { Chip } from '~/components/ui/chip';
 import VoiceTranscriberModule from '~/modules/voice-transcriber';
 import t from '~/translations';
 
-const QUERY_KEY = ['speech-model-status'] as const;
+const QUERY_KEY = queryKeys.speechModel.status;
 
 export function SpeechModelRow() {
   const queryClient = useQueryClient();

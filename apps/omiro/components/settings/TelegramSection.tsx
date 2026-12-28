@@ -1,4 +1,4 @@
-import { useApiClient } from '@hominem/rpc/react';
+import { queryKeys, useApiClient } from '@hominem/rpc/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
@@ -10,7 +10,7 @@ import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import t from '~/translations';
 
-const telegramConnectionKey = ['telegram', 'connection'] as const;
+const telegramConnectionKey = queryKeys.telegram.connection;
 
 type TelegramConnection = {
   available?: boolean;

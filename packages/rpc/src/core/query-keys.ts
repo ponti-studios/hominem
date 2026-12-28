@@ -1,9 +1,50 @@
+const chatDetail = (chatId: string) => ['chats', 'detail', chatId] as const;
+
+const chatActive = (chatId: string | null) =>
+  chatId === null ? (['chats', 'detail', null] as const) : chatDetail(chatId);
+
+interface FinanceTransactionListKeyOptions {
+  filters: unknown;
+  cursor?: string | undefined;
+  limit: number;
+}
+
+interface FinanceTagBreakdownKeyOptions {
+  from?: string | undefined;
+  to?: string | undefined;
+  account?: string | undefined;
+  tag?: string | undefined;
+  limit: number;
+  currency?: string | undefined;
+}
+
+interface FinanceTopMerchantsKeyOptions {
+  from?: string | undefined;
+  to?: string | undefined;
+  account?: string | undefined;
+  tag?: string | undefined;
+  limit?: number | undefined;
+  currency?: string | undefined;
+}
+
+interface FinanceTimeSeriesKeyOptions {
+  dateFrom?: string | undefined;
+  dateTo?: string | undefined;
+  account?: string | undefined;
+  tag?: string | undefined;
+  includeStats: boolean;
+  compareToPrevious: boolean;
+  groupBy: 'month' | 'week' | 'day';
+  currency?: string | undefined;
+}
+
 export const queryKeys = {
   inbox: {
     all: ['inbox'] as const,
     pages: () => ['inbox', 'pages'] as const,
     page: (options: Record<string, unknown>) => ['inbox', 'pages', options] as const,
     sidebar: () => ['inbox', 'sidebar'] as const,
+    entities: ['inbox', 'entities'] as const,
   },
 
   notes: {
@@ -17,11 +58,17 @@ export const queryKeys = {
     list: ['chats', 'list'] as const,
     page: (options: { cursor?: string | null; includeArchived?: boolean; limit: number }) =>
       ['chats', 'list', 'page', options] as const,
-    detail: (chatId: string) => ['chats', 'detail', chatId] as const,
+    detail: chatDetail,
+    details: ['chats', 'detail'] as const,
+    active: chatActive,
     messages: (chatId: string, limit = 50) => ['chats', 'messages', { chatId, limit }] as const,
     messageSearch: (chatId: string, query: string) =>
       ['chats', 'messages', 'search', { chatId, query }] as const,
-    usage: (chatId: string) => ['chats', 'usage', chatId] as const,
+    sources: (chatId: string) => ['chats', 'sources', chatId] as const,
+    usage: (chatId: string, revision?: number) =>
+      revision === undefined
+        ? (['chats', 'usage', chatId] as const)
+        : (['chats', 'usage', chatId, revision] as const),
     sessions: ['chats', 'sessions'] as const,
     archived: ['chats', 'archived'] as const,
   },
@@ -41,6 +88,91 @@ export const queryKeys = {
     report: ['usage', 'report'] as const,
     monthly: ['usage', 'monthly'] as const,
   },
+
+  collections: {
+    all: ['collections'] as const,
+    detail: (id: string) => ['collections', id] as const,
+  },
+
+  collaborationInvites: {
+    all: ['collaboration-invites'] as const,
+    collections: ['collaboration-invites', 'collections'] as const,
+  },
+
+  capture: {
+    detail: (captureId: string) => ['capture', captureId] as const,
+  },
+
+  proactivity: {
+    overview: ['proactivity', 'overview'] as const,
+  },
+
+  health: {
+    all: ['health'] as const,
+    symptoms: () => ['health', 'symptoms'] as const,
+    appointments: () => ['health', 'appointments'] as const,
+    kitchen: () => ['health', 'kitchen'] as const,
+    weights: () => ['health', 'weights'] as const,
+    workouts: () => ['health', 'workouts'] as const,
+    healthKitStatus: () => ['health', 'healthkit-status'] as const,
+  },
+
+  finance: {
+    all: ['finance'] as const,
+    accounts: {
+      all: ['finance', 'accounts'] as const,
+      list: ['finance', 'accounts', 'list'] as const,
+      full: ['finance', 'accounts', 'all'] as const,
+      detail: (id: string) => ['finance', 'accounts', 'get', id] as const,
+    },
+    categories: {
+      all: ['finance', 'categories'] as const,
+    },
+    transactions: {
+      all: ['finance', 'transactions'] as const,
+      options: ['finance', 'transactions', 'options'] as const,
+      list: (options: FinanceTransactionListKeyOptions) =>
+        ['finance', 'transactions', 'list', options] as const,
+      paletteSearch: (query: string) =>
+        ['finance', 'transactions', 'palette-search', query] as const,
+    },
+    budget: {
+      list: ['finance', 'budget', 'list'] as const,
+    },
+    tags: {
+      list: ['finance', 'tags', 'list'] as const,
+    },
+    rulings: {
+      current: ['finance', 'rulings', 'current'] as const,
+    },
+    analyze: {
+      tagBreakdown: (options: FinanceTagBreakdownKeyOptions) =>
+        ['finance', 'analyze', 'tag-breakdown', options] as const,
+      topMerchants: (options: FinanceTopMerchantsKeyOptions) =>
+        ['finance', 'analyze', 'top-merchants', options] as const,
+      monthlyStats: (month: string | null | undefined) =>
+        ['finance', 'analyze', 'monthly-stats', month] as const,
+      spendingTimeSeries: (options: FinanceTimeSeriesKeyOptions) =>
+        ['finance', 'analyze', 'spending-time-series', options] as const,
+    },
+    runway: {
+      settings: ['finance', 'runway-settings'] as const,
+    },
+    affordability: {
+      context: ['finance', 'affordability', 'context'] as const,
+    },
+    transferPairs: ['finance', 'transfer-pairs'] as const,
+  },
+
+  telegram: {
+    connection: ['telegram', 'connection'] as const,
+  },
+
+  speechModel: {
+    status: ['speech-model-status'] as const,
+  },
+
+  replyModelPrices: ['reply-model-prices'] as const,
 } as const;
 
 export type QueryKeys = typeof queryKeys;

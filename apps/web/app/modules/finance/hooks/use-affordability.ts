@@ -1,10 +1,8 @@
 import type { AffordabilityContextOutput, RunwayCurrencyInput } from '@hominem/rpc/finance';
-import { useApiClient } from '@hominem/rpc/react';
+import { queryKeys, useApiClient } from '@hominem/rpc/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useFinanceQuery } from '~/modules/finance/lib/api';
-
-const affordabilityContextKey = ['finance', 'affordability', 'context'];
 
 async function assertResponse(response: Response, fallback: string): Promise<void> {
   if (response.ok) return;
@@ -21,7 +19,7 @@ async function assertResponse(response: Response, fallback: string): Promise<voi
 
 export function useAffordabilityContext() {
   return useFinanceQuery<AffordabilityContextOutput>(
-    affordabilityContextKey,
+    queryKeys.finance.affordability.context,
     async ({ finance }) => {
       const response = await finance.affordability.context.$get();
       await assertResponse(response, 'Unable to load Finance data.');
@@ -41,8 +39,8 @@ export function useSaveAffordabilityCurrency() {
       return response.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: affordabilityContextKey });
-      void queryClient.invalidateQueries({ queryKey: ['finance', 'runway-settings'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.finance.affordability.context });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.finance.runway.settings });
     },
   });
 }

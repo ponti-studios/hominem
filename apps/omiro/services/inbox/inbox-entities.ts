@@ -10,7 +10,7 @@ type InboxPageIndex = Omit<InboxOutput, 'items'> & { itemIds: string[] };
 export type InboxEntityMap = Record<string, InboxStreamItemData>;
 
 export const inboxEntityKeys = {
-  all: ['inbox', 'entities'] as const,
+  all: inboxKeys.entities,
 };
 
 function getId(item: Pick<InboxStreamItem, 'kind' | 'id'>) {

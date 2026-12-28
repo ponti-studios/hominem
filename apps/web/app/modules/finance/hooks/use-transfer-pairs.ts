@@ -1,11 +1,11 @@
-import { useApiClient } from '@hominem/rpc/react';
+import { queryKeys, useApiClient } from '@hominem/rpc/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { useFinanceQuery } from '~/modules/finance/lib/api';
 
 /** Money that left one account and landed in another, waiting for a yes or no. */
 export function useTransferPairs() {
-  const query = useFinanceQuery(['finance', 'transfer-pairs'], ({ finance }) =>
+  const query = useFinanceQuery(queryKeys.finance.transferPairs, ({ finance }) =>
     finance.ledger.transfers.$get({ query: {} }).then((response) => response.json()),
   );
   return { ...query, pairs: query.data?.pairs ?? [] };
@@ -37,7 +37,7 @@ export function useAnswerTransferPair() {
       return response.json();
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['finance'] });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.finance.all });
     },
   });
   return {

@@ -1,9 +1,6 @@
-import { useApiClient } from '@hominem/rpc/react';
+import { queryKeys, useApiClient } from '@hominem/rpc/react';
 import type { CollectionItem, CollectionMember } from '@hominem/rpc/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-const collectionsKey = ['collections'] as const;
-const collectionDetailKey = (id: string) => [...collectionsKey, id] as const;
 
 export function isInvitableRole(value: string): value is 'editor' | 'viewer' {
   return value === 'editor' || value === 'viewer';
@@ -13,7 +10,7 @@ export function useCollectionsList() {
   const client = useApiClient();
 
   return useQuery({
-    queryKey: collectionsKey,
+    queryKey: queryKeys.collections.all,
     staleTime: 1000 * 15,
     queryFn: async () => {
       const response = await client.api.collections.$get({ query: { limit: '50' } });
@@ -36,7 +33,7 @@ export function useCreateCollection() {
       return response.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: collectionsKey });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.collections.all });
     },
   });
 }
@@ -45,7 +42,7 @@ export function useCollectionDetail(collectionId: string) {
   const client = useApiClient();
 
   return useQuery({
-    queryKey: collectionDetailKey(collectionId),
+    queryKey: queryKeys.collections.detail(collectionId),
     staleTime: 1000 * 15,
     queryFn: async () => {
       const response = await client.api.collections[':collectionId'].$get({
@@ -73,8 +70,8 @@ export function useUpdateCollection(collectionId: string) {
       return response.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: collectionDetailKey(collectionId) });
-      void queryClient.invalidateQueries({ queryKey: collectionsKey });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.collections.detail(collectionId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.collections.all });
     },
   });
 }
@@ -91,7 +88,7 @@ export function useDeleteCollection(collectionId: string) {
       return response.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: collectionsKey });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.collections.all });
     },
   });
 }
@@ -108,7 +105,7 @@ export function useLeaveCollection(collectionId: string) {
       return response.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: collectionsKey });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.collections.all });
     },
   });
 }
@@ -133,7 +130,7 @@ export function useRemoveCollectionItem(collectionId: string) {
       return response.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: collectionDetailKey(collectionId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.collections.detail(collectionId) });
     },
   });
 }
@@ -151,7 +148,7 @@ export function useInviteMember(collectionId: string) {
       return response.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: collectionDetailKey(collectionId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.collections.detail(collectionId) });
     },
   });
 }
@@ -169,7 +166,7 @@ export function useUpdateMemberRole(collectionId: string) {
       return response.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: collectionDetailKey(collectionId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.collections.detail(collectionId) });
     },
   });
 }
@@ -186,7 +183,7 @@ export function useRemoveMember(collectionId: string) {
       return response.json();
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: collectionDetailKey(collectionId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.collections.detail(collectionId) });
     },
   });
 }

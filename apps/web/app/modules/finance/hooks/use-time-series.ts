@@ -1,3 +1,4 @@
+import { queryKeys } from '@hominem/rpc';
 import type { SpendingTimeSeriesOutput } from '@hominem/rpc/finance';
 import { format } from 'date-fns';
 
@@ -27,21 +28,16 @@ export function useTimeSeriesData({
   enabled = true,
 }: TimeSeriesParams) {
   const query = useFinanceQuery<SpendingTimeSeriesOutput>(
-    [
-      'finance',
-      'analyze',
-      'spending-time-series',
-      {
-        dateFrom: dateFrom?.toISOString(),
-        dateTo: dateTo?.toISOString(),
-        account,
-        tag,
-        includeStats,
-        compareToPrevious,
-        groupBy,
-        currency,
-      },
-    ],
+    queryKeys.finance.analyze.spendingTimeSeries({
+      dateFrom: dateFrom?.toISOString(),
+      dateTo: dateTo?.toISOString(),
+      account,
+      tag,
+      includeStats,
+      compareToPrevious,
+      groupBy,
+      currency,
+    }),
     ({ finance }) =>
       finance.analyze['spending-time-series']
         .$get({

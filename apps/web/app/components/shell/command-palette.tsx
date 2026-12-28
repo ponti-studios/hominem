@@ -1,3 +1,4 @@
+import { queryKeys } from '@hominem/rpc';
 import type { AccountListOutput, TransactionListOutput } from '@hominem/rpc/finance';
 import { AnimatePresence, m } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -38,7 +39,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const amountSearch = parseAmountSearch(financeSearch);
   const readyToSearch = financeQuery.length >= 2;
   const accountsQuery = useFinanceQuery<AccountListOutput>(
-    ['finance', 'accounts', 'list'],
+    queryKeys.finance.accounts.list,
     ({ finance }) =>
       finance.accounts.list
         .$get({ query: { includeInactive: 'false' } })
@@ -46,7 +47,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     { enabled: open, staleTime: 60_000 },
   );
   const transactionsQuery = useFinanceQuery<TransactionListOutput>(
-    ['finance', 'transactions', 'palette-search', financeSearch],
+    queryKeys.finance.transactions.paletteSearch(financeSearch),
     ({ finance }) =>
       finance.transactions.list
         .$get({

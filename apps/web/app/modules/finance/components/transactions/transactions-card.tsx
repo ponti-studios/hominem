@@ -1,5 +1,5 @@
 import type { AccountListOutput, TransactionListOutput } from '@hominem/rpc/finance';
-import { useApiClient } from '@hominem/rpc/react';
+import { queryKeys, useApiClient } from '@hominem/rpc/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -84,11 +84,11 @@ type CategoryOption = TransactionOptionsData['categories'][number];
 
 function useTransactionOptions(client: ApiClient) {
   const options = useQuery({
-    queryKey: ['finance', 'transactions', 'options'],
+    queryKey: queryKeys.finance.transactions.options,
     queryFn: () => fetchTransactionOptions(client),
   });
   const rulebook = useQuery({
-    queryKey: ['finance', 'rulings', 'current'],
+    queryKey: queryKeys.finance.rulings.current,
     queryFn: () => fetchRulingRulebook(client),
   });
   return { options, rulebook };
@@ -498,7 +498,7 @@ export function TransactionsCard({
       const changedIds = new Set(ids);
       setSelected((current) => current.filter((id) => !changedIds.has(id)));
       setBulkDialog(null);
-      void queryClient.invalidateQueries({ queryKey: ['finance'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.finance.all });
     },
   });
 
