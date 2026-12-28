@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 
 import { PrefixInput } from '~/components/design/forms';
 import { Button } from '~/components/ui/button';
-import { careerApiUrl } from '~/modules/career/lib/api-url';
+import { careerTransport } from '~/modules/career/lib/transport';
 
 interface SlugEditorProps {
   profileId: string;
@@ -69,18 +69,12 @@ export function SlugEditor({ profileId, initialSlug, liveUrl, onSave }: SlugEdit
     });
 
     try {
-      const query = new URLSearchParams({ slug, currentProfileId: profileId });
-      const response = await fetch(
-        `${careerApiUrl('/api/career/profile/slug-available')}?${query.toString()}`,
-        { credentials: 'include' },
-      );
-      const data: {
-        slug?: string;
-        isAvailable?: boolean;
-        message?: string;
-      } = await response.json();
+      const { ok, result: data } = await careerTransport.checkSlugAvailability({
+        slug,
+        currentProfileId: profileId,
+      });
 
-      if (response.ok && typeof data.isAvailable === 'boolean') {
+      if (ok && typeof data.isAvailable === 'boolean') {
         setValidation({
           isChecking: false,
           isAvailable: data.isAvailable,

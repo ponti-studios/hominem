@@ -4,7 +4,7 @@ import { LogIn } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import type { UploadResumeApiResponse } from '~/modules/career/lib/api-contracts';
-import { careerApiUrl } from '~/modules/career/lib/api-url';
+import { careerTransport } from '~/modules/career/lib/transport';
 import type { ResumeConvertStage } from '~/modules/career/lib/types/resume';
 
 type DropZoneStatus = DropZoneProps['status'];
@@ -18,21 +18,6 @@ interface UploadResumeFormProps {
 
 function isPdfFile(file: File): boolean {
   return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-}
-
-async function readUploadResponse(response: Response): Promise<UploadResumeApiResponse> {
-  try {
-    const parsed: UploadResumeApiResponse = await response.json();
-    return parsed;
-  } catch {
-    return {
-      error: response.ok
-        ? 'Upload succeeded but the response was unreadable. Refresh your profile page to check your profile.'
-        : 'Server returned an unreadable error response. Try again.',
-      stage: 'request',
-      retryable: true,
-    };
-  }
 }
 
 export function UploadResumeForm({
@@ -118,24 +103,19 @@ export function UploadResumeForm({
     abortControllerRef.current = abortController;
 
     try {
-      const formData = new FormData();
-      formData.append('pdf', selectedFile);
-      if (mode === 'replace') formData.append('replaceExisting', 'true');
-      const res = await fetch(careerApiUrl('/api/career/resume/convert'), {
-        method: 'POST',
-        credentials: 'include',
-        body: formData,
+      const { ok, status, result } = await careerTransport.convertResume({
+        file: selectedFile,
+        replaceExisting: mode === 'replace',
         signal: abortController.signal,
       });
-      const result = await readUploadResponse(res);
       abortControllerRef.current = null;
 
-      if (!res.ok) {
+      if (!ok) {
         const msg = result.error ?? 'Conversion failed';
         setStatus('failed');
         setError(msg);
         setErrorStage(result.stage ?? null);
-        setRequiresLogin(res.status === 401 || res.status === 403 || result.stage === 'auth');
+        setRequiresLogin(status === 401 || status === 403 || result.stage === 'auth');
         onUploadError?.(msg);
         return;
       }

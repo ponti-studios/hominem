@@ -3,10 +3,10 @@ import { useRevalidator, useSearchParams } from 'react-router';
 
 import { DetailSection } from '~/components/design';
 import type { AccountDocumentFile } from '~/modules/career/lib/account/types';
-import { careerApiUrl } from '~/modules/career/lib/api-url';
-import type { ResumeAnalysisStage, SseResumeEvent } from '~/modules/career/lib/resume-import/types';
+import type { ResumeAnalysisStage } from '~/modules/career/lib/resume-import/types';
+import { careerTransport } from '~/modules/career/lib/transport';
 
-import { requestResumeAnalysis, submitResumeImport } from './resume-import-api';
+import { submitResumeImport } from './resume-import-api';
 import { createResumeImportState, resumeImportReducer } from './resume-import.reducer';
 import {
   ResumeAnalysisProgress,
@@ -44,11 +44,11 @@ export function ResumeImportSection({
 
   const [streamJobId, setStreamJobId] = useState<string | null>(resumeJobId);
 
-  const eventSourceRef = useRef<EventSource | null>(null);
+  const closeStreamRef = useRef<(() => void) | null>(null);
 
   const closeStream = () => {
-    eventSourceRef.current?.close();
-    eventSourceRef.current = null;
+    closeStreamRef.current?.();
+    closeStreamRef.current = null;
   };
 
   const watchJob = (id: string) => {
@@ -58,34 +58,31 @@ export function ResumeImportSection({
 
   useEffect(() => {
     if (!streamJobId) return;
-    const es = new EventSource(careerApiUrl(`/api/career/resume/jobs/${streamJobId}/stream`), {
-      withCredentials: true,
+    const close = careerTransport.subscribeResumeAnalysis({
+      jobId: streamJobId,
+      onEvent: (parsed) => {
+        dispatch({ type: 'stage-received', event: parsed });
+
+        if (parsed.error) {
+          closeStream();
+          return;
+        }
+
+        if (parsed.stage === 'done' && parsed.diff) {
+          dispatch({ type: 'review-ready', diff: parsed.diff, event: parsed });
+          closeStream();
+        }
+      },
+      onError: () => {
+        // no-op: the browser reconnects on its own, and the server always
+        // re-sends the current snapshot as the first event after reconnect
+      },
     });
-    eventSourceRef.current = es;
-
-    es.onmessage = (event) => {
-      const parsed: SseResumeEvent = JSON.parse(event.data);
-      dispatch({ type: 'stage-received', event: parsed });
-
-      if (parsed.error) {
-        closeStream();
-        return;
-      }
-
-      if (parsed.stage === 'done' && parsed.diff) {
-        dispatch({ type: 'review-ready', diff: parsed.diff, event: parsed });
-        closeStream();
-      }
-    };
-
-    es.onerror = () => {
-      // no-op: the browser reconnects on its own, and the server always
-      // re-sends the current snapshot as the first event after reconnect
-    };
+    closeStreamRef.current = close;
 
     return () => {
-      es.close();
-      if (eventSourceRef.current === es) eventSourceRef.current = null;
+      close();
+      if (closeStreamRef.current === close) closeStreamRef.current = null;
     };
   }, [streamJobId]);
 
@@ -98,13 +95,13 @@ export function ResumeImportSection({
 
   useEffect(() => () => closeStream(), []);
 
-  const startAnalysis = async (body: FormData) => {
+  const startAnalysis = async (input: { file?: File; fileId?: string }) => {
     setDropzoneStatus('busy');
     setDropzoneError(null);
     dispatch({ type: 'analysis-uploading' });
 
     try {
-      const { ok, result } = await requestResumeAnalysis(body);
+      const { ok, result } = await careerTransport.analyzeResume(input);
       if (!ok || !result.jobId) {
         const message = result.error ?? 'Could not start resume analysis.';
         setDropzoneStatus('failed');
@@ -130,16 +127,12 @@ export function ResumeImportSection({
 
   const handleUploadSubmit = () => {
     if (!selectedFile) return;
-    const formData = new FormData();
-    formData.append('pdf', selectedFile);
-    void startAnalysis(formData);
+    void startAnalysis({ file: selectedFile });
   };
 
   const handleConvertDocument = (fileId: string) => {
     setOpen(true);
-    const formData = new FormData();
-    formData.append('fileId', fileId);
-    void startAnalysis(formData);
+    void startAnalysis({ fileId });
   };
 
   const handleDeleteDocument = async (doc: AccountDocumentFile) => {

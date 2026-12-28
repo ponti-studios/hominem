@@ -5,7 +5,6 @@ import {
   type ResumeAnalysisStage,
 } from '@hominem/queues';
 import { Hono } from 'hono';
-import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { z } from 'zod';
 
 import {
@@ -49,30 +48,6 @@ async function readResumeForm(c: {
   };
 }
 
-function resumeErrorResponse(c: Parameters<typeof jsonError>[0], error: unknown) {
-  if (error instanceof CareerResumeError) {
-    return jsonError(
-      c,
-      {
-        error: error.message,
-        stage: error.stage,
-        retryable: error.retryable,
-        fileUrl: error.fileUrl,
-      },
-      error.status,
-    );
-  }
-  throw error;
-}
-
-function jsonError(
-  c: { json: (body: unknown, status: ContentfulStatusCode) => Response },
-  body: unknown,
-  status: ContentfulStatusCode,
-) {
-  return c.json(body, status);
-}
-
 export const careerResumeRoutes = new Hono<AppContext>()
   .use('*', authMiddleware)
   .post(
@@ -82,7 +57,18 @@ export const careerResumeRoutes = new Hono<AppContext>()
       try {
         return c.json(await convertResume(c.get('auth')!.userId, await readResumeForm(c)));
       } catch (error) {
-        return resumeErrorResponse(c, error);
+        if (error instanceof CareerResumeError) {
+          return c.json(
+            {
+              error: error.message,
+              stage: error.stage,
+              retryable: error.retryable,
+              fileUrl: error.fileUrl,
+            },
+            error.status,
+          );
+        }
+        throw error;
       }
     },
   )
@@ -93,7 +79,18 @@ export const careerResumeRoutes = new Hono<AppContext>()
       try {
         return c.json(await startResumeAnalysis(c.get('auth')!.userId, await readResumeForm(c)));
       } catch (error) {
-        return resumeErrorResponse(c, error);
+        if (error instanceof CareerResumeError) {
+          return c.json(
+            {
+              error: error.message,
+              stage: error.stage,
+              retryable: error.retryable,
+              fileUrl: error.fileUrl,
+            },
+            error.status,
+          );
+        }
+        throw error;
       }
     },
   )

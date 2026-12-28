@@ -3,12 +3,8 @@ import { useState } from 'react';
 import { useFetcher } from 'react-router';
 
 import { PanelState } from '~/components/design';
-import type {
-  CustomizeResumeApiRequest,
-  CustomizeResumeApiResponse,
-  JobAnalysis,
-} from '~/modules/career/lib/api-contracts';
-import { careerApiUrl } from '~/modules/career/lib/api-url';
+import type { CustomizeResumeApiRequest, JobAnalysis } from '~/modules/career/lib/api-contracts';
+import { careerTransport } from '~/modules/career/lib/transport';
 import type { CareerApplicationRecord } from '~/modules/career/lib/types/records';
 import { getCompanyName } from '~/modules/career/lib/utils/applicationUtils';
 
@@ -96,14 +92,8 @@ export function ApplicationResumeTab({
           .filter(Boolean),
         job_posting: postingText,
       };
-      const response = await fetch(careerApiUrl('/api/career/resume/customize'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(request),
-      });
-      const data: CustomizeResumeApiResponse = await response.json();
-      if (!response.ok || data.error) {
+      const { ok, result: data } = await careerTransport.customizeResume({ request });
+      if (!ok || data.error) {
         throw new Error(data.error || 'Generation failed');
       }
       setGeneratedResume(data.customizedResume);
