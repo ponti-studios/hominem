@@ -1,5 +1,5 @@
 import { getReasoningConfig as getModelReasoningConfig, type ChatMessages } from '@hominem/ai';
-import { withLengthReminder, type ReplyLengthId } from '@hominem/ai/reply-profile';
+import { withLengthReminder, type ReplyLengthId } from '@hominem/chat/reply-profile';
 import type { ChatMessageFileRecord, NoteContext } from '@hominem/db/chats';
 import { isObject } from '@hominem/utils';
 

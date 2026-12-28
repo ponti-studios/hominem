@@ -1,4 +1,4 @@
-import { REPLY_STYLES } from '@hominem/ai/reply-profile';
+import { REPLY_STYLES } from '@hominem/chat/reply-profile';
 import { memo, useState } from 'react';
 
 import { ChatSettingsSheet } from '~/components/chat/chat-settings-sheet';

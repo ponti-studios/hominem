@@ -8,7 +8,6 @@ import {
   OpenRouterRequestError,
   streamChatCompletion,
 } from '@hominem/ai';
-import { hitOutputCap } from '@hominem/ai/reply-profile';
 import {
   GENERATION_TIMING,
   providerChunkSchema,
@@ -17,6 +16,7 @@ import {
   type ProviderChunk,
   type ProviderToolCallDelta,
 } from '@hominem/chat';
+import { hitOutputCap } from '@hominem/chat/reply-profile';
 import { reconstructProviderToolCalls } from '@hominem/chat/server';
 import type { ChatModel } from '@hominem/chat/server';
 import { logger } from '@hominem/telemetry';

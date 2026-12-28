@@ -1,6 +1,6 @@
-import { REPLY_MODEL_PRICE_LABEL, replyModelPriceValue } from '@hominem/ai/reply-model-prices';
-import { REPLY_MODELS } from '@hominem/ai/reply-models';
-import { REPLY_LENGTHS, REPLY_STYLES } from '@hominem/ai/reply-profile';
+import { REPLY_MODEL_PRICE_LABEL, replyModelPriceValue } from '@hominem/chat/reply-model-prices';
+import { REPLY_MODELS } from '@hominem/chat/reply-models';
+import { REPLY_LENGTHS, REPLY_STYLES } from '@hominem/chat/reply-profile';
 import { ChoicePicker, FormGroup } from '@ponti-studios/ui/native';
 import Animated from 'react-native-reanimated';
 

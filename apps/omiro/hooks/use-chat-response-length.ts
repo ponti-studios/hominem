@@ -3,7 +3,7 @@ import {
   normalizeReplyLength,
   REPLY_LENGTH_IDS,
   type ReplyLengthId,
-} from '@hominem/ai/reply-profile';
+} from '@hominem/chat/reply-profile';
 import { useSyncExternalStore } from 'react';
 
 import { storage, subscribeToStorageKey } from '~/services/storage/mmkv';

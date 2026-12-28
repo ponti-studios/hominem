@@ -3,13 +3,13 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 
 import { getModelCapabilityProfile } from '../../../packages/ai/src/model-capabilities';
-import { REPLY_MODELS, replyModelName } from '../../../packages/ai/src/reply-models';
+import { REPLY_MODELS, replyModelName } from '../../../packages/chat/src/reply-models';
 import {
   DEFAULT_REPLY_LENGTH,
   DEFAULT_REPLY_STYLE,
   getMaxOutputTokens,
   withLengthReminder,
-} from '../../../packages/ai/src/reply-profile';
+} from '../../../packages/chat/src/reply-profile';
 import { buildChatSystemPrompt } from '../../api/src/chat/chat-prompts';
 import { judgeModel, type CriteriaGolden } from '../lib/golden';
 import type { Suite } from '../lib/suite';

@@ -45,7 +45,7 @@ const dryRun = options['dry-run'];
 if (dryRun) process.env.OPENROUTER_API_KEY ??= 'dry-run';
 
 const { CHAT_MODEL, getReasoningConfig } = await import('@hominem/ai');
-const { getMaxOutputTokens } = await import('@hominem/ai/reply-profile');
+const { getMaxOutputTokens } = await import('@hominem/chat/reply-profile');
 const { executeGenerationTurn } = await import('../src/chat/chat-generation-engine');
 const { buildMessages } = await import('../src/chat/chat-generation-input');
 const { buildChatSystemPrompt } = await import('../src/chat/chat-prompts');

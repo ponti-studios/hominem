@@ -48,7 +48,7 @@ const { values: options } = parseArgs({
 if (options['dry-run']) process.env.OPENROUTER_API_KEY ??= 'dry-run';
 
 const ai = await import('@hominem/ai');
-const { getMaxOutputTokens } = await import('@hominem/ai/reply-profile');
+const { getMaxOutputTokens } = await import('@hominem/chat/reply-profile');
 const { reconstructProviderToolCalls } = await import('@hominem/chat/server');
 const { buildMessages } = await import('../src/chat/chat-generation-input');
 const { chatToolName } = await import('../src/chat/chat-tool-name');

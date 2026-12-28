@@ -1,4 +1,7 @@
-import type { ChatMessages } from '@openrouter/sdk/models';
+interface LengthReminderMessage {
+  role: string;
+  content?: unknown;
+}
 
 export const REPLY_LENGTH_IDS = ['brief', 'standard', 'deep'] as const;
 
@@ -50,10 +53,10 @@ export function normalizeReplyLength(value: string | null | undefined): ReplyLen
   return REPLY_LENGTH_IDS.find((id) => id === value) ?? LEGACY_REPLY_LENGTHS[value];
 }
 
-export function withLengthReminder(
-  messages: ChatMessages[],
+export function withLengthReminder<Message extends LengthReminderMessage>(
+  messages: Message[],
   length: ReplyLengthId | undefined,
-): ChatMessages[] {
+): Message[] {
   const reminder = length && REPLY_LENGTHS[length].reminder;
   if (!reminder) return messages;
   const last = messages[messages.length - 1];

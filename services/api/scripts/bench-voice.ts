@@ -27,7 +27,7 @@ import {
   streamChatCompletion,
   synthesizeSpeechStream,
 } from '@hominem/ai';
-import { getMaxOutputTokens } from '@hominem/ai/reply-profile';
+import { getMaxOutputTokens } from '@hominem/chat/reply-profile';
 
 import { buildMessages } from '../src/chat/chat-generation-input';
 import { buildChatSystemPrompt } from '../src/chat/chat-prompts';
