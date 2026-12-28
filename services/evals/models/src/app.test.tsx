@@ -77,7 +77,7 @@ describe('models report app', () => {
   it('escapes the judge model and keeps replies as text', () => {
     const { container } = render(<App data={data} />);
 
-    expect(screen.getByText('<judge>').tagName).toBe('CODE');
+    expect(screen.getByText(/Reply quality is graded by <judge> against a checklist/)).toBeTruthy();
     expect(screen.getByText('Done </script><b>')).toBeTruthy();
     expect(container.querySelector('b')).toBeNull();
   });
@@ -134,10 +134,12 @@ describe('models report app', () => {
     );
   });
 
-  it('keeps the Omiro board tokens in the stylesheet', () => {
+  it('keeps the red and black theme in the stylesheet', () => {
     const css = readFileSync(resolve(process.cwd(), 'models/src/styles.css'), 'utf8');
-    expect(css).toMatch(/--primary:\s*#2f5d50/);
-    expect(css).toContain('Fraunces');
-    expect(css).not.toContain('blood-lang');
+    expect(css).toMatch(/--ground:\s*#0a0a0a/);
+    expect(css).toMatch(/--red:\s*#dc1f3a/);
+    expect(css).toContain('Anton');
+    expect(css).toContain('IBM Plex Mono');
+    expect(css).not.toContain('--primary');
   });
 });

@@ -32,12 +32,8 @@ export function Answers({ data }: { data: ModelsData }) {
   };
 
   return (
-    <section className="block">
-      <div className="section-head">
-        <span className="over">02</span>
-        <h2>Answers</h2>
-      </div>
-      <nav id="tabs" className="tabs" aria-label="Questions">
+    <>
+      <nav id="tabs" aria-label="Questions">
         {data.questions.map((item, index) => (
           <button
             key={item.name}
@@ -49,71 +45,54 @@ export function Answers({ data }: { data: ModelsData }) {
           </button>
         ))}
       </nav>
-      {question ? (
-        <>
-          <div className="gl">Question</div>
-          <p className="ask" id="ask">
-            {question.input}
-          </p>
-          <details className="criteria">
-            <summary>What the judge looks for</summary>
-            <ul>
-              {question.criteria.map((criterion, index) => (
-                <li key={`${index}-${criterion}`}>{criterion}</li>
-              ))}
-            </ul>
-          </details>
-          <p className="toggle">
-            <label>
-              <input
-                type="checkbox"
-                id="blind"
-                checked={blind}
-                onChange={(event) => setBlind(event.target.checked)}
-              />{' '}
-              hide names
-            </label>
-          </p>
-          <div className="grid" id="grid">
-            {answers.map((answer, index) => {
-              const key = `${current}|${answer.model}`;
-              const isLiked = liked.has(key);
-              return (
-                <article key={answer.model}>
-                  <header>
-                    <strong>
-                      {blind
-                        ? `Answer ${String.fromCharCode(65 + index)}`
-                        : (names.get(answer.model) ?? answer.model)}
-                    </strong>
-                    <button
-                      type="button"
-                      className="like"
-                      aria-pressed={isLiked}
-                      onClick={() => toggleLiked(key)}
-                    >
-                      {isLiked ? 'liked' : 'like'}
-                    </button>
-                  </header>
-                  <div className="answer">{answer.text.trim() || '(empty reply)'}</div>
-                  <details className={`verdict ${answer.pass ? 'pass' : 'fail'}`}>
-                    <summary>{`judge: ${answer.pass ? 'pass' : 'fail'}`}</summary>
-                    <p>{answer.reason}</p>
-                  </details>
-                </article>
-              );
-            })}
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="gl">Question</div>
-          <p className="ask" id="ask">
-            No benchmark questions were recorded for this run.
-          </p>
-          <div className="grid" id="grid" />
-        </>
-      )}
-    </section>
+      <p className="ask" id="ask">
+        {question?.input ?? 'No benchmark questions were recorded for this run.'}
+      </p>
+      <p>
+        <label>
+          <input
+            type="checkbox"
+            id="blind"
+            checked={blind}
+            onChange={(event) => setBlind(event.target.checked)}
+          />{' '}
+          hide names
+        </label>
+      </p>
+      <details>
+        <summary>what the judge looks for</summary>
+        <ul id="criteria">
+          {(question?.criteria ?? []).map((criterion, index) => (
+            <li key={`${index}-${criterion}`}>{criterion}</li>
+          ))}
+        </ul>
+      </details>
+      <p>&nbsp;</p>
+      <div className="grid" id="grid">
+        {answers.map((answer, index) => {
+          const key = `${current}|${answer.model}`;
+          const isLiked = liked.has(key);
+          return (
+            <article key={answer.model}>
+              <header>
+                <strong>
+                  {blind
+                    ? `Answer ${String.fromCharCode(65 + index)}`
+                    : (names.get(answer.model) ?? answer.model)}
+                </strong>
+                <button type="button" aria-pressed={isLiked} onClick={() => toggleLiked(key)}>
+                  {isLiked ? 'liked' : 'like'}
+                </button>
+              </header>
+              <div className="answer">{answer.text.trim() || '(empty reply)'}</div>
+              <details>
+                <summary>{`judge: ${answer.pass ? 'pass' : 'fail'}`}</summary>
+                <p>{answer.reason}</p>
+              </details>
+            </article>
+          );
+        })}
+      </div>
+    </>
   );
 }

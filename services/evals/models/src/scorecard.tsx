@@ -20,48 +20,42 @@ export function Scorecard({ results }: { results: readonly ModelResult[] }) {
   };
 
   return (
-    <div className="group scroll">
-      <table id="scores">
-        <thead>
-          <tr>
-            <th>model</th>
-            {COLUMNS.map((column) => (
-              <th key={column.key}>{column.label}</th>
-            ))}
-            <th>time</th>
-            <th>cost / 1k</th>
-            <th>errors</th>
-          </tr>
-        </thead>
-        <tbody>
-          {results.map((result) => (
-            <tr key={result.id}>
-              <td>{result.name}</td>
-              {COLUMNS.map(({ key }) => {
-                const score = result[key];
-                const rate = rateOf(score);
-                return (
-                  <td key={key}>
-                    <span className="score">
-                      <span className="bar">
-                        <i style={{ width: `${rate * 100}%` }} />
-                      </span>
-                      <span className={`n ${rate === best[key] ? 'best' : 'dim'}`}>
-                        {score.passed}/{score.total}
-                      </span>
-                    </span>
-                  </td>
-                );
-              })}
-              <td className="num">
-                {result.toolP50Ms == null ? '-' : `${(result.toolP50Ms / 1000).toFixed(1)} s`}
-              </td>
-              <td className="num">{`$${result.usdPer1kToolTurns.toFixed(2)}`}</td>
-              <td className={`num ${result.errors ? 'bad' : 'dim'}`}>{result.errors}</td>
-            </tr>
+    <table id="scores">
+      <thead>
+        <tr>
+          <th>model</th>
+          {COLUMNS.map((column) => (
+            <th key={column.key}>{column.label}</th>
           ))}
-        </tbody>
-      </table>
-    </div>
+          <th>time</th>
+          <th>cost / 1k</th>
+          <th>errors</th>
+        </tr>
+      </thead>
+      <tbody>
+        {results.map((result) => (
+          <tr key={result.id}>
+            <td>{result.name}</td>
+            {COLUMNS.map(({ key }) => {
+              const score = result[key];
+              const rate = rateOf(score);
+              return (
+                <td key={key}>
+                  <span className="bar">
+                    <i style={{ width: `${rate * 100}%` }} />
+                  </span>{' '}
+                  <span className={rate === best[key] ? 'best' : 'dim'}>
+                    {score.passed}/{score.total}
+                  </span>
+                </td>
+              );
+            })}
+            <td>{result.toolP50Ms == null ? '-' : `${(result.toolP50Ms / 1000).toFixed(1)} s`}</td>
+            <td>{`$${result.usdPer1kToolTurns.toFixed(2)}`}</td>
+            <td className={result.errors ? 'best' : 'dim'}>{result.errors}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
