@@ -5,6 +5,10 @@
       "entry": ["scripts/**/*.mjs"],
       "project": ["scripts/**/*.mjs"]
     },
+    "apps/cli": {
+      "entry": ["src/index.ts"],
+      "project": ["src/**/*.{ts,tsx}"]
+    },
     "apps/omiro": {
       "entry": ["app/**/*.{ts,tsx}", "modules/*/app.plugin.js", "scripts/app-id-capabilities.js"],
       "project": ["**/*.{ts,tsx}", "plugins/**/*.js", "modules/*/app.plugin.js", "scripts/*.js"],

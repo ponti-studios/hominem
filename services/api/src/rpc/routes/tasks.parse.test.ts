@@ -30,7 +30,7 @@ vi.mock('../../application/time-block-extraction.service', () => ({
   extractTimeBlock: mocks.extractTimeBlock,
 }));
 
-vi.mock('@hominem/services/redis', () => ({
+vi.mock('@hominem/queues/redis', () => ({
   redis: {
     incr: mocks.redisIncr,
     expire: mocks.redisExpire,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FileProcessorService } from './files';
+import { FileProcessorService } from './file-processing.service';
 
 describe('FileProcessorService', () => {
   it('extracts raw text from a plain-text file without calling any AI', async () => {

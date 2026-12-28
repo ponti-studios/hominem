@@ -84,17 +84,21 @@
       "types": "./build/vector.d.ts",
       "default": "./src/vector.ts"
     },
-    "./types/*": {
-      "types": "./build/types/*.d.ts",
-      "default": "./src/types/*.ts"
+    "./types/database": {
+      "types": "./build/types/database.d.ts",
+      "default": "./src/types/database.ts"
     },
-    "./services/*": {
-      "types": "./build/services/*.d.ts",
-      "default": "./src/services/*.ts"
+    "./services/pagination": {
+      "types": "./build/services/pagination.d.ts",
+      "default": "./src/services/pagination.ts"
     },
-    "./test/*": {
-      "types": "./build/test/*.d.ts",
-      "default": "./src/test/*.ts"
+    "./test/utils": {
+      "types": "./build/test/utils.d.ts",
+      "default": "./src/test/utils.ts"
+    },
+    "./test/database-url": {
+      "types": "./build/test/database-url.d.ts",
+      "default": "./src/test/database-url.ts"
     },
     "./package.json": "./package.json"
   },

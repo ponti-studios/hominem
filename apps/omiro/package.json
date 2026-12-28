@@ -39,7 +39,6 @@
     "@hominem/chat": "workspace:*",
     "@hominem/env": "workspace:*",
     "@hominem/rpc": "workspace:*",
-    "@hominem/storage": "workspace:*",
     "@hominem/telemetry": "workspace:*",
     "@hominem/utils": "workspace:*",
     "@ponti-studios/auth": "workspace:*",

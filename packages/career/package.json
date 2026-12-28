@@ -9,9 +9,13 @@
       "types": "./build/index.d.ts",
       "default": "./src/index.ts"
     },
-    "./*": {
-      "types": "./build/*.d.ts",
-      "default": "./src/*.ts"
+    "./types": {
+      "types": "./build/types.d.ts",
+      "default": "./src/types.ts"
+    },
+    "./resume": {
+      "types": "./build/resume.d.ts",
+      "default": "./src/resume.ts"
     }
   },
   "scripts": {

@@ -17,7 +17,7 @@ vi.mock('@hominem/queues', () => ({
   speechUsageReconciliationQueue: { add: mocks.add },
 }));
 
-vi.mock('@hominem/services/redis', () => ({ redis: {} }));
+vi.mock('@hominem/queues/redis', () => ({ redis: {} }));
 vi.mock('@hominem/telemetry', () => ({
   getTelemetryTracer: () => ({
     startSpan: () => ({

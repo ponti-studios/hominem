@@ -6,11 +6,11 @@
   "type": "module",
   "exports": {
     "./types": {
-      "types": "./src/rpc/app.ts",
+      "types": "./build/rpc/app.d.ts",
       "default": "./src/rpc/app.ts"
     },
     "./finance": {
-      "types": "./src/rpc/routes/finance.ts",
+      "types": "./build/rpc/routes/finance.d.ts",
       "default": "./src/rpc/routes/finance.ts"
     }
   },
@@ -62,7 +62,6 @@
     "@hominem/finance-services": "workspace:*",
     "@hominem/proactivity": "workspace:*",
     "@hominem/queues": "workspace:*",
-    "@hominem/services": "workspace:*",
     "@hominem/storage": "workspace:*",
     "@hominem/telemetry": "workspace:*",
     "@hominem/utils": "workspace:*",
@@ -80,6 +79,8 @@
     "csv-parse": "catalog:",
     "dotenv": "catalog:",
     "hono": "catalog:",
+    "mammoth": "^1.13.0",
+    "pdf2json": "catalog:",
     "pg": "catalog:",
     "posthog-node": "^5.56.2",
     "qrcode": "1.5.4",

@@ -45,11 +45,9 @@
     "typecheck": "rm -rf .cache && tsrs --noEmit"
   },
   "dependencies": {
-    "@hominem/api": "workspace:*",
     "@hominem/chat": "workspace:*",
     "@tanstack/react-query": "catalog:",
-    "hono": "catalog:",
-    "zod": "catalog:"
+    "hono": "catalog:"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "catalog:",

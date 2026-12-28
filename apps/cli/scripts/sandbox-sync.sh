@@ -48,7 +48,7 @@ trap cleanup EXIT
 fail() { echo "FAILED: $1" >&2; exit 1; }
 
 binary="$work/hominem"
-(cd "$repo/packages/cli" && bun build --compile --no-compile-autoload-dotenv --loader .py:text \
+(cd "$repo/apps/cli" && bun build --compile --no-compile-autoload-dotenv --loader .py:text \
   src/index.ts --outfile "$binary" >"$work/build.log" 2>&1) ||
   { tail -20 "$work/build.log" >&2; fail "the CLI did not build"; }
 mkdir -p "$work/bin" "$work/home"

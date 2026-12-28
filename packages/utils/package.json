@@ -26,6 +26,10 @@
       "types": "./build/files.d.ts",
       "default": "./src/files.ts"
     },
+    "./upload-policy": {
+      "types": "./build/upload-policy.d.ts",
+      "default": "./src/upload-policy.ts"
+    },
     "./numbers": {
       "types": "./build/numbers.d.ts",
       "default": "./src/numbers.ts"

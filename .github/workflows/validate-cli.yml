@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths: &validation-paths
+      - 'apps/cli/**'
       - 'packages/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -38,4 +39,4 @@ jobs:
     with:
       package-filter: '@hominem/cli'
       bun-version: '1.4.5'
-      python-requirements: 'packages/cli/src/agent/studio/requirements.txt'
+      python-requirements: 'apps/cli/src/agent/studio/requirements.txt'

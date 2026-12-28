@@ -17,7 +17,7 @@ vi.mock('../../application/ai-usage.service', () => ({
   startAIUsageTimer: mocks.startAIUsageTimer,
 }));
 
-vi.mock('@hominem/services/redis', () => ({
+vi.mock('@hominem/queues/redis', () => ({
   redis: {
     incr: mocks.redisIncr,
     expire: mocks.redisExpire,

@@ -16,7 +16,22 @@ export default defineConfig({
               'Mobile must not import persistence internals directly. Use RPC or domain-facing abstractions instead.',
           },
           {
-            group: ['@hominem/services', '@hominem/services/*'],
+            group: [
+              '@hominem/storage',
+              '@hominem/storage/*',
+              '@hominem/queues',
+              '@hominem/queues/*',
+            ],
+            message:
+              'Mobile must not import server-only storage or queue internals. Use transport-safe abstractions instead.',
+          },
+          {
+            group: [
+              '@hominem/services',
+              '@hominem/services/*',
+              '@hominem/*-services',
+              '@hominem/*-services/*',
+            ],
             message:
               'Mobile must not import server-side services directly. Use transport-safe abstractions instead.',
           },

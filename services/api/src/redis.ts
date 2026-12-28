@@ -4,5 +4,5 @@ type RateLimitRedis = {
 };
 
 export async function getRedis(): Promise<RateLimitRedis> {
-  return (await import('@hominem/services/redis')).redis;
+  return (await import('@hominem/queues/redis')).redis;
 }

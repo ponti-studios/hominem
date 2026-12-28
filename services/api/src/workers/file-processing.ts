@@ -1,12 +1,12 @@
 import { db } from '@hominem/db/core';
 import { FileRepository } from '@hominem/db/files';
 import { QUEUE_NAMES } from '@hominem/queues';
-import { FileProcessorService } from '@hominem/services/files';
-import { redis as cache } from '@hominem/services/redis';
+import { redis as cache } from '@hominem/queues/redis';
 import { fileStorageService } from '@hominem/storage';
 import { logger } from '@hominem/telemetry';
 import { Worker } from 'bullmq';
 
+import { FileProcessorService } from '../application/file-processing.service';
 import { getWorkerConcurrency } from './concurrency';
 import { describeImageForChat, summarizeDocumentForChat } from './file-analysis';
 

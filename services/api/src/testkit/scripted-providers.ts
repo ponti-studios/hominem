@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
-import { resendMock } from '@hominem/services/email';
 import { Dispatcher, getGlobalDispatcher, MockAgent, setGlobalDispatcher } from 'undici';
 import { z } from 'zod';
 
+import * as resendMock from './resend-mock';
 import { scriptedFlowStep } from './scripted-flows';
 import { scriptedTaskCommand } from './scripted-task-command';
 
@@ -463,8 +463,8 @@ async function openRouterResponder(rawBody: string): Promise<ScriptedResponse> {
   return { status: 200, headers, frames };
 }
 
-// Resend's scripted mock (OTP capture, optional mailbox file) lives with the
-// real `resend` sender at @hominem/services/email, so both are one import.
+// Resend's scripted mock (OTP capture, optional mailbox file) lives in
+// ./resend-mock so it stays next to the scripted-provider dispatcher.
 export const getScriptedEmail = resendMock.getScriptedEmail;
 
 // ============================================================================

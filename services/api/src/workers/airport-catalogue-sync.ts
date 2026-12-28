@@ -1,5 +1,5 @@
 import { DEFAULT_JOB_OPTIONS } from '@hominem/queues';
-import { redis } from '@hominem/services/redis';
+import { redis } from '@hominem/queues/redis';
 import { logger } from '@hominem/telemetry';
 import { Queue, Worker } from 'bullmq';
 

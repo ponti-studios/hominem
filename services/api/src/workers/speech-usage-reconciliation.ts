@@ -5,7 +5,7 @@ import {
   speechUsageReconciliationQueue,
   type SpeechUsageReconciliationJob,
 } from '@hominem/queues';
-import { redis as cache } from '@hominem/services/redis';
+import { redis as cache } from '@hominem/queues/redis';
 import { getTelemetryTracer, logger } from '@hominem/telemetry';
 import { SpanStatusCode } from '@opentelemetry/api';
 import { Worker } from 'bullmq';

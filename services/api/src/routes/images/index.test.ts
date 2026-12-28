@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@hominem/services/redis', () => ({
+vi.mock('@hominem/queues/redis', () => ({
   redis: {
     getBuffer: vi.fn(async () => null),
     get: vi.fn(async () => null),

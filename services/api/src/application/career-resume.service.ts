@@ -38,12 +38,8 @@ import {
   type ResumeImportDiff,
   type ResumeListItemChange,
 } from '@hominem/queues';
-import {
-  documentStorageService,
-  isStorageServiceError,
-  resolveUploadMimeType,
-  validateFile,
-} from '@hominem/storage';
+import { documentStorageService, isStorageServiceError } from '@hominem/storage';
+import { resolveUploadMimeType, validateFile } from '@hominem/utils/upload-policy';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { z } from 'zod';
 

@@ -18,7 +18,7 @@ const INCREMENT_SCRIPT = `
 const REDIS_TIMEOUT_MS = 1000;
 
 export const redisCounter: RateLimitCounter = async (key, windowSec) => {
-  const { redis } = await import('@hominem/services/redis');
+  const { redis } = await import('@hominem/queues/redis');
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const timeout = new Promise<never>((_, reject) => {

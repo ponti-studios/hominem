@@ -19,7 +19,7 @@ export type RateLimitResult = 'allowed' | 'limited' | 'unavailable';
 
 export async function checkRateLimit(userId: string): Promise<RateLimitResult> {
   try {
-    const { redis } = await import('@hominem/services/redis');
+    const { redis } = await import('@hominem/queues/redis');
     const count = Number(
       await redis.eval(INCREMENT_SCRIPT, 1, rateLimitKey(userId), String(MCP_RATE_LIMIT.windowSec)),
     );

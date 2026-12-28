@@ -3,8 +3,11 @@ import type { FileRecord } from '@hominem/db/files';
 import { FileRepository } from '@hominem/db/files';
 import { fileProcessingQueue } from '@hominem/queues';
 import { fileStorageService, isStorageServiceError, sniffContent } from '@hominem/storage';
-import { isSupportedUploadMimeType, UPLOAD_MAX_FILE_SIZE_BYTES } from '@hominem/storage/constants';
 import { logger } from '@hominem/telemetry';
+import {
+  isSupportedUploadMimeType,
+  UPLOAD_MAX_FILE_SIZE_BYTES,
+} from '@hominem/utils/upload-policy';
 import { Hono } from 'hono';
 
 import {

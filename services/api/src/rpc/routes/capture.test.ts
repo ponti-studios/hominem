@@ -19,7 +19,7 @@ vi.mock('../../application/capture.service', () => ({
   getCaptureProposal: mocks.getCaptureProposal,
 }));
 
-vi.mock('@hominem/services/redis', () => ({
+vi.mock('@hominem/queues/redis', () => ({
   redis: {
     incr: mocks.redisIncr,
     expire: mocks.redisExpire,

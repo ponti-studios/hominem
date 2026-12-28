@@ -6,7 +6,7 @@ import {
   useAuiState,
   type Attachment,
 } from '@assistant-ui/react';
-import { UPLOAD_MAX_FILE_COUNT } from '@hominem/storage/constants';
+import { UPLOAD_MAX_FILE_COUNT } from '@hominem/utils/upload-policy';
 import { AlertCircle, ImageIcon, ImagePlus, LoaderCircle, X } from 'lucide-react';
 
 function attachmentImage(attachment: Attachment) {
