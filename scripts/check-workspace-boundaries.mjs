@@ -213,6 +213,11 @@ function inspectFile(filePath, consumer, workspaces) {
         );
       }
     }
+    if (relativePath.startsWith('services/api/src/rpc/routes/') && target.name === '@hominem/db') {
+      violations.push(
+        `${relativePath}:${imported.line} rpc boundary: route adapters must call application services instead of importing @hominem/db`,
+      );
+    }
   }
   return violations;
 }

@@ -14,6 +14,7 @@ import {
   recordAIUsageEvent,
   startAIUsageTimer,
 } from '../../application/ai-usage.service';
+import { toNoteDto } from '../../application/notes.mapper';
 import { NoteService } from '../../application/notes.service';
 import {
   CreateNoteInputSchema,
@@ -27,7 +28,6 @@ import { authMiddleware, type AppContext } from '../middleware/auth';
 import { rateLimitMiddleware } from '../middleware/rate-limit';
 import { CHAT_TO_NOTE_PROMPT } from '../prompts';
 import { zValidator } from '../validator';
-import { toNoteDto } from './notes.mapper';
 const noteService = new NoteService();
 
 export const notesRoutes = new Hono<AppContext>()

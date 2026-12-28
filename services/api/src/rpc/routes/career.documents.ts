@@ -1,4 +1,3 @@
-import { ValidationError } from '@hominem/db/errors';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
@@ -7,6 +6,7 @@ import {
   listCareerDocuments,
   storeCareerDocument,
 } from '../../application/career-documents.service';
+import { ValidationError } from '../errors';
 import { authMiddleware, type AppContext } from '../middleware/auth';
 
 const documentSchema = z.object({
