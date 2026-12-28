@@ -1,6 +1,6 @@
 import type { NoteRecord } from '@hominem/db/notes';
 
-import { signFileUrl } from './file-urls';
+import { signFileUrl } from '../../application/file-urls';
 
 export async function toNoteDto(record: NoteRecord) {
   const files = await Promise.all(

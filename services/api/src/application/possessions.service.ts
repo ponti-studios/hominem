@@ -18,7 +18,6 @@ import { runInTransaction } from '@hominem/db/transaction';
 import { chatFileCleanupQueue } from '@hominem/queues';
 import { logger } from '@hominem/telemetry';
 
-import { signFileUrl } from '../rpc/routes/file-urls';
 import type {
   ContainerCreateInput,
   ContainerSearchInput,
@@ -28,6 +27,7 @@ import type {
   PossessionSearchInput,
   PossessionUpdateInput,
 } from '../schemas/possessions.schema';
+import { signFileUrl } from './file-urls';
 import { buildVesselLookup, normalizeVesselToken, type VesselLookup } from './vessel-config';
 
 // The single implementation behind the possessions routes. Writes that validate a reference
