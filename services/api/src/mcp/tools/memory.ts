@@ -1,8 +1,10 @@
-import { db } from '@hominem/db/core';
-import { NoteRepository } from '@hominem/db/notes';
-import { VectorDocumentRepository } from '@hominem/db/vector';
-
-import { rememberMemory } from '../../application/memory.service';
+import {
+  forgetMemory,
+  getOwnedMemory,
+  listMemories,
+  rememberMemory,
+  searchMemories,
+} from '../../application/memory.service';
 import {
   forgetMemoryInputSchema,
   forgetMemoryOutputSchema,
@@ -15,8 +17,6 @@ import {
 import { registerTool } from '../tool-registry';
 
 // Memories are just notes with kind = 'memory', so they show up anywhere notes already do.
-const MEMORY_KIND = 'memory' as const;
-
 function toMemorySummary(note: {
   id: string;
   title: string | null;
@@ -77,13 +77,7 @@ registerTool(
     },
   },
   async (ownerUserId, input) => {
-    const notes = await NoteRepository.list(db, {
-      userId: ownerUserId,
-      kind: MEMORY_KIND,
-      sortBy: 'createdAt',
-      sortOrder: 'desc',
-      limit: input.limit ?? 20,
-    });
+    const notes = await listMemories(ownerUserId, { limit: input.limit ?? 20 });
     return { memories: notes.map(toMemorySummary) };
   },
 );
@@ -110,25 +104,10 @@ registerTool(
     },
   },
   async (ownerUserId, input) => {
-    const limit = input.limit ?? 20;
-    const notes = await NoteRepository.list(db, {
-      userId: ownerUserId,
-      kind: MEMORY_KIND,
+    const notes = await searchMemories(ownerUserId, {
       query: input.query,
-      limit,
+      limit: input.limit ?? 20,
     });
-    // Search is just a substring match, so "food allergies" won't find a memory
-    // saved as "allergic to peanuts". If nothing matches, fall back to the full
-    // recent list so the model can reason over the actual content instead of
-    // just saying "nothing found" — cheap enough at this scale.
-    if (notes.length === 0) {
-      const allNotes = await NoteRepository.list(db, {
-        userId: ownerUserId,
-        kind: MEMORY_KIND,
-        limit,
-      });
-      return { memories: allNotes.map(toMemorySummary) };
-    }
     return { memories: notes.map(toMemorySummary) };
   },
 );
@@ -149,8 +128,8 @@ registerTool(
     preview: async (ownerUserId, input) => {
       const parsed = forgetMemoryInputSchema.safeParse(input);
       if (!parsed.success) return null;
-      const note = await NoteRepository.getOwned(db, parsed.data.id, ownerUserId);
-      if (!note || note.kind !== MEMORY_KIND) return null;
+      const note = await getOwnedMemory(ownerUserId, parsed.data.id);
+      if (!note) return null;
       return {
         title: note.title ?? '(untitled)',
         excerpt: note.excerpt ?? note.content.slice(0, 200),
@@ -158,12 +137,6 @@ registerTool(
     },
   },
   async (ownerUserId, input) => {
-    const note = await NoteRepository.getOwned(db, input.id, ownerUserId);
-    if (!note || note.kind !== MEMORY_KIND) {
-      return { removed: false };
-    }
-    await NoteRepository.hardDelete(db, { noteId: input.id, userId: ownerUserId });
-    await VectorDocumentRepository.deleteForEntity(db, 'note', input.id);
-    return { removed: true };
+    return { removed: await forgetMemory(ownerUserId, input.id) };
   },
 );
