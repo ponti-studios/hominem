@@ -12,9 +12,10 @@ import {
 } from '../../../packages/chat/src/reply-profile';
 import { buildChatSystemPrompt } from '../../api/src/chat/chat-prompts';
 import { judgeModel, type CriteriaGolden } from '../lib/golden';
+import type { ModelResult, Question, Score } from '../lib/models';
 import type { Suite } from '../lib/suite';
 import { discoverSuites } from './discover';
-import { renderModelsPage, type ModelResult, type Question, type Score } from './models-page';
+import { buildModelsReport } from './models-report';
 import { runSuite } from './run-suite';
 import type { SuiteRecord } from './types';
 
@@ -200,6 +201,6 @@ export async function compareModels(options: { models?: string[]; trials: number
     questions: questions(suites[0]!, answered),
   };
   await writeFile(`${dir}/results.json`, `${JSON.stringify(data, null, 2)}\n`);
-  await writeFile(`${dir}/report.html`, renderModelsPage(data));
-  console.log(`report: ${dir}/report.html`);
+  const report = await buildModelsReport(data, dir);
+  console.log(`report: ${report}`);
 }

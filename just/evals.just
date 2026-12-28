@@ -25,6 +25,10 @@ models *args:
     set -a; source '{{ ENV_FILE }}'; set +a
     pnpm --filter @hominem/evals eval models {{ args }}
 
+# Open the latest model comparison report in the Vite dev app (port 5178).
+models-dev:
+    pnpm --filter @hominem/evals models:dev
+
 # Run the live MCP suite end to end with no manual steps: reset a disposable eval account, mint a throwaway
 # token, seed, run, then revoke on exit. Needs the local API up (default http://localhost:4040).
 live *args: (_live "mcp-user-requests" "seed-test-account" "" args)

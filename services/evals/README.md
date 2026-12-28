@@ -52,12 +52,16 @@ Exit codes: `0` ok, `1` gate failed (regression), `2` infrastructure errors.
 
 ## Comparing reply models
 
-`just evals models` takes every model on the app's list through the same checks and writes one page,
-`runs/models-<id>/report.html`: tool choice, follow-up questions, saving tasks and memories, and the
-`chat-assistant` questions with each model's answer side by side. Each model is asked the way the app
-asks it, with its reasoning effort, output cap and chat prompt. `--model <id>` (repeatable) compares
-other models and `--trials <n>` sets the repeats (default 3). It makes real, paid calls and does not
-touch baselines or the ledger.
+`just evals models` takes every model on the app's list through the same checks and builds the React
+report in `models/` as one self-contained `runs/models-<id>/report.html`: tool choice, follow-up
+questions, saving tasks and memories, and the `chat-assistant` questions with each model's answer
+side by side. Each model is asked the way the app asks it, with its reasoning effort, output cap and
+chat prompt. `--model <id>` (repeatable) compares other models and `--trials <n>` sets the repeats
+(default 3). It makes real, paid calls and does not touch baselines or the ledger.
+
+To iterate on the report UI, run `just evals models-dev` (port 5178) to open the latest
+`runs/models-*/results.json` with Vite live reload. Set `MODELS_DATA_FILE` to point it at a specific
+`results.json`.
 
 ## Chat tool routing
 

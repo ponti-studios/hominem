@@ -6,16 +6,26 @@
     "eval": "tsx runner/cli.ts",
     "eval:check": "tsx runner/mcp-tool-catalog.ts && tsx runner/cli.ts check",
     "eval:catalog:update": "tsx runner/mcp-tool-catalog.ts --write",
+    "models:dev": "vite --config models/vite.config.ts",
+    "models:build": "vite build --config models/vite.config.ts",
     "test": "vitest run",
-    "typecheck": "tsrs -p tsconfig.json",
-    "format": "oxfmt . --write '!**/*.html' '!**/*.generated.json' '!runs' '!node_modules'",
-    "format:check": "oxfmt . --check '!**/*.html' '!**/*.generated.json' '!runs' '!node_modules'"
+    "typecheck": "tsrs -p tsconfig.json && tsrs -p models/tsconfig.json --noEmit",
+    "format": "oxfmt . --write '!**/*.html' '!**/*.generated.json' '!runs' '!node_modules' '!models/dist'",
+    "format:check": "oxfmt . --check '!**/*.html' '!**/*.generated.json' '!runs' '!node_modules' '!models/dist'"
   },
   "devDependencies": {
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "jsdom": "catalog:",
     "promptfoo": "0.124.1",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "vitest": "catalog:",
     "zod": "catalog:"
   }

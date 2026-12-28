@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { discoverSuites } from './discover';
 import { asTheAppSends, score, withAppPrompt } from './models';
-import { renderModelsPage } from './models-page';
+import { modelsDataScript } from './models-report';
 
 const assistant = async () =>
   (await discoverSuites()).find((suite) => suite.name === 'chat-assistant')!;
@@ -39,13 +39,14 @@ describe('model comparison', () => {
     ).toEqual({ passed: 4, total: 6 });
   });
 
-  it('keeps a reply from closing the page script', () => {
-    const page = renderModelsPage({
+  it('keeps a reply from closing the report script', () => {
+    const script = modelsDataScript({
       judgeModel: 'judge',
       trials: 1,
       results: [],
       questions: [{ name: 'q', input: '</script><b>', criteria: [], answers: [] }],
     });
-    expect(page.match(/<\/script>/g)).toHaveLength(1);
+    expect(script).not.toContain('</script>');
+    expect(script).toContain('\\u003c/script');
   });
 });
