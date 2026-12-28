@@ -45,7 +45,7 @@ export async function action({ params, request }: Route.ActionArgs) {
 
     const upload = await uploadCareerDocument(request, file);
     if (!upload.ok) return { ok: false, error: 'Upload failed' };
-    const { document } = await upload.json();
+    const { document } = upload.result;
 
     const attach = await career.applications[':id'].files.create.$post({
       param: { id: params.id },

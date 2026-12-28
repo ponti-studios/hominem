@@ -4,12 +4,12 @@ import type {
   CompleteAttachment,
   PendingAttachment,
 } from '@assistant-ui/react';
+import { createFilesTransport } from '@hominem/rpc/files';
 import {
   UPLOAD_ALLOWED_MIME_TYPES,
   UPLOAD_MAX_FILE_COUNT,
   UPLOAD_MAX_FILE_SIZE_BYTES,
 } from '@hominem/utils/upload-policy';
-import { z } from 'zod';
 
 const CHAT_IMAGE_MIME_TYPES = UPLOAD_ALLOWED_MIME_TYPES.filter((mimeType) =>
   mimeType.startsWith('image/'),
@@ -17,21 +17,6 @@ const CHAT_IMAGE_MIME_TYPES = UPLOAD_ALLOWED_MIME_TYPES.filter((mimeType) =>
 
 const CHAT_IMAGE_MIME_TYPE_SET = new Set<string>(CHAT_IMAGE_MIME_TYPES);
 const MAX_IMAGE_SIZE_MB = Math.round(UPLOAD_MAX_FILE_SIZE_BYTES / (1024 * 1024));
-
-const uploadIntentSchema = z.object({
-  id: z.uuid(),
-  method: z.literal('PUT').optional(),
-  uploadUrl: z.string().min(1),
-  headers: z.record(z.string(), z.string()),
-});
-
-const completedUploadSchema = z.object({
-  success: z.literal(true),
-  file: z.object({
-    id: z.uuid(),
-    url: z.string().min(1),
-  }),
-});
 
 type UploadedImage = {
   fileId: string;
@@ -61,64 +46,6 @@ function imageValidationError(file: File): string | undefined {
   return undefined;
 }
 
-async function responseErrorMessage(response: Response, fallback: string): Promise<string> {
-  const body: unknown = await response.json().catch(() => null);
-  if (body && typeof body === 'object' && 'message' in body) {
-    const message = body.message;
-    if (typeof message === 'string' && message.trim()) return message;
-  }
-  return `${fallback} (${response.status})`;
-}
-
-type UploadChatImageOptions = {
-  baseUrl: string;
-  file: File;
-  signal?: AbortSignal;
-  fetchImpl?: FetchImplementation;
-};
-
-async function uploadChatImage({
-  baseUrl,
-  file,
-  signal,
-  fetchImpl = fetch,
-}: UploadChatImageOptions): Promise<UploadedImage> {
-  const intentResponse = await fetchImpl(`${baseUrl}/api/files/uploads`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ originalName: file.name, mimetype: file.type, size: file.size }),
-    signal,
-  });
-  if (!intentResponse.ok) {
-    throw new Error(await responseErrorMessage(intentResponse, 'Upload failed'));
-  }
-  const intent = uploadIntentSchema.parse(await intentResponse.json());
-
-  const uploadResponse = await fetchImpl(intent.uploadUrl, {
-    method: intent.method ?? 'PUT',
-    headers: intent.headers,
-    body: file,
-    signal,
-  });
-  if (!uploadResponse.ok) throw new Error(`Upload failed (${uploadResponse.status})`);
-
-  const completeResponse = await fetchImpl(
-    `${baseUrl}/api/files/uploads/${encodeURIComponent(intent.id)}/complete`,
-    {
-      method: 'POST',
-      credentials: 'include',
-      headers: { Accept: 'application/json' },
-      signal,
-    },
-  );
-  if (!completeResponse.ok) {
-    throw new Error(await responseErrorMessage(completeResponse, 'Upload failed'));
-  }
-  const completed = completedUploadSchema.parse(await completeResponse.json());
-  return { fileId: completed.file.id, url: completed.file.url };
-}
-
 export function createChatAttachmentAdapter({
   baseUrl,
   fetchImpl = fetch,
@@ -126,6 +53,7 @@ export function createChatAttachmentAdapter({
   baseUrl: string;
   fetchImpl?: FetchImplementation;
 }): AttachmentAdapter {
+  const files = createFilesTransport({ baseUrl, fetchImpl });
   const uploads = new Map<string, UploadEntry>();
 
   return {
@@ -166,11 +94,9 @@ export function createChatAttachmentAdapter({
       yield attachment;
 
       try {
-        const uploaded = await uploadChatImage({
-          baseUrl,
+        const uploaded = await files.uploadFile({
           file,
           signal: entry.controller.signal,
-          fetchImpl,
         });
         if (entry.cancelled) return;
 
@@ -211,10 +137,7 @@ export function createChatAttachmentAdapter({
       entry.controller.abort();
       uploads.delete(attachment.id);
       if (entry.uploaded) {
-        void fetchImpl(`${baseUrl}/api/files/${encodeURIComponent(entry.uploaded.fileId)}`, {
-          method: 'DELETE',
-          credentials: 'include',
-        }).catch(() => undefined);
+        void files.deleteFile(entry.uploaded.fileId).catch(() => undefined);
       }
     },
 

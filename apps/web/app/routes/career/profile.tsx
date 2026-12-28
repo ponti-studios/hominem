@@ -60,13 +60,12 @@ export async function action({ request }: Route.ActionArgs): Promise<AccountActi
       if (!(image instanceof File)) {
         return { success: false, error: 'No image file provided' };
       }
-      const response = await uploadCareerProfileImage(request, image);
-      if (!response.ok) return { success: false, error: 'Failed to upload image' };
-      const result = await response.json();
+      const upload = await uploadCareerProfileImage(request, image);
+      if (!upload.ok) return { success: false, error: 'Failed to upload image' };
       return {
         success: true,
         message: 'Profile image updated successfully',
-        data: { imageUrl: result.imageUrl },
+        data: { imageUrl: upload.result.imageUrl },
       };
     }
     case 'update-slug': {

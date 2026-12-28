@@ -1,29 +1,3 @@
-import { careerApiUrl } from '~/modules/career/lib/api-url';
-
-export interface ResumeAnalysisResult {
-  jobId?: string;
-  fileUrl?: string;
-  error?: string;
-}
-
-export async function requestResumeAnalysis(
-  body: FormData,
-): Promise<{ ok: boolean; result: ResumeAnalysisResult }> {
-  const response = await fetch(careerApiUrl('/api/career/resume/analyze'), {
-    method: 'POST',
-    body,
-    credentials: 'include',
-  });
-
-  if (!response.ok) {
-    const result: { error?: string } = await response.json();
-    return { ok: false, result };
-  }
-
-  const result: ResumeAnalysisResult = await response.json();
-  return { ok: true, result };
-}
-
 export async function submitResumeImport(
   jobId: string,
   selectedScalarKeys: Set<string>,
