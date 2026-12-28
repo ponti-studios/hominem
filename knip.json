@@ -5,6 +5,9 @@
       "entry": ["scripts/**/*.mjs"],
       "project": ["scripts/**/*.mjs"]
     },
+    "apps/cli": {
+      "project": ["src/**/*.{ts,tsx}"]
+    },
     "apps/omiro": {
       "entry": ["app/**/*.{ts,tsx}", "modules/*/app.plugin.js", "scripts/app-id-capabilities.js"],
       "project": ["**/*.{ts,tsx}", "plugins/**/*.js", "modules/*/app.plugin.js", "scripts/*.js"],
@@ -14,25 +17,21 @@
     },
     "apps/web": {
       "entry": ["app/routes/**/*.{ts,tsx}", "tests/e2e/*.{ts,tsx}"],
-      "project": ["app/**/*.{ts,tsx}", "tests/**/*.ts"]
+      "project": ["app/**/*.{ts,tsx,css}", "tests/**/*.ts"]
     },
     "services/api": {
-      "entry": ["src/index.ts", "scripts/**/*.ts", "src/routes/login/app/styles.css"],
+      "entry": ["scripts/**/*.ts", "src/routes/login/app/styles.css"],
       "project": ["src/**/*.{ts,tsx,css}", "scripts/**/*.ts"]
     },
     "services/evals": {
-      "entry": [
-        "runner/cli.ts",
-        "runner/mcp-tool-catalog.ts",
-        "**/*.suite.ts",
-        "assertions/*.ts",
-        "providers/*.ts",
-        "seed/**/*.mts"
-      ],
+      "entry": ["**/*.suite.ts", "assertions/*.ts", "providers/*.ts", "seed/**/*.mts"],
       "project": ["**/*.{ts,tsx,mts}"]
     },
     "packages/*": {
       "project": ["src/**/*.{ts,tsx}"]
+    },
+    "packages/rpc": {
+      "ignoreDependencies": ["@hominem/api"]
     }
   },
   "ignoreDependencies": [
@@ -41,14 +40,10 @@
     "expo-font",
     "expo-splash-screen",
     "kysely-codegen",
-    "tailwindcss",
-    "tw-animate-css",
-    "tw-shimmer",
-    "highlight.js",
     "es-toolkit",
     "@shopify/react-native-skia"
   ],
   "ignoreBinaries": ["eas", "ffprobe", "just"],
   "ignore": ["packages/*/build/**", "packages/youtube-music/src/vendor/**"],
-  "ignoreUnresolved": ["^\\./\\+types/", "^@hominem/(finance-services/rulings|db/types)$"]
+  "ignoreUnresolved": ["^\\./\\+types/"]
 }

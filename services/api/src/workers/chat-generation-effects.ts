@@ -3,7 +3,7 @@ import {
   chatGenerationEffectsQueue,
   type ChatGenerationEffectsQueuePayload,
 } from '@hominem/queues';
-import { redis } from '@hominem/services/redis';
+import { redis } from '@hominem/queues/redis';
 import { logger } from '@hominem/telemetry';
 import { Worker } from 'bullmq';
 

@@ -12,7 +12,7 @@ import type {
 } from './health.contracts';
 import { numberOrNull, toIso } from './values';
 
-export const HEALTHKIT_SOURCE = 'apple_health';
+const HEALTHKIT_SOURCE = 'apple_health';
 
 type ObservationRow = Selectable<AppHealthObservations>;
 type ActivityRow = Selectable<AppHealthActivities>;

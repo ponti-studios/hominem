@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { db, pool } from '@hominem/db/core';
 import { NotFoundError } from '@hominem/db/errors';
-import { redis } from '@hominem/services/redis';
+import { redis } from '@hominem/queues/redis';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {

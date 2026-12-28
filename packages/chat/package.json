@@ -51,11 +51,11 @@
     "lint:fix": "oxlint src --fix"
   },
   "dependencies": {
+    "@hominem/utils": "workspace:*",
     "date-fns": "^3.6.0",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@hominem/utils": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "react": "catalog:"
   },

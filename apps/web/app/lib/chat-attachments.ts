@@ -8,7 +8,7 @@ import {
   UPLOAD_ALLOWED_MIME_TYPES,
   UPLOAD_MAX_FILE_COUNT,
   UPLOAD_MAX_FILE_SIZE_BYTES,
-} from '@hominem/storage/constants';
+} from '@hominem/utils/upload-policy';
 import { z } from 'zod';
 
 const CHAT_IMAGE_MIME_TYPES = UPLOAD_ALLOWED_MIME_TYPES.filter((mimeType) =>

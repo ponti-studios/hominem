@@ -77,13 +77,14 @@ pnpm monorepo, orchestrated by Turbo.
 - `apps/omiro`: Expo iOS app and Watch companion. See [apps/omiro/AGENTS.md](apps/omiro/AGENTS.md).
 - `apps/web`: React Router web app. Finance and Career are sub-apps (`app/modules/<domain>`,
   `/finance/*`, `/career/*`). The contract is in the header of `apps/web/app/domains.tsx`.
+- `apps/cli`: the `hominem` command line, built as a standalone Bun binary.
 - `services/api`: Hono HTTP server and BullMQ workers. See [services/api/AGENTS.md](services/api/AGENTS.md).
 - `services/evals`, `services/proactivity`: promptfoo evals, and the proactive evaluation engine.
 - `packages/db`: Postgres, Kysely, Goose migrations (`hominem-database` skill).
 - `packages/auth` (`@ponti-studios/auth`): server-side session verification and identity types for
   apps outside this workspace that trust Hominem's Better Auth deployment.
-- `packages/rpc`, `chat`, `env`, `ai`, `storage`, `queues`, `telemetry`, `utils`, `cli` and the
-  rest are shared libraries. `packages/hominem-auth` and `waveform-react-native` are Swift/native packages Omiro uses. The
+- `packages/rpc`, `chat`, `env`, `ai`, `storage`, `queues`, `telemetry`, `utils` and
+  the rest are shared libraries. `packages/hominem-auth` and `waveform-react-native` are Swift/native packages Omiro uses. The
   Watch app's logic is a local Swift package in `apps/omiro/watch/OmiroWatchCore`.
 - `justfile` and `just/*.just`: the public command interface. Run `just --list` for the modules.
 - `.agents/skills`: runbooks. Each one is symlinked into `.claude/skills`, so when you add a skill
@@ -234,11 +235,11 @@ Code pointers and technical detail.
 - If an issue's work ships in another issue's PR, move its contents (unfinished items included)
   into that issue and delete it, after confirming the list with the owner.
 
-| Moment                                      | Update                                                                                   |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| The owner decides something                 | Add it to "Decisions" before writing code that relies on it, replacing what it overrides |
-| A pull request lands work                   | Tick the "Done when" items it proves                                                     |
-| Work is blocked or paused                   | Say why in a "Decisions" box, or in the PR description                                  |
+| Moment                      | Update                                                                                   |
+| --------------------------- | ---------------------------------------------------------------------------------------- |
+| The owner decides something | Add it to "Decisions" before writing code that relies on it, replacing what it overrides |
+| A pull request lands work   | Tick the "Done when" items it proves                                                     |
+| Work is blocked or paused   | Say why in a "Decisions" box, or in the PR description                                   |
 
 The `linear-issue` check fails a PR whose issue breaks the template or is a group issue. After fixing
 the issue, re-run it (editing Linear doesn't trigger it). The daily `linear-audit` workflow runs

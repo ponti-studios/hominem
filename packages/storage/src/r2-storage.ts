@@ -17,6 +17,7 @@ import {
   getFileExtension,
   sanitizeFileName,
 } from '@hominem/utils/files';
+import { isSupportedUploadMimeType } from '@hominem/utils/upload-policy';
 
 import { isInlineSafe, SNIFF_BYTES, sniffContent } from './content-sniff';
 import { env } from './env';
@@ -29,7 +30,6 @@ import type {
   StoredFile,
   UploadIntent,
 } from './types';
-import { isSupportedUploadMimeType } from './upload-policy';
 
 export type StorageCategory = 'csvs' | 'chats' | 'places' | 'images' | 'documents' | 'imports';
 

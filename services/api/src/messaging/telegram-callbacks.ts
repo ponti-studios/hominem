@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-import { redis } from '@hominem/services/redis';
+import { redis } from '@hominem/queues/redis';
 import { z } from 'zod';
 
 export interface TelegramConfirmationAction {

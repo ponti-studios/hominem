@@ -11,6 +11,10 @@
     ".": {
       "types": "./build/index.d.ts",
       "default": "./src/index.ts"
+    },
+    "./redis": {
+      "types": "./build/redis.d.ts",
+      "default": "./src/redis.ts"
     }
   },
   "scripts": {
@@ -22,6 +26,7 @@
     "lint:fix": "oxlint src --fix"
   },
   "dependencies": {
+    "@hominem/env": "workspace:*",
     "@hominem/telemetry": "workspace:*",
     "bullmq": "catalog:",
     "ioredis": "catalog:"

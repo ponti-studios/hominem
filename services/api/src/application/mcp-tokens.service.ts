@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 import { db, sql } from '@hominem/db/core';
 import { NotFoundError } from '@hominem/db/errors';
-import { redis } from '@hominem/services/redis';
+import { redis } from '@hominem/queues/redis';
 import { logger } from '@hominem/telemetry';
 
 // Personal access tokens for the MCP server. The raw `hmt_` value is minted

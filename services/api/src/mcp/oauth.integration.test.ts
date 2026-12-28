@@ -1,10 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
 
-import { resendMock } from '@hominem/services/email';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createBetterAuthServer } from '../auth/better-auth';
 import { createServer } from '../server';
+import * as resendMock from '../testkit/resend-mock';
 import { getScriptedEmail } from '../testkit/scripted-providers';
 import { createTestEnv } from '../testkit/server';
 

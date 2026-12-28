@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({
   eval: vi.fn(),
 }));
 
-vi.mock('@hominem/services/redis', () => ({
+vi.mock('@hominem/queues/redis', () => ({
   redis: mocks,
 }));
 

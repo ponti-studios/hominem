@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 
-import { redis as cache } from '@hominem/services/redis';
+import { redis as cache } from '@hominem/queues/redis';
 import { logger } from '@hominem/telemetry';
 import type { Context } from 'hono';
 import { Hono } from 'hono';

@@ -1,10 +1,10 @@
 import type { UploadedFile, UploadResponse, UploadedFileDto } from '@hominem/rpc/types';
+import { getFileExtension, getmimeTypeFromExtension } from '@hominem/utils/files';
 import {
   UPLOAD_MAX_FILE_COUNT,
   UPLOAD_MAX_FILE_SIZE_BYTES,
   isSupportedUploadMimeType,
-} from '@hominem/storage/constants';
-import { getFileExtension, getmimeTypeFromExtension } from '@hominem/utils/files';
+} from '@hominem/utils/upload-policy';
 import { useCallback, useState } from 'react';
 
 import { API_BASE_URL } from '~/constants';

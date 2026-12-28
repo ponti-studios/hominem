@@ -1,12 +1,12 @@
 import { useApiClient } from '@hominem/rpc/react';
 import type { UploadedFile } from '@hominem/rpc/types';
-import { UPLOAD_MAX_FILE_COUNT } from '@hominem/storage/constants';
 import { logger } from '@hominem/telemetry';
 import {
   getFileExtension,
   classifyFileByMimeType,
   getmimeTypeFromExtension,
 } from '@hominem/utils/files';
+import { UPLOAD_MAX_FILE_COUNT } from '@hominem/utils/upload-policy';
 import * as ImagePicker from 'expo-image-picker';
 import React, {
   createContext,

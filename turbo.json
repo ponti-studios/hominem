@@ -78,6 +78,21 @@
       "inputs": ["$TURBO_DEFAULT$", ".env*", "../../.env", "../../.env.*"],
       "outputs": ["dist/**", "build/**", ".react-router/**", "app/routes/+types/**/*"]
     },
+    "@hominem/rpc#typecheck": {
+      "dependsOn": ["^build", "@hominem/api#build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "../../.env", "../../.env.*"],
+      "outputs": []
+    },
+    "@hominem/rpc#test": {
+      "dependsOn": ["^build", "@hominem/api#build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "../../.env", "../../.env.*"],
+      "outputs": []
+    },
+    "@hominem/rpc#test:coverage": {
+      "dependsOn": ["^build", "@hominem/api#build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*", "../../.env", "../../.env.*"],
+      "outputs": ["coverage/**"]
+    },
     "dev": {
       "cache": false,
       "persistent": true,

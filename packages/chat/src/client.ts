@@ -1,3 +1,5 @@
+import { isObject } from '@hominem/utils';
+
 import type { ChatClientTransport } from './client-transport-fetch';
 import type {
   GenerationClientCheckpoint,
@@ -426,4 +428,3 @@ export class ChatClient {
     };
   }
 }
-import { isObject } from '@hominem/utils';

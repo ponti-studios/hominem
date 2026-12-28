@@ -108,6 +108,7 @@ jobs:
         run: |
           set -euo pipefail
           pnpm run check:dts
+          pnpm run check:boundaries
           pnpm format:check --filter=${{ inputs.package-filter }}...
           pnpm lint --filter=${{ inputs.package-filter }}...
           # build before typecheck: consumer typechecks resolve services/api's

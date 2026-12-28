@@ -1,5 +1,5 @@
 import { QUEUE_NAMES, type ChatFileCleanupQueuePayload } from '@hominem/queues';
-import { redis as cache } from '@hominem/services/redis';
+import { redis as cache } from '@hominem/queues/redis';
 import { fileStorageService } from '@hominem/storage';
 import { logger } from '@hominem/telemetry';
 import { Worker } from 'bullmq';

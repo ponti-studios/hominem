@@ -9,9 +9,33 @@
       "types": "./build/index.d.ts",
       "default": "./src/index.ts"
     },
-    "./*": {
-      "types": "./build/*.d.ts",
-      "default": "./src/*.ts"
+    "./ingest": {
+      "types": "./build/ingest.d.ts",
+      "default": "./src/ingest.ts"
+    },
+    "./finance.doctrine.schema": {
+      "types": "./build/finance.doctrine.schema.d.ts",
+      "default": "./src/finance.doctrine.schema.ts"
+    },
+    "./rulings": {
+      "types": "./build/rulings.d.ts",
+      "default": "./src/rulings.ts"
+    },
+    "./transactions": {
+      "types": "./build/transactions.d.ts",
+      "default": "./src/transactions.ts"
+    },
+    "./transaction-money": {
+      "types": "./build/transaction-money.d.ts",
+      "default": "./src/transaction-money.ts"
+    },
+    "./test/factory": {
+      "types": "./build/test/factory.d.ts",
+      "default": "./src/test/factory.ts"
+    },
+    "./test/readers": {
+      "types": "./build/test/readers.d.ts",
+      "default": "./src/test/readers.ts"
     }
   },
   "scripts": {

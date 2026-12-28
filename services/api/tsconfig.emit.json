@@ -40,7 +40,7 @@
       "@hominem/ai": ["../../packages/ai/build/index.d.ts"],
       "@hominem/career-services": ["../../packages/career/build/index.d.ts"],
       "@hominem/queues": ["../../packages/queues/build/index.d.ts"],
-      "@hominem/services": ["../../packages/services/build/index.d.ts"],
+      "@hominem/queues/redis": ["../../packages/queues/build/redis.d.ts"],
       "@hominem/telemetry": ["../../packages/telemetry/build/index.d.ts"],
       "@hominem/utils": ["../../packages/utils/build/index.d.ts"],
       "@hominem/env": ["../../packages/env/build/index.d.ts"]

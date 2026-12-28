@@ -1,7 +1,8 @@
 import { CareerRepository } from '@hominem/db/career';
 import { db } from '@hominem/db/core';
 import { ValidationError } from '@hominem/db/errors';
-import { imageStorageService, validateFile } from '@hominem/storage';
+import { imageStorageService } from '@hominem/storage';
+import { validateFile } from '@hominem/utils/upload-policy';
 
 const PROFILE_IMAGE_VALIDATION = {
   maxSizeBytes: 5 * 1024 * 1024,

@@ -11,7 +11,21 @@
             "message": "RPC must not import persistence internals directly. Keep transport shapes separate from storage concerns."
           },
           {
-            "group": ["@hominem/services", "@hominem/services/*"],
+            "group": [
+              "@hominem/storage",
+              "@hominem/storage/*",
+              "@hominem/queues",
+              "@hominem/queues/*"
+            ],
+            "message": "RPC must not import server-only storage or queue internals. Keep transport contracts separate from implementation details."
+          },
+          {
+            "group": [
+              "@hominem/services",
+              "@hominem/services/*",
+              "@hominem/*-services",
+              "@hominem/*-services/*"
+            ],
             "message": "RPC must not import server-side services directly. Keep transport contracts separate from implementation details."
           }
         ]

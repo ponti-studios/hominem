@@ -1,7 +1,7 @@
 {
   "name": "@hominem/storage",
   "version": "0.0.0",
-  "description": "Storage services and upload policy",
+  "description": "R2/S3 storage services",
   "type": "module",
   "sideEffects": false,
   "types": "./build/index.d.ts",
@@ -9,10 +9,6 @@
     ".": {
       "types": "./build/index.d.ts",
       "default": "./src/index.ts"
-    },
-    "./constants": {
-      "types": "./build/upload-policy.d.ts",
-      "default": "./src/upload-policy.ts"
     }
   },
   "scripts": {

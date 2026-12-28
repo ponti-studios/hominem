@@ -8,7 +8,7 @@ const { redis } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('@hominem/services/redis', () => ({ redis }));
+vi.mock('@hominem/queues/redis', () => ({ redis }));
 
 import { deleteConfirmationToken, getConfirmationToken } from './telegram-callbacks';
 
