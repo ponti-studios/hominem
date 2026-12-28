@@ -147,6 +147,26 @@ function skipped(table: string): boolean {
   return EXPORT_SKIP.has(bare) || LEGACY_SUFFIX.test(bare) || bare.startsWith('oauth');
 }
 
+/** The user's id and email, for flows that only need where to send them. */
+export async function findAccountContact(
+  userId: string,
+): Promise<{ id: string; email: string } | null> {
+  const contact = await db
+    .selectFrom('user')
+    .select(['id', 'email'])
+    .where('id', '=', userId)
+    .executeTakeFirst();
+  return contact ?? null;
+}
+
+/** The user row behind an authenticated session, or null when the account is gone. */
+export async function findSessionUser(userId: string) {
+  return (
+    (await authDb.selectFrom('user').selectAll().where('id', '=', userId).executeTakeFirst()) ??
+    null
+  );
+}
+
 export type AccountExport = {
   exportedAt: string;
   user: Record<string, unknown> | null;

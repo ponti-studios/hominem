@@ -1,10 +1,13 @@
 import { createHash } from 'node:crypto';
 
 import type { GenerationEvent } from '@hominem/chat';
-import { db } from '@hominem/db/core';
-import { MessagingRepository } from '@hominem/db/messaging';
 import { logger } from '@hominem/telemetry';
 
+import {
+  getActiveTelegramForUser,
+  markTelegramInbound,
+  revokeTelegramForOwner,
+} from '../application/messaging.service';
 import { chatGenerationService } from '../chat/chat-generation.service';
 import { env } from '../env';
 import { createTelegramLinkService } from './link.service';
@@ -161,12 +164,12 @@ async function processMessage(updateId: number, update: TelegramUpdate) {
     return;
   }
 
-  const identity = await MessagingRepository.getActiveForTelegramUser(db, telegramUserId);
+  const identity = await getActiveTelegramForUser(telegramUserId);
   if (!identity || !isOwnerIdentity(identity, telegramChatId)) return;
-  await MessagingRepository.markInbound(db, identity.id);
+  await markTelegramInbound(identity.id);
 
   if (/^\/unlink(?:@[a-z0-9_]+)?$/i.test(text)) {
-    await MessagingRepository.revokeForOwner(db, identity.ownerUserId);
+    await revokeTelegramForOwner(identity.ownerUserId);
     await bot.sendText(telegramChatId, 'Telegram has been unlinked from your Hominem account.');
     return;
   }
@@ -203,7 +206,7 @@ async function processCallback(update: TelegramUpdate) {
 
   const telegramUserId = String(callback.from.id);
   const telegramChatId = String(message.chat.id);
-  const identity = await MessagingRepository.getActiveForTelegramUser(db, telegramUserId);
+  const identity = await getActiveTelegramForUser(telegramUserId);
   if (!identity || !isOwnerIdentity(identity, telegramChatId)) {
     await bot.answerCallback(callback.id, 'This bot is private.');
     return;

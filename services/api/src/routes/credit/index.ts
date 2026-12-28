@@ -1,10 +1,10 @@
 import { randomBytes } from 'node:crypto';
 
-import { db } from '@hominem/db/core';
 import { logger } from '@hominem/telemetry';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
+import { findAccountContact } from '../../application/account';
 import { creditFor, creditSnapshot, verifyLinkToken } from '../../application/credit';
 import {
   cancelledPage,
@@ -27,10 +27,6 @@ import { env } from '../../env';
 /** The page and its checkout, plus Stripe's webhook. Anonymous on purpose: a signed link is the sign-in. */
 export const creditRoutes = new Hono();
 
-async function userById(userId: string) {
-  return db.selectFrom('user').select(['id', 'email']).where('id', '=', userId).executeTakeFirst();
-}
-
 function html(
   c: import('hono').Context,
   body: (nonce: string) => string,
@@ -50,7 +46,7 @@ creditRoutes.get('/credit', async (c) => {
   if (!userId) {
     return html(c, (n) => problemPage(n, 'This link has expired. Ask for a new one.'), 400);
   }
-  const user = await userById(userId);
+  const user = await findAccountContact(userId);
   const deps = creditDeps();
   if (!user || !(await personInCreditMode(user)) || !deps) return c.notFound();
   try {
@@ -86,7 +82,7 @@ creditRoutes.post('/credit/checkout', async (c) => {
   if (!body.success) return c.json({ error: 'bad_request' }, 400);
   const userId = verifyLinkToken(env.BETTER_AUTH_SECRET, body.data.t, new Date());
   if (!userId) return c.json({ error: 'expired' }, 400);
-  const user = await userById(userId);
+  const user = await findAccountContact(userId);
   if (!user || !(await personInCreditMode(user))) return c.json({ error: 'not_found' }, 404);
   const stripe = stripeClient();
   if (!stripe) return c.json({ error: 'unavailable' }, 503);

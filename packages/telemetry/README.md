@@ -12,4 +12,5 @@ logger.warn(LOG_MESSAGES.LOCAL_STORE_VALIDATION_FAILED, {
 
 ## Exports
 
-- `@hominem/telemetry` - `logger`, `LOG_MESSAGES`, and `LogMessage`
+- `@hominem/telemetry` - client-safe `logger`, `LOG_MESSAGES`, `LogMessage`, and tracing helpers. Apps such as Omiro import this root on React Native.
+- `@hominem/telemetry/node` - Node-only OTLP/New Relic traces, metrics, and logs. Server-only: apps must not import it (enforced by `scripts/check-workspace-boundaries.mjs`).
