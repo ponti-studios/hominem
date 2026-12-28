@@ -1,7 +1,7 @@
-import { db } from '@hominem/db/core';
 import { logger } from '@hominem/telemetry';
 import { Hono } from 'hono';
 
+import { checkDatabaseConnection } from '../../application/health.service';
 import { env } from '../../env';
 import { UnavailableError } from '../../errors';
 import { resolveAiProvider, resolveEmailProvider } from '../../provider-mode';
@@ -11,7 +11,7 @@ export const statusRoutes = new Hono<AppEnv>();
 
 statusRoutes.get('/', async (c) => {
   try {
-    await db.selectFrom('user').select('id').limit(1).executeTakeFirst();
+    await checkDatabaseConnection();
 
     return c.json({
       status: 'ok',

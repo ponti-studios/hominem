@@ -32,13 +32,12 @@
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
 
-import { db } from '@hominem/db/core';
-import { MessagingRepository } from '@hominem/db/messaging';
 import { messagingInboundQueue } from '@hominem/queues';
 import { logger } from '@hominem/telemetry';
 import { Hono } from 'hono';
 import { z } from 'zod';
 
+import { getActiveTelegramForUser } from '../application/messaging.service';
 import type { ApiEnv } from '../env.schema';
 import { checkBucket, hashKeyPart, type RateLimitCounter } from '../middleware/rate-limit';
 import type { AppEnv } from '../server';
@@ -117,7 +116,7 @@ export function createTelegramWebhookRoutes(input: {
     // Linking commands carry a single-use 256-bit code. All other updates are
     // accepted only from the already-linked Telegram identity and private chat.
     if (!isLinkStart(sender.text)) {
-      const identity = await MessagingRepository.getActiveForTelegramUser(db, sender.userId);
+      const identity = await getActiveTelegramForUser(sender.userId);
       if (!identity || identity.externalChatId !== sender.chatId) return c.json({ ok: true });
     }
 

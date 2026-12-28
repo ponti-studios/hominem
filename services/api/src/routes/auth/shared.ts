@@ -1,6 +1,6 @@
-import { authDb } from '@hominem/db/core';
 import type { Context } from 'hono';
 
+import { findSessionUser } from '../../application/account';
 import { betterAuthServer } from '../../auth/better-auth';
 import { env } from '../../env';
 import type { ApiEnv } from '../../env.schema';
@@ -58,11 +58,7 @@ export async function buildSessionResponse(input: {
   sessionId: string;
   userId: string;
 }): Promise<AppSessionResponse | null> {
-  const userRecord = await authDb
-    .selectFrom('user')
-    .selectAll()
-    .where('id', '=', input.userId)
-    .executeTakeFirst();
+  const userRecord = await findSessionUser(input.userId);
 
   if (!userRecord) return null;
 

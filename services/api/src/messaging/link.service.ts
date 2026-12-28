@@ -1,7 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto';
 
-import { db } from '@hominem/db/core';
-import { MessagingRepository } from '@hominem/db/messaging';
+import {
+  consumeTelegramLinkCode,
+  createTelegramLinkCode,
+  getActiveTelegramForOwner,
+  revokeTelegramForOwner,
+} from '../application/messaging.service';
 
 const hashCode = (value: string) => createHash('sha256').update(value).digest('hex');
 
@@ -16,15 +20,15 @@ export function createTelegramLinkService(input: {
     isOwner,
     status: async (userId: string) => {
       if (!isOwner(userId)) return null;
-      const identity = await MessagingRepository.getActiveForOwner(db, userId);
+      const identity = await getActiveTelegramForOwner(userId);
       return { connected: Boolean(identity), channel: 'telegram' as const };
     },
     createLink: async (userId: string) => {
       if (!isOwner(userId) || !input.botUsername || !input.botToken) return null;
-      const existing = await MessagingRepository.getActiveForOwner(db, userId);
+      const existing = await getActiveTelegramForOwner(userId);
       if (existing) return { connected: true as const };
       const code = randomBytes(32).toString('base64url');
-      await MessagingRepository.createLinkCode(db, {
+      await createTelegramLinkCode({
         ownerUserId: userId,
         codeHash: hashCode(code),
       });
@@ -35,7 +39,7 @@ export function createTelegramLinkService(input: {
       };
     },
     consumeLink: (code: string, telegramUserId: string, telegramChatId: string) =>
-      MessagingRepository.consumeLinkCode({
+      consumeTelegramLinkCode({
         codeHash: hashCode(code),
         externalUserId: telegramUserId,
         externalChatId: telegramChatId,
@@ -43,7 +47,7 @@ export function createTelegramLinkService(input: {
       }),
     unlink: async (userId: string) => {
       if (!isOwner(userId)) return false;
-      await MessagingRepository.revokeForOwner(db, userId);
+      await revokeTelegramForOwner(userId);
       return true;
     },
   };

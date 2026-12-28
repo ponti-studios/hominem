@@ -203,6 +203,15 @@ function inspectFile(filePath, consumer, workspaces) {
         `${relativePath}:${imported.line} app boundary: ${consumer.dir} must not import server package ${target.name}`,
       );
     }
+    if (
+      appDirs.has(consumer.dir) &&
+      target.name === '@hominem/telemetry' &&
+      imported.specifier !== '@hominem/telemetry'
+    ) {
+      violations.push(
+        `${relativePath}:${imported.line} app boundary: ${consumer.dir} may import only the client-safe @hominem/telemetry root, not ${imported.specifier}`,
+      );
+    }
     if (!imported.typeOnly) {
       const declared =
         target.name in consumer.dependencies || target.name in consumer.peerDependencies;
@@ -213,9 +222,14 @@ function inspectFile(filePath, consumer, workspaces) {
         );
       }
     }
-    if (relativePath.startsWith('services/api/src/rpc/routes/') && target.name === '@hominem/db') {
+    if (
+      (relativePath.startsWith('services/api/src/rpc/routes/') ||
+        relativePath.startsWith('services/api/src/routes/') ||
+        relativePath.startsWith('services/api/src/messaging/')) &&
+      target.name === '@hominem/db'
+    ) {
       violations.push(
-        `${relativePath}:${imported.line} rpc boundary: route adapters must call application services instead of importing @hominem/db`,
+        `${relativePath}:${imported.line} api boundary: HTTP and messaging handlers must call application services instead of importing @hominem/db`,
       );
     }
   }

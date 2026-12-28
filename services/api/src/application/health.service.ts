@@ -23,6 +23,11 @@ function endOfDay(value: string): string {
   return `${value}T23:59:59.999Z`;
 }
 
+/** Probes the database with a trivial read; throws when Postgres is unreachable. */
+export async function checkDatabaseConnection(): Promise<void> {
+  await db.selectFrom('user').select('id').limit(1).executeTakeFirst();
+}
+
 // ── health_daily_summary ────────────────────────────────────────────
 
 export async function listHealthDailySummary(
