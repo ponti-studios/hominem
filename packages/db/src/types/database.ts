@@ -1197,6 +1197,44 @@ export interface AppPlaceEntityHistory {
   snapshot: Json;
 }
 
+export interface AppPlaceListCollaborators {
+  createdat: Generated<ColumnType<string, Date | string, Date | string>>;
+  id: Generated<string>;
+  listId: string;
+  userId: string;
+}
+
+export interface AppPlaceListInvites {
+  createdat: Generated<ColumnType<string, Date | string, Date | string>>;
+  id: Generated<string>;
+  invitedEmail: string;
+  invitedUserid: string | null;
+  invitingUserid: string;
+  listId: string;
+  status: Generated<string>;
+  token: string;
+  updatedat: Generated<ColumnType<string, Date | string, Date | string>>;
+}
+
+export interface AppPlaceListItems {
+  addedByUserid: string;
+  createdat: Generated<ColumnType<string, Date | string, Date | string>>;
+  description: string | null;
+  id: Generated<string>;
+  listId: string;
+  placeId: string;
+}
+
+export interface AppPlaceLists {
+  createdat: Generated<ColumnType<string, Date | string, Date | string>>;
+  description: string | null;
+  id: Generated<string>;
+  isPublic: Generated<boolean>;
+  name: string;
+  ownerUserid: string;
+  updatedat: Generated<ColumnType<string, Date | string, Date | string>>;
+}
+
 export interface AppPlaceResidencePeriods {
   createdAt: Generated<ColumnType<string, Date | string, Date | string>>;
   endDate: ColumnType<string, Date | string, Date | string> | null;
@@ -1220,39 +1258,57 @@ export interface AppPlaceResidences {
 }
 
 export interface AppPlaces {
+  businessStatus: string | null;
   city: string | null;
   country: string | null;
   countryCode: string | null;
   createdat: Generated<ColumnType<string, Date | string, Date | string>>;
+  description: string | null;
   firstVisited: ColumnType<string, Date | string, Date | string> | null;
   formattedAddress: string | null;
   geocodedAt: ColumnType<string, Date | string, Date | string> | null;
+  googleMapsId: string | null;
   id: Generated<string>;
+  imageUrl: string | null;
   lastVisited: ColumnType<string, Date | string, Date | string> | null;
   latitude: Numeric | null;
   longitude: Numeric | null;
   metadata: Generated<Json>;
   name: string;
   notes: string | null;
+  openingHours: string | null;
   ownerUserid: string;
+  phoneNumber: string | null;
+  photos: Json | null;
   placeType: string | null;
   postalCode: string | null;
+  priceLevel: number | null;
+  rating: Numeric | null;
   sourceRowId: number | null;
   state: string | null;
+  types: Json | null;
   updatedat: Generated<ColumnType<string, Date | string, Date | string>>;
   url: string | null;
+  websiteUri: string | null;
 }
 
 export interface AppPlaceVisits {
   createdat: Generated<ColumnType<string, Date | string, Date | string>>;
+  description: string | null;
   id: Generated<string>;
   metadata: Generated<Json>;
   notes: string | null;
   ownerUserid: string;
+  people: Generated<string[]>;
   placeId: string | null;
   purpose: string | null;
   source: string | null;
+  tags: Generated<string[]>;
+  title: string | null;
+  updatedat: Generated<ColumnType<string, Date | string, Date | string>>;
   visitedAt: ColumnType<string, Date | string, Date | string> | null;
+  visitRating: number | null;
+  visitReview: string | null;
 }
 
 export interface AppPossessionContainers {
@@ -2059,6 +2115,10 @@ export interface DB {
   'app.personRelationships': AppPersonRelationships;
   'app.personServices': AppPersonServices;
   'app.placeEntityHistory': AppPlaceEntityHistory;
+  'app.placeListCollaborators': AppPlaceListCollaborators;
+  'app.placeListInvites': AppPlaceListInvites;
+  'app.placeListItems': AppPlaceListItems;
+  'app.placeLists': AppPlaceLists;
   'app.placeResidencePeriods': AppPlaceResidencePeriods;
   'app.placeResidences': AppPlaceResidences;
   'app.places': AppPlaces;

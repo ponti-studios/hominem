@@ -36,7 +36,7 @@
  * second source of authorization (API scopes are) or of capabilities (CAPABILITIES in the API is).
  * No runtime plugin loader, module federation or per-domain bundles beyond route-level splitting.
  */
-import { Briefcase, Library, ListTodo, Wallet, type LucideIcon } from 'lucide-react';
+import { Briefcase, Library, ListTodo, MapPin, Wallet, type LucideIcon } from 'lucide-react';
 
 // The platform's domain registry. One list drives the sidebar, the topbar
 // breadcrumbs, the command palette, and intent-prefetch. `enabled` is false
@@ -49,7 +49,7 @@ type SubNavItem = {
 };
 
 export type Domain = {
-  id: 'tasks' | 'collections' | 'finance' | 'career';
+  id: 'tasks' | 'collections' | 'finance' | 'career' | 'places';
   label: string;
   tagline: string;
   path: string;
@@ -84,6 +84,21 @@ export const DOMAINS: readonly Domain[] = [
     subNav: [
       { label: 'All', path: '/collections', end: true, keywords: ['everything'] },
       { label: 'Shared', path: '/collections/shared', keywords: ['collaborate', 'team'] },
+    ],
+    enabled: true,
+  },
+  {
+    id: 'places',
+    label: 'Places',
+    tagline: 'Places you love, lists you share',
+    path: '/places',
+    icon: MapPin,
+    keywords: ['places', 'lists', 'visits', 'invites', 'restaurants', 'coffee', 'saved', 'map'],
+    subNav: [
+      { label: 'Explore', path: '/places', end: true, keywords: ['places', 'saved', 'home'] },
+      { label: 'Lists', path: '/places/lists', keywords: ['collections', 'shared'] },
+      { label: 'Invites', path: '/places/invites', keywords: ['collaborate', 'friends'] },
+      { label: 'Visits', path: '/places/visits', keywords: ['history', 'log'] },
     ],
     enabled: true,
   },

@@ -1,8 +1,5 @@
-import { Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { DeleteButton as KitDeleteButton } from '@ponti-studios/ui/primitives';
 import { Form } from 'react-router';
-
-import { Button } from '~/components/ui/button';
 
 type DeleteButtonProps = {
   itemName: string;
@@ -10,14 +7,15 @@ type DeleteButtonProps = {
   hiddenFields?: Record<string, string>;
   variant?: 'outline' | 'ghost';
   disabled?: boolean;
+  /** Render only the trash icon, keeping the label as the accessible name. */
+  iconOnly?: boolean;
   /** Callback mode: confirm, then run instead of submitting a delete form. */
   onConfirm?: () => void | Promise<void>;
 };
 
 /**
- * Confirm-then-delete button. Form mode posts `intent=delete` (plus hidden
- * fields); callback mode runs `onConfirm` after confirmation. One pattern
- * for every destroy action.
+ * App-bound delete wrapper: callback mode delegates to the kit button; form mode
+ * posts `intent=delete` with hidden fields through React Router's Form.
  */
 export function DeleteButton({
   itemName,
@@ -25,28 +23,19 @@ export function DeleteButton({
   hiddenFields,
   variant = 'outline',
   disabled,
+  iconOnly = false,
   onConfirm,
 }: DeleteButtonProps) {
-  const [busy, setBusy] = useState(false);
   if (onConfirm) {
     return (
-      <Button
-        type="button"
+      <KitDeleteButton
+        disabled={disabled}
+        iconOnly={iconOnly}
+        itemName={itemName}
+        label={label}
+        onConfirm={onConfirm}
         variant={variant}
-        size="sm"
-        disabled={disabled || busy}
-        onClick={() => {
-          if (!confirm(`Delete "${itemName}"?`)) return;
-          const result = onConfirm();
-          if (result instanceof Promise) {
-            setBusy(true);
-            result.finally(() => setBusy(false));
-          }
-        }}
-      >
-        <Trash2 aria-hidden className="mr-2 size-4" />
-        {busy ? 'Deleting…' : label}
-      </Button>
+      />
     );
   }
   return (
@@ -62,10 +51,14 @@ export function DeleteButton({
             <input key={name} type="hidden" name={name} value={value} />
           ))
         : null}
-      <Button type="submit" variant={variant} size="sm" disabled={disabled}>
-        <Trash2 aria-hidden className="mr-2 size-4" />
-        {label}
-      </Button>
+      <KitDeleteButton
+        disabled={disabled}
+        iconOnly={iconOnly}
+        itemName={itemName}
+        label={label}
+        type="submit"
+        variant={variant}
+      />
     </Form>
   );
 }

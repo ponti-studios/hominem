@@ -67,4 +67,33 @@ describe('ReplyBlocks', () => {
     expect(screen.getByText('$1,234,567.89')).toBeDefined();
     expect(screen.getByText('Nothing to show yet.')).toBeDefined();
   });
+
+  it('groups list rows under their group heading', () => {
+    render(
+      <ReplyBlocks
+        blocks={[
+          {
+            type: 'list',
+            version: 1,
+            id: 'grouped',
+            fallback: 'Two Weeks in Europe: Borough Market.',
+            data: {
+              title: 'Places lists',
+              rows: [
+                {
+                  id: 'list-1:place-1',
+                  group: 'Two Weeks in Europe',
+                  title: 'Borough Market',
+                  subtitle: '8 Southwark St, London SE1 1TL, UK',
+                },
+              ],
+            },
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('Two Weeks in Europe')).toBeDefined();
+    expect(screen.getByText('Borough Market')).toBeDefined();
+  });
 });

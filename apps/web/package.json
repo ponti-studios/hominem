@@ -44,7 +44,7 @@
     "highlight.js": "^11.13.0",
     "isbot": "^5",
     "lucide-react": "catalog:",
-    "motion": "^14.4.0",
+    "motion": "^14.14.0",
     "posthog-js": "^1.445.3",
     "radix-ui": "^1.8.1",
     "react": "catalog:",

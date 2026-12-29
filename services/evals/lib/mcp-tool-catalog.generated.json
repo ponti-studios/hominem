@@ -8212,6 +8212,987 @@
   {
     "type": "function",
     "function": {
+      "name": "places_add_to_lists",
+      "description": "Adds a saved place to one or more lists the user owns or can edit. Mode: write. Use when: Place and list ids are known and the user asks to add the place to lists. Do not use when: Do not invent place or list ids.  Prerequisites: places_list (resolve the place id); places_lists (resolve the list ids).  Produces: added count.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "listIds": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["placeId", "listIds"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_create",
+      "description": "Saves a place by name and optional address (or updates the existing one when a known Google Maps id matches) in the user's Places places, optionally adding it to lists. Mode: write. Use when: The user asks to save, bookmark or add a place by name and address, or to update a known place. Do not use when: Do not create or update a place when the user only asked to view it, or without a name.  Produces: place id, saved place.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "address": {
+            "type": ["string", "null"]
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "imageUrl": {
+            "type": ["string", "null"]
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priceLevel": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "photos": {
+            "anyOf": [
+              {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 2048
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "types": {
+            "anyOf": [
+              {
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "websiteUri": {
+            "type": ["string", "null"]
+          },
+          "phoneNumber": {
+            "type": ["string", "null"]
+          },
+          "businessStatus": {
+            "type": ["string", "null"]
+          },
+          "openingHours": {
+            "type": ["string", "null"]
+          },
+          "googleMapsId": {
+            "description": "Google Maps place id when known. Omit to save a manual place by name and address.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "listIds": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["name"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_delete",
+      "description": "Deletes a saved Places place and its list memberships and visits. Returns false when not found. Mode: write, confirmation required. Use when: The user explicitly asks to delete a saved place and the place id has been resolved. Do not use when: Do not delete without confirmation or with an invented id.  Prerequisites: places_list (resolve the place id).  Produces: removed state.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["id"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_delete_visit",
+      "description": "Deletes a logged visit. Returns false when not found. Mode: write, confirmation required. Use when: The user explicitly asks to delete a logged visit and its id is known. Do not use when: Do not delete without confirmation or an invented visit id.  Prerequisites: places_my_visits (resolve the visit id).  Produces: removed state.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "visitId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["visitId"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_get",
+      "description": "Gets a saved Places place by its UUID or by its Google Maps place id. Returns null when not found. Mode: read-only. Use when: A place id or Google Maps id is known and the user asks for its details. Do not use when: Do not invent a place id; resolve one with places_list first.  Prerequisites: places_list (resolve a stable place id).  Produces: place details.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "googleMapsId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_invite_preview",
+      "description": "Returns the public preview of a Places list invite from its token: list name, first item and invited email. Mode: read-only. Use when: An invite token is known and the user asks what list it is for. Do not use when: Do not invent an invite token.  Produces: invite preview.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["token"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_list",
+      "description": "Lists the user's saved Places places, newest first. Optionally filters to places on one list. Mode: read-only. Use when: The user asks what places they have saved, or needs a place id before changing one. Do not use when: Do not use for travel residence history or place visit history tools.  Produces: place ids, place names, addresses.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "listId": {
+            "description": "Only return saved places on this list.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "limit": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["limit"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_list_accept_invite",
+      "description": "Accepts a pending Places list invite using its list id and token, adding the user as a collaborator. Mode: write. Use when: The user has a pending invite token from places_list_received_invites and asks to accept it. Do not use when: Do not invent an invite token.  Prerequisites: places_list_received_invites (resolve the list id and invite token).  Produces: accepted invite, collaborator access.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "listId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "token": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["listId", "token"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_list_containing_place",
+      "description": "Lists the Places lists the user owns or collaborates on that contain a given place. Mode: read-only. Use when: A place id or Google Maps id is known and the user asks which lists contain it. Do not use when: Do not use for generic collections membership.  Prerequisites: places_list (resolve the place id).  Produces: containing lists.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "googleMapsId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "limit": {
+            "default": 100,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["limit"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_list_create",
+      "description": "Creates a named Places list for places, optionally public or described. Mode: write. Use when: The user explicitly asks to create a new place list. Do not use when: Do not create a duplicate list without checking places_lists first.  Produces: list id, list name.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "isPublic": {
+            "type": "boolean"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["name"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_list_create_invite",
+      "description": "Invites a person by email to collaborate on a Places list the user owns. Mode: write. Use when: A list owner asks to invite someone by email to collaborate on their list. Do not use when: Do not invite a user to a list they do not own or invent an email.  Prerequisites: places_lists (resolve the owned list id).  Produces: invite id, invite token.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "invitedUserEmail": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "listId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["invitedUserEmail", "listId"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_list_decline_invite",
+      "description": "Declines a pending Places list invite using its list id and token. Mode: write. Use when: The user has a pending invite token and asks to decline it. Do not use when: Do not invent an invite token.  Prerequisites: places_list_received_invites (resolve the list id and invite token).  Produces: declined state.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "listId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "token": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["listId", "token"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_list_delete",
+      "description": "Deletes a Places list owned by the user. Returns false when not found or not owned. Mode: write, confirmation required. Use when: The user explicitly asks to delete a list they own. Do not use when: Do not delete without confirmation or a resolved list id.  Prerequisites: places_lists (resolve the list id).  Produces: removed state.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["id"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_list_delete_invite",
+      "description": "Deletes an invite from a Places list owned by the user. Mode: write, confirmation required. Use when: A list owner explicitly asks to revoke an invite. Do not use when: Do not revoke without confirmation or a resolved list id and invite id.  Prerequisites: places_list_invites (resolve the invite id).  Produces: removed state.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "listId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "inviteId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["listId", "inviteId"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_list_get",
+      "description": "Gets a Places list with its places, collaborators and metadata. Returns null when not found or not visible. Mode: read-only. Use when: A list id is known and the user asks for its contents or details. Do not use when: Do not invent a list id.  Prerequisites: places_lists (resolve a stable list id).  Produces: list details, list places.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["id"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_list_invites",
+      "description": "Lists invites for one Places list owned by the user. Returns null when the list is not owned. Mode: read-only. Use when: A list owner asks who has been invited to a specific list. Do not use when: Do not use for lists the user does not own.  Prerequisites: places_lists (resolve the owned list id).  Produces: invites for list.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "listId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "limit": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["listId", "limit"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_list_received_invites",
+      "description": "Lists pending invites from others to collaborate on their Places lists. Mode: read-only. Use when: The user asks what list invitations they have waiting. Do not use when: Do not use for sent invites.  Produces: invite ids, tokens, inviting lists.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1
+          },
+          "limit": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["limit"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_list_remove_collaborator",
+      "description": "Removes a collaborator from a Places list the user owns. Mode: write, confirmation required. Use when: A list owner explicitly asks to remove a collaborator from their list. Do not use when: Do not remove a collaborator without confirmation or a resolved list id and user id.  Prerequisites: places_list_get (resolve list collaborators).  Produces: removed state.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["id", "userId"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_list_sent_invites",
+      "description": "Lists invites the user has sent to collaborate on their Places lists. Mode: read-only. Use when: The user asks who they have invited to their place lists. Do not use when: Do not use for received invites.  Produces: invite ids, invited emails, invite statuses.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["limit"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_list_update",
+      "description": "Updates a list's name, description or public visibility. Only the owner can update it. Mode: write. Use when: The user owns a list and asks to rename it, change its description or make it public/private. Do not use when: Do not update a list the user does not own.  Prerequisites: places_lists (resolve the list id).  Produces: updated list.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "isPublic": {
+            "type": "boolean"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["id"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_lists",
+      "description": "Lists Places lists the user owns or collaborates on, with their places and collaborators. Mode: read-only. Use when: The user asks what lists they have or needs a list id before changing one. Do not use when: Do not use to answer what is on one named list; resolve its id with places_lists, then call places_list_get, and do not use for generic Hominem collections.  Produces: list ids, list names, places per list.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["limit"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_log_visit",
+      "description": "Records a visit to a saved place with a date, optional notes, rating, review, tags and people. Mode: write. Use when: The user asks to log or record a visit to a known saved place. Do not use when: Do not invent a place id or log a visit without a date and title.  Prerequisites: places_list (resolve the place id).  Produces: visit id, logged visit.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "date": {
+            "type": "string",
+            "minLength": 1
+          },
+          "visitNotes": {
+            "type": ["string", "null"]
+          },
+          "visitRating": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "visitReview": {
+            "type": ["string", "null"]
+          },
+          "tags": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            }
+          },
+          "people": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "placeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["title", "date", "placeId"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_my_visits",
+      "description": "Lists the user's logged Places visits, newest first, with place names. Mode: read-only. Use when: The user asks where they have been or wants to review their logged visits. Do not use when: Do not use for travel trip history or residence history.  Produces: visit ids, visited places, visit dates.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "limit": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["limit"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_remove_from_list",
+      "description": "Removes a place from one list. Returns false when the place is not on the list. Mode: write, confirmation required. Use when: Place and list ids are known and the user asks to remove the place from that list. Do not use when: Do not remove a place without confirming the list and place.  Prerequisites: places_list (resolve the place id); places_lists (resolve the list id).  Produces: removed state.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "listId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["placeId", "listId"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_update",
+      "description": "Updates fields on a saved Places place. Returns null when the place does not exist. Mode: write. Use when: A place id is known and the user asks to change its name, address, notes or metadata. Do not use when: Do not invent a place id.  Prerequisites: places_list (resolve a stable place id).  Produces: updated place.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "address": {
+            "type": ["string", "null"]
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "imageUrl": {
+            "type": ["string", "null"]
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "priceLevel": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "photos": {
+            "anyOf": [
+              {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 2048
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "types": {
+            "anyOf": [
+              {
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 100
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "websiteUri": {
+            "type": ["string", "null"]
+          },
+          "phoneNumber": {
+            "type": ["string", "null"]
+          },
+          "businessStatus": {
+            "type": ["string", "null"]
+          },
+          "openingHours": {
+            "type": ["string", "null"]
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["id"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_update_visit",
+      "description": "Updates a logged visit's title, date, notes, rating, review, tags or people. Returns null when not found. Mode: write. Use when: A visit id is known and the user asks to edit the visit. Do not use when: Do not invent a visit id.  Prerequisites: places_my_visits (resolve a visit id).  Produces: updated visit.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "visitId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": ["string", "null"]
+          },
+          "date": {
+            "type": "string",
+            "minLength": 1
+          },
+          "visitNotes": {
+            "type": ["string", "null"]
+          },
+          "visitRating": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "visitReview": {
+            "type": ["string", "null"]
+          },
+          "tags": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            }
+          },
+          "people": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["visitId"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_visit_stats",
+      "description": "Summarises a place's visits: count, average rating, first/last visit, top tags and people. Mode: read-only. Use when: A place id is known and the user asks how often or how highly they rated visits there. Do not use when: Do not invent a place id.  Prerequisites: places_list (resolve the place id).  Produces: visit statistics.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["placeId"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "places_visits",
+      "description": "Lists the user's visits to one saved place, newest first. Mode: read-only. Use when: A place id is known and the user asks about visits to that place. Do not use when: Do not use for trip travel history; use place_visit_history for that.  Prerequisites: places_list (resolve the place id).  Produces: visits.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "limit": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "required": ["placeId", "limit"],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
       "name": "possession_bulk_upsert",
       "description": "Upserts up to 100 possessions keyed on externalId. Not atomic: each item succeeds or fails on its own and the per-item results say which, so a single bad row never blocks the rest. Mode: write. Use when: Importing many items at once, e.g. the sheet backlog.  Prerequisites: container_list (resolve the stable container id).  Produces: id.",
       "parameters": {

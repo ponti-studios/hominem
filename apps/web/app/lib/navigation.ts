@@ -68,6 +68,7 @@ export const GO_SEQUENCES: Record<string, string> = {
   c: '/collections',
   f: '/finance',
   r: '/career',
+  p: '/places',
 };
 
 export function domainForPath(pathname: string): Domain | undefined {

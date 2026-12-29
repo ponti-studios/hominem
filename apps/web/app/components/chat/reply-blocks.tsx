@@ -11,11 +11,12 @@ import {
   type ChartUnit,
 } from '@hominem/chat';
 import { formatCurrency } from '@hominem/utils';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { z } from 'zod';
 
+import { List } from '~/components/design';
 import { ChartCard } from '~/components/design/chart-card';
-import { ListItems, ListRow } from '~/components/design/lists';
+import { listHeadingClass } from '~/components/design/lists';
 import { Stat } from '~/components/design/surfaces';
 
 import { CaptureProposalCard } from './capture-proposal-card';
@@ -48,7 +49,14 @@ function LedgerListCard({
   title: string;
   subtitle?: string;
   total?: BlockValue;
-  rows: { id: string; title: string; subtitle?: string; date?: string; value?: BlockValue }[];
+  rows: {
+    id: string;
+    group?: string;
+    title: string;
+    subtitle?: string;
+    date?: string;
+    value?: BlockValue;
+  }[];
   totalRows?: number;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -77,30 +85,33 @@ function LedgerListCard({
           Nothing to show yet.
         </p>
       ) : (
-        <ListItems
+        <List.Items
           as="div"
           className="divide-y divide-border border-t border-border"
           ariaLabel={title}
         >
-          {shown.map((row) => {
+          {shown.map((row, index) => {
             const detail = [row.date ? formatDay(row.date) : null, row.subtitle]
               .filter(Boolean)
               .join(' · ');
             const value = row.value ? formatValue(row.value) : null;
+            const showGroup = row.group && row.group !== shown[index - 1]?.group;
             return (
-              <ListRow
-                key={row.id}
-                title={row.title}
-                subtitle={detail || undefined}
-                trailing={
-                  value ? (
-                    <span className="font-medium text-foreground tabular-nums">{value}</span>
-                  ) : undefined
-                }
-              />
+              <Fragment key={row.id}>
+                {showGroup ? <p className={listHeadingClass}>{row.group}</p> : null}
+                <List.Row
+                  subtitle={detail || undefined}
+                  title={row.title}
+                  trailing={
+                    value ? (
+                      <span className="font-medium text-foreground tabular-nums">{value}</span>
+                    ) : undefined
+                  }
+                />
+              </Fragment>
             );
           })}
-        </ListItems>
+        </List.Items>
       )}
       {(canToggle || notSent > 0) && (
         <footer className="flex items-center justify-between gap-4 border-t border-border px-4 py-2.5 text-sm sm:px-5">

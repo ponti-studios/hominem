@@ -23,6 +23,8 @@ export const blockValueSchema = z.discriminatedUnion('kind', [
 
 export const listBlockRowSchema = z.object({
   id: z.string().min(1),
+  /** Optional heading the row sits under; consecutive rows sharing one are grouped. */
+  group: z.string().min(1).optional(),
   title: z.string().min(1),
   subtitle: z.string().min(1).optional(),
   /** A calendar day, `YYYY-MM-DD`. */
