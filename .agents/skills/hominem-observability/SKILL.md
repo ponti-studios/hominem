@@ -28,8 +28,9 @@ fly logs -a "$FLY_API_APP_NAME" --no-tail | grep -E 'error|warn'  # includes wor
 Production app names and retired app inventory are in the private Notion
 reference. `scripts/fly-logs.sh <service>` uses the corresponding
 `FLY_*_APP_NAME` environment variable. Open the configured New Relic account
-and use the OTLP endpoint supplied through the `Production` environment;
-configure API export (workers included) with `infra/fly/enable-newrelic.sh`.
+and use the OTLP endpoint supplied through the `Production` environment. API
+export (workers included) is configured as Fly secrets; see
+[New Relic logs](#new-relic-logs) for the endpoint and header shape.
 
 For aggregate database verification (reconciliation state, missing usage
 events, current-month feature totals — no individual user data):
