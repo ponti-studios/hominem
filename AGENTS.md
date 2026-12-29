@@ -106,6 +106,12 @@ just db backup
 Omiro verbs: `just mobile setup | doctor | sim | run | rebuild | check | e2e | maestro`. Shared
 studio conventions are in the `studio-dev` skill; refresh installed skills with `just studio-update`.
 
+For unattended Omiro simulator runs (agent verification), use `scripts/run-omiro.sh`
+(`env | boot | build | metro | launch | screenshot [path] | status | all`). It prepares
+`.env.development.local`, boots the simulator, builds/launches the `OmiroDev` dev client with a
+`simctl` install fallback, and manages Metro in the background. The `run-omiro` skill has
+prerequisites and troubleshooting.
+
 ## Code style
 
 - **oxlint** with `--deny-warnings` in every package: a warning fails `lint` like an error. Fix it,

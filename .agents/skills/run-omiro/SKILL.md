@@ -6,11 +6,11 @@ description: Build, run, and screenshot the omiro Expo/React Native app on the i
 # Run Omiro on the iOS Simulator
 
 Omiro is an Expo (React Native) dev-client app. Humans use `just mobile run` /
-`rebuild`. For unattended automation, `.agents/skills/run-omiro/driver.sh` wraps
-Expo/simulator setup, background Metro, and simulator selection. In a Claude
-Code session, the iOS Simulator tool can also attach a live view, screenshot,
-and tap/type on a booted simulator; use `driver.sh` for build, Metro, and env
-setup it does not cover.
+`rebuild`. For unattended automation, `scripts/run-omiro.sh` wraps Expo/simulator
+setup, background Metro, and simulator selection (see the script header for its
+options). In a Claude Code session, the iOS Simulator tool can also attach a
+live view, screenshot, and tap/type on a booted simulator; use the script for
+build, Metro, and env setup it does not cover.
 
 Paths are relative to the repo root. macOS + Xcode + an iOS Simulator runtime
 are required; there is no Linux/headless path.
@@ -19,13 +19,14 @@ are required; there is no Linux/headless path.
 
 - Xcode with at least one iOS Simulator runtime (`xcrun simctl list devices available`).
 - API reachable at `http://localhost:4040` (or your `EXPO_PUBLIC_API_BASE_URL`);
-  check with `driver.sh status`. Without it, data screens error; the app still boots.
+  check with `scripts/run-omiro.sh status`. Without it, data screens error; the
+  app still boots.
 - `pnpm install` at the repo root.
 
 ## Setup and run
 
 ```bash
-D=.agents/skills/run-omiro/driver.sh
+D=scripts/run-omiro.sh
 $D env                                    # copies .env.example -> .env.development.local if missing
 $D build                                  # boot sim, expo run:ios, install, launch
 $D metro                                  # idempotent background Metro; waits for :8081/status
@@ -59,12 +60,12 @@ run` (everyday JS/TS), `just mobile check` (validation).
 
 - **Install Application not supported by this device / `expo run:ios --device
   "iPhone 17 Pro"` installs to a shutdown simulator** when duplicate names exist:
-  `driver.sh build` boots first and falls back to `simctl install` + `simctl
-  launch` if `expo run:ios`'s install fails. Otherwise run `driver.sh boot`
-  before `build`.
+  `scripts/run-omiro.sh build` boots first and falls back to `simctl install` +
+  `simctl launch` if `expo run:ios`'s install fails. Otherwise run
+  `scripts/run-omiro.sh boot` before `build`.
 - **`ZodError: Missing EXPO_PUBLIC_API_BASE_URL` repeats in Metro log, app stuck
-  on splash**: run `driver.sh env`, then restart Metro (`pkill -f "expo start"`
-  then `driver.sh metro`) and `driver.sh launch`. Metro caches env at startup, so
-  an app relaunch alone is not enough.
+  on splash**: run `scripts/run-omiro.sh env`, then restart Metro (`pkill -f
+  "expo start"`, then `scripts/run-omiro.sh metro`) and `scripts/run-omiro.sh launch`.
+  Metro caches env at startup, so an app relaunch alone is not enough.
 - **Splash persists several seconds after `expo start --clear` launch**:
   Metro is bundling on first connect; poll or wait 5-10s before screenshotting.
