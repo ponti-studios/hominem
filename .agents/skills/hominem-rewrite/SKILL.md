@@ -1,6 +1,7 @@
 ---
 name: hominem-rewrite
-description: Rewrite an existing Hominem service or domain so it is smaller and simpler: one definition per shape, resource routes, one small function per operation, behaviour pinned by tests. Use when cleaning up, refactoring or redesigning code that already works. For adding a new resource use hominem-resource.
+description: >-
+  Rewrite an existing Hominem service or domain so it is smaller and simpler: one definition per shape, resource routes, one small function per operation, behaviour pinned by tests. Use when cleaning up, refactoring or redesigning code that already works. For adding a new resource use hominem-resource.
 ---
 
 # Rewrite a Hominem domain

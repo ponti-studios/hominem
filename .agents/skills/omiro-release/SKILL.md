@@ -1,6 +1,7 @@
 ---
 name: omiro-release
-description: Omiro's shipping adapter for the studio-wide ship-ios flow. Use when releasing Omiro to TestFlight or App Store Connect, or shipping a JS-only OTA. Lifecycle, authorization, and reporting live in ship-ios; this skill holds only what is Omiro-specific: identity, env, OTA, and troubleshooting.
+description: >-
+  Omiro's shipping adapter for the studio-wide ship-ios flow. Use when releasing Omiro to TestFlight or App Store Connect, or shipping a JS-only OTA. Lifecycle, authorization, and reporting live in ship-ios; this skill holds only what is Omiro-specific: identity, env, OTA, and troubleshooting.
 ---
 
 # Omiro release (ship-ios adapter)
