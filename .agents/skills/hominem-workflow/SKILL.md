@@ -5,21 +5,15 @@ description: Hominem monorepo workflow. Pre-push validation with `pnpm run check
 
 # Hominem Workflow
 
-One skill covering the hominem monorepo's development workflow — validation and
-commit conventions. Pick the reference that matches the task and follow it
-end-to-end.
+Pick the reference for the task and follow it end-to-end.
 
-## References
+| Task                                                    | Reference                  |
+| ------------------------------------------------------- | -------------------------- |
+| Pre-push validation (`pnpm run check`, filters, triage) | `references/validation.md` |
+| Conventional Commits format + hominem scopes            | `references/commit.md`     |
 
-| Task                                                                                            | Reference                  |
-| ----------------------------------------------------------------------------------------------- | -------------------------- |
-| Pre-push validation across all workspaces (`pnpm run check`, per-package filters, triage order) | `references/validation.md` |
-| Conventional Commits message format + hominem scope list                                        | `references/commit.md`     |
-
-## Cross-cutting rules
-
-- **Validate before commit.** The full validation suite gates pushing to main.
-- **Follow the Conventional Commits spec.** For the generic message format and
-  edge cases, defer to `engineering-workflows/references/kernel-git-commit/WORKFLOW.md`.
-- **Reuse the existing scope.** Take the scope for the area from recent history
-  (`git log --oneline -20`); introduce a new one only when none fits.
+- **Validate before commit.** The full suite gates pushing to main.
+- **Follow Conventional Commits.** For generic format and edge cases, defer to
+  `engineering-workflows/references/kernel-git-commit/WORKFLOW.md`.
+- **Reuse the existing scope.** Take it from recent history
+  (`git log --oneline -20`); add a new one only when none fits.
