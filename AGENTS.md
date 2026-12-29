@@ -80,9 +80,8 @@ pnpm monorepo orchestrated by Turbo.
   shared libraries. `packages/hominem-auth` and `waveform-react-native` are Swift/native packages
   Omiro uses; the Watch logic is a local Swift package in `apps/omiro/watch/OmiroWatchCore`.
 - `justfile` and `just/*.just`: the public command interface (`just --list` lists modules).
-- `.agents/skills`: runbooks. Each is symlinked into `.claude/skills`; when adding a skill also run
-  `ln -s ../../.agents/skills/<name> .claude/skills/<name>`. A runbook with a companion decision
-  doc names it in its own `SKILL.md`.
+- `.agents/skills`: runbooks. A runbook with a companion decision doc names it in its own
+  `SKILL.md`.
 
 `@ponti-studios/ui` is the published Ponti Studios UI package (GitHub Packages, scope in `.npmrc`,
 token in `~/.npmrc`). Don't copy its source into this repo. To move a component into it, follow
