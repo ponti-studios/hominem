@@ -10,14 +10,15 @@ separate products with their own smarts.
 | --- | --- |
 | `apps/omiro` | iOS app (Expo / React Native, Apple-only) plus its Watch companion. See [its README](apps/omiro/README.md). |
 | `apps/web` | React Router web app. Finance and Career are sub-apps inside it. See [its README](apps/web/README.md). |
+| `apps/cli` | `hominem` command line, built as a standalone Bun binary. |
 | `services/api` | Hono HTTP server + BullMQ workers. Auth authority, data, chat generation, speech, MCP. |
 | `services/evals` | promptfoo evals for assistant behavior, extraction and MCP tool use. |
-| `services/proactivity` | Goal-centered proactive evaluation engine (contracts only, not wired in yet). |
-| `packages/*` | Shared libraries: `db`, `rpc`, `chat`, `env`, `ai`, `storage`, `queues`, `telemetry`, `utils`, `cli`, and friends. |
+| `services/proactivity` | Goal-centered proactive evaluation engine. |
+| `packages/*` | Shared libraries: `db`, `rpc`, `chat`, `env`, `ai`, `storage`, `queues`, `telemetry`, `utils`, and friends. |
 | `packages/hominem-auth` | Standalone Swift auth package (email OTP, session store, SwiftUI sign-in). |
 | `packages/waveform-react-native` | Expo binding for the native voice orb Omiro uses. |
 | `plugins/hominem-mcp` | Claude Code plugin that points at the API's MCP server. |
-| `.agents/skills` | Runbooks for agents (setup, database, release, evidence). Symlinked into `.claude/skills`. |
+| `.agents/skills` | Runbooks for agents (setup, database, release, evidence). |
 
 Dependencies flow one way: apps into shared packages, and packages into `services/api` only when
 they really need the backend. Clients get the API's types through `@hominem/api/types`, never its

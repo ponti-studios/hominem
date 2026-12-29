@@ -1,177 +1,177 @@
 ---
 name: hominem-database
 description: "Operate Hominem's PostgreSQL database end to end. Use for any packages/db schema change, migration, generated-type regen, or repository/DTO method in the Hominem repo — and for safely performing production Fly operations: backups, extension upgrades, collation maintenance, migrations, verification, monitoring, and recovery. Not for building the Foundation image. For database work in any other project, use kernel-dev-database instead."
-license: MIT
-compatibility: PostgreSQL (Fly.io) + Goose migrations + Kysely/kysely-codegen.
-metadata:
-  author: project
-  version: '1.0'
-  category: Database
-  tags:
-    - database
-    - postgres
-    - migrations
-    - goose
-    - kysely
-    - codegen
-    - fly
-when:
-  - user needs to change or inspect anything under packages/db: migrations, generated types, repositories, or DTOs
-  - user needs to regenerate Kysely types after a schema change
-  - user needs to run production Fly PostgreSQL maintenance: backups, extension or collation upgrades, migrations, verification, monitoring, or recovery
-  - user needs to scope a repository mutation by ownership without redundant round trips
-termination:
-  - migrations and generated types are applied and verified against the live database
-  - repository DTO boundaries and ownership scoping follow the documented conventions
-  - production migrations and maintenance are backed by a verified backup and logged evidence
-outputs:
-  - Applied and verified database migrations
-  - Regenerated Kysely types
-  - Repository/DTO changes aligned with the boundary rules
-  - Backup and post-maintenance verification evidence
 ---
 
 # Hominem database
 
-`packages/db` is PostgreSQL access code and server-only. Client code uses `@hominem/rpc`, never the database package directly.
-
-Do not copy production credentials into chat, logs, shell history, or repository files.
+`packages/db` is PostgreSQL access code and server-only. Clients use
+`@hominem/rpc`, never the database package directly. Do not copy production
+credentials into chat, logs, shell history, or repository files.
 
 ## Connections
 
-- Dev database: `127.0.0.1:5434/hominem`. Test database: `127.0.0.1:4433`, one per checkout, so two checkouts can test at once (`just db test-url` prints it; `packages/db/src/test/database-url.ts` derives it; GitHub Actions uses `hominem-test`). A deleted checkout leaves its database behind.
-- The scripted e2e API (and the phone, per the Omiro README) uses a third database, `hominem_e2e`, on the dev server. A new migration must be applied there as well.
-- Set `DATABASE_URL` explicitly for `just db status|migrate|codegen` and for code that reads it. `just db migrate test` picks the test database. Never rely on a fallback URL, and never point a test at dev or production.
-- Production Postgres is a private Fly service, so you cannot reach it from a laptop. Read it through a temporary proxy only:
-  1. `fly auth whoami` and `fly status -a "$FLY_DB_APP_NAME"` (the app name is in the private production reference).
-  2. `fly proxy 15432:5432 -a "$FLY_DB_APP_NAME"` in one terminal. The password lives in Fly secrets or your password manager, never in the repo, chat or shell history.
-  3. In another terminal, read the URL without echoing it, and start `psql` with `PGOPTIONS="-c default_transaction_read_only=on"`. Wrap each inspection in `BEGIN READ ONLY; … ROLLBACK;`, keep results to the minimum needed, and scope queries to one user or tenant.
+- Dev: `127.0.0.1:5434/hominem`. Test: `127.0.0.1:4433`, one database per
+  checkout so checkouts can test concurrently (`just db test-url`;
+  `packages/db/src/test/database-url.ts`; CI uses `hominem-test`). Deleted
+  checkouts leave their database behind.
+- Scripted e2e API (and the phone, per the Omiro README) uses `hominem_e2e` on
+  the dev server; apply new migrations there too.
+- Set `DATABASE_URL` explicitly for `just db status|migrate|codegen` and code
+  that reads it; `just db migrate test` picks the test database. Never rely on
+  a fallback URL; never point a test at dev or production.
+- Production Postgres is a private Fly service; reach it from a laptop only
+  through a temporary proxy:
+  1. `fly auth whoami`; `fly status -a "$FLY_DB_APP_NAME"` (app name in the
+     private production reference).
+  2. `fly proxy 15432:5432 -a "$FLY_DB_APP_NAME"` in one terminal. The password
+     lives in Fly secrets or your password manager, never in the repo, chat, or
+     shell history.
+  3. In another terminal, read the URL without echoing it and run `psql` with
+     `PGOPTIONS="-c default_transaction_read_only=on"`. Wrap each inspection in
+     `BEGIN READ ONLY; … ROLLBACK;`; keep results minimal and scoped to one
+     user or tenant.
   4. Stop `psql`, then the proxy.
-- Run the dev stack on a scrubbed copy of production with `scripts/restore-production-copy.sh` (see its header). It never writes to production.
+- `scripts/restore-production-copy.sh` puts a scrubbed production copy in a
+  local database; it never writes to production (see its header).
 
-## Local development: migrations, codegen, and repositories
+## Migrations, codegen, repositories
 
-### Migrations and generated types
+`packages/db/src/types/database.ts` is generated by `kysely-codegen`; never
+leave it hand-edited as the final state. A hand edit is only a mid-task
+typecheck stopgap.
 
-- `packages/db/src/types/database.ts` is generated by `kysely-codegen`; never edit it manually as the final state. After writing or editing a migration, immediately run `just db migrate` then `just db codegen` yourself against the already-running local dev database (and `just db migrate test` if a test database is running) — do not leave this for the user to do. A hand-edited `database.ts` is only a stopgap for typechecking mid-task; it must be replaced by real codegen output before the change is considered done.
-- Migrations live in `packages/db/migrations/`, use Goose SQL `Up` and `Down` markers, and are idempotent because CI runs `goose up` twice.
-- The schemas are `auth`, `app`, and `ops`. `pgcrypto`, `pg_trgm`, `unaccent`, `vector`, `earthdistance`, `ltree`, and `fuzzystrmatch` are already installed; do not create them again.
-
-After any schema change:
-
-```bash
-just db migrate            # apply migrations using DATABASE_URL
-just db codegen            # regenerate Kysely types using DATABASE_URL
-```
-
-Tests require `DATABASE_URL` to point at the intended test database with migrations applied:
+- Migrations live in `packages/db/migrations/`, use Goose SQL `Up`/`Down`
+  markers, and must be idempotent because CI runs `goose up` twice.
+- Schemas: `auth`, `app`, `ops`. Already installed: `pgcrypto`, `pg_trgm`,
+  `unaccent`, `vector`, `earthdistance`, `ltree`, `fuzzystrmatch` — don't create
+  them again.
+- After writing/editing a migration, immediately run against the running dev
+  database, then the test database if running:
 
 ```bash
+just db migrate
+just db codegen
 just db migrate test
 ```
 
-Do not rely on fallback database URLs. Set `DATABASE_URL` explicitly for local dev, CI, and tests.
-
 ### Repository boundary
 
-Each domain has one repository file under `packages/db/src/services/<domain>/<name>.repository.ts`; split only when a domain contains entities with separate lifecycles or tables.
+One repository file per domain under
+`packages/db/src/services/<domain>/<name>.repository.ts`; split only for
+entities with separate lifecycles or tables.
 
 1. Keep the Kysely `Selectable<T>` row type private.
-2. Export a hand-written, JSON-serializable DTO; never expose or alias `Selectable<T>` publicly.
+2. Export a hand-written, JSON-serializable DTO; never expose or alias
+   `Selectable<T>` publicly.
 3. Convert rows to DTOs in one explicit mapper.
-4. Export functions returning DTOs, never row types. Query-local casts are permitted before mapping, never on an exported result.
-5. Compose repositories in one direction. Put shared sibling checks in a leaf module rather than importing back into a parent domain.
+4. Export functions returning DTOs, never row types. Query-local casts before
+   mapping are permitted; never on an exported result.
+5. Compose repositories in one direction; put shared sibling checks in a leaf
+   module instead of importing back into a parent domain.
 
-At the RPC layer, return repository DTOs directly (`c.json(toNoteDto(note))`, or a small object such as `{ removed }`); do not recreate a parallel response type. Where a Zod output schema is also the MCP contract, parse through that one schema (see the `hominem-resource` skill). Use `runInTransaction` from `@hominem/db/transaction` for multi-table writes.
+At the RPC layer, return repository DTOs directly (`c.json(toNoteDto(note))`, or
+a small object such as `{ removed }`); do not recreate a parallel response type.
+Where a Zod output schema is also the MCP contract, parse through that one schema
+(see `hominem-resource`). Use `runInTransaction` from `@hominem/db/transaction`
+for multi-table writes.
 
 ### Ownership-scoped mutations — no separate `getOwnedOrThrow` round trip
 
-For a repository method that mutates (or looks up before mutating) a single row owned by a user or otherwise access-scoped resource:
+For a repository method that mutates or looks up before mutating a single
+user/access-scoped row:
 
-- Scope the query's `WHERE` by both the row id and the owner column in the same statement (e.g. `.where('id', '=', chatId).where('ownerUserid', '=', userId)`), so the statement both performs the operation and enforces ownership in one round trip.
-- Never rely on Kysely's default `executeTakeFirstOrThrow()` for that owner-scoped query — it throws a generic `NoResultError`, not a `ServiceError`, so the API error middleware falls through to a 500 instead of a 404. Use `executeTakeFirst()` (checking the row, or `numUpdatedRows`/`numDeletedRows` for an update/delete with no `.returning()`) and throw `NotFoundError` explicitly, so a missing or unowned row maps to the same 404 a preceding `getOwnedOrThrow` would have produced. An application service that backs an MCP tool converts that `NotFoundError` to `null` (see the `hominem-mcp-tool` skill), and the RPC route turns the `null` back into `NotFoundError`.
-- Callers (routes, application services) must not call `getOwnedOrThrow` (or equivalent) before calling such a method — it is a pure redundant round trip once the method enforces the same boundary itself.
-- This only applies when the method's own query is scoped by owner. A read that queries by resource id alone (e.g. `getMessages`, `listChatSources`) is not self-scoping — an explicit ownership check stays load-bearing there until the query itself is extended (JOIN or owner clause) to cover it.
+- Scope the query by both row id and owner column in the same statement
+  (e.g. `.where('id', '=', chatId).where('ownerUserid', '=', userId)`), so one
+  round trip enforces ownership.
+- Never use `executeTakeFirstOrThrow()` on that owner-scoped query: it throws a
+  generic `NoResultError`, not `ServiceError`, so the API error middleware falls
+  through to 500 instead of 404. Use `executeTakeFirst()` (or check
+  `numUpdatedRows`/`numDeletedRows` when there is no `.returning()`) and throw
+  `NotFoundError` explicitly. An MCP-backed service converts that to `null`;
+  the RPC route turns `null` back into `NotFoundError` (404).
+- Callers (routes, application services) must not call `getOwnedOrThrow` (or
+  equivalent) first — it is a redundant round trip once the method enforces the
+  same boundary.
+- This applies only when the method's own query is owner-scoped. Reads by
+  resource id alone (e.g. `getMessages`, `listChatSources`) are not self-scoping
+  — an explicit ownership check stays load-bearing until the query covers it.
 
 ## Production Fly operations
 
-Use the `fly` CLI for all Fly operations. Resolve the target from the private
-Notion production reference on every run. Confirm machine state, image digest,
-volume mount, and `/api/status` before any mutation. Keep production identifiers
-out of this repository.
+Resolve the target from the private Notion production reference on every run.
+Before any mutation, confirm machine state, image digest, volume mount, and
+`/api/status`. Keep production identifiers out of this repository.
 
 ### Backup and recovery gate
 
-A pull request needs a production backup only when it contains a migration. Every
-other pull request merges without one, including code, CI and docs changes.
+A pull request needs a production backup only when it contains a migration;
+code, CI, and docs PRs merge without one. Backups are taken from the owner's
+MacBook and stored there. Run `scripts/backup-production.sh` before merging a
+migration: it dumps and verifies the database, writes the checksum, takes a
+volume snapshot, and records the backup in the GitHub `Production` environment.
+`deploy-db-migrations` refuses a pending migration unless that record is under 2
+hours old and matches the current schema version. If refused, run the script and
+re-run the workflow.
 
-Backups are taken from the owner's MacBook and stored there. Run
-`scripts/backup-production.sh` before merging a migration. It dumps and verifies
-the database, writes the checksum, takes a volume snapshot and records the backup
-in the GitHub `Production` environment. `deploy-db-migrations` refuses to run a
-pending migration unless that record is under 2 hours old and matches the current
-schema version. If a deploy is refused, run the script and re-run the workflow.
-
-Manual production maintenance isn't a pull request and keeps its own gate. Before
-an extension, collation, schema, or image mutation:
+Manual maintenance keeps its own gate. Before an extension, collation, schema,
+or image mutation:
 
 1. Record the current successful deployment and image digest, database size,
    extension versions, migration state, active transactions, and API health.
 2. Create a custom-format `pg_dump` with `--no-owner --no-privileges` in a
-   user-private, non-repository directory. Use restrictive permissions,
-   validate it with `pg_restore --list`, record a SHA-256 checksum, and retain
-   it for at least 30 days.
-3. Take a Fly volume snapshot (`fly volumes snapshots create <volume-id> -a "$FLY_DB_APP_NAME"`).
-   Fly-managed snapshots follow platform retention and are not a substitute
-   for the verified logical dump. The repository has no scheduled production
-   backup or database replica.
+   user-private, non-repository directory. Restrict permissions, validate with
+   `pg_restore --list`, record a SHA-256 checksum, and retain for at least 30
+   days.
+3. Take a Fly volume snapshot
+   (`fly volumes snapshots create <volume-id> -a "$FLY_DB_APP_NAME"`). Fly
+   snapshots follow platform retention and are not a substitute for the verified
+   logical dump. There is no scheduled production backup or database replica.
 
-Do not mutate the database until the logical dump verifies. Do not delete,
-recreate, detach, or remount the production volume. After an extension upgrade,
-restore the dump or pre-change volume before reverting to an older image; an
-older image alone can have incompatible extension binaries.
+Do not mutate until the logical dump verifies. Never delete, recreate, detach, or
+remount the production volume. After an extension upgrade, restore the dump or
+pre-change volume before reverting to an older image; an older image alone can
+have incompatible extension binaries.
 
 ### PostgreSQL maintenance
 
-Use the configured `POSTGRES_USER` and `POSTGRES_DB`; do not assume `postgres`
-is the login role. First inspect `pg_extension_update_paths`, active sessions,
+Use the configured `POSTGRES_USER` and `POSTGRES_DB`; don't assume `postgres` is
+the login role. First inspect `pg_extension_update_paths`, active sessions,
 invalid indexes, and the exact collation-version mismatch.
 
-- Upgrade only extensions already installed and required by Hominem. `vector`
-  is required; PostGIS and pgRouting are available in the image but are not
-  installed. Never create them without explicit user approval.
+- Upgrade only installed, required extensions. `vector` is required; PostGIS and
+  pgRouting exist in the image but are not installed — never create them without
+  explicit user approval.
 - Run `ALTER EXTENSION vector UPDATE` with a short lock timeout, then read back
   the installed version and validate the HNSW embedding index.
-- For collation version changes, identify only user indexes that depend on a
+- For collation version changes, identify only user indexes depending on a
   collated column. Rebuild them with `REINDEX INDEX CONCURRENTLY` and bounded
-  lock and statement timeouts. Never use a blanket `REINDEX DATABASE` for this
-  production path.
-- Refresh each affected database's collation version only after its relevant
-  indexes are healthy. Hominem's prior upgrade affected `hominem`, `postgres`,
-  and `template1`.
+  lock/statement timeouts. Never use blanket `REINDEX DATABASE` for production.
+- Refresh each affected database's collation version only after its indexes are
+  healthy. The prior upgrade affected `hominem`, `postgres`, and `template1`.
 
 Stop on a lock timeout, unexpected extension path, invalid index, or failed
 health check. Do not force a blocking operation.
 
-### Production schema deployment, verification, and monitoring
+### Schema deployment, verification, monitoring
 
-Production schema changes run through Hominem's `deploy-db-migrations` GitHub
+Production schema changes run through the `deploy-db-migrations` GitHub
 workflow, which invokes `just db migrate`. Inspect the live Goose ledger and
-repository migration list first; do not trigger the workflow when nothing is
+repository migration list first; never trigger the workflow when nothing is
 pending or run ad-hoc local migrations against production.
 
 After any maintenance or deployment, verify:
 
-- the production database machine is `started`, with the expected image digest and
-  existing volume mount;
-- PostgreSQL version, required extension versions, collation versions, and
-  index validity;
-- a transactional temporary-table read/write smoke test and a vector query or
-  HNSW-index check;
+- database machine `started`, expected image digest, existing volume mount;
+- PostgreSQL version, required extension versions, collation versions, index
+  validity;
+- transactional temporary-table read/write smoke test and a vector query or
+  HNSW check;
 - `https://api.ponti.io/api/status` reports `database: connected`;
-- `fly logs -a "$FLY_DB_APP_NAME" --no-tail` shows no new errors or collation
+- `fly logs -a "$FLY_DB_APP_NAME" --no-tail` has no new errors or collation
   warnings, and volume use is stable.
 
-Do not claim an image deployment succeeded until `fly status -a "$FLY_DB_APP_NAME"`
-shows the machine `started` on the new image. Keep the backup checksum, rollback image reference, and
-maintenance evidence with the change record.
+Do not claim an image deployment succeeded until
+`fly status -a "$FLY_DB_APP_NAME"` shows the machine `started` on the new image.
+Keep the backup checksum, rollback image reference, and maintenance evidence with
+the change record.

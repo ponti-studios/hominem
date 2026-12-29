@@ -1,9 +1,9 @@
 name: required-checks
 
-# The one check `main` requires besides `linear-issue`. Most workflows only run when certain paths
-# change, and requiring one of those directly leaves every other pull request waiting forever. This
-# job always runs, waits for whatever else the push started, and fails if any of it failed. New
-# workflows are covered without touching branch rules.
+# The check `main` requires. Most workflows only run when certain paths change, and requiring one of
+# those directly leaves every other pull request waiting forever. This job always runs, waits for
+# whatever else the push started, and fails if any of it failed. New workflows are covered without
+# touching branch rules.
 #
 # After re-running a failed workflow, re-run this one too.
 on:
@@ -32,11 +32,10 @@ jobs:
           sleep 30
           while true; do
             # The latest run of each workflow. A run isn't completed until all its jobs are.
-            # `linear-issue` is required on its own, so it isn't waited for here.
             runs="$(gh api --paginate \
               "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$HEAD_SHA&event=pull_request&per_page=100" \
               --jq '.workflow_runs[]' | jq -s '
-                map(select(.name != "required-checks" and .name != "linear-issue"))
+                map(select(.name != "required-checks"))
                 | group_by(.workflow_id) | map(max_by(.run_number))')"
             running="$(jq -r 'map(select(.status != "completed") | .name) | join(", ")' <<<"$runs")"
             [ -z "$running" ] && break

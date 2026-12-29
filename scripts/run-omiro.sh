@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Driver for building, launching, and screenshotting the omiro Expo app
-# on the iOS Simulator. Run from apps/omiro/ (the script cd's there anyway).
+# Build, launch, and screenshot the Omiro Expo dev client on the iOS Simulator.
+# Run from the repo root (or anywhere; it cd's into apps/omiro).
 #
 # Usage:
-#   driver.sh env         # write .env.development.local if missing
-#   driver.sh boot        # boot a simulator if none is booted
-#   driver.sh build       # expo run:ios (builds native project + installs + launches)
-#   driver.sh metro       # start Metro bundler in background (idempotent)
-#   driver.sh launch      # (re)launch the already-installed app, connecting to Metro
-#   driver.sh screenshot [path]   # capture simulator screen
-#   driver.sh status      # show simulator/metro/api state
-#   driver.sh all         # env -> boot -> metro -> build -> launch -> screenshot
+#   scripts/run-omiro.sh env         # write .env.development.local if missing
+#   scripts/run-omiro.sh boot        # boot a simulator if none is booted
+#   scripts/run-omiro.sh build       # expo run:ios (builds native project + installs + launches)
+#   scripts/run-omiro.sh metro       # start Metro bundler in background (idempotent)
+#   scripts/run-omiro.sh launch      # (re)launch the already-installed app, connecting to Metro
+#   scripts/run-omiro.sh screenshot [path]   # capture simulator screen
+#   scripts/run-omiro.sh status      # show simulator/metro/api state
+#   scripts/run-omiro.sh all         # env -> boot -> metro -> build -> launch -> screenshot
 
 set -euo pipefail
-cd "$(dirname "$0")/../../../apps/omiro"   # -> apps/omiro
+cd "$(dirname "$0")/../apps/omiro"   # -> apps/omiro
 
 APP_DIR="$PWD"
 BUNDLE_ID="com.pontistudios.hakumi.dev"
@@ -22,7 +22,7 @@ METRO_LOG="/tmp/omiro-metro.log"
 METRO_PID_FILE="/tmp/omiro-metro.pid"
 SIM_NAME_DEFAULT="iPhone 17 Pro"
 
-log() { echo "[driver] $*" >&2; }
+log() { echo "[run-omiro] $*" >&2; }
 
 booted_udid() {
   xcrun simctl list devices | grep -m1 "(Booted)" | grep -oE '[0-9A-F-]{36}' || true
@@ -68,7 +68,7 @@ cmd_manual_install() {
   local udid app_path bundle
   udid=$(booted_udid)
   app_path=$(find ~/Library/Developer/Xcode/DerivedData/${SCHEME}-*/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
-  [ -n "$app_path" ] || { log "no built .app found — run 'driver.sh build' first"; exit 1; }
+  [ -n "$app_path" ] || { log "no built .app found — run 'scripts/run-omiro.sh build' first"; exit 1; }
   xcrun simctl install "$udid" "$app_path"
   bundle=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app_path/Info.plist")
   xcrun simctl launch "$udid" "$bundle"
@@ -92,7 +92,7 @@ cmd_metro() {
 cmd_launch() {
   local udid
   udid=$(booted_udid)
-  [ -n "$udid" ] || { log "no booted simulator — run 'driver.sh boot' first"; exit 1; }
+  [ -n "$udid" ] || { log "no booted simulator — run 'scripts/run-omiro.sh boot' first"; exit 1; }
   xcrun simctl terminate "$udid" "$BUNDLE_ID" 2>/dev/null || true
   sleep 1
   xcrun simctl launch "$udid" "$BUNDLE_ID"
@@ -133,7 +133,7 @@ case "${1:-}" in
   status) cmd_status ;;
   all) cmd_all ;;
   *)
-    echo "usage: driver.sh {env|boot|build|metro|launch|screenshot [path]|status|all}" >&2
+    echo "usage: scripts/run-omiro.sh {env|boot|build|metro|launch|screenshot [path]|status|all}" >&2
     exit 1
     ;;
 esac

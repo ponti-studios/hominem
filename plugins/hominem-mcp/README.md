@@ -17,7 +17,7 @@ Authentication is handled by Claude Code itself, not by this plugin. The API exp
 From the repo root:
 
 ```bash
-just mcp-install-claude
+just mcp install claude
 ```
 
 This registers the `plugins/` directory as a local marketplace and installs `hominem-mcp` from it.

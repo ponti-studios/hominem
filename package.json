@@ -1,11 +1,11 @@
 {
   "name": "hominem",
   "private": true,
-  "description": "hominem",
+  "description": "Hominem monorepo",
   "keywords": [],
-  "homepage": "https://github.com/hackefeller/hominem#readme",
+  "homepage": "https://github.com/ponti-studios/hominem#readme",
   "bugs": {
-    "url": "https://github.com/hackefeller/hominem/issues"
+    "url": "https://github.com/ponti-studios/hominem/issues"
   },
   "license": "ISC",
   "author": {
@@ -15,7 +15,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hackefeller/hominem.git"
+    "url": "git+https://github.com/ponti-studios/hominem.git"
   },
   "scripts": {
     "prepare": "sh scripts/install-git-hooks.sh",

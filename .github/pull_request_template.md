@@ -1,6 +1,4 @@
-<!-- Title: [PON-123] Plain sentence. No "fix(scope):" prefix. -->
-
-Linear: [PON-123](https://linear.app/ponti-studios/issue/PON-123/slug)
+<!-- Title: Plain sentence. No "fix(scope):" prefix. -->
 
 ## What changes
 

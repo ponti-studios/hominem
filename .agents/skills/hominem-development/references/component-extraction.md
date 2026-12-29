@@ -11,64 +11,55 @@ updated: 2026-12-04
 
 # Extracting a component into the shared kit
 
-**If a component is clearly reusable, it goes into `@ponti-studios/ui` the first time.**
-Not "later", not "in the app for now", not "while another session moves it". Building it in
-web first and promoting it afterwards is the expensive path: a second copy, a second API,
-a second release, and a week of drift. A component that two apps could use is a kit
-component — write it in the kit, release it, and use it in the app.
-
-A component that two apps need lives in `@ponti-studios/ui`. One app's copy plus a
-"we'll share it later" note rots into two components with the same name. This is the
-short path from "we need a reusable X" to "every app uses the kit's X".
+**A clearly reusable component goes into `@ponti-studios/ui` the first time** —
+not "later", not "in the app for now". Building it in web first and promoting it
+afterwards costs a second copy, API, release, and a week of drift. If two apps
+could use it, it is a kit component: write it in the kit, release it, use it.
 
 ## Before writing anything
 
-1. **Search the kit first.** `grep` the installed package (`node_modules/@ponti-studios/ui`)
-   and the ui repo (`~/Developer/ui/src`). Someone may have already shipped it — check
-   open PRs too, because a parallel session may be mid-release. If it is not there, build
-   it there.
-2. **Only genuinely app-bound things stay in the app**: data hooks, router wiring, a
-   domain's specific layout. Anything with reusable shape, tokens or behaviour is kit.
-3. **Design it before coding** when it is visible. Make three genuinely different options
-   as an artifact or a Paper page, share them, and label the picked one "(chosen)". The built
-   component matches that study. Do not commit the study to the repo.
+1. **Search the kit first:** grep `node_modules/@ponti-studios/ui`, the ui repo
+   (`~/Developer/ui/src`), and open PRs (a parallel session may be mid-release).
+2. **Only app-bound things stay in the app:** data hooks, router wiring, domain
+   layout. Anything with reusable shape, tokens, or behavior is kit.
+3. **Design visible work first:** make three genuinely different options as an
+   artifact or Paper page, share them, label the pick "(chosen)", and build to
+   that study. Don't commit the study.
 
 ## Build it in the kit
 
-- No framework-router imports. An "action" prop takes a `ReactNode` (the app passes its
-  own `Link`/`Button`); never `actionLabel`/`actionTo`.
-- Reuse kit primitives (`Button`, `SurfacePanel`) instead of restyling a lookalike.
-- Pass `className` through with `cn()`; keep values in tokens, never literals.
-- Export it from the right group (`src/components/<group>/index.ts`) and make sure
-  `package.json`'s export map covers that subpath.
-- Add a Storybook story. It is the component's contract.
+- No framework-router imports; an "action" prop takes a `ReactNode` (the app
+  passes its own `Link`/`Button`), never `actionLabel`/`actionTo`.
+- Reuse kit primitives (`Button`, `SurfacePanel`) instead of restyling a
+  lookalike. Pass `className` through `cn()`; use tokens, never literals.
+- Export from the right group (`src/components/<group>/index.ts`) and cover the
+  subpath in `package.json`'s export map. Add a Storybook story — it is the
+  component's contract.
 
 ## Release it
 
 ```bash
 cd ~/Developer/ui
-git fetch origin && git checkout -b fix/<name> origin/main   # always from latest main
+git fetch origin && git checkout -b fix/<name> origin/main
 make format && make check && make test
-git add -A && git commit    # conventional commit
+git add -A && git commit
 git push -u origin fix/<name>
 gh pr create --head fix/<name> --title "feat(<group>): <name>" --body "..."
 ```
 
-Then: squash-merge the PR → wait for the release-please PR → merge it → confirm the
-version with `npm view @ponti-studios/ui version --registry https://npm.pkg.github.com`.
-In the consuming repo: bump the catalog pin in `pnpm-workspace.yaml`, `pnpm install`.
+Squash-merge the PR → wait for release-please PR → merge it → confirm with
+`npm view @ponti-studios/ui version --registry https://npm.pkg.github.com`. In
+the consumer: bump the catalog pin in `pnpm-workspace.yaml`, `pnpm install`.
 
-**Check the branch immediately before commit and push.** A backgrounded
-`commit && push && gh pr create` chain can run after another session has switched the
-repo to its own branch, and your commit lands on their work.
+**Check the branch immediately before commit/push:** a backgrounded
+`commit && push && gh pr create` can run after another session switched branches.
 
 ## Wire it into the app
 
-- Delete the local copy. The design barrel re-exports the kit's component so call sites
-  keep importing from `~/components/design`.
-- Adapt call sites to the kit API instead of adding a wrapper with different props.
-- If a local wrapper is genuinely needed, it may only re-export or add app glue — no
-  duplicated classes or values.
+Delete the local copy; the design barrel re-exports the kit component so call
+sites keep importing from `~/components/design`. Adapt call sites to the kit API
+instead of adding a wrapper with different props. If a wrapper is truly needed,
+it may only re-export or add app glue — no duplicated classes/values.
 
 ## Verify it
 
@@ -76,37 +67,34 @@ repo to its own branch, and your commit lands on their work.
 pnpm --filter=@hominem/web typecheck
 pnpm --filter=@hominem/web lint
 pnpm --filter=@hominem/web test
-pnpm run check   # full gate, before saying done
+pnpm run check
 ```
 
-Then, in the browser at the person's real viewport:
+Then in the browser at the real viewport:
 
-1. Restart the dev server **with a clean pre-bundle**: a ui bump leaves a stale
-   `apps/web/node_modules/.vite/deps`, which serves the old component and produces phantom
-   warnings.
-2. Load the screens that use it, desktop and narrow. Check the console for errors and
-   compare the SSR HTML with the client DOM.
-3. Screenshot the result; a shape change is only done when it looks right.
+1. Restart dev **with a clean pre-bundle** — a ui bump leaves a stale
+   `apps/web/node_modules/.vite/deps` serving the old component.
+2. Load the screens at desktop and narrow widths; check console errors and
+   compare SSR HTML with client DOM.
+3. Screenshot; a shape change is done only when it looks right.
 
-## Two traps that cost real time
+## Traps that cost real time
 
 - **Locale-dependent formatting breaks hydration.** `new Intl.NumberFormat(undefined, …)`
-  renders with Node's locale on the server (en-US) and the browser's on the client (en-GB),
-  so `$50.14` becomes `US$50.14` and React throws a hydration mismatch. Pin the locale
-  everywhere text is rendered server-side — and pin the one that matches what the person
-  already sees, so the fix changes nothing visible.
-- **Two components, one name.** Building a local component "for now" while the kit copy
-  lands is how the drift starts. If the kit is getting it, wait for the release or land the
-  kit change first; never keep both.
+  uses Node's locale on the server (en-US) and the browser's on the client
+  (en-GB), so `$50.14` becomes `US$50.14` and React throws. Pin the locale
+  everywhere server-rendered, matching what the person already sees.
+- **Two components, one name.** Never keep a local "for now" copy while the kit
+  copy lands — wait for the release or land the kit change first.
 
 ## Checklist
 
-- [ ] Searched the kit (and open PRs) before building
-- [ ] Built it in the kit, not in the app — clearly reusable means kit first
-- [ ] Design study with three options, chosen one labelled
-- [ ] Kit component: nodes not routes, kit primitives, no literals
-- [ ] Exported from the group barrel and the export map, with a story
+- [ ] Searched kit + open PRs
+- [ ] Built in kit, not app
+- [ ] Three-option design study, chosen one labelled
+- [ ] Nodes not routes, kit primitives, no literals
+- [ ] Group barrel + export map + story
 - [ ] Released, catalog bumped, installed
-- [ ] Local copy deleted; barrel re-exports the kit's
+- [ ] Local copy deleted; barrel re-exports kit
 - [ ] Clean dev restart, console clean, SSR == client, screenshots
 - [ ] `pnpm run check` green
