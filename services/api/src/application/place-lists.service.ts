@@ -124,6 +124,11 @@ async function loadListOutput(viewer: string, list: ListRow) {
     .map((row) => toListUser(row))
     .filter((user): user is NonNullable<typeof user> => user !== null);
   const isOwner = list.ownerUserid === viewer;
+  // Anyone can read a public list, but only its owner and collaborators see people's emails.
+  const isMember = isOwner || collaborators.some((user) => user.id === viewer);
+  const visible = <T extends { email: string | null }>(user: T): T =>
+    isMember ? user : { ...user, email: null };
+  const createdBy = toListUser(owner);
 
   return {
     id: list.id,
@@ -133,9 +138,9 @@ async function loadListOutput(viewer: string, list: ListRow) {
     isPublic: list.isPublic,
     createdAt: toIso(list.createdat),
     updatedAt: toIso(list.updatedat),
-    createdBy: toListUser(owner),
+    createdBy: createdBy ? visible(createdBy) : null,
     isOwnList: isOwner,
-    hasAccess: isOwner || collaborators.some((user) => user?.id === viewer) || list.isPublic,
+    hasAccess: isMember || list.isPublic,
     places: itemRows.map((row) => ({
       id: row.itemId,
       placeId: row.placeId,
@@ -151,14 +156,14 @@ async function loadListOutput(viewer: string, list: ListRow) {
       longitude: toNumber(row.placeLongitude),
       rating: toNumber(row.placeRating),
       address: row.placeAddress,
-      addedBy: {
+      addedBy: visible({
         id: row.userId,
         email: row.userEmail,
         name: row.userName,
         image: row.userImage,
-      },
+      }),
     })),
-    users: collaborators,
+    users: collaborators.map(visible),
   };
 }
 
@@ -221,16 +226,8 @@ export async function getListByName(viewer: string, name: string) {
 export async function getPublicListById(listId: string) {
   const list = await getListRow(listId);
   if (!list || !list.isPublic) return null;
-  const output = await loadListOutput('', list);
-  return {
-    ...output,
-    createdBy: output.createdBy ? { ...output.createdBy, email: null } : null,
-    users: output.users.map((user) => ({ ...user, email: null })),
-    places: output.places.map((place) => ({
-      ...place,
-      addedBy: { ...place.addedBy, email: null },
-    })),
-  };
+  // No viewer, so no emails.
+  return loadListOutput('', list);
 }
 
 export async function createList(

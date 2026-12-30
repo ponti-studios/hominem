@@ -1,1 +1,1 @@
-export { BlockSkeleton, ListSkeleton, Skeleton } from '@ponti-studios/ui/feedback';
+export { BlockSkeleton, ListSkeleton } from '@ponti-studios/ui/feedback';

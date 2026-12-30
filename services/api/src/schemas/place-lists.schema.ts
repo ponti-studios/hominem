@@ -1,13 +1,13 @@
 import { z } from 'zod';
 
-export const listUserSchema = z.object({
+const listUserSchema = z.object({
   id: z.string(),
   email: z.string().nullable(),
   name: z.string().nullable(),
   image: z.string().nullable().optional(),
 });
 
-export const listPlaceSchema = z.object({
+const listPlaceSchema = z.object({
   id: z.string(),
   placeId: z.string(),
   description: z.string().nullable(),

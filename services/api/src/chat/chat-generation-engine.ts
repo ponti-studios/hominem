@@ -121,49 +121,29 @@ function addUsage(
 
 const MAX_REPLY_BLOCKS = 3;
 
-function blockKey(block: Block): string | null {
-  // A read and a later write can both draw the same list; the later one is the current state.
-  if (block.type === 'list' && block.data.rows.length > 0) {
-    return `list:${block.data.title}:${block.data.rows[0].id}`;
+/** Whether `next` is a newer view of what `earlier` shows, as after a read and then a write. */
+function supersedes(next: Block, earlier: Block): boolean {
+  if (next.type !== 'list' || earlier.type !== 'list') return false;
+  const { resource, title, rows } = next.data;
+  if (resource) {
+    // Rows in common, so histories of two different places both stay.
+    return (
+      earlier.data.resource === resource &&
+      (rows.length === 0 ||
+        earlier.data.rows.length === 0 ||
+        rows.some((row) => earlier.data.rows.some((other) => other.id === row.id)))
+    );
   }
-  return null;
+  if (earlier.data.title !== title || earlier.data.rows.length === 0) return false;
+  return rows.length === 0 || rows[0]?.id === earlier.data.rows[0]?.id;
 }
 
-/** A later tool call in the same reply supersedes an earlier card for the same list. */
 function dedupeBlocks(blocks: readonly Block[]): Block[] {
-  const indexes = new Map<string, number>();
   const result: Block[] = [];
   for (const block of blocks) {
-    if (block.type === 'list' && block.data.rows.length === 0) {
-      let previousKey: string | undefined;
-      let previousIndex: number | undefined;
-      for (const [key, index] of indexes) {
-        const candidate = result[index];
-        if (candidate?.type === 'list' && candidate.data.title === block.data.title) {
-          previousKey = key;
-          previousIndex = index;
-        }
-      }
-      if (previousKey !== undefined && previousIndex !== undefined) {
-        indexes.delete(previousKey);
-        result[previousIndex] = block;
-        continue;
-      }
-      result.push(block);
-      continue;
-    }
-    const key = blockKey(block);
-    if (key === null) {
-      result.push(block);
-      continue;
-    }
-    const existing = indexes.get(key);
-    if (existing === undefined) {
-      indexes.set(key, result.length);
-      result.push(block);
-    } else {
-      result[existing] = block;
-    }
+    const stale = result.findLastIndex((earlier) => supersedes(block, earlier));
+    if (stale === -1) result.push(block);
+    else result[stale] = block;
   }
   return result;
 }

@@ -105,11 +105,6 @@ export const placeAddToListsSchema = z.object({
   listIds: z.array(z.string().uuid()).min(1).max(50),
 });
 
-export const placeAddToListsOutputSchema = z.object({
-  success: z.boolean(),
-  addedToLists: z.number().int().min(0),
-});
-
 export const placeRemoveFromListParamSchema = z.object({
   id: z.string().uuid(),
   listId: z.string().uuid(),
@@ -160,7 +155,6 @@ export const placeVisitOutputSchema = z.object({
   place: visitPlaceSchema.optional(),
 });
 
-export const placeVisitParamSchema = z.object({ id: z.string().uuid() });
 export const visitParamSchema = z.object({ visitId: z.string().uuid() });
 
 export const placeMyVisitsQuerySchema = z.object({

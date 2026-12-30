@@ -452,7 +452,7 @@ registerTool(
     outputSchema: visitDeleteOutputSchema,
     readOnly: false,
     scopes: ['places:write'],
-    resultCap: 1,
+    resultCap: 20,
     destructive: true,
     idempotent: true,
     requiresConfirmation: true,

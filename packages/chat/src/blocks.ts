@@ -39,6 +39,8 @@ export const listBlockRowSchema = z.object({
 });
 
 export const listBlockDataSchema = z.object({
+  /** What the card shows, when rows and title can't say: a later card of the same thing wins. */
+  resource: z.string().min(1).optional(),
   title: z.string().min(1),
   subtitle: z.string().min(1).optional(),
   total: blockValueSchema.optional(),

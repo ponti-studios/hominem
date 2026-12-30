@@ -427,6 +427,23 @@ describe('places MCP tools', () => {
     });
     expect(await preview?.(otherId, { visitId })).toBeNull();
 
+    // The reply carries the remaining history, so a delete must allow more than one row back.
+    const spares = [];
+    for (const title of ['Second', 'Third', 'Fourth']) {
+      const logged = toolOutput(
+        await call(ownerId, 'places_log_visit', { placeId, title, date: '2026-01-01' }),
+        visitLogOutputSchema,
+      );
+      spares.push(logged.visit?.id ?? '');
+    }
+    const trimmed = toolOutput(
+      await call(ownerId, 'places_delete_visit', { visitId: spares[0] }),
+      visitDeleteOutputSchema,
+    );
+    expect(trimmed.count).toBe(3);
+    await call(ownerId, 'places_delete_visit', { visitId: spares[1] });
+    await call(ownerId, 'places_delete_visit', { visitId: spares[2] });
+
     const deleted = toolOutput(
       await call(ownerId, 'places_delete_visit', { visitId }),
       visitDeleteOutputSchema,

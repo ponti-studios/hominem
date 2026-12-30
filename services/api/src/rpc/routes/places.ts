@@ -126,7 +126,9 @@ export const placesRoutes = new Hono<AppContext>()
     zValidator('json', placeLogVisitSchema),
     async (c) => {
       const userId = c.get('auth')!.userId;
-      return c.json(await logVisit(userId, c.req.valid('param').id, c.req.valid('json')), 201);
+      const visit = await logVisit(userId, c.req.valid('param').id, c.req.valid('json'));
+      if (!visit) throw new NotFoundError('Place');
+      return c.json(visit, 201);
     },
   )
   .get('/:id/visit-stats', zValidator('param', placeIdParamSchema), async (c) => {

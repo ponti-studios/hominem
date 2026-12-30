@@ -255,6 +255,39 @@ describe('cards a reply carries', () => {
     ]);
   });
 
+  it('replaces a list card after its first row is removed, and keeps other lists', async () => {
+    const listCard =
+      (resource: string, rows: string[]): TestTool['definition']['block'] =>
+      () => ({
+        type: 'list',
+        version: 1,
+        fallback: 'Places',
+        data: {
+          resource,
+          title: 'Coffee',
+          rows: rows.map((id) => ({ id, title: id })),
+          totalRows: rows.length,
+        },
+      });
+    const names = ['read', 'remove', 'other'];
+    const provider = scriptedProvider([
+      multipleToolCallTurn(names.map((name) => ({ name, id: `call-${name}`, arguments: '{}' }))),
+      textTurn('Done.'),
+    ]);
+    test = await ChatGenerationHarness.create({ provider });
+    test.tools.add(tool('read', { block: listCard('place-list:1', ['a', 'b']) }));
+    test.tools.add(tool('remove', { block: listCard('place-list:1', ['b']) }));
+    test.tools.add(tool('other', { block: listCard('place-list:2', ['b']) }));
+
+    const turn = await test.chat.start({ title: 'Coffee', message: 'Remove a' });
+    if (!turn.chatId) throw new Error('No chat');
+
+    expect((await assistantReply(turn.chatId))?.blocks).toMatchObject([
+      { id: 'call-remove' },
+      { id: 'call-other' },
+    ]);
+  });
+
   it('only tells the model about cards the reply will carry', async () => {
     const names = ['first', 'second', 'third', 'fourth'];
     const provider = scriptedProvider([

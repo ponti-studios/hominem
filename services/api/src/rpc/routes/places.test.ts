@@ -284,6 +284,45 @@ describe('places lists/visits', () => {
     ).toBe(0);
   });
 
+  it('hides emails from a public list viewer who is not a member', async () => {
+    type Emails = {
+      createdBy: { email: string | null };
+      users: Array<{ email: string | null }>;
+      places: Array<{ addedBy: { email: string | null } }>;
+    };
+    const emails = (list: Emails) => [
+      list.createdBy.email,
+      ...list.users.map((user) => user.email),
+      ...list.places.map((place) => place.addedBy.email),
+    ];
+    const created = await json<{ id: string }>(
+      await aliceApp.request('/lists', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: 'Open to all', isPublic: true }),
+      }),
+    );
+    await aliceApp.request(`/places/${placeId}/lists`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ listIds: [created.id] }),
+    });
+
+    const stranger = await json<Emails>(await bobApp.request(`/lists/${created.id}`));
+    expect(emails(stranger)).toEqual([null, null]);
+    const owner = await json<Emails>(await aliceApp.request(`/lists/${created.id}`));
+    expect(emails(owner)).toEqual(['alice@test.dev', 'alice@test.dev']);
+  });
+
+  it('refuses a visit to a place the viewer does not own', async () => {
+    const response = await bobApp.request(`/places/${placeId}/visits`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'Not mine', date: '2026-01-01' }),
+    });
+    expect(response.status).toBe(404);
+  });
+
   it('removes places, lists and updates list fields', async () => {
     const patched = await aliceApp.request(`/lists/${listId}`, {
       method: 'PATCH',

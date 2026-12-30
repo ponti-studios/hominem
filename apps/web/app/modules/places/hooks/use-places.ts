@@ -7,7 +7,6 @@ import type {
   LogVisitInput,
   PlaceAddToListsInput,
   PlaceCreateInput,
-  PlaceUpdateInput,
   UpdateVisitInput,
 } from '@hominem/rpc/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -37,8 +36,6 @@ const placesKeys = {
     stats: (placeId: string) => ['places', 'visits', 'stats', placeId] as const,
   },
 };
-
-export { placesKeys };
 
 function invalidatePlacesQueries(queryClient: ReturnType<typeof useQueryClient>) {
   void queryClient.invalidateQueries({ queryKey: placesKeys.places.all });
@@ -71,16 +68,6 @@ export function useCreateSavedPlace() {
   return useMutation({
     mutationFn: async (input: PlaceCreateInput) =>
       (await client.api.places.$post({ json: input })).json(),
-    onSuccess: () => invalidatePlacesQueries(queryClient),
-  });
-}
-
-export function useUpdateSavedPlace(id: string) {
-  const client = useApiClient();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: PlaceUpdateInput) =>
-      (await client.api.places[':id'].$patch({ param: { id }, json: input })).json(),
     onSuccess: () => invalidatePlacesQueries(queryClient),
   });
 }

@@ -56,6 +56,7 @@ export function placesListGetBlock(output: unknown): BlockDraft | null {
         ? `${list.name}: ${places.map((place) => place.name).join(', ')}.`
         : `${list.name} has no places yet.`,
     data: {
+      resource: `place-list:${list.id}`,
       title: list.name,
       rows: places.slice(0, MAX_LIST_ROWS).map((place) => ({
         id: place.placeId || place.id,
@@ -160,6 +161,7 @@ function myVisitsBlock(visits: VisitForBlock[], count: number): BlockDraft {
             .join(', ')}.`
         : 'No visits logged.',
     data: {
+      resource: 'place-visits',
       title: 'My visits',
       rows: visits.slice(0, MAX_LIST_ROWS).map(visitRow),
       totalRows: count,

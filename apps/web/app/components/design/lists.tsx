@@ -2,14 +2,7 @@ import { RowLink as KitRowLink } from '@ponti-studios/ui/data-display';
 import type { ComponentProps } from 'react';
 import { Link } from 'react-router';
 
-export {
-  ListItems,
-  ListPagination,
-  ListRoot,
-  ListRow,
-  ListSearch,
-  listHeadingClass,
-} from '@ponti-studios/ui/data-display';
+export { listHeadingClass } from '@ponti-studios/ui/data-display';
 
 /** App-bound list row: hands the kit row to React Router's Link. */
 export function RowLink({
