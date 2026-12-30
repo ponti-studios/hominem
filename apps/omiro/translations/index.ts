@@ -614,6 +614,8 @@ const t = {
       transcribing: 'Transcribing…',
       cancelRecordingA11y: 'Cancel recording',
       voicePaused: 'Paused',
+      pauseSpeakingA11y: 'Pause speaking',
+      resumeSpeakingA11y: 'Resume speaking',
       pauseRecordingA11y: 'Pause recording',
       resumeRecordingA11y: 'Resume recording',
       voiceListening: 'Listening…',

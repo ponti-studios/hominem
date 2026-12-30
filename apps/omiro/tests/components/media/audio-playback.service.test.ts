@@ -88,6 +88,7 @@ describe('audio playback', () => {
     expect(setAudioModeAsync).toHaveBeenCalledWith({
       allowsRecording: false,
       playsInSilentMode: true,
+      shouldPlayInBackground: true,
     });
     expect(order).toEqual(['setAudioModeAsync', 'createAudioPlayer', 'play']);
     expect(players[0]?.source.uri).toBe('http://x/a.mp3');
@@ -206,6 +207,11 @@ describe('streamed speech', () => {
     await flush();
 
     expect(setAudioModeAsync).toHaveBeenCalledOnce();
+    expect(setAudioModeAsync).toHaveBeenCalledWith({
+      allowsRecording: false,
+      playsInSilentMode: true,
+      shouldPlayInBackground: true,
+    });
     expect(order).toEqual(['setAudioModeAsync', 'createAudioPlayer', 'play']);
     expect(getPlaybackSnapshot()).toEqual({
       activeMessageId: `speech:${currentGeneration}`,

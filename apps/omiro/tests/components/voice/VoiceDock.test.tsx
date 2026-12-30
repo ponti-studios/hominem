@@ -123,6 +123,38 @@ describe('VoiceDock', () => {
     expect(onStop).toHaveBeenCalledTimes(1);
   });
 
+  it('offers pause and resume while speaking, and labels the paused state', () => {
+    const onTogglePause = vi.fn();
+    const { rerender } = render(
+      <VoiceDock state="speaking" onStop={vi.fn()} onTogglePause={onTogglePause} />,
+    );
+
+    const pause = screen.getByTestId('voice-dock-pause');
+    expect(pause.getAttribute('aria-label')).toBe('Pause speaking');
+    expect(screen.getByTestId('icon-pause.fill')).toBeTruthy();
+    fireEvent.click(pause);
+    expect(onTogglePause).toHaveBeenCalledTimes(1);
+
+    rerender(<VoiceDock state="speaking" paused onStop={vi.fn()} onTogglePause={onTogglePause} />);
+    expect(screen.getByText('Paused')).toBeTruthy();
+    expect(screen.getByTestId('voice-dock-orb').getAttribute('data-state')).toBe('idle');
+    expect(screen.getByTestId('voice-dock-pause').getAttribute('aria-label')).toBe(
+      'Resume speaking',
+    );
+    expect(screen.getByTestId('icon-play.fill')).toBeTruthy();
+    expect(screen.getByTestId('voice-dock-stop').getAttribute('aria-label')).toBe('Stop speaking');
+  });
+
+  it('does not offer pause outside speaking or without a handler', () => {
+    const { rerender } = render(
+      <VoiceDock state="thinking" onStop={vi.fn()} onTogglePause={vi.fn()} />,
+    );
+    expect(screen.queryByTestId('voice-dock-pause')).toBeNull();
+
+    rerender(<VoiceDock state="speaking" onStop={vi.fn()} />);
+    expect(screen.queryByTestId('voice-dock-pause')).toBeNull();
+  });
+
   it('announces each state to VoiceOver as the dock changes', () => {
     announce.mockClear();
     const { rerender } = render(<VoiceDock state="listening" onStop={vi.fn()} />);

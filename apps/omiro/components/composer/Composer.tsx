@@ -10,6 +10,7 @@ import {
   getPlaybackSnapshot,
   stopAudioReply,
   subscribePlayback,
+  toggleAudioPause,
 } from '~/components/media/audio-playback.service';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { rowMotion, transition } from '~/components/theme/motion';
@@ -122,6 +123,7 @@ function ComposerVoiceSlot({
   fields,
   isRecording,
   isTranscribing,
+  isPaused,
   sendsVoice,
   voice,
 }: {
@@ -129,6 +131,7 @@ function ComposerVoiceSlot({
   fields: ReactNode;
   isRecording: boolean;
   isTranscribing: boolean;
+  isPaused: boolean;
   sendsVoice: boolean;
   voice: VoiceController;
 }) {
@@ -137,6 +140,7 @@ function ComposerVoiceSlot({
       <Animated.View entering={transition.fadeIn} exiting={transition.fadeOut} key="voice-dock">
         <VoiceDock
           state={dockState}
+          paused={dockState === 'speaking' && isPaused}
           onStop={() => {
             if (dockState === 'speaking') {
               stopAudioReply();
@@ -147,6 +151,7 @@ function ComposerVoiceSlot({
           onCancel={() => {
             void voice.cancelVoiceRecording();
           }}
+          onTogglePause={dockState === 'speaking' ? toggleAudioPause : undefined}
         />
       </Animated.View>
     );
@@ -505,6 +510,7 @@ function ComposerContent(props: ComposerProps) {
               submissionIsSubmitting={submission.isSubmitting}
               wrap={wrap}
             />
+            isPaused={Boolean(playback.paused)}
             isRecording={isRecording}
             isTranscribing={isTranscribing}
             sendsVoice={sendsVoice}

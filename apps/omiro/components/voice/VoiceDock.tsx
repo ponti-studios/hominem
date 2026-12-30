@@ -14,9 +14,17 @@ interface VoiceDockProps {
   state: VoiceDockState;
   onStop: () => void;
   onCancel?: () => void;
+  paused?: boolean;
+  onTogglePause?: () => void;
 }
 
-export function VoiceDock({ state, onStop, onCancel }: VoiceDockProps) {
+export function VoiceDock({
+  state,
+  onStop,
+  onCancel,
+  paused = false,
+  onTogglePause,
+}: VoiceDockProps) {
   const { primary, primaryForeground, foreground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     stop: {
@@ -36,15 +44,21 @@ export function VoiceDock({ state, onStop, onCancel }: VoiceDockProps) {
     },
   }));
   const isThinking = state === 'thinking';
-  const label = {
-    listening: t.inboxComposer.composer.voiceListening,
-    thinking: t.inboxComposer.composer.voiceThinking,
-    speaking: t.inboxComposer.composer.voiceSpeaking,
-  }[state];
+  const isPaused = state === 'speaking' && paused;
+  const label = isPaused
+    ? t.inboxComposer.composer.voicePaused
+    : {
+        listening: t.inboxComposer.composer.voiceListening,
+        thinking: t.inboxComposer.composer.voiceThinking,
+        speaking: t.inboxComposer.composer.voiceSpeaking,
+      }[state];
   const stopLabel =
     state === 'speaking'
       ? t.inboxComposer.composer.stopSpeakingA11y
       : t.inboxComposer.composer.sendVoiceA11y;
+  const pauseLabel = isPaused
+    ? t.inboxComposer.composer.resumeSpeakingA11y
+    : t.inboxComposer.composer.pauseSpeakingA11y;
 
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(label);
@@ -52,7 +66,12 @@ export function VoiceDock({ state, onStop, onCancel }: VoiceDockProps) {
 
   return (
     <Row align="center" gap={12} paddingLeft={14} testID="voice-dock">
-      <VoiceOrb size={36} state={state} testID="voice-dock-orb" tint={primary} />
+      <VoiceOrb
+        size={36}
+        state={isPaused ? 'idle' : state}
+        testID="voice-dock-orb"
+        tint={primary}
+      />
       <AppText fill variant="callout" accessibilityLiveRegion="polite">
         {label}
       </AppText>
@@ -65,6 +84,17 @@ export function VoiceDock({ state, onStop, onCancel }: VoiceDockProps) {
           testID="voice-dock-cancel"
         >
           <AppIcon name="xmark" size={16} tintColor={foreground} />
+        </Pressable>
+      ) : null}
+      {state === 'speaking' && onTogglePause ? (
+        <Pressable
+          accessibilityLabel={pauseLabel}
+          accessibilityRole="button"
+          onPress={onTogglePause}
+          style={styles.cancel}
+          testID="voice-dock-pause"
+        >
+          <AppIcon name={isPaused ? 'play.fill' : 'pause.fill'} size={16} tintColor={foreground} />
         </Pressable>
       ) : null}
       <Pressable
