@@ -43,6 +43,20 @@ export const listMemoriesOutputSchema = z.object({
   memories: z.array(memorySummarySchema),
 });
 
+// ── GET /api/memory/ids ──────────────────────────────────────────────
+
+export const listMemoryStampsInputSchema = z.object({
+  limit: z
+    .preprocess(numericString, z.number().int().min(1).max(5000).optional())
+    .describe('Ids per page, from 1 to 5000. Defaults to 1000.'),
+  cursor: z
+    .string()
+    .min(1)
+    .max(512)
+    .optional()
+    .describe('The `next` cursor from the previous page.'),
+});
+
 // ── GET /api/memory (paged, for apps that keep their own copy) ───────
 
 export const listMemoriesPageInputSchema = z.object({
@@ -78,6 +92,7 @@ export const listMemoriesPageOutputSchema = z.object({
 
 export const listMemoryStampsOutputSchema = z.object({
   memories: z.array(z.object({ id: z.string(), updatedAt: z.string() })),
+  next: z.string().nullable(),
   serverTime: z.string(),
 });
 

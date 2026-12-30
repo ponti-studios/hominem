@@ -56,6 +56,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+export function decodePageCursor(cursor: string, spec: CursorSpec<['uuid']>): [string];
 export function decodePageCursor(
   cursor: string,
   spec: CursorSpec<['nullableDate', 'nullableDate', 'uuid']>,

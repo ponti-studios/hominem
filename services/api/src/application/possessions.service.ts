@@ -73,6 +73,9 @@ const classifyUpdate = (
   return 'updated';
 };
 
+const POSSESSIONS_PAGE_DEFAULT = 100;
+
+/** One page, newest first. Ask for the next with `offset`; a short page is the last one. */
 export async function listPossessions(
   userId: string,
   query: PossessionListQuery,
@@ -82,7 +85,7 @@ export async function listPossessions(
     ...(query.status.length ? { statuses: query.status } : {}),
     ...(query.archived ? { archived: query.archived === 'true' } : {}),
     ...(query.containerId ? { containerId: query.containerId } : {}),
-    ...(query.limit ? { limit: query.limit } : {}),
+    limit: query.limit ?? POSSESSIONS_PAGE_DEFAULT,
     ...(query.offset ? { offset: query.offset } : {}),
   });
 }

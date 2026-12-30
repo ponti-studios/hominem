@@ -36,7 +36,8 @@ const fileSchema = z.object({
 });
 
 export const listFilesOutputSchema = z.object({
-  files: z.array(fileSchema),
+  // A list leaves out each file's text; only an upload sends it back.
+  files: z.array(fileSchema.omit({ content: true, textContent: true })),
   count: z.number().int().min(0),
   nextCursor: z.string().nullable(),
 });

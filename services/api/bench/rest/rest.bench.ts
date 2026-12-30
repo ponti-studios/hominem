@@ -527,7 +527,7 @@ describe('REST/DB performance benchmarks', () => {
           iterations: 10,
           warmup: 2,
           payload: (result) => Buffer.byteLength(JSON.stringify(result)),
-          notes: 'repository default limit returns 1000 of 2000; 1000 image DTOs signed',
+          notes: 'default page returns 100 of 2000 with their image DTOs signed',
         },
       );
     } finally {
@@ -549,12 +549,17 @@ describe('REST/DB performance benchmarks', () => {
          FROM generate_series(1, 50000) g`,
         [userId],
       );
-      await runBench('memory ids/stamps (50k memories)', 'memory', () => listMemoryStamps(userId), {
-        iterations: 10,
-        warmup: 2,
-        payload: (result) => Buffer.byteLength(JSON.stringify(result)),
-        notes: 'databaseTime() + one listStamps query',
-      });
+      await runBench(
+        'memory ids/stamps (first page of 50k memories)',
+        'memory',
+        () => listMemoryStamps(userId),
+        {
+          iterations: 10,
+          warmup: 2,
+          payload: (result) => Buffer.byteLength(JSON.stringify(result)),
+          notes: 'databaseTime() + one listStamps query',
+        },
+      );
     } finally {
       await dropUser(userId);
     }

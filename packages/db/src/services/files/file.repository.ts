@@ -87,7 +87,22 @@ function deriveFileType(mimetype: string): FileRecord['type'] {
   return 'unknown';
 }
 
-function toFileRecord(row: FileRow): FileRecord {
+/** What a list of files reads: everything but the file's text, which can be 100KB a row. */
+const FILE_LIST_COLUMNS = [
+  'id',
+  'ownerUserid',
+  'originalName',
+  'mimetype',
+  'size',
+  'url',
+  'metadata',
+  'createdat',
+] as const;
+
+function toFileRecord(
+  row: Pick<FileRow, (typeof FILE_LIST_COLUMNS)[number]> &
+    Partial<Pick<FileRow, 'content' | 'textContent'>>,
+): FileRecord {
   return {
     id: row.id,
     userId: row.ownerUserid,
@@ -126,7 +141,10 @@ export const FileRepository = {
       ? decodePageCursor(opts.cursor, { route: 'files', filter: '', keys: ['timestamp', 'uuid'] })
       : null;
 
-    let query = handle.selectFrom('app.files').selectAll().where('ownerUserid', '=', userId);
+    let query = handle
+      .selectFrom('app.files')
+      .select(FILE_LIST_COLUMNS)
+      .where('ownerUserid', '=', userId);
 
     if (cursor) {
       const [createdAt, id] = cursor;

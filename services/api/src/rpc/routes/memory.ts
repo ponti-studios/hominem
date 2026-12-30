@@ -10,6 +10,7 @@ import {
 } from '../../application/memory.service';
 import {
   listMemoriesPageInputSchema,
+  listMemoryStampsInputSchema,
   MemoryParamSchema,
   rememberInputSchema,
   UpdateMemoryInputSchema,
@@ -26,8 +27,8 @@ export const memoryRoutes = new Hono<AppContext>()
     const page = await listMemoriesPage(userId, c.req.valid('query'));
     return c.json({ ...page, memories: page.memories.map(toMemoryDto) });
   })
-  .get('/ids', async (c) => {
-    return c.json(await listMemoryStamps(c.get('auth')!.userId));
+  .get('/ids', zValidator('query', listMemoryStampsInputSchema), async (c) => {
+    return c.json(await listMemoryStamps(c.get('auth')!.userId, c.req.valid('query')));
   })
   .post('/', zValidator('json', rememberInputSchema), async (c) => {
     const result = await rememberMemory(c.get('auth')!.userId, c.req.valid('json'));

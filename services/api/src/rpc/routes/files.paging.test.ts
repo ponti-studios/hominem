@@ -152,6 +152,17 @@ describe('GET /files paging', () => {
     expect(page.page.files.find((file) => file.id === rowId(11))?.type).toBe('document');
   });
 
+  it('leaves each file’s text out of a list', async () => {
+    await pool.query(`UPDATE app.files SET text_content = 'secret text' WHERE owner_userid = $1`, [
+      userId,
+    ]);
+
+    const body = await (await app.request('/files')).text();
+
+    expect(parsePage(JSON.parse(body)).ids.length).toBeGreaterThan(0);
+    expect(body).not.toContain('secret text');
+  });
+
   it('never returns another owner’s files', async () => {
     const page = await readPage('/files');
     expect(page.ids).not.toContain(rowId(12));
