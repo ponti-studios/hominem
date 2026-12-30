@@ -1,12 +1,13 @@
-// What streaming one reply costs web in markdown work: the chat route re-renders the whole reply
-// through remark-gfm and rehype-highlight on every delta. Server-renders with the same plugins, so
-// it measures parse and highlight, not DOM updates.
+// What streaming one reply costs web in markdown work, through remark-gfm and rehype-highlight:
+// `totalMs` re-renders the whole reply on every delta, `blocksTotalMs` renders only the blocks
+// that changed, as the chat route does. Server-renders, so it leaves out DOM updates.
 //
 //   node apps/web/bench/chat-markdown.mjs
 import { realpathSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
+const { splitMarkdownBlocks } = await import('../app/lib/markdown-blocks.ts');
 const web = createRequire(new URL('../package.json', import.meta.url));
 const assistant = createRequire(
   realpathSync(
@@ -49,7 +50,11 @@ const DELTA_CHARS = 16;
 for (let i = 0; i < 300; i++) render(section);
 
 const rows = [1, 2, 4, 8].map((kb) => {
-  const reply = section.repeat(Math.ceil((kb * 1024) / section.length)).slice(0, kb * 1024);
+  const reply = Array.from({ length: Math.ceil((kb * 1024) / section.length) }, (_, n) =>
+    section.replaceAll('Plan', `Plan ${n}`).replaceAll('sum', `sum${n}`),
+  )
+    .join('')
+    .slice(0, kb * 1024);
   let slowest = 0;
   const startedAt = performance.now();
   for (let end = DELTA_CHARS; end <= reply.length; end += DELTA_CHARS) {
@@ -57,10 +62,22 @@ const rows = [1, 2, 4, 8].map((kb) => {
     render(reply.slice(0, end));
     slowest = Math.max(slowest, performance.now() - from);
   }
+  const totalMs = Math.round(performance.now() - startedAt);
+  const rendered = new Set();
+  const blocksStartedAt = performance.now();
+  for (let end = DELTA_CHARS; end <= reply.length; end += DELTA_CHARS) {
+    for (const block of splitMarkdownBlocks(reply.slice(0, end))) {
+      if (rendered.has(block)) continue;
+      render(block);
+      rendered.add(block);
+    }
+  }
+  const blocksTotalMs = Math.round(performance.now() - blocksStartedAt);
   return {
     replyKB: kb,
     deltas: Math.floor(reply.length / DELTA_CHARS),
-    totalMs: Math.round(performance.now() - startedAt),
+    totalMs,
+    blocksTotalMs,
     slowestRenderMs: Number(slowest.toFixed(1)),
   };
 });

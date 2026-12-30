@@ -12,7 +12,6 @@ import {
   type ThreadMessageLike,
   type ToolCallMessagePartProps,
 } from '@assistant-ui/react';
-import { MarkdownTextPrimitive } from '@assistant-ui/react-markdown';
 import {
   chatMessageFilesSchema,
   chatMessageToolCallsSchema,
@@ -22,8 +21,6 @@ import { ArrowUp, Brain, Menu, Square } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouteLoaderData } from 'react-router';
-import rehypeHighlight from 'rehype-highlight';
-import remarkGfm from 'remark-gfm';
 import { z } from 'zod';
 
 import { ToolCall } from '~/components/assistant-ui/elements/tool-call';
@@ -38,7 +35,7 @@ import { ChatConversationMenu } from '~/components/chat/chat-conversation-menu';
 import { ChatMessageCopy } from '~/components/chat/chat-message-copy';
 import { useChatShell } from '~/components/chat/chat-shell-context';
 import { ChatConversationLoading, ChatLoadError } from '~/components/chat/chat-state';
-import { CodeHeader } from '~/components/chat/code-header';
+import { MarkdownReply } from '~/components/chat/markdown-reply';
 import { ReplyBlocks } from '~/components/chat/reply-blocks';
 import { useSpokenReply } from '~/components/chat/spoken-reply';
 import { useSpeechInput } from '~/components/chat/use-speech-input';
@@ -48,9 +45,6 @@ import { createChatAttachmentAdapter } from '~/lib/chat-attachments';
 import { createChatAdapter } from '~/lib/chat-spike';
 import type { loader as rootLoader } from '~/root';
 
-const markdownPlugins = [remarkGfm];
-const htmlPlugins = [rehypeHighlight];
-const markdownComponents = { CodeHeader };
 const EMPTY_PROMPTS = [
   'How did this month go?',
   'What did I spend on groceries?',
@@ -619,13 +613,7 @@ function ChatThread({
                       {({ part }) => {
                         if (part.type === 'text') {
                           return message.role === 'assistant' ? (
-                            <MarkdownTextPrimitive
-                              className="chat-markdown"
-                              components={markdownComponents}
-                              rehypePlugins={htmlPlugins}
-                              remarkPlugins={markdownPlugins}
-                              smooth={false}
-                            />
+                            <MarkdownReply />
                           ) : (
                             <MessagePartPrimitive.Text />
                           );
