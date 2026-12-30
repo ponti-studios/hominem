@@ -56,7 +56,7 @@ vi.mock('../../env', () => ({
   },
 }));
 vi.mock('../../application/credit.runtime', () => ({
-  personInCreditMode: async () => more.inCreditMode.value,
+  personInCreditMode: () => more.inCreditMode.value,
   stripeProblem: () => null,
   stripeClient: () => more.stripe,
   creditDeps: () => ({

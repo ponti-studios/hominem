@@ -10,7 +10,7 @@ import { errorHaptic, successHaptic, tapHaptic } from '~/services/auth/auth-hapt
 import { useAuth } from '~/services/auth/auth-provider';
 import { useSignInHold } from '~/services/auth/sign-in-hold';
 import { useLoginFlow } from '~/services/auth/use-login-flow';
-import { posthog } from '~/services/posthog';
+import { trackEvent } from '~/services/observability';
 import t from '~/translations';
 
 const CODE_LENGTH = 6;
@@ -29,18 +29,18 @@ function AuthScreen() {
     verifyEmailOtp,
     linkEmail,
     linkToken,
-    onLinkOpened: useCallback(() => posthog.capture('auth_verify_link_opened'), []),
+    onLinkOpened: useCallback(() => trackEvent('auth_verify_link_opened'), []),
   });
 
   const isCode = flow.step === 'code';
 
   useEffect(() => {
-    posthog.capture('auth_screen_viewed');
+    trackEvent('auth_screen_viewed');
   }, []);
 
   useEffect(() => {
     if (isCode) {
-      posthog.capture('auth_verify_screen_viewed');
+      trackEvent('auth_verify_screen_viewed');
     }
   }, [isCode]);
 
@@ -57,11 +57,11 @@ function AuthScreen() {
   }, [flow.succeeded]);
 
   const handleSendCode = useCallback(() => {
-    posthog.capture('auth_send_code_pressed');
+    trackEvent('auth_send_code_pressed');
     tapHaptic();
     void flow.sendCode().then((result) => {
       if (result === 'invalid') {
-        posthog.capture('auth_email_invalid');
+        trackEvent('auth_email_invalid');
       }
       if (result !== 'sent') {
         errorHaptic();
@@ -70,14 +70,14 @@ function AuthScreen() {
   }, [flow]);
 
   const handleChangeEmail = useCallback(() => {
-    posthog.capture('auth_change_email_pressed');
+    trackEvent('auth_change_email_pressed');
     flow.changeEmail();
   }, [flow]);
 
   const handleCodeChange = useCallback(
     (value: string) => {
       if (value.length === CODE_LENGTH) {
-        posthog.capture('auth_verify_pressed');
+        trackEvent('auth_verify_pressed');
       }
       flow.setCode(value);
     },

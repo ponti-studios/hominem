@@ -82,7 +82,6 @@
     "mammoth": "^1.13.0",
     "pdf2json": "catalog:",
     "pg": "catalog:",
-    "posthog-node": "^5.56.2",
     "qrcode": "1.5.4",
     "react": "catalog:",
     "react-dom": "catalog:",

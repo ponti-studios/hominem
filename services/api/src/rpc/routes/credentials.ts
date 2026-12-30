@@ -39,7 +39,7 @@ async function credentialDeps(user?: {
     capUsd: env.THAMES_MONTHLY_CAP_USD,
     log: (event, fields) => logger.error(event, fields),
     // Only a person the credit flag lets in is given the balance rules.
-    ...(user && (await personInCreditMode(user)) ? { credit: creditDeps() ?? undefined } : {}),
+    ...(user && personInCreditMode(user) ? { credit: creditDeps() ?? undefined } : {}),
   };
 }
 
