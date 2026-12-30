@@ -110,7 +110,9 @@ export function createChatAdapter(
             responseModality,
           });
       const tools = new Map<string, ToolCallMessagePart>();
-      const updates: { state: GenerationClientState; tools: ToolCallMessagePart[] }[] = [];
+      // Only the newest is kept: each update carries the whole reply so far, so rendering the ones
+      // that queued up behind a slow render would be wasted work.
+      let pending: { state: GenerationClientState; tools: ToolCallMessagePart[] } | undefined;
       let wake: (() => void) | undefined;
       let finished = false;
       let failure: unknown;
@@ -149,7 +151,7 @@ export function createChatAdapter(
             }
           }
         }
-        updates.push({ state, tools: [...tools.values()] });
+        pending = { state, tools: [...tools.values()] };
         notify();
       });
       const cancel = () => {
@@ -174,15 +176,15 @@ export function createChatAdapter(
         },
       );
       try {
-        while (!finished || updates.length) {
-          if (!updates.length) {
+        while (!finished || pending) {
+          if (!pending) {
             await new Promise<void>((resolve) => {
               wake = resolve;
             });
             continue;
           }
-          const update = updates.shift();
-          if (!update) continue;
+          const update = pending;
+          pending = undefined;
           const { state } = update;
           if (update.tools.length || state.text) {
             yield {
