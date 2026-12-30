@@ -5,6 +5,7 @@ import spendingChart from '@hominem/chat/fixtures/blocks/spending-chart.json';
 import travelTimeline from '@hominem/chat/fixtures/blocks/travel-timeline.json';
 import unknownType from '@hominem/chat/fixtures/blocks/unknown-type.json';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import { ReplyBlocks } from './reply-blocks';
@@ -68,6 +69,38 @@ describe('ReplyBlocks', () => {
     expect(screen.getByText('Nothing to show yet.')).toBeDefined();
   });
 
+  it('renders list rows with an internal href as clickable links', () => {
+    render(
+      <MemoryRouter>
+        <ReplyBlocks
+          blocks={[
+            {
+              type: 'list',
+              version: 1,
+              id: 'accounts',
+              fallback: 'Finance accounts: Starling Bank.',
+              data: {
+                title: 'Accounts',
+                rows: [
+                  {
+                    id: 'acct-1',
+                    title: 'Starling Bank',
+                    subtitle: 'checking',
+                    href: '/finance/accounts/acct-1',
+                    value: { kind: 'money', amount: 1250.5, currency: 'GBP' },
+                  },
+                ],
+              },
+            },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+
+    const link = screen.getByRole('link', { name: /Starling Bank/ });
+    expect(link.getAttribute('href')).toBe('/finance/accounts/acct-1');
+  });
+
   it('groups list rows under their group heading', () => {
     render(
       <ReplyBlocks
@@ -79,6 +112,7 @@ describe('ReplyBlocks', () => {
             fallback: 'Two Weeks in Europe: Borough Market.',
             data: {
               title: 'Places lists',
+              subtitle: 'A subtitle that should not render',
               rows: [
                 {
                   id: 'list-1:place-1',
@@ -95,5 +129,6 @@ describe('ReplyBlocks', () => {
 
     expect(screen.getByText('Two Weeks in Europe')).toBeDefined();
     expect(screen.getByText('Borough Market')).toBeDefined();
+    expect(screen.queryByText('A subtitle that should not render')).toBeNull();
   });
 });

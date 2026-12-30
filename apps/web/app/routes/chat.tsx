@@ -38,11 +38,17 @@ import { ChatConversationLoading, ChatLoadError } from '~/components/chat/chat-s
 import { MarkdownReply } from '~/components/chat/markdown-reply';
 import { ReplyBlocks } from '~/components/chat/reply-blocks';
 import { useSpokenReply } from '~/components/chat/spoken-reply';
+import { ToolApprovalCard } from '~/components/chat/tool-approval-card';
 import { useSpeechInput } from '~/components/chat/use-speech-input';
 import { VoiceDock, VoiceListeningPanel, VoiceMicButton } from '~/components/chat/voice-ui';
 import { PageContainer } from '~/components/design/page-container';
 import { createChatAttachmentAdapter } from '~/lib/chat-attachments';
-import { createChatAdapter } from '~/lib/chat-spike';
+import {
+  createChatAdapter,
+  respondToToolConfirmation,
+  type PendingToolApproval,
+  type PendingToolConfirmation,
+} from '~/lib/chat-spike';
 import type { loader as rootLoader } from '~/root';
 
 const EMPTY_PROMPTS = [
@@ -141,6 +147,25 @@ async function loadChatMessages(baseUrl: string, chatId: string): Promise<ChatMe
     offset += 100;
   }
   return all;
+}
+
+function findPendingToolConfirmation(
+  messages: readonly ChatMessageRecord[],
+): PendingToolConfirmation | undefined {
+  for (const message of [...messages].reverse()) {
+    if (message.role !== 'assistant') continue;
+    const call = message.toolCalls?.find((toolCall) => toolCall.confirmationStatus === 'pending');
+    if (!call) continue;
+    return {
+      messageId: message.id,
+      toolCallId: call.toolCallId,
+      toolName: call.toolName,
+      args: z.record(z.string(), z.json()).parse(call.args),
+      argsText: JSON.stringify(call.args),
+      preview: call.preview ?? null,
+    };
+  }
+  return undefined;
 }
 
 function toThreadMessages(all: readonly ChatMessageRecord[], baseUrl: string): ThreadMessageLike[] {
@@ -264,10 +289,23 @@ function ChatSession({
   onAccepted: (id: string) => void;
 }) {
   const [data, setData] = useState<
-    { messages: ThreadMessageLike[]; blocks: ReplyBlocksIndex } | undefined
-  >(chatId ? undefined : { messages: [], blocks: EMPTY_REPLY_BLOCKS });
+    | {
+        messages: ThreadMessageLike[];
+        blocks: ReplyBlocksIndex;
+        pendingConfirmation?: PendingToolConfirmation;
+      }
+    | undefined
+  >(
+    chatId
+      ? undefined
+      : { messages: [], blocks: EMPTY_REPLY_BLOCKS, pendingConfirmation: undefined },
+  );
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const reload = useCallback(() => {
+    setData(undefined);
+    setRetry((value) => value + 1);
+  }, []);
   useEffect(() => {
     if (!chatId) return;
     let cancelled = false;
@@ -276,7 +314,11 @@ function ChatSession({
       try {
         const all = await loadChatMessages(baseUrl, chatId!);
         if (!cancelled) {
-          setData({ messages: toThreadMessages(all, baseUrl), blocks: indexReplyBlocks(all) });
+          setData({
+            messages: toThreadMessages(all, baseUrl),
+            blocks: indexReplyBlocks(all),
+            pendingConfirmation: findPendingToolConfirmation(all),
+          });
         }
       } catch {
         if (!cancelled) setError(true);
@@ -303,7 +345,9 @@ function ChatSession({
       chatId={chatId}
       initialMessages={data.messages}
       initialBlocks={data.blocks}
+      pendingConfirmation={data.pendingConfirmation}
       onAccepted={onAccepted}
+      onReload={reload}
     />
   );
 }
@@ -405,17 +449,24 @@ function ChatThread({
   chatId,
   initialMessages,
   initialBlocks,
+  pendingConfirmation,
   onAccepted,
+  onReload,
 }: {
   baseUrl: string;
   chatId?: string;
   initialMessages: ThreadMessageLike[];
   initialBlocks: ReplyBlocksIndex;
+  pendingConfirmation?: PendingToolConfirmation;
   onAccepted: (id: string) => void;
+  onReload: () => void;
 }) {
   const voiceTurn = useRef(false);
   const [brainDumpOpen, setBrainDumpOpen] = useState(false);
   const [generationActive, setGenerationActive] = useState(false);
+  const [liveApproval, setLiveApproval] = useState<PendingToolApproval | null>(null);
+  const [approvalBusy, setApprovalBusy] = useState(false);
+  const [approvalError, setApprovalError] = useState<string | null>(null);
   const [voiceMode, setVoiceMode] = useState(false);
   const [acceptedChatId, setAcceptedChatId] = useState<string>();
   const [usageRevision, setUsageRevision] = useState(0);
@@ -461,7 +512,8 @@ function ChatThread({
     [spoken.onEvent, spoken.cancel, spoken.stop],
   );
   const adapter = useMemo(
-    () => createChatAdapter(baseUrl, chatId, handleAccepted, speech, handleRunChange),
+    () =>
+      createChatAdapter(baseUrl, chatId, handleAccepted, speech, handleRunChange, setLiveApproval),
     [baseUrl, chatId, handleAccepted, handleRunChange, speech],
   );
   const attachmentAdapter = useMemo(() => createChatAttachmentAdapter({ baseUrl }), [baseUrl]);
@@ -507,6 +559,41 @@ function ChatThread({
     spoken.stop(generationActive ? 'cancelled' : 'stopped');
     if (generationActive) runtime.thread.composer.cancel();
   };
+  const answerPersistedApproval = useCallback(
+    async (approved: boolean) => {
+      if (!chatId || !pendingConfirmation) return;
+      setApprovalBusy(true);
+      setApprovalError(null);
+      try {
+        await respondToToolConfirmation({
+          baseUrl,
+          chatId,
+          confirmation: pendingConfirmation,
+          approved,
+        });
+        onReload();
+      } catch (error) {
+        setApprovalError(
+          error instanceof Error ? error.message : 'Could not answer the tool confirmation.',
+        );
+        setApprovalBusy(false);
+      }
+    },
+    [baseUrl, chatId, onReload, pendingConfirmation],
+  );
+  const persistedApproval = useMemo<PendingToolApproval | null>(
+    () =>
+      pendingConfirmation
+        ? {
+            ...pendingConfirmation,
+            respond: (approved) => {
+              void answerPersistedApproval(approved);
+            },
+          }
+        : null,
+    [answerPersistedApproval, pendingConfirmation],
+  );
+  const shownApproval = liveApproval ?? persistedApproval;
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <PageContainer
@@ -618,8 +705,19 @@ function ChatThread({
                             <MessagePartPrimitive.Text />
                           );
                         }
-                        if (part.type === 'tool-call')
+                        if (part.type === 'tool-call') {
+                          if (shownApproval && part.toolCallId === shownApproval.toolCallId) {
+                            return (
+                              <ToolApprovalCard
+                                approval={shownApproval}
+                                disabled={approvalBusy}
+                                error={persistedApproval ? approvalError : null}
+                                key={shownApproval.toolCallId}
+                              />
+                            );
+                          }
                           return part.toolUI ?? <ToolCallView {...part} />;
+                        }
                         if (part.type === 'file') {
                           const label = part.filename ?? 'Attachment';
                           if (part.mimeType.startsWith('image/'))

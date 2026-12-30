@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import { NotFoundError } from '@hominem/db/errors';
+
 import {
   acceptInviteForOwner,
   createInvite,
@@ -9,13 +11,14 @@ import {
   deleteList,
   getInvitesByList,
   getListById,
+  getListByName,
   getReceivedInvitesForOwner,
   getSentInvites,
   listLists,
   listsContainingPlace,
   previewInvite,
   removeCollaborator,
-  updateList,
+  updateListSummary,
 } from '../../application/place-lists.service';
 import {
   addPlaceToLists,
@@ -93,11 +96,31 @@ import {
 } from '../../schemas/places-mcp.schema';
 import { registerTool } from '../tool-registry';
 import {
+  placeCreateBlock,
+  placeDeleteVisitBlock,
+  placeRemoveFromListBlock,
+  placeVisitBlock,
   placesListGetBlock,
-  placesListsBlock,
   placesMyVisitsBlock,
   savedPlacesBlock,
 } from './places-blocks';
+
+async function visitWithPlace(ownerUserId: string, visit: Awaited<ReturnType<typeof logVisit>>) {
+  if (!visit) return null;
+  const place = await getPlaceById(ownerUserId, visit.placeId);
+  if (!place) return visit;
+  return {
+    ...visit,
+    place: {
+      id: place.id,
+      name: place.name,
+      address: place.address,
+      latitude: place.latitude,
+      longitude: place.longitude,
+      imageUrl: place.imageUrl,
+    },
+  };
+}
 
 // ── Places ──────────────────────────────────────────────────────────
 
@@ -159,29 +182,44 @@ registerTool(
     name: 'places_create',
     title: 'Save a Places place',
     description:
-      "Saves a place by name and optional address (or updates the existing one when a known Google Maps id matches) in the user's Places places, optionally adding it to lists.",
+      "Saves a place by name and optional address (or updates the existing one when a known Google Maps id matches) in the user's Places places, optionally adding it to lists by id or exact name.",
     inputSchema: placeCreateInputSchema,
     outputSchema: placeCreateOutputSchema,
     readOnly: false,
     scopes: ['places:write'],
-    resultCap: 1,
+    resultCap: 200,
     destructive: false,
     idempotent: true,
     standaloneWrite: true,
+    block: placeCreateBlock,
     guidance: {
       whenToUse:
-        'The user asks to save, bookmark or add a place by name and address, or to update a known place.',
+        'The user asks to save, bookmark or add a place by name and address, or to update a known place. Pass the list name directly in listNames when adding it to a named list.',
       whenNotToUse:
         'Do not create or update a place when the user only asked to view it, or without a name.',
-      produces: ['place id', 'saved place'],
+      produces: ['place id', 'saved place', 'updated lists'],
     },
   },
-  async (ownerUserId, input) => ({
-    place: await createPlace(ownerUserId, {
-      ...input,
-      googleMapsId: input.googleMapsId ?? `manual-${randomUUID()}`,
-    }),
-  }),
+  async (ownerUserId, input) => {
+    const { listNames, ...placeInput } = input;
+    const resolved = await Promise.all(
+      (listNames ?? []).map(async (name) => {
+        const list = await getListByName(ownerUserId, name);
+        if (!list) throw new NotFoundError(`List "${name}"`);
+        return list.id;
+      }),
+    );
+    const listIds = [...new Set([...(placeInput.listIds ?? []), ...resolved])];
+    const place = await createPlace(ownerUserId, {
+      ...placeInput,
+      googleMapsId: placeInput.googleMapsId ?? `manual-${randomUUID()}`,
+      ...(listIds.length > 0 ? { listIds } : {}),
+    });
+    const lists = (await Promise.all(listIds.map((id) => getListById(ownerUserId, id)))).filter(
+      (list): list is NonNullable<typeof list> => list !== null,
+    );
+    return { place, ...(lists.length > 0 ? { lists } : {}) };
+  },
 );
 
 registerTool(
@@ -279,7 +317,8 @@ registerTool(
   {
     name: 'places_remove_from_list',
     title: 'Remove place from a Places list',
-    description: 'Removes a place from one list. Returns false when the place is not on the list.',
+    description:
+      'Removes a saved place from one Places list. Does not delete logged visits. Returns false when the place is not on the list.',
     inputSchema: placeRemoveFromListInputSchema,
     outputSchema: placeRemoveFromListOutputSchema,
     readOnly: false,
@@ -288,15 +327,13 @@ registerTool(
     destructive: true,
     idempotent: true,
     requiresConfirmation: true,
+    block: placeRemoveFromListBlock,
     guidance: {
       whenToUse:
-        'Place and list ids are known and the user asks to remove the place from that list.',
-      whenNotToUse: 'Do not remove a place without confirming the list and place.',
-      dependencies: [
-        { tool: 'places_list', reason: 'resolve the place id', provides: ['placeId'] },
-        { tool: 'places_lists', reason: 'resolve the list id', provides: ['listId'] },
-      ],
-      produces: ['removed state'],
+        'Place and list ids are known and the user asks to remove the saved place from that list; resolve ids with places_list_get first.',
+      whenNotToUse:
+        'Do not remove a place without confirming the list and place, and do not use to delete a logged visit (use places_delete_visit).',
+      produces: ['removed state', 'updated list'],
     },
     preview: async (ownerUserId, input) => {
       const parsed = placeRemoveFromListInputSchema.safeParse(input);
@@ -308,9 +345,11 @@ registerTool(
       return place && list ? { place: place.name, list: list.name } : null;
     },
   },
-  async (ownerUserId, input) => ({
-    removed: await removePlaceFromList(ownerUserId, input.placeId, input.listId),
-  }),
+  async (ownerUserId, input) => {
+    const removed = await removePlaceFromList(ownerUserId, input.placeId, input.listId);
+    const list = await getListById(ownerUserId, input.listId);
+    return { removed, ...(list ? { list } : {}) };
+  },
 );
 
 // ── Visits ──────────────────────────────────────────────────────────
@@ -353,6 +392,7 @@ registerTool(
     resultCap: 1,
     destructive: false,
     idempotent: false,
+    block: placeVisitBlock,
     guidance: {
       whenToUse: 'The user asks to log or record a visit to a known saved place.',
       whenNotToUse: 'Do not invent a place id or log a visit without a date and title.',
@@ -364,7 +404,9 @@ registerTool(
   },
   async (ownerUserId, input) => {
     const { placeId, ...visitInput } = input;
-    return { visit: await logVisit(ownerUserId, placeId, visitInput) };
+    return {
+      visit: await visitWithPlace(ownerUserId, await logVisit(ownerUserId, placeId, visitInput)),
+    };
   },
 );
 
@@ -381,8 +423,10 @@ registerTool(
     resultCap: 1,
     destructive: false,
     idempotent: true,
+    block: placeVisitBlock,
     guidance: {
-      whenToUse: 'A visit id is known and the user asks to edit the visit.',
+      whenToUse:
+        'A visit id is known and the user asks to edit the visit; resolve it with places_my_visits using placeName/title filters and a small limit.',
       whenNotToUse: 'Do not invent a visit id.',
       dependencies: [
         { tool: 'places_my_visits', reason: 'resolve a visit id', provides: ['visitId'] },
@@ -392,7 +436,9 @@ registerTool(
   },
   async (ownerUserId, input) => {
     const { visitId, ...patch } = input;
-    return { visit: await updateVisit(ownerUserId, visitId, patch) };
+    return {
+      visit: await visitWithPlace(ownerUserId, await updateVisit(ownerUserId, visitId, patch)),
+    };
   },
 );
 
@@ -400,7 +446,8 @@ registerTool(
   {
     name: 'places_delete_visit',
     title: 'Delete a Places visit',
-    description: 'Deletes a logged visit. Returns false when not found.',
+    description:
+      'Deletes a logged visit entry. Does not delete the saved place or remove it from lists. Returns false when not found.',
     inputSchema: visitDeleteInputSchema,
     outputSchema: visitDeleteOutputSchema,
     readOnly: false,
@@ -409,31 +456,44 @@ registerTool(
     destructive: true,
     idempotent: true,
     requiresConfirmation: true,
+    block: placeDeleteVisitBlock,
     guidance: {
-      whenToUse: 'The user explicitly asks to delete a logged visit and its id is known.',
-      whenNotToUse: 'Do not delete without confirmation or an invented visit id.',
+      whenToUse:
+        'The user explicitly asks to delete a logged visit and its id is known; resolve it with places_my_visits using placeName/title filters and a small limit.',
+      whenNotToUse:
+        'Do not delete without confirmation or an invented visit id, and do not use to remove a place from a list (use places_remove_from_list).',
       dependencies: [
         { tool: 'places_my_visits', reason: 'resolve the visit id', provides: ['visitId'] },
       ],
-      produces: ['removed state'],
+      produces: ['removed state', 'updated visits'],
     },
     preview: async (ownerUserId, input) => {
       const parsed = visitDeleteInputSchema.safeParse(input);
       if (!parsed.success) return null;
       const visit = await getVisitById(ownerUserId, parsed.data.visitId);
-      return visit
-        ? { visitId: visit.id, title: visit.title, date: visit.date, placeId: visit.placeId }
-        : null;
+      if (!visit) return null;
+      const place = await getPlaceById(ownerUserId, visit.placeId);
+      return {
+        title: visit.title ?? 'Visit',
+        date: visit.date.slice(0, 10),
+        ...(place ? { place: place.name } : {}),
+      };
     },
   },
-  async (ownerUserId, input) => ({ removed: await deleteVisit(ownerUserId, input.visitId) }),
+  async (ownerUserId, input) => {
+    const removed = await deleteVisit(ownerUserId, input.visitId);
+    // Match the MCP list default so a delete never pulls the whole visit history into the reply.
+    const visits = await getMyVisits(ownerUserId, { limit: 20 });
+    return { removed, visits, count: visits.length };
+  },
 );
 
 registerTool(
   {
     name: 'places_my_visits',
     title: 'List my Places visits',
-    description: "Lists the user's logged Places visits, newest first, with place names.",
+    description:
+      "Lists the user's logged place visits, newest first, with place names. Filter by exact placeName and/or title text when locating a specific visit; do not fetch all visits to find one.",
     inputSchema: myVisitsInputSchema,
     outputSchema: myVisitsOutputSchema,
     readOnly: true,
@@ -441,8 +501,10 @@ registerTool(
     resultCap: 100,
     block: placesMyVisitsBlock,
     guidance: {
-      whenToUse: 'The user asks where they have been or wants to review their logged visits.',
-      whenNotToUse: 'Do not use for travel trip history or residence history.',
+      whenToUse:
+        'The user asks where they have been or wants to review their logged visits. To resolve one visit to update or delete, pass its placeName and/or title with a small limit.',
+      whenNotToUse:
+        'Do not use for travel trip history or residence history, and do not fetch a large unfiltered list just to find one specific visit.',
       produces: ['visit ids', 'visited places', 'visit dates'],
     },
   },
@@ -483,23 +545,25 @@ registerTool(
     name: 'places_lists',
     title: 'List Places lists',
     description:
-      'Lists Places lists the user owns or collaborates on, with their places and collaborators.',
+      'Lists Places lists the user owns or collaborates on, with place counts and collaborators.',
     inputSchema: placeListsInputSchema,
     outputSchema: placeListsOutputSchema,
     readOnly: true,
     scopes: ['places:read'],
     resultCap: 100,
-    block: placesListsBlock,
     guidance: {
       whenToUse: 'The user asks what lists they have or needs a list id before changing one.',
       whenNotToUse:
         'Do not use to answer what is on one named list; resolve its id with places_lists, then call places_list_get, and do not use for generic Hominem collections.',
-      produces: ['list ids', 'list names', 'places per list'],
+      produces: ['list ids', 'list names', 'place counts'],
     },
   },
   async (ownerUserId, input) => {
     const lists = await listLists(ownerUserId, { limit: input.limit });
-    return { lists, count: lists.length };
+    return {
+      lists: lists.map(({ places, ...list }) => ({ ...list, placeCount: places.length })),
+      count: lists.length,
+    };
   },
 );
 
@@ -530,7 +594,7 @@ registerTool(
     name: 'places_list_get',
     title: 'Get a Places list',
     description:
-      'Gets a Places list with its places, collaborators and metadata. Returns null when not found or not visible.',
+      'Gets a Places list with its places, collaborators and metadata by UUID or exact name. Returns null when not found or not visible.',
     inputSchema: placeListGetInputSchema,
     outputSchema: placeListGetOutputSchema,
     readOnly: true,
@@ -538,15 +602,17 @@ registerTool(
     resultCap: 200,
     block: placesListGetBlock,
     guidance: {
-      whenToUse: 'A list id is known and the user asks for its contents or details.',
-      whenNotToUse: 'Do not invent a list id.',
-      dependencies: [
-        { tool: 'places_lists', reason: 'resolve a stable list id', provides: ['listId'] },
-      ],
+      whenToUse:
+        'The user asks what is on a named list or for its contents; pass its exact name when the id is not already known.',
+      whenNotToUse: 'Do not invent a list id or name.',
       produces: ['list details', 'list places'],
     },
   },
-  async (ownerUserId, input) => ({ list: await getListById(ownerUserId, input.id) }),
+  async (ownerUserId, input) => ({
+    list: input.id
+      ? await getListById(ownerUserId, input.id)
+      : await getListByName(ownerUserId, input.name!),
+  }),
 );
 
 registerTool(
@@ -554,25 +620,27 @@ registerTool(
     name: 'places_list_update',
     title: 'Update a Places list',
     description:
-      "Updates a list's name, description or public visibility. Only the owner can update it.",
+      "Updates a list's name, description or public visibility by id or exact list name. Only the owner can update it.",
     inputSchema: placeListUpdateInputSchema,
     outputSchema: placeListUpdateOutputSchema,
     readOnly: false,
     scopes: ['places:write'],
-    resultCap: 200,
+    resultCap: 1,
     destructive: false,
     idempotent: true,
+    standaloneWrite: true,
     guidance: {
       whenToUse:
-        'The user owns a list and asks to rename it, change its description or make it public/private.',
+        'The user owns a list and asks to rename it, change its description or make it public/private. Pass the list name directly in listName when the id is not known.',
       whenNotToUse: 'Do not update a list the user does not own.',
-      dependencies: [{ tool: 'places_lists', reason: 'resolve the list id', provides: ['listId'] }],
       produces: ['updated list'],
     },
   },
   async (ownerUserId, input) => {
-    const { id, ...patch } = input;
-    return { list: await updateList(ownerUserId, id, patch) };
+    const { id, listName, ...patch } = input;
+    const listId = id ?? (await getListByName(ownerUserId, listName!))?.id ?? null;
+    if (!listId) throw new NotFoundError(`List "${listName ?? id}"`);
+    return { list: await updateListSummary(ownerUserId, listId, patch) };
   },
 );
 
@@ -725,7 +793,8 @@ registerTool(
   {
     name: 'places_list_create_invite',
     title: 'Invite someone to a Places list',
-    description: 'Invites a person by email to collaborate on a Places list the user owns.',
+    description:
+      'Invites a person by email to collaborate on a Places list the user owns, by list id or exact list name.',
     inputSchema: placeListCreateInviteInputSchema,
     outputSchema: placeListCreateInviteOutputSchema,
     readOnly: false,
@@ -733,18 +802,21 @@ registerTool(
     resultCap: 1,
     destructive: false,
     idempotent: false,
+    standaloneWrite: true,
     guidance: {
-      whenToUse: 'A list owner asks to invite someone by email to collaborate on their list.',
+      whenToUse:
+        'A list owner asks to invite someone by email to collaborate on their list. Pass the list name directly in listName when the id is not known.',
       whenNotToUse: 'Do not invite a user to a list they do not own or invent an email.',
-      dependencies: [
-        { tool: 'places_lists', reason: 'resolve the owned list id', provides: ['listId'] },
-      ],
       produces: ['invite id', 'invite token'],
     },
   },
-  async (ownerUserId, input) => ({
-    invite: await createInvite(ownerUserId, input.listId, input.invitedUserEmail),
-  }),
+  async (ownerUserId, input) => {
+    const listId = input.listId ?? (await getListByName(ownerUserId, input.listName!))?.id ?? null;
+    if (!listId) throw new NotFoundError(`List "${input.listName ?? input.listId}"`);
+    return {
+      invite: await createInvite(ownerUserId, listId, input.invitedUserEmail),
+    };
+  },
 );
 
 registerTool(

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-import { db } from '@hominem/db/core';
+import { db, sql } from '@hominem/db/core';
 import { ConflictError, ForbiddenError, NotFoundError } from '@hominem/db/errors';
 
 type UserRow = { id: string; email: string; name: string; image: string | null };
@@ -193,6 +193,31 @@ export async function getListById(viewer: string, listId: string) {
   return loadListOutput(viewer, list);
 }
 
+export async function getListByName(viewer: string, name: string) {
+  const owned = await db
+    .selectFrom('app.placeLists')
+    .select('id')
+    .where('ownerUserid', '=', viewer)
+    .execute();
+  const shared = await db
+    .selectFrom('app.placeListCollaborators')
+    .select('listId')
+    .where('userId', '=', viewer)
+    .execute();
+  const ids = [...new Set([...owned.map((row) => row.id), ...shared.map((row) => row.listId)])];
+  if (ids.length === 0) return null;
+
+  const row = await db
+    .selectFrom('app.placeLists')
+    .selectAll()
+    .where('id', 'in', ids)
+    .where(sql`lower(name)`, '=', name.trim().toLowerCase())
+    .orderBy('updatedat', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  return row ? loadListOutput(viewer, row) : null;
+}
+
 export async function getPublicListById(listId: string) {
   const list = await getListRow(listId);
   if (!list || !list.isPublic) return null;
@@ -227,15 +252,13 @@ export async function createList(
   return loadListOutput(owner, list);
 }
 
-export async function updateList(
-  viewer: string,
-  listId: string,
-  input: {
-    name?: string | undefined;
-    description?: string | null | undefined;
-    isPublic?: boolean | undefined;
-  },
-) {
+type ListUpdateInput = {
+  name?: string | undefined;
+  description?: string | null | undefined;
+  isPublic?: boolean | undefined;
+};
+
+async function updateListRow(viewer: string, listId: string, input: ListUpdateInput) {
   const list = await getListRow(listId);
   if (!list || list.ownerUserid !== viewer) return null;
   const values = {
@@ -251,7 +274,25 @@ export async function updateList(
       .where('ownerUserid', '=', viewer)
       .execute();
   }
-  return getListById(viewer, listId);
+  return getListRow(listId);
+}
+
+export async function updateList(viewer: string, listId: string, input: ListUpdateInput) {
+  const row = await updateListRow(viewer, listId, input);
+  return row ? loadListOutput(viewer, row) : null;
+}
+
+/** Cheap post-update receipt for mutations that don't need the full list payload. */
+export async function updateListSummary(viewer: string, listId: string, input: ListUpdateInput) {
+  const row = await updateListRow(viewer, listId, input);
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    isPublic: row.isPublic,
+    updatedAt: toIso(row.updatedat),
+  };
 }
 
 export async function deleteList(viewer: string, listId: string): Promise<boolean> {

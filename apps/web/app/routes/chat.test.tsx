@@ -1426,6 +1426,166 @@ describe('chat spike', () => {
     expect(screen.getByText('{"category":"groceries"}')).toBeDefined();
   });
 
+  it('asks for approval before running a confirmation-required tool and continues after approving', async () => {
+    let generationId = '';
+    const responses: unknown[] = [];
+    server.use(
+      http.post('https://api.test/api/chats/start-stream', async ({ request }) => {
+        const body = z.object({ generationId: z.string() }).parse(await request.json());
+        generationId = body.generationId;
+        const call = {
+          id: 'call-1',
+          name: 'places_remove_from_list',
+          arguments: '{"listId":"list-1","placeId":"place-1"}',
+          iteration: 0,
+          turnId: 'turn-1',
+          messageId: 'assistant-1',
+        };
+        return encodeEvents(generationId, [
+          {
+            sequence: 1,
+            type: 'generation.accepted',
+            payload: { type: 'generation.accepted', chatId: 'chat-1' },
+          },
+          { sequence: 2, type: 'tool.requested', payload: { type: 'tool.requested', call } },
+          {
+            sequence: 3,
+            type: 'confirmation.required',
+            payload: { type: 'confirmation.required', call },
+          },
+          {
+            sequence: 4,
+            type: 'confirmation.required',
+            payload: {
+              type: 'confirmation.required',
+              call: { ...call, preview: { place: 'Louvre Museum', list: 'Two Weeks in Europe' } },
+            },
+          },
+        ]);
+      }),
+      http.post(
+        'https://api.test/api/chats/chat-1/messages/assistant-1/tool-calls/call-1/respond',
+        async ({ request }) => {
+          responses.push(await request.json());
+          return encodeEvents(generationId, [
+            {
+              sequence: 4,
+              type: 'tool.completed',
+              payload: {
+                type: 'tool.completed',
+                result: {
+                  callId: 'call-1',
+                  toolName: 'places_remove_from_list',
+                  content: '{"removed":true}',
+                  error: false,
+                },
+              },
+            },
+            {
+              sequence: 5,
+              type: 'generation.committed',
+              payload: {
+                type: 'generation.committed',
+                message: { content: 'Removed the Louvre Museum.', reasoning: null },
+              },
+            },
+          ]);
+        },
+      ),
+    );
+    renderChat();
+    fireEvent.change(screen.getByLabelText('Message'), {
+      target: { value: 'Remove the Louvre Museum' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('Approval required')).toBeDefined();
+    expect(screen.getByText('Louvre Museum')).toBeDefined();
+    expect(screen.getByText('Two Weeks in Europe')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(responses).toEqual([{ approved: true }]));
+    expect(await screen.findByText('Removed the Louvre Museum.')).toBeDefined();
+    expect(screen.queryByText('Approval required')).toBeNull();
+  });
+
+  it('answers a saved pending tool call and reloads the updated reply', async () => {
+    let answered = false;
+    const responses: unknown[] = [];
+    server.use(
+      http.get('https://api.test/api/chats', () =>
+        HttpResponse.json({ items: [{ id: 'chat-1', title: 'Europe trip' }], nextCursor: null }),
+      ),
+      http.get('https://api.test/api/chats/chat-1/messages', () =>
+        HttpResponse.json(
+          answered
+            ? [
+                { id: 'u1', role: 'user', content: 'Remove the Louvre', toolCalls: null },
+                {
+                  id: 'assistant-1',
+                  role: 'assistant',
+                  content: 'Removed the Louvre Museum.',
+                  toolCalls: [
+                    {
+                      type: 'tool-call',
+                      toolCallId: 'call-1',
+                      toolName: 'places_remove_from_list',
+                      args: { listId: 'list-1', placeId: 'place-1' },
+                      confirmationStatus: 'approved',
+                      executionStatus: 'completed',
+                      preview: { place: 'Louvre Museum', list: 'Two Weeks in Europe' },
+                    },
+                  ],
+                },
+              ]
+            : [
+                { id: 'u1', role: 'user', content: 'Remove the Louvre', toolCalls: null },
+                {
+                  id: 'assistant-1',
+                  role: 'assistant',
+                  content: 'I need approval first.',
+                  toolCalls: [
+                    {
+                      type: 'tool-call',
+                      toolCallId: 'call-1',
+                      toolName: 'places_remove_from_list',
+                      args: { listId: 'list-1', placeId: 'place-1' },
+                      confirmationStatus: 'pending',
+                      executionStatus: 'pending',
+                      preview: { place: 'Louvre Museum', list: 'Two Weeks in Europe' },
+                    },
+                  ],
+                },
+              ],
+        ),
+      ),
+      http.post(
+        'https://api.test/api/chats/chat-1/messages/assistant-1/tool-calls/call-1/respond',
+        async ({ request }) => {
+          responses.push(await request.json());
+          answered = true;
+          return encodeEvents('generation-1', [
+            {
+              sequence: 1,
+              type: 'generation.committed',
+              payload: {
+                type: 'generation.committed',
+                message: { content: 'Removed the Louvre Museum.', reasoning: null },
+              },
+            },
+          ]);
+        },
+      ),
+    );
+    renderChat();
+    openConversations();
+    fireEvent.click(await screen.findByRole('button', { name: 'Europe trip' }));
+    expect(await screen.findByText('Approval required')).toBeDefined();
+    expect(screen.getByText('Louvre Museum')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+    await waitFor(() => expect(responses).toEqual([{ approved: true }]));
+    expect(await screen.findByText('Removed the Louvre Museum.')).toBeDefined();
+    expect(screen.queryByText('Approval required')).toBeNull();
+  });
+
   it('shows a running tool and marks a failed tool accurately', async () => {
     let finishTool = () => {};
     server.use(

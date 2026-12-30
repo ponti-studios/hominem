@@ -164,8 +164,28 @@ export const placeVisitParamSchema = z.object({ id: z.string().uuid() });
 export const visitParamSchema = z.object({ visitId: z.string().uuid() });
 
 export const placeMyVisitsQuerySchema = z.object({
-  placeId: z.string().uuid().optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+  placeId: z.string().uuid().optional().describe('Only return visits at this saved place UUID.'),
+  placeName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe('Exact saved place name, case-insensitive, to filter visits.'),
+  title: z
+    .string()
+    .trim()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe('Case-insensitive text to match within the visit title.'),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .default(50)
+    .describe('Maximum visits to return. Use a small limit when locating one visit.'),
 });
 
 export const placeVisitStatsSchema = z.object({

@@ -187,12 +187,36 @@ describe('places MCP tools', () => {
       placeListsOutputSchema,
     );
     expect(lists.lists.map((list) => list.id)).toContain(listId);
+    expect(lists.lists.find((list) => list.id === listId)).toMatchObject({ placeCount: 0 });
 
     const detail = toolOutput(
       await call(ownerId, 'places_list_get', { id: listId }),
       placeListGetOutputSchema,
     );
+    const createdInList = toolOutput(
+      await call(ownerId, 'places_create', {
+        name: 'Café de Flore',
+        address: '172 Boulevard Saint-Germain, Paris',
+        listNames: ['Oakland Coffee'],
+      }),
+      placeCreateOutputSchema,
+    );
+    expect(createdInList.place.name).toBe('Café de Flore');
+    expect(createdInList.lists?.[0]?.name).toBe('Oakland Coffee');
+    expect(createdInList.lists?.[0]?.places.map((item) => item.name)).toContain('Café de Flore');
+    await call(ownerId, 'places_delete', { id: createdInList.place.id });
     expect(detail.list?.name).toBe('Oakland Coffee');
+    const detailByName = toolOutput(
+      await call(ownerId, 'places_list_get', { name: 'oakland coffee' }),
+      placeListGetOutputSchema,
+    );
+    expect(detailByName.list?.id).toBe(listId);
+    expect(
+      toolOutput(
+        await call(otherId, 'places_list_get', { name: 'Oakland Coffee' }),
+        placeListGetOutputSchema,
+      ).list,
+    ).toBeNull();
 
     const added = toolOutput(
       await call(ownerId, 'places_add_to_lists', { placeId, listIds: [listId] }),
@@ -225,11 +249,13 @@ describe('places MCP tools', () => {
       placeRemoveFromListOutputSchema,
     );
     expect(removed.removed).toBe(true);
+    expect(removed.list?.places).toEqual([]);
     const removedAgain = toolOutput(
       await call(ownerId, 'places_remove_from_list', { placeId, listId }),
       placeRemoveFromListOutputSchema,
     );
     expect(removedAgain.removed).toBe(false);
+    expect(removedAgain.list?.places).toEqual([]);
     // Put the place back for later invite/list checks.
     await call(ownerId, 'places_add_to_lists', { placeId, listIds: [listId] });
 
@@ -241,7 +267,7 @@ describe('places MCP tools', () => {
 
     const updated = toolOutput(
       await call(ownerId, 'places_list_update', {
-        id: listId,
+        listName: 'Oakland Coffee',
         name: 'Oakland Favourites',
         isPublic: true,
       }),
@@ -249,6 +275,7 @@ describe('places MCP tools', () => {
     );
     expect(updated.list?.name).toBe('Oakland Favourites');
     expect(updated.list?.isPublic).toBe(true);
+    expect(updated.list).not.toHaveProperty('places');
 
     // A public list is visible read-only to another user.
     const publicView = toolOutput(
@@ -330,6 +357,21 @@ describe('places MCP tools', () => {
     expect(myVisits.count).toBe(1);
     expect(myVisits.visits[0]?.place?.name).toBe('Blue Bottle Coffee');
 
+    const filtered = toolOutput(
+      await call(ownerId, 'places_my_visits', {
+        placeName: 'blue bottle coffee',
+        title: 'pour',
+        limit: 5,
+      }),
+      myVisitsOutputSchema,
+    );
+    expect(filtered.visits.map((visit) => visit.id)).toEqual([visitId]);
+    const filteredOut = toolOutput(
+      await call(ownerId, 'places_my_visits', { placeName: 'Roscioli', limit: 5 }),
+      myVisitsOutputSchema,
+    );
+    expect(filteredOut.count).toBe(0);
+
     const stats = toolOutput(
       await call(ownerId, 'places_visit_stats', { placeId }),
       placeVisitStatsOutputSchema,
@@ -380,15 +422,18 @@ describe('places MCP tools', () => {
 
     const preview = getToolDefinition('places_delete_visit')?.preview;
     expect(await preview?.(ownerId, { visitId })).toMatchObject({
-      visitId,
       title: 'Morning pour over',
+      place: 'Blue Bottle Coffee',
     });
     expect(await preview?.(otherId, { visitId })).toBeNull();
 
-    expect(
-      toolOutput(await call(ownerId, 'places_delete_visit', { visitId }), visitDeleteOutputSchema)
-        .removed,
-    ).toBe(true);
+    const deleted = toolOutput(
+      await call(ownerId, 'places_delete_visit', { visitId }),
+      visitDeleteOutputSchema,
+    );
+    expect(deleted.removed).toBe(true);
+    expect(deleted.visits).toEqual([]);
+    expect(deleted.count).toBe(0);
     expect(
       toolOutput(
         await call(ownerId, 'places_visits', { placeId, limit: 10 }),
@@ -400,7 +445,7 @@ describe('places MCP tools', () => {
   it('invites a collaborator through all invite tools and deletes the list', async () => {
     const createdInvite = toolOutput(
       await call(ownerId, 'places_list_create_invite', {
-        listId,
+        listName: 'Oakland Favourites',
         invitedUserEmail: other.email,
       }),
       placeListCreateInviteOutputSchema,

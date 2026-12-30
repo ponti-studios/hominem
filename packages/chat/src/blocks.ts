@@ -30,6 +30,12 @@ export const listBlockRowSchema = z.object({
   /** A calendar day, `YYYY-MM-DD`. */
   date: z.iso.date().optional(),
   value: blockValueSchema.optional(),
+  /** Optional internal app path; rows with an href render as links. */
+  href: z
+    .string()
+    .max(500)
+    .regex(/^\/(?!\/)/, 'Expected an app path')
+    .optional(),
 });
 
 export const listBlockDataSchema = z.object({

@@ -9,7 +9,6 @@ import {
   placeListContainingQuerySchema,
   placeListCreateSchema,
   placeListSchema,
-  placeListUpdateSchema,
   removeCollaboratorParamSchema,
 } from './place-lists.schema';
 import {
@@ -58,8 +57,16 @@ export const placeCreateInputSchema = placeCreateSchema.extend({
     .max(300)
     .optional()
     .describe('Google Maps place id when known. Omit to save a manual place by name and address.'),
+  listNames: z
+    .array(z.string().trim().min(1).max(200))
+    .max(50)
+    .optional()
+    .describe('Exact names of lists to add the place to when their ids are not known.'),
 });
-export const placeCreateOutputSchema = z.object({ place: placeSchema });
+export const placeCreateOutputSchema = z.object({
+  place: placeSchema,
+  lists: z.array(placeListSchema).optional(),
+});
 
 export const placeUpdateInputSchema = z.object({ id: uuid }).and(placeUpdateSchema);
 export const placeUpdateOutputSchema = z.object({
@@ -82,7 +89,10 @@ export const placeRemoveFromListInputSchema = z.object({
   placeId: uuid,
   listId: uuid,
 });
-export const placeRemoveFromListOutputSchema = z.object({ removed: z.boolean() });
+export const placeRemoveFromListOutputSchema = z.object({
+  removed: z.boolean(),
+  list: placeListSchema.nullable().optional(),
+});
 
 export const placeVisitsInputSchema = z.object({
   placeId: uuid,
@@ -104,9 +114,23 @@ export const visitUpdateOutputSchema = z.object({
 });
 
 export const visitDeleteInputSchema = z.object({ visitId: uuid });
-export const visitDeleteOutputSchema = z.object({ removed: z.boolean() });
+export const visitDeleteOutputSchema = z.object({
+  removed: z.boolean(),
+  visits: z.array(placeVisitOutputSchema).optional(),
+  count: z.number().int().min(0).optional(),
+});
 
-export const myVisitsInputSchema = placeMyVisitsQuerySchema;
+export const myVisitsInputSchema = placeMyVisitsQuerySchema.extend({
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(100)
+    .default(20)
+    .describe(
+      'Maximum visits to return. Use 5 or fewer with placeName/title when locating one visit; raise only when reviewing history.',
+    ),
+});
 export const myVisitsOutputSchema = z.object({
   visits: z.array(placeVisitOutputSchema),
   count: z.number().int().min(0),
@@ -116,19 +140,67 @@ export const placeVisitStatsInputSchema = z.object({ placeId: uuid });
 export const placeVisitStatsOutputSchema = placeVisitStatsSchema;
 
 export const placeListsInputSchema = z.object({ limit: limitSchema });
+const placeListSummarySchema = placeListSchema.omit({ places: true }).extend({
+  placeCount: z.number().int().min(0),
+});
+
 export const placeListsOutputSchema = z.object({
-  lists: z.array(placeListSchema),
+  lists: z.array(placeListSummarySchema),
   count: z.number().int().min(0),
 });
 
 export const placeListCreateInputSchema = placeListCreateSchema;
 export const placeListCreateOutputSchema = z.object({ list: placeListSchema });
 
-export const placeListGetInputSchema = z.object({ id: uuid });
+export const placeListGetInputSchema = z
+  .object({
+    id: uuid.optional().describe('The list UUID when it is already known.'),
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .optional()
+      .describe('The exact list name when the UUID is not known.'),
+  })
+  .refine((value) => Boolean(value.id || value.name), {
+    message: 'Provide an id or name',
+  });
 export const placeListGetOutputSchema = z.object({ list: placeListSchema.nullable() });
 
-export const placeListUpdateInputSchema = z.object({ id: uuid }).and(placeListUpdateSchema);
-export const placeListUpdateOutputSchema = z.object({ list: placeListSchema.nullable() });
+export const placeListUpdateInputSchema = z
+  .object({
+    id: uuid.optional().describe('The list UUID when it is already known.'),
+    listName: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .optional()
+      .describe('The exact list name when the UUID is not known.'),
+    name: z.string().trim().min(1).max(200).optional(),
+    description: z.string().trim().max(2000).nullable().optional(),
+    isPublic: z.boolean().optional(),
+  })
+  .refine((value) => Boolean(value.id || value.listName), {
+    message: 'Provide an id or listName',
+  })
+  .refine(
+    (value) =>
+      value.name !== undefined || value.description !== undefined || value.isPublic !== undefined,
+    { message: 'At least one field must be provided' },
+  );
+const placeListUpdateResultSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  isPublic: z.boolean(),
+  updatedAt: z.string(),
+});
+
+export const placeListUpdateOutputSchema = z.object({
+  list: placeListUpdateResultSchema.nullable(),
+});
 
 export const placeListDeleteInputSchema = z.object({ id: uuid });
 export const placeListDeleteOutputSchema = z.object({ removed: z.boolean() });
@@ -151,7 +223,20 @@ export const invitesListOutputSchema = z.object({
   count: z.number().int().min(0),
 });
 
-export const placeListCreateInviteInputSchema = invitesCreateSchema.extend({ listId: uuid });
+export const placeListCreateInviteInputSchema = invitesCreateSchema
+  .extend({
+    listId: uuid.optional().describe('The list UUID when it is already known.'),
+    listName: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .optional()
+      .describe('The exact list name when the UUID is not known.'),
+  })
+  .refine((value) => Boolean(value.listId || value.listName), {
+    message: 'Provide a listId or listName',
+  });
 export const placeListCreateInviteOutputSchema = z.object({
   invite: inviteSchema.nullable(),
 });

@@ -1,6 +1,7 @@
 import { isAIUsageMetrics, type AIUsageMetrics } from '@hominem/ai';
 import {
   blockSchema,
+  chatMessageJsonObjectSchema,
   chatMessageSnapshotSchema,
   type Block,
   type ChatMessageJsonObject,
@@ -78,7 +79,11 @@ export function isExecuteOwnedEvent(event: { type: string; phase?: string }): bo
 
 const parseArguments = parseStrictArguments;
 
-function toToolRecord(call: GenerationToolCall, result?: ToolResult): ChatMessageToolCallRecord {
+function toToolRecord(
+  call: GenerationToolCall,
+  result?: ToolResult,
+  preview?: ChatMessageJsonObject | null,
+): ChatMessageToolCallRecord {
   let args: ChatMessageJsonObject = {};
   try {
     args = parseArgumentsLenient(call);
@@ -90,6 +95,7 @@ function toToolRecord(call: GenerationToolCall, result?: ToolResult): ChatMessag
     type: 'tool-call',
     toolCallId: call.id,
     args,
+    ...(!result && preview ? { preview } : {}),
     confirmationStatus: result ? undefined : 'pending',
     executionStatus: result ? (result.error ? 'failed' : 'completed') : 'pending',
   };
@@ -114,6 +120,53 @@ function addUsage(
 }
 
 const MAX_REPLY_BLOCKS = 3;
+
+function blockKey(block: Block): string | null {
+  // A read and a later write can both draw the same list; the later one is the current state.
+  if (block.type === 'list' && block.data.rows.length > 0) {
+    return `list:${block.data.title}:${block.data.rows[0].id}`;
+  }
+  return null;
+}
+
+/** A later tool call in the same reply supersedes an earlier card for the same list. */
+function dedupeBlocks(blocks: readonly Block[]): Block[] {
+  const indexes = new Map<string, number>();
+  const result: Block[] = [];
+  for (const block of blocks) {
+    if (block.type === 'list' && block.data.rows.length === 0) {
+      let previousKey: string | undefined;
+      let previousIndex: number | undefined;
+      for (const [key, index] of indexes) {
+        const candidate = result[index];
+        if (candidate?.type === 'list' && candidate.data.title === block.data.title) {
+          previousKey = key;
+          previousIndex = index;
+        }
+      }
+      if (previousKey !== undefined && previousIndex !== undefined) {
+        indexes.delete(previousKey);
+        result[previousIndex] = block;
+        continue;
+      }
+      result.push(block);
+      continue;
+    }
+    const key = blockKey(block);
+    if (key === null) {
+      result.push(block);
+      continue;
+    }
+    const existing = indexes.get(key);
+    if (existing === undefined) {
+      indexes.set(key, result.length);
+      result.push(block);
+    } else {
+      result[existing] = block;
+    }
+  }
+  return result;
+}
 
 // Only chat draws cards, so only chat tells the model one will be there.
 const CARD_NOTE =
@@ -401,6 +454,11 @@ export async function executeGenerationTurn(
   if (state.phase === 'failed') throw new Error(state.lastError ?? 'Generation failed');
 
   const pending = state.pendingConfirmation;
+  const parsedPendingPreview = result.pendingPreview
+    ? JSON.parse(result.pendingPreview.content)
+    : null;
+  const pendingPreview =
+    parsedPendingPreview === null ? null : chatMessageJsonObjectSchema.parse(parsedPendingPreview);
   const resultFor = (call: GenerationToolCall) =>
     result.toolResults.get(call.id) ??
     state.completedToolResults.find((completed) => completed.callId === call.id);
@@ -411,23 +469,24 @@ export async function executeGenerationTurn(
     // record without a result reads as waiting for the user.
     toolCallRecords: state.toolCalls.flatMap((call) => {
       const toolResult = resultFor(call);
-      return toolResult || call.id === pending?.id ? [toToolRecord(call, toolResult)] : [];
+      if (!toolResult && call.id !== pending?.id) return [];
+      return [toToolRecord(call, toolResult, call.id === pending?.id ? pendingPreview : undefined)];
     }),
-    blocks: state.toolCalls
-      .flatMap((call) => {
+    blocks: dedupeBlocks(
+      state.toolCalls.flatMap((call) => {
         const toolResult = resultFor(call);
         return toolResult && hasCardNote(toolResult)
           ? buildBlock(runtime.getToolDefinition(call.name), call, toolResult)
           : [];
-      })
-      .slice(0, MAX_REPLY_BLOCKS),
+      }),
+    ).slice(0, MAX_REPLY_BLOCKS),
     usage,
     pendingToolCall: pending
       ? {
           toolCallId: pending.id,
           toolName: pending.name,
           args: parseArgumentsLenient(pending),
-          preview: result.pendingPreview ? JSON.parse(result.pendingPreview.content) : null,
+          preview: pendingPreview,
         }
       : null,
   };

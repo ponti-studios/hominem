@@ -3378,7 +3378,7 @@
     "type": "function",
     "function": {
       "name": "finance_accounts",
-      "description": "List finance accounts with type, currency, lifecycle status and current balance (posted transactions only). Unlike finance_net_worth this includes accounts left out of net-worth totals, such as credit cards. Each account also carries its routing identity: provider, providerAccountId and accountNumber (mask). Mode: read-only. Use when: The user asks which accounts they have, or an account id is needed as a filter. Do not use when: Do not use for net worth totals; use finance_net_worth.  Produces: account ids, account names, account balances, provider identities.",
+      "description": "List finance accounts with type, currency, lifecycle status and current balance (posted transactions only). Closed accounts are excluded unless includeClosed is true, and archived (hidden) accounts are excluded unless includeArchived is true. Unlike finance_net_worth this includes accounts left out of net-worth totals, such as credit cards. Each account also carries its routing identity: provider, providerAccountId and accountNumber (mask). Mode: read-only. Use when: The user asks which accounts they have, or an account id is needed as a filter. Do not use when: Do not use for net worth totals; use finance_net_worth.  Produces: account ids, account names, account balances, provider identities.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -3386,10 +3386,15 @@
             "default": false,
             "description": "Whether to include closed accounts.",
             "type": "boolean"
+          },
+          "includeArchived": {
+            "default": false,
+            "description": "Whether to include archived (hidden) accounts.",
+            "type": "boolean"
           }
         },
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "required": ["includeClosed"],
+        "required": ["includeClosed", "includeArchived"],
         "additionalProperties": false
       }
     }
@@ -8243,7 +8248,7 @@
     "type": "function",
     "function": {
       "name": "places_create",
-      "description": "Saves a place by name and optional address (or updates the existing one when a known Google Maps id matches) in the user's Places places, optionally adding it to lists. Mode: write. Use when: The user asks to save, bookmark or add a place by name and address, or to update a known place. Do not use when: Do not create or update a place when the user only asked to view it, or without a name.  Produces: place id, saved place.",
+      "description": "Saves a place by name and optional address (or updates the existing one when a known Google Maps id matches) in the user's Places places, optionally adding it to lists by id or exact name. Mode: write. Use when: The user asks to save, bookmark or add a place by name and address, or to update a known place. Pass the list name directly in listNames when adding it to a named list. Do not use when: Do not create or update a place when the user only asked to view it, or without a name.  Produces: place id, saved place, updated lists.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -8365,6 +8370,16 @@
               "format": "uuid",
               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
+          },
+          "listNames": {
+            "description": "Exact names of lists to add the place to when their ids are not known.",
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
           }
         },
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -8397,7 +8412,7 @@
     "type": "function",
     "function": {
       "name": "places_delete_visit",
-      "description": "Deletes a logged visit. Returns false when not found. Mode: write, confirmation required. Use when: The user explicitly asks to delete a logged visit and its id is known. Do not use when: Do not delete without confirmation or an invented visit id.  Prerequisites: places_my_visits (resolve the visit id).  Produces: removed state.",
+      "description": "Deletes a logged visit entry. Does not delete the saved place or remove it from lists. Returns false when not found. Mode: write, confirmation required. Use when: The user explicitly asks to delete a logged visit and its id is known; resolve it with places_my_visits using placeName/title filters and a small limit. Do not use when: Do not delete without confirmation or an invented visit id, and do not use to remove a place from a list (use places_remove_from_list).  Prerequisites: places_my_visits (resolve the visit id).  Produces: removed state, updated visits.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -8567,7 +8582,7 @@
     "type": "function",
     "function": {
       "name": "places_list_create_invite",
-      "description": "Invites a person by email to collaborate on a Places list the user owns. Mode: write. Use when: A list owner asks to invite someone by email to collaborate on their list. Do not use when: Do not invite a user to a list they do not own or invent an email.  Prerequisites: places_lists (resolve the owned list id).  Produces: invite id, invite token.",
+      "description": "Invites a person by email to collaborate on a Places list the user owns, by list id or exact list name. Mode: write. Use when: A list owner asks to invite someone by email to collaborate on their list. Pass the list name directly in listName when the id is not known. Do not use when: Do not invite a user to a list they do not own or invent an email.  Produces: invite id, invite token.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -8577,13 +8592,20 @@
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           },
           "listId": {
+            "description": "The list UUID when it is already known.",
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "listName": {
+            "description": "The exact list name when the UUID is not known.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
           }
         },
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "required": ["invitedUserEmail", "listId"],
+        "required": ["invitedUserEmail"],
         "additionalProperties": false
       }
     }
@@ -8661,18 +8683,24 @@
     "type": "function",
     "function": {
       "name": "places_list_get",
-      "description": "Gets a Places list with its places, collaborators and metadata. Returns null when not found or not visible. Mode: read-only. Use when: A list id is known and the user asks for its contents or details. Do not use when: Do not invent a list id.  Prerequisites: places_lists (resolve a stable list id).  Produces: list details, list places.",
+      "description": "Gets a Places list with its places, collaborators and metadata by UUID or exact name. Returns null when not found or not visible. Mode: read-only. Use when: The user asks what is on a named list or for its contents; pass its exact name when the id is not already known. Do not use when: Do not invent a list id or name.  Produces: list details, list places.",
       "parameters": {
         "type": "object",
         "properties": {
           "id": {
+            "description": "The list UUID when it is already known.",
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "name": {
+            "description": "The exact list name when the UUID is not known.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
           }
         },
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "required": ["id"],
         "additionalProperties": false
       }
     }
@@ -8777,14 +8805,21 @@
     "type": "function",
     "function": {
       "name": "places_list_update",
-      "description": "Updates a list's name, description or public visibility. Only the owner can update it. Mode: write. Use when: The user owns a list and asks to rename it, change its description or make it public/private. Do not use when: Do not update a list the user does not own.  Prerequisites: places_lists (resolve the list id).  Produces: updated list.",
+      "description": "Updates a list's name, description or public visibility by id or exact list name. Only the owner can update it. Mode: write. Use when: The user owns a list and asks to rename it, change its description or make it public/private. Pass the list name directly in listName when the id is not known. Do not use when: Do not update a list the user does not own.  Produces: updated list.",
       "parameters": {
         "type": "object",
         "properties": {
           "id": {
+            "description": "The list UUID when it is already known.",
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "listName": {
+            "description": "The exact list name when the UUID is not known.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
           },
           "name": {
             "type": "string",
@@ -8807,7 +8842,6 @@
           }
         },
         "$schema": "http://json-schema.org/draft-07/schema#",
-        "required": ["id"],
         "additionalProperties": false
       }
     }
@@ -8816,7 +8850,7 @@
     "type": "function",
     "function": {
       "name": "places_lists",
-      "description": "Lists Places lists the user owns or collaborates on, with their places and collaborators. Mode: read-only. Use when: The user asks what lists they have or needs a list id before changing one. Do not use when: Do not use to answer what is on one named list; resolve its id with places_lists, then call places_list_get, and do not use for generic Hominem collections.  Produces: list ids, list names, places per list.",
+      "description": "Lists Places lists the user owns or collaborates on, with place counts and collaborators. Mode: read-only. Use when: The user asks what lists they have or needs a list id before changing one. Do not use when: Do not use to answer what is on one named list; resolve its id with places_lists, then call places_list_get, and do not use for generic Hominem collections.  Produces: list ids, list names, place counts.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -8905,17 +8939,31 @@
     "type": "function",
     "function": {
       "name": "places_my_visits",
-      "description": "Lists the user's logged Places visits, newest first, with place names. Mode: read-only. Use when: The user asks where they have been or wants to review their logged visits. Do not use when: Do not use for travel trip history or residence history.  Produces: visit ids, visited places, visit dates.",
+      "description": "Lists the user's logged place visits, newest first, with place names. Filter by exact placeName and/or title text when locating a specific visit; do not fetch all visits to find one. Mode: read-only. Use when: The user asks where they have been or wants to review their logged visits. To resolve one visit to update or delete, pass its placeName and/or title with a small limit. Do not use when: Do not use for travel trip history or residence history, and do not fetch a large unfiltered list just to find one specific visit.  Produces: visit ids, visited places, visit dates.",
       "parameters": {
         "type": "object",
         "properties": {
           "placeId": {
+            "description": "Only return visits at this saved place UUID.",
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
+          "placeName": {
+            "description": "Exact saved place name, case-insensitive, to filter visits.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "title": {
+            "description": "Case-insensitive text to match within the visit title.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
           "limit": {
-            "default": 50,
+            "default": 20,
+            "description": "Maximum visits to return. Use 5 or fewer with placeName/title when locating one visit; raise only when reviewing history.",
             "type": "integer",
             "minimum": 1,
             "maximum": 100
@@ -8931,7 +8979,7 @@
     "type": "function",
     "function": {
       "name": "places_remove_from_list",
-      "description": "Removes a place from one list. Returns false when the place is not on the list. Mode: write, confirmation required. Use when: Place and list ids are known and the user asks to remove the place from that list. Do not use when: Do not remove a place without confirming the list and place.  Prerequisites: places_list (resolve the place id); places_lists (resolve the list id).  Produces: removed state.",
+      "description": "Removes a saved place from one Places list. Does not delete logged visits. Returns false when the place is not on the list. Mode: write, confirmation required. Use when: Place and list ids are known and the user asks to remove the saved place from that list; resolve ids with places_list_get first. Do not use when: Do not remove a place without confirming the list and place, and do not use to delete a logged visit (use places_delete_visit).  Produces: removed state, updated list.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -9080,7 +9128,7 @@
     "type": "function",
     "function": {
       "name": "places_update_visit",
-      "description": "Updates a logged visit's title, date, notes, rating, review, tags or people. Returns null when not found. Mode: write. Use when: A visit id is known and the user asks to edit the visit. Do not use when: Do not invent a visit id.  Prerequisites: places_my_visits (resolve a visit id).  Produces: updated visit.",
+      "description": "Updates a logged visit's title, date, notes, rating, review, tags or people. Returns null when not found. Mode: write. Use when: A visit id is known and the user asks to edit the visit; resolve it with places_my_visits using placeName/title filters and a small limit. Do not use when: Do not invent a visit id.  Prerequisites: places_my_visits (resolve a visit id).  Produces: updated visit.",
       "parameters": {
         "type": "object",
         "properties": {

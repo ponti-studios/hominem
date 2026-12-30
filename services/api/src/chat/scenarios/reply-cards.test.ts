@@ -165,6 +165,96 @@ describe('cards a reply carries', () => {
     expect((await assistantReply(paused.chatId))?.blocks).toMatchObject([{ id: 'call-spending' }]);
   });
 
+  it('replaces the pre-approval card when the approved tool returns the updated list', async () => {
+    const listCard =
+      (rows: string[]): TestTool['definition']['block'] =>
+      () => ({
+        type: 'list',
+        version: 1,
+        fallback: 'Trip',
+        data: {
+          title: 'Trip',
+          rows: rows.map((id) => ({ id, title: id })),
+          totalRows: rows.length,
+        },
+      });
+    const provider = scriptedProvider([
+      callTurn('list_get'),
+      callTurn('remove_thing'),
+      textTurn('Removed.'),
+    ]);
+    test = await ChatGenerationHarness.create({ provider });
+    test.tools.add(tool('list_get', { block: listCard(['one', 'two']) }));
+    test.tools.add(
+      tool('remove_thing', {
+        readOnly: false,
+        scopes: ['task:write'],
+        requiresConfirmation: true,
+        block: listCard(['one']),
+      }),
+    );
+
+    const paused = await test.chat.start({ title: 'Trip', message: 'Remove two' });
+    if (!paused.chatId) throw new Error('No chat');
+    const waiting = await assistantReply(paused.chatId);
+    if (!waiting) throw new Error('No confirmation checkpoint');
+    await test.chat.respondToConfirmation(paused.chatId, waiting.id, 'call-remove_thing', {
+      approved: true,
+    });
+
+    expect((await assistantReply(paused.chatId))?.blocks).toMatchObject([
+      {
+        id: 'call-remove_thing',
+        data: { title: 'Trip', rows: [{ id: 'one', title: 'one' }], totalRows: 1 },
+      },
+    ]);
+  });
+
+  it('replaces the pre-approval card when the approved tool returns an empty list', async () => {
+    const listCard =
+      (rows: string[]): TestTool['definition']['block'] =>
+      () => ({
+        type: 'list',
+        version: 1,
+        fallback: 'Visits',
+        data: {
+          title: 'My visits',
+          rows: rows.map((id) => ({ id, title: id })),
+          totalRows: rows.length,
+        },
+      });
+    const provider = scriptedProvider([
+      callTurn('list_visits'),
+      callTurn('delete_visit'),
+      textTurn('Deleted.'),
+    ]);
+    test = await ChatGenerationHarness.create({ provider });
+    test.tools.add(tool('list_visits', { block: listCard(['visit-1']) }));
+    test.tools.add(
+      tool('delete_visit', {
+        readOnly: false,
+        scopes: ['task:write'],
+        requiresConfirmation: true,
+        block: listCard([]),
+      }),
+    );
+
+    const paused = await test.chat.start({ title: 'Visits', message: 'Delete my visit' });
+    if (!paused.chatId) throw new Error('No chat');
+    const waiting = await assistantReply(paused.chatId);
+    if (!waiting) throw new Error('No confirmation checkpoint');
+    await test.chat.respondToConfirmation(paused.chatId, waiting.id, 'call-delete_visit', {
+      approved: true,
+    });
+
+    expect((await assistantReply(paused.chatId))?.blocks).toMatchObject([
+      {
+        id: 'call-delete_visit',
+        data: { title: 'My visits', rows: [], totalRows: 0 },
+      },
+    ]);
+  });
+
   it('only tells the model about cards the reply will carry', async () => {
     const names = ['first', 'second', 'third', 'fourth'];
     const provider = scriptedProvider([

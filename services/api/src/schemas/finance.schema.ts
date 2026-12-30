@@ -236,6 +236,10 @@ const tagField = z
 
 export const financeAccountsInputSchema = z.strictObject({
   includeClosed: z.boolean().default(false).describe('Whether to include closed accounts.'),
+  includeArchived: z
+    .boolean()
+    .default(false)
+    .describe('Whether to include archived (hidden) accounts.'),
 });
 
 export const financeAccountsOutputSchema = z.object({

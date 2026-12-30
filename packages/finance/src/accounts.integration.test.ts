@@ -116,7 +116,25 @@ describeIntegration('finance accounts integration', () => {
       });
       await createTransaction({ currencyCode: 'USD', userId: ownerId, accountId, amount: 12.34 });
 
-      await expect(getFinanceAccountList(ownerId)).resolves.toEqual({
+      await createAccount({
+        currencyCode: 'USD',
+        userId: ownerId,
+        name: 'Archived Hidden Account',
+        accountType: 'checking',
+        archivedAt: new Date('2026-12-01T00:00:00Z'),
+      });
+      const visible = await getFinanceAccountList(ownerId, { includeArchived: false });
+      expect(visible.accounts.map((account) => account.name)).toEqual(['Multicurrency Checking']);
+      expect(visible.count).toBe(1);
+      expect(visible.totalCount).toBe(1);
+      await expect(getFinanceAccountList(ownerId)).resolves.toMatchObject({
+        accounts: expect.arrayContaining([
+          expect.objectContaining({ id: accountId, name: 'Multicurrency Checking' }),
+          expect.objectContaining({ name: 'Archived Hidden Account' }),
+        ]),
+      });
+
+      await expect(getFinanceAccountList(ownerId, { includeArchived: false })).resolves.toEqual({
         accounts: [
           {
             id: accountId,

@@ -33,7 +33,21 @@ Use requiresWebSearch=true for current or time-sensitive public facts, live sche
 
 Use requiresLookup=false and requiresWebSearch=false for general knowledge, writing, conversation, and stable public facts. Never select a private capability merely because it could be useful.
 
-Capabilities: ${CAPABILITIES.join(', ')}.`;
+Capabilities:
+- career: jobs, applications, work history, resumes, projects
+- collections: collections and collection invitations
+- finance: accounts, transactions, spending, budgets, net worth
+- health: workouts, sleep, health records
+- media: movies, music, watchlist
+- memory: remembered facts and preferences
+- notes: notes and journal entries
+- people: contacts and relationships
+- places: saved places, place lists (including named trip or restaurant lists), place-list collaborators and invitations, and visits to saved places
+- possessions: belongings and containers
+- social: social interactions and conversations
+- tags: tags
+- task: tasks, reminders and to-dos
+- travel: trips, flights, hotels, travel history, travel wishlists and residences`;
 
 /** The router call's fixed settings: everything but the model, reasoning effort and messages. */
 export const ROUTING_REQUEST = {

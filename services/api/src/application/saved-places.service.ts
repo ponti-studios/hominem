@@ -1,4 +1,4 @@
-import { db } from '@hominem/db/core';
+import { db, sql } from '@hominem/db/core';
 import { NotFoundError, ValidationError } from '@hominem/db/errors';
 
 type PlaceRow = {
@@ -576,7 +576,12 @@ export async function getVisitById(owner: string, visitId: string) {
 
 export async function getMyVisits(
   owner: string,
-  opts: { placeId?: string | undefined; limit: number },
+  opts: {
+    placeId?: string | undefined;
+    placeName?: string | undefined;
+    title?: string | undefined;
+    limit: number;
+  },
 ) {
   let query = db
     .selectFrom('app.placeVisits as visit')
@@ -605,6 +610,14 @@ export async function getMyVisits(
 
   if (opts.placeId) {
     query = query.where('visit.placeId', '=', opts.placeId);
+  }
+  if (opts.placeName) {
+    query = query.where(sql<boolean>`lower(place.name) = lower(${opts.placeName})`);
+  }
+  if (opts.title) {
+    query = query.where(
+      sql<boolean>`strpos(lower(coalesce(visit.title, '')), lower(${opts.title})) > 0`,
+    );
   }
 
   const rows = await query.orderBy('visit.visitedAt', 'desc').limit(opts.limit).execute();
