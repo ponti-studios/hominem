@@ -151,9 +151,11 @@ async function executeGenerationRun(
     // same request.
     const chat =
       input.chat ?? (await ChatRepository.getOwnedOrThrow(db, input.chatId, input.userId));
-    const userMessage = input.userMessageId
-      ? await ChatRepository.getMessageById(db, input.chatId, input.userMessageId)
-      : null;
+    const userMessage =
+      input.userMessage ??
+      (input.userMessageId
+        ? await ChatRepository.getMessageById(db, input.chatId, input.userMessageId)
+        : null);
     if (!input.resume) {
       await appendMany([
         { type: 'generation.started', context: startContext },

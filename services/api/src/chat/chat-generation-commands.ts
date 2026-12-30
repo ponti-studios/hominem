@@ -264,11 +264,11 @@ export async function startMessage(
     });
   }
   // After the replay check, so a retried request still gets the reply it already paid for.
-  await assertChatAllowed(input.userId);
-  const files = await awaitDocumentAnalysis(
-    await ChatRepository.resolveChatFiles(db, input.userId, input.fileIds),
-    input.userId,
-  );
+  const [, resolvedFiles] = await Promise.all([
+    assertChatAllowed(input.userId),
+    ChatRepository.resolveChatFiles(db, input.userId, input.fileIds),
+  ]);
+  const files = await awaitDocumentAnalysis(resolvedFiles, input.userId);
   const storedContent = toStoredUserMessageContent(input.message, files);
   if (!storedContent) throw new ChatGenerationInputError('Message or fileIds is required');
   const textMessages = buildMessages(
@@ -302,7 +302,7 @@ export async function startMessage(
         kind: 'start',
         userMessageId: userMessage.id,
       });
-      return { chat, userMessageId: userMessage.id };
+      return { chat, userMessage };
     });
     return { toolPlan, messages, created, turnDependencies };
   });
@@ -320,7 +320,8 @@ export async function startMessage(
     requiresWebSearch: toolPlan.requiresWebSearch,
     maxTokens: getMaxOutputTokens(input.replyModel ?? CHAT_MODEL),
     reasoning: getReasoningConfig(input.replyModel ?? CHAT_MODEL),
-    userMessageId: created.userMessageId,
+    userMessageId: created.userMessage.id,
+    userMessage: created.userMessage,
     responseModality: input.responseModality,
   });
 }
@@ -329,17 +330,7 @@ export async function sendMessage(
   dependencies: ChatGenerationDependencies,
   input: SendMessageInput,
 ): Promise<AsyncIterable<GenerationEvent>> {
-  await assertChatAllowed(input.userId);
-  const chat = await ChatRepository.getOwnedOrThrow(db, input.chatId, input.userId);
-  const [history, notes, resolvedFiles] = await Promise.all([
-    loadHistory(chat.id, input.userId),
-    ChatRepository.getChatSourceContext(db, chat.id),
-    ChatRepository.resolveChatFiles(db, input.userId, input.fileIds),
-  ]);
-  const files = await awaitDocumentAnalysis(resolvedFiles, input.userId);
-  const storedContent = toStoredUserMessageContent(input.message, files);
-  if (!storedContent) throw new ChatGenerationInputError('Message or fileIds is required');
-
+  // Before the allowance check, so a retried request still gets the reply it already paid for.
   const existingRun = await ChatRepository.getGenerationRun(
     db,
     input.chatId,
@@ -352,20 +343,31 @@ export async function sendMessage(
       ownerUserId: input.userId,
       status: existingRun.status,
     });
+  const [, chat, history, notes, resolvedFiles] = await Promise.all([
+    assertChatAllowed(input.userId),
+    ChatRepository.getOwnedOrThrow(db, input.chatId, input.userId),
+    loadHistory(input.chatId, input.userId),
+    ChatRepository.getChatSourceContext(db, input.chatId),
+    ChatRepository.resolveChatFiles(db, input.userId, input.fileIds),
+  ]);
+  const files = await awaitDocumentAnalysis(resolvedFiles, input.userId);
+  const storedContent = toStoredUserMessageContent(input.message, files);
+  if (!storedContent) throw new ChatGenerationInputError('Message or fileIds is required');
+
   const textMessages = buildMessages(
     history.toModel(history.messages),
     formatUserContentWithContext(input.message, notes, files),
     buildChatSystemPrompt(input.responseLength, undefined, input.replyStyle),
     input.responseLength,
   );
-  const { toolPlan, messages, userMessageId, turnDependencies } = await planTurn(dependencies, {
+  const { toolPlan, messages, userMessage, turnDependencies } = await planTurn(dependencies, {
     textMessages,
     files,
     userId: input.userId,
     model: input.replyModel ?? CHAT_MODEL,
     canShareLocation: input.canShareLocation,
   }).then(async ({ toolPlan, messages, dependencies: turnDependencies }) => {
-    const userMessageId = await runInTransaction(async (trx): Promise<string> => {
+    const userMessage = await runInTransaction(async (trx) => {
       const userMessage = await ChatRepository.insertMessage(trx, {
         chatId: input.chatId,
         authorUserId: input.userId,
@@ -381,9 +383,9 @@ export async function sendMessage(
         kind: 'send',
         userMessageId: userMessage.id,
       });
-      return userMessage.id;
+      return userMessage;
     });
-    return { toolPlan, messages, userMessageId, turnDependencies };
+    return { toolPlan, messages, userMessage, turnDependencies };
   });
   return send(turnDependencies, {
     chat,
@@ -399,7 +401,8 @@ export async function sendMessage(
     requiresWebSearch: toolPlan.requiresWebSearch,
     maxTokens: getMaxOutputTokens(input.replyModel ?? CHAT_MODEL),
     reasoning: getReasoningConfig(input.replyModel ?? CHAT_MODEL),
-    userMessageId,
+    userMessageId: userMessage.id,
+    userMessage,
     responseModality: input.responseModality,
   });
 }
@@ -423,8 +426,8 @@ async function redoGeneration(
     canShareLocation?: boolean;
   },
 ): Promise<AsyncIterable<GenerationEvent>> {
-  await assertChatAllowed(input.userId);
-  const [history, notes] = await Promise.all([
+  const [, history, notes] = await Promise.all([
+    assertChatAllowed(input.userId),
     loadHistory(input.chatId, input.userId),
     ChatRepository.getChatSourceContext(db, input.chatId),
   ]);

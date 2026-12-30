@@ -7,6 +7,7 @@ import type {
 } from '@hominem/ai';
 import type {
   Block,
+  ChatMessageSnapshot,
   ChatSnapshot,
   GenerationHistoryEventPayload,
   GenerationInput,
@@ -110,6 +111,8 @@ type PreparedGeneration = {
   // back to fetching by chatId/userId when omitted, so callers that only
   // have a chatId (e.g. a direct service.send() call) still work.
   chat?: ChatSnapshot;
+  // Likewise the user message, when the caller just inserted it.
+  userMessage?: ChatMessageSnapshot;
 };
 
 export type GenerationStartInput = Omit<PreparedGeneration, 'kind'> & {

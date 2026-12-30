@@ -94,27 +94,34 @@ function clock(deps: { now?: () => Date }): Date {
   return (deps.now ?? (() => new Date()))();
 }
 
+/** Which plan the person is on right now, and why. */
+export async function billingPlan(
+  deps: BillingRulesDeps,
+  userId: string,
+  now: Date = clock(deps),
+): Promise<Pick<BillingState, 'plan' | 'subscription' | 'membership' | 'limits'>> {
+  const [subscription, membership] = await Promise.all([
+    deps.store.get(userId),
+    deps.store.getOsmiumMembership(userId),
+  ]);
+  const plan = planForMembership(subscription, membership !== null, now);
+  return { plan, subscription, membership, limits: limitsFor(plan, deps.config) };
+}
+
 /** The plan, its limits, and how much of this month's volume is already used. */
 export async function billingState(
   deps: BillingRulesDeps,
   userId: string,
   now: Date = clock(deps),
 ): Promise<BillingState> {
-  const [subscription, membership] = await Promise.all([
-    deps.store.get(userId),
-    deps.store.getOsmiumMembership(userId),
-  ]);
-  const plan = planForMembership(subscription, membership !== null, now);
+  const entitlement = await billingPlan(deps, userId, now);
   const periodStart = usagePeriodStart(now);
   const [chatMessages, skillCalls] = await Promise.all([
     deps.store.usageCount({ userId, kind: 'chat', since: periodStart }),
     deps.store.usageCount({ userId, kind: 'skill', since: periodStart }),
   ]);
   return {
-    plan,
-    subscription,
-    membership,
-    limits: limitsFor(plan, deps.config),
+    ...entitlement,
     usage: { chatMessages, skillCalls },
     periodStart: periodStart.toISOString(),
   };
@@ -123,19 +130,16 @@ export async function billingState(
 /**
  * Records one billable interaction if the plan has room for it. Throws a 403 the person can act on
  * (upgrade) when the monthly volume is used up. Never checks the capability's domain: a plan is
- * blocked by volume, never by domain.
+ * blocked by volume, never by domain. Pass `known` when the plan has already been looked up.
  */
 export async function assertBillingUsage(
   deps: BillingRulesDeps,
   userId: string,
   kind: BillingUsageKind,
   now: Date = clock(deps),
+  known?: Plan,
 ): Promise<Plan> {
-  const [subscription, membership] = await Promise.all([
-    deps.store.get(userId),
-    deps.store.getOsmiumMembership(userId),
-  ]);
-  const plan = planForMembership(subscription, membership !== null, now);
+  const plan = known ?? (await billingPlan(deps, userId, now)).plan;
   const limit = limitFor(plan, kind, deps.config);
   if (limit === null) {
     await deps.store.recordUsage({ userId, kind });
