@@ -10,6 +10,7 @@ import { writeFileSync } from 'node:fs';
 import { ChatClient } from '@hominem/chat/client';
 import { expect, it, vi } from 'vitest';
 
+import { toGenerationStage } from '~/services/chat/chat-generation';
 import {
   createGenerationCheckpointStore,
   persistGenerationCheckpoint,
@@ -21,16 +22,13 @@ vi.mock('~/services/storage/mmkv', async () =>
 );
 
 async function streamReply(deltas: number, persist: boolean) {
-  const events = Array.from(
-    { length: deltas },
-    () =>
-      `data: ${JSON.stringify({
-        version: 1,
-        generationId: 'gen-1',
-        sequence: null,
-        payload: { type: 'text-delta', text: 'word ' },
-      })}\n\n`,
-  );
+  const frame = (sequence: number | null, payload: object) =>
+    `data: ${JSON.stringify({ version: 1, generationId: 'gen-1', sequence, payload })}\n\n`;
+  const events = [
+    frame(1, { type: 'generation.accepted', chatId: 'chat-1' }),
+    frame(2, { type: 'generation.phase_changed', phase: 'running' }),
+    ...Array.from({ length: deltas }, () => frame(null, { type: 'text-delta', text: 'word ' })),
+  ];
   const client = new ChatClient({
     baseUrl: 'https://bench.test',
     ...(persist ? { checkpointStore: createGenerationCheckpointStore('chat-1') } : {}),
@@ -53,7 +51,7 @@ async function streamReply(deltas: number, persist: boolean) {
     controller.subscribe((state) =>
       persistGenerationCheckpoint('chat-1', {
         id: state.generationId,
-        stage: 'running',
+        stage: toGenerationStage(state.phase),
         lastDurableSequence: state.lastDurableSequence,
       }),
     );
