@@ -167,6 +167,26 @@ describe('GET /career/applications paging', () => {
     },
   );
 
+  it('reports each application its own stage count and offer', async () => {
+    const [newest, tieA] = [seeded[0].id, seeded[1].id];
+    const stages = await pool.query<{ id: string }>(
+      `INSERT INTO app.career_application_stages (application_id, stage, stage_kind, stage_order)
+       VALUES ($1, 'Applied', 'APPLICATION', 1), ($1, 'Offer', 'OFFER', 2), ($2, 'Applied', 'APPLICATION', 1)
+       RETURNING id`,
+      [newest, tieA],
+    );
+    await pool.query(
+      `INSERT INTO app.career_applications_offers (application_id, stage_id) VALUES ($1, $2)`,
+      [newest, stages.rows[1]!.id],
+    );
+
+    const page = await readPage('/career/applications');
+
+    expect(
+      Object.fromEntries(page.applications.map((a) => [a.company, [a.stageCount, a.hasOffer]])),
+    ).toMatchObject({ newest: [2, true], 'tie-a': [1, false], oldest: [0, false] });
+  });
+
   it('returns an empty page for someone with no applications', async () => {
     const res = await emptyApp.request('/career/applications?limit=5');
     expect(res.status).toBe(200);

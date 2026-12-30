@@ -1,6 +1,6 @@
 import { db, sql } from '@hominem/db/core';
 
-import { getTravelAirport } from './airport-catalogue.service';
+import { getTravelAirportPoints, travelAirportKey } from './airport-catalogue.service';
 import { listPlaceResidences } from './place-residences.service';
 import { haversineKm } from './travel-analytics-data.service';
 
@@ -36,25 +36,16 @@ async function allTransport(owner: string) {
     .selectAll()
     .where('ownerUserid', '=', owner)
     .execute();
-  const selections = rows.flatMap((leg) => [
-    { code: leg.origin, referenceId: leg.originReferenceId },
-    { code: leg.destination, referenceId: leg.destinationReferenceId },
-  ]);
-  const resolved = await Promise.all(
-    selections.map(({ code, referenceId }) => getTravelAirport(owner, code, referenceId)),
-  );
-  const byCode = new Map(
-    resolved.flatMap((airport) =>
-      airport ? [[`${airport.code}:${airport.referenceId}`, airport] as const] : [],
-    ),
+  const airports = await getTravelAirportPoints(
+    owner,
+    rows.flatMap((leg) => [
+      { code: leg.origin, referenceId: leg.originReferenceId },
+      { code: leg.destination, referenceId: leg.destinationReferenceId },
+    ]),
   );
   return rows.map((leg) => {
-    const origin =
-      byCode.get(`${leg.origin.toUpperCase()}:${leg.originReferenceId ?? ''}`) ??
-      [...byCode.values()].find((airport) => airport.code === leg.origin.toUpperCase());
-    const destination =
-      byCode.get(`${leg.destination.toUpperCase()}:${leg.destinationReferenceId ?? ''}`) ??
-      [...byCode.values()].find((airport) => airport.code === leg.destination.toUpperCase());
+    const origin = airports.get(travelAirportKey(leg.origin, leg.originReferenceId));
+    const destination = airports.get(travelAirportKey(leg.destination, leg.destinationReferenceId));
     return {
       ...leg,
       originCode: leg.origin,

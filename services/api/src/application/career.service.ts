@@ -139,19 +139,23 @@ export async function listCareerApplications(
 ) {
   const page = await CareerRepository.listApplications(db, ownerUserId, opts);
 
-  const enriched = await Promise.all(
-    page.items.map(async (a) => {
-      const detail = await CareerRepository.getApplicationWithRelations(db, ownerUserId, a.id);
-      return toApplicationDto(a, detail);
-    }),
+  const counts = await CareerRepository.countApplicationRelations(
+    db,
+    ownerUserId,
+    page.items.map((application) => application.id),
   );
 
-  return { applications: enriched, next: page.next };
+  return {
+    applications: page.items.map((application) =>
+      toApplicationDto(application, counts.get(application.id)),
+    ),
+    next: page.next,
+  };
 }
 
 function toApplicationDto(
   application: CareerApplicationRecord & { currentStage?: string | null },
-  detail?: { stages: unknown[]; offers: unknown[] } | null,
+  counts?: { stageCount: number; hasOffer: boolean },
 ) {
   return careerApplicationsSchema.shape.applications.element.parse({
     id: application.id,
@@ -171,8 +175,8 @@ function toApplicationDto(
     salaryCurrency: application.salaryCurrency,
     salaryExpectation: application.salaryExpectation,
     notes: application.notes,
-    stageCount: detail?.stages.length ?? 0,
-    hasOffer: (detail?.offers.length ?? 0) > 0,
+    stageCount: counts?.stageCount ?? 0,
+    hasOffer: counts?.hasOffer ?? false,
   });
 }
 

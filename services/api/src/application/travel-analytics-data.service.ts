@@ -1,6 +1,6 @@
 import { db, sql } from '@hominem/db/core';
 
-import { getTravelAirport } from './airport-catalogue.service';
+import { getTravelAirportPoints, travelAirportKey } from './airport-catalogue.service';
 
 export type Coordinates = { latitude: number | null; longitude: number | null };
 export type Residence = {
@@ -316,34 +316,22 @@ export async function loadTravelData(owner: string) {
         });
     }
   const airports = [...airportByCode.values()];
-  const endpointKey = (code: string, referenceId: string | null) =>
-    `${code.toUpperCase()}:${referenceId ?? ''}`;
-  const endpointSelections = new Map<string, { code: string; referenceId: string | null }>();
-  for (const leg of transport) {
-    for (const endpoint of [
+  const selectedEndpoints = await getTravelAirportPoints(
+    owner,
+    transport.flatMap((leg) => [
       { code: leg.origin, referenceId: leg.originReferenceId },
       { code: leg.destination, referenceId: leg.destinationReferenceId },
-    ]) {
-      endpointSelections.set(endpointKey(endpoint.code, endpoint.referenceId), endpoint);
-    }
-  }
-  const selectedEndpoints = new Map(
-    await Promise.all(
-      [...endpointSelections].map(
-        async ([key, endpoint]) =>
-          [key, await getTravelAirport(owner, endpoint.code, endpoint.referenceId)] as const,
-      ),
-    ),
+    ]),
   );
   const placeById = new Map(canonicalPlaces.map((place) => [place.id, place]));
   const journeyById = new Map(journeys.map((journey) => [journey.id, journey]));
   const segmentById = new Map(segments.map((segment) => [segment.id, segment]));
   const resolveLeg = (leg: (typeof transport)[number]) => {
     const origin =
-      selectedEndpoints.get(endpointKey(leg.origin, leg.originReferenceId)) ??
+      selectedEndpoints.get(travelAirportKey(leg.origin, leg.originReferenceId)) ??
       airportByCode.get(leg.origin.toUpperCase());
     const destination =
-      selectedEndpoints.get(endpointKey(leg.destination, leg.destinationReferenceId)) ??
+      selectedEndpoints.get(travelAirportKey(leg.destination, leg.destinationReferenceId)) ??
       airportByCode.get(leg.destination.toUpperCase());
     return {
       ...leg,

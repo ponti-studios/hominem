@@ -123,41 +123,48 @@ function hasAtLeast(
   return ROLE_RANK[role] >= ROLE_RANK[minRole];
 }
 
-async function loadCollectionSummary(collectionId: string): Promise<CollectionSummary | null> {
-  const row = await db
-    .selectFrom('app.collections')
-    .selectAll()
-    .where('id', '=', collectionId)
-    .executeTakeFirst();
+/** Collections with their item count and collaborator flag, in one statement however many rows. */
+function collectionSummaryQuery() {
+  return db
+    .selectFrom('app.collections as c')
+    .selectAll('c')
+    .select((eb) => [
+      eb
+        .selectFrom('app.collectionItems as item')
+        .select((count) => count.fn.countAll<string>().as('count'))
+        .whereRef('item.collectionId', '=', 'c.id')
+        .as('itemCount'),
+      eb
+        .exists(
+          eb
+            .selectFrom('app.collectionMembers as other')
+            .select('other.id')
+            .whereRef('other.collectionId', '=', 'c.id')
+            .whereRef('other.userId', '!=', 'c.ownerUserid')
+            .where('other.acceptedAt', 'is not', null),
+        )
+        .as('hasCollaborator'),
+    ]);
+}
 
-  if (!row) return null;
-
-  const [{ count }, collaborator] = await Promise.all([
-    db
-      .selectFrom('app.collectionItems')
-      .select((eb) => eb.fn.countAll<string>().as('count'))
-      .where('collectionId', '=', collectionId)
-      .executeTakeFirstOrThrow(),
-    db
-      .selectFrom('app.collectionMembers')
-      .select('id')
-      .where('collectionId', '=', collectionId)
-      .where('userId', '!=', row.ownerUserid)
-      .where('acceptedAt', 'is not', null)
-      .limit(1)
-      .executeTakeFirst(),
-  ]);
-
+function toCollectionSummary(
+  row: Awaited<ReturnType<ReturnType<typeof collectionSummaryQuery>['execute']>>[number],
+): CollectionSummary {
   return {
     id: row.id,
     name: row.name,
     description: row.description,
     visibility: toVisibility(row.visibility),
-    shared: row.visibility === 'shared' || collaborator !== undefined,
-    itemCount: Number(count),
+    shared: row.visibility === 'shared' || Boolean(row.hasCollaborator),
+    itemCount: Number(row.itemCount),
     createdAt: toIso(row.createdat)!,
     updatedAt: toIso(row.updatedat)!,
   };
+}
+
+async function loadCollectionSummary(collectionId: string): Promise<CollectionSummary | null> {
+  const row = await collectionSummaryQuery().where('c.id', '=', collectionId).executeTakeFirst();
+  return row ? toCollectionSummary(row) : null;
 }
 
 export async function createCollection(ownerUserId: string, input: CreateCollectionInput) {
@@ -508,27 +515,24 @@ export async function listCollections(ownerUserId: string, input: ListCollection
       })
     : null;
 
-  let query = db
-    .selectFrom('app.collections')
-    .selectAll()
-    .where((eb) =>
-      eb.or([
-        eb('ownerUserid', '=', ownerUserId),
-        eb.exists(
-          eb
-            .selectFrom('app.collectionMembers')
-            .select('app.collectionMembers.id')
-            .whereRef('app.collectionMembers.collectionId', '=', 'app.collections.id')
-            .where('app.collectionMembers.userId', '=', ownerUserId)
-            .where('app.collectionMembers.acceptedAt', 'is not', null),
-        ),
-      ]),
-    );
+  let query = collectionSummaryQuery().where((eb) =>
+    eb.or([
+      eb('c.ownerUserid', '=', ownerUserId),
+      eb.exists(
+        eb
+          .selectFrom('app.collectionMembers')
+          .select('app.collectionMembers.id')
+          .whereRef('app.collectionMembers.collectionId', '=', 'c.id')
+          .where('app.collectionMembers.userId', '=', ownerUserId)
+          .where('app.collectionMembers.acceptedAt', 'is not', null),
+      ),
+    ]),
+  );
 
   if (cursor) {
     const [createdAt, id] = cursor;
     query = query.where(
-      sql<boolean>`("createdat", "id") < (${createdAt}::timestamptz, ${id}::uuid)`,
+      sql<boolean>`("c"."createdat", "c"."id") < (${createdAt}::timestamptz, ${id}::uuid)`,
     );
   }
 
@@ -543,8 +547,7 @@ export async function listCollections(ownerUserId: string, input: ListCollection
     encodePageCursor('collections', '', [last.createdat, last.id]),
   );
 
-  const summaries = await Promise.all(page.items.map((row) => loadCollectionSummary(row.id)));
-  const collections = summaries.filter((summary): summary is CollectionSummary => summary !== null);
+  const collections = page.items.map(toCollectionSummary);
 
   return { collections, count: collections.length, nextCursor: page.next };
 }
@@ -558,22 +561,22 @@ export async function listPendingInvites(ownerUserId: string, input: ListPending
     .orderBy('invitedAt', 'desc')
     .execute();
 
-  const withCollections = await Promise.all(
-    rows.map(async (row) => ({
-      collection: await loadCollectionSummary(row.collectionId),
-      role: toMemberRole(row.role),
-      invitedAt: toIso(row.invitedAt)!,
-    })),
-  );
-
-  const invites: Array<{
-    collection: CollectionSummary;
-    role: CollectionMember['role'];
-    invitedAt: string;
-  }> = withCollections.filter(
-    (invite): invite is { collection: CollectionSummary; role: MemberRole; invitedAt: string } =>
-      invite.collection !== null,
-  );
+  const summaries = rows.length
+    ? await collectionSummaryQuery()
+        .where(
+          'c.id',
+          'in',
+          rows.map((row) => row.collectionId),
+        )
+        .execute()
+    : [];
+  const byId = new Map(summaries.map((summary) => [summary.id, toCollectionSummary(summary)]));
+  const invites = rows.flatMap((row) => {
+    const collection = byId.get(row.collectionId);
+    return collection
+      ? [{ collection, role: toMemberRole(row.role), invitedAt: toIso(row.invitedAt)! }]
+      : [];
+  });
 
   const limited = invites.slice(0, input.limit);
   return { invites: limited, count: limited.length };

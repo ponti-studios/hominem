@@ -789,6 +789,42 @@ export const CareerRepository = {
     return { ...application, stages, offers };
   },
 
+  /** Stage count and offer flag for a page of applications, in one statement. */
+  async countApplicationRelations(
+    handle: DbHandle,
+    ownerUserId: string,
+    applicationIds: string[],
+  ): Promise<Map<string, { stageCount: number; hasOffer: boolean }>> {
+    if (applicationIds.length === 0) return new Map();
+    const rows = await handle
+      .selectFrom('app.careerApplications as application')
+      .select((eb) => [
+        'application.id',
+        eb
+          .selectFrom('app.careerApplicationStages as stage')
+          .select((count) => count.fn.countAll<string>().as('count'))
+          .whereRef('stage.applicationId', '=', 'application.id')
+          .as('stageCount'),
+        eb
+          .exists(
+            eb
+              .selectFrom('app.careerApplicationsOffers as offer')
+              .select('offer.id')
+              .whereRef('offer.applicationId', '=', 'application.id'),
+          )
+          .as('hasOffer'),
+      ])
+      .where('application.ownerUserid', '=', ownerUserId)
+      .where('application.id', 'in', applicationIds)
+      .execute();
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        { stageCount: Number(row.stageCount), hasOffer: Boolean(row.hasOffer) },
+      ]),
+    );
+  },
+
   async applicationBelongsToOwner(
     handle: DbHandle,
     ownerUserId: string,
