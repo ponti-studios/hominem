@@ -2,7 +2,7 @@ import {
   parseGenerationClientCheckpoint,
   toGenerationClientCheckpoint,
 } from '@hominem/chat/client';
-import type { GenerationClientState } from '@hominem/chat/client';
+import type { GenerationClientCheckpoint, GenerationClientState } from '@hominem/chat/client';
 import { z } from 'zod';
 
 import { storage } from '~/services/storage/mmkv';
@@ -52,7 +52,7 @@ export function restoreGenerationCheckpoint(chatId: string): ChatGenerationState
 
     const { checkpoint, userMessageId, targetMessageId, retryInput } = stored;
     if (checkpoint.phase === 'committed' || checkpoint.phase === 'cancelled') {
-      storage.remove(generationStorageKey(chatId));
+      clearGenerationCheckpoint(chatId);
       return null;
     }
 
@@ -66,39 +66,52 @@ export function restoreGenerationCheckpoint(chatId: string): ChatGenerationState
       ...(retryInput ? { retryInput } : {}),
     };
   } catch {
-    storage.remove(generationStorageKey(chatId));
+    clearGenerationCheckpoint(chatId);
     return null;
   }
 }
 
-const lastWrittenCheckpoint = new Map<string, string>();
+// What this module last put in storage, per chat. The chat hook and the client's checkpoint store
+// both save on every streamed token, so each has to see what the other wrote.
+const lastWritten = new Map<string, { checkpoint: string; stored: string }>();
+
+type CheckpointDetails = Pick<
+  ChatGenerationState,
+  'userMessageId' | 'targetMessageId' | 'retryInput'
+>;
+
+function writeCheckpoint(
+  chatId: string,
+  checkpoint: GenerationClientCheckpoint,
+  { userMessageId, targetMessageId, retryInput }: CheckpointDetails,
+) {
+  const stored = JSON.stringify({
+    ...checkpoint,
+    ...(userMessageId ? { userMessageId } : {}),
+    ...(targetMessageId ? { targetMessageId } : {}),
+    ...(retryInput ? { retryInput } : {}),
+  });
+  if (lastWritten.get(chatId)?.stored === stored) {
+    return;
+  }
+  storage.set(generationStorageKey(chatId), stored);
+  lastWritten.set(chatId, { checkpoint: JSON.stringify(checkpoint), stored });
+}
 
 export function persistGenerationCheckpoint(
   chatId: string,
-  state: Pick<
-    ChatGenerationState,
-    'id' | 'stage' | 'lastDurableSequence' | 'userMessageId' | 'targetMessageId' | 'retryInput'
-  >,
+  state: Pick<ChatGenerationState, 'id' | 'stage' | 'lastDurableSequence'> & CheckpointDetails,
 ) {
   const checkpoint = parseGenerationClientCheckpoint({
     generationId: state.id,
     phase: state.stage === 'stopping' ? 'cancel_requested' : state.stage,
     lastDurableSequence: state.lastDurableSequence,
   });
-  lastWrittenCheckpoint.delete(chatId);
-  storage.set(
-    generationStorageKey(chatId),
-    JSON.stringify({
-      ...checkpoint,
-      ...(state.userMessageId ? { userMessageId: state.userMessageId } : {}),
-      ...(state.targetMessageId ? { targetMessageId: state.targetMessageId } : {}),
-      ...(state.retryInput ? { retryInput: state.retryInput } : {}),
-    }),
-  );
+  writeCheckpoint(chatId, checkpoint, state);
 }
 
 export function clearGenerationCheckpoint(chatId: string) {
-  lastWrittenCheckpoint.delete(chatId);
+  lastWritten.delete(chatId);
   storage.remove(generationStorageKey(chatId));
 }
 
@@ -112,32 +125,21 @@ export function createGenerationCheckpointStore(chatId: string) {
       }
     },
     set: (state: GenerationClientState) => {
-      const checkpointJson = JSON.stringify(toGenerationClientCheckpoint(state));
-      if (lastWrittenCheckpoint.get(chatId) === checkpointJson) {
+      const checkpoint = toGenerationClientCheckpoint(state);
+      // Checked before reading storage: nothing to add if this checkpoint is already in it.
+      if (lastWritten.get(chatId)?.checkpoint === JSON.stringify(checkpoint)) {
         return;
       }
-      let userMessageId: string | undefined;
-      let targetMessageId: string | undefined;
-      let retryInput: ChatGenerationState['retryInput'];
+      let details: CheckpointDetails = {};
       try {
         const stored = readStoredCheckpoint(chatId);
-        userMessageId = stored?.userMessageId;
-        targetMessageId = stored?.targetMessageId;
-        if (state.lastDurableSequence === 0) {
-          retryInput = stored?.retryInput;
-        }
+        details = {
+          userMessageId: stored?.userMessageId,
+          targetMessageId: stored?.targetMessageId,
+          retryInput: state.lastDurableSequence === 0 ? stored?.retryInput : undefined,
+        };
       } catch {}
-
-      storage.set(
-        generationStorageKey(chatId),
-        JSON.stringify({
-          ...toGenerationClientCheckpoint(state),
-          ...(userMessageId ? { userMessageId } : {}),
-          ...(targetMessageId ? { targetMessageId } : {}),
-          ...(retryInput ? { retryInput } : {}),
-        }),
-      );
-      lastWrittenCheckpoint.set(chatId, checkpointJson);
+      writeCheckpoint(chatId, checkpoint, details);
     },
     remove: (_generationId: string) => clearGenerationCheckpoint(chatId),
   };

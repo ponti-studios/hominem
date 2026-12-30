@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearGenerationCheckpoint,
   createGenerationCheckpointStore,
+  persistGenerationCheckpoint,
 } from '~/services/chat/chat-generation-checkpoint';
 import { storage } from '~/services/storage/mmkv';
 
@@ -47,5 +48,33 @@ describe('generation checkpoint store', () => {
     clearGenerationCheckpoint('chat-1');
     store.set(state(1));
     expect(write).toHaveBeenCalledTimes(2);
+  });
+
+  it('touches storage once per change when the hook and the store both save it', () => {
+    const store = createGenerationCheckpointStore('chat-1');
+    const write = vi.spyOn(storage, 'set');
+    const read = vi.spyOn(storage, 'getString');
+    // What one streamed token does: the chat hook saves, then the client's store.
+    const token = () => {
+      persistGenerationCheckpoint('chat-1', {
+        id: 'gen-1',
+        stage: 'running',
+        lastDurableSequence: 1,
+        userMessageId: 'message-1',
+      });
+      store.set(state(1));
+    };
+
+    token();
+    token();
+    token();
+
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(read).not.toHaveBeenCalled();
+    expect(store.get('gen-1')).toEqual({
+      generationId: 'gen-1',
+      phase: 'running',
+      lastDurableSequence: 1,
+    });
   });
 });
