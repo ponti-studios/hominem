@@ -5,6 +5,12 @@ import type { Database } from '../../db';
 import { NotFoundError, ValidationError } from '../../errors';
 import type { DbHandle } from '../../transaction';
 import type { AppFiles, AppNotes } from '../../types/database';
+import {
+  decodePageCursor as decodeKeysetCursor,
+  encodePageCursor as encodeKeysetCursor,
+  toPage,
+  type Page,
+} from '../pagination';
 
 type NoteRow = Selectable<AppNotes>;
 
@@ -449,18 +455,38 @@ export const NoteRepository = {
     };
   },
 
+  /** A page of ids in id order. Ids never change, so no row is skipped or repeated across pages. */
   async listStamps(
     handle: DbHandle,
-    input: { userId: string; kind: NoteKind },
-  ): Promise<NoteStamp[]> {
-    const rows = await handle
+    input: { userId: string; kind: NoteKind; limit: number; cursor?: string | undefined },
+  ): Promise<Page<NoteStamp>> {
+    let query = handle
       .selectFrom('app.notes')
       .select(['id', 'updatedat'])
       .where('ownerUserid', '=', input.userId)
-      .where('kind', '=', input.kind)
+      .where('kind', '=', input.kind);
+    if (input.cursor) {
+      const [after] = decodeKeysetCursor(input.cursor, {
+        route: 'note.stamps',
+        filter: input.kind,
+        keys: ['uuid'],
+      });
+      query = query.where('id', '>', after);
+    }
+    const rows = await query
       .orderBy('id', 'asc')
+      .limit(input.limit + 1)
       .execute();
-    return rows.map((row) => ({ id: row.id, updatedAt: new Date(row.updatedat).toISOString() }));
+    const page = toPage(rows, input.limit, (last) =>
+      encodeKeysetCursor('note.stamps', input.kind, [last.id]),
+    );
+    return {
+      items: page.items.map((row) => ({
+        id: row.id,
+        updatedAt: new Date(row.updatedat).toISOString(),
+      })),
+      next: page.next,
+    };
   },
 
   async search(handle: DbHandle, input: SearchNotesInput): Promise<SearchNotesPageRecord> {

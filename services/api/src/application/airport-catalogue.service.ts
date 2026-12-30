@@ -258,6 +258,60 @@ export async function getTravelAirport(owner: string, code: string, referenceId?
   return runInTransaction((trx) => selectAirport(trx, owner, code, referenceId));
 }
 
+export type TravelAirportPoint = {
+  code: string;
+  name: string | null;
+  servesPlace: string | null;
+  city: string | null;
+  country: string | null;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+export const travelAirportKey = (code: string, referenceId: string | null) =>
+  `${upperCode(code)}:${referenceId ?? ''}`;
+
+/**
+ * The name and position `getTravelAirport` would give each code, for a whole list of legs in one
+ * statement. Keyed by `travelAirportKey`. A code with no curation and no reference row is left out.
+ */
+export async function getTravelAirportPoints(
+  owner: string,
+  selections: Array<{ code: string; referenceId: string | null }>,
+): Promise<Map<string, TravelAirportPoint>> {
+  const wanted = new Map(
+    selections.map((selection) => [
+      travelAirportKey(selection.code, selection.referenceId),
+      selection,
+    ]),
+  );
+  if (wanted.size === 0) return new Map();
+  const keys = [...wanted.keys()];
+  const codes = [...wanted.values()].map(({ code }) => upperCode(code));
+  const pins = [...wanted.values()].map(({ referenceId }) => referenceId);
+  const { rows } = await sql<TravelAirportPoint & { key: string }>`
+    SELECT w.key, w.code,
+      CASE WHEN curated.standalone THEN curated.name ELSE coalesce(ref.name, curated.name) END AS name,
+      coalesce(curated.serves_place, ref.city, curated.city) AS "servesPlace",
+      CASE WHEN curated.standalone THEN curated.city ELSE coalesce(ref.city, curated.city) END AS city,
+      CASE WHEN curated.standalone THEN curated.country ELSE coalesce(ref.country, curated.country) END AS country,
+      coalesce(curated.latitude, ref.latitude) AS latitude,
+      coalesce(curated.longitude, ref.longitude) AS longitude
+    FROM unnest(${keys}::text[], ${codes}::text[], ${pins}::text[]) AS w(key, code, pin)
+    LEFT JOIN app.travel_airports curated ON curated.owner_userid=${owner} AND curated.code=w.code
+    LEFT JOIN LATERAL (
+      SELECT name, city, country, latitude, longitude
+      FROM app.travel_airport_reference a
+      WHERE upper(a.code)=w.code AND NOT coalesce(curated.standalone, false)
+      ORDER BY CASE WHEN a.id::text=coalesce(curated.reference_airport_id::text, w.pin) THEN 0 ELSE 1 END,
+        ${referenceRank}
+      LIMIT 1
+    ) ref ON true
+    WHERE curated.id IS NOT NULL OR ref.name IS NOT NULL
+  `.execute(db);
+  return new Map(rows.map(({ key, ...point }) => [key, point]));
+}
+
 export async function listTravelAirports(
   owner: string,
   input: { query?: string; country?: string; limit: number; offset: number },

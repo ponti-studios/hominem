@@ -15,6 +15,7 @@ export type MemoriesListOutput = {
 
 export type MemoryStampsOutput = {
   memories: { id: string; updatedAt: string }[];
+  next: string | null;
   serverTime: string;
 };
 

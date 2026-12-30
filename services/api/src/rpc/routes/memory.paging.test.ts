@@ -148,5 +148,28 @@ describe('GET /memory/ids', () => {
     const whole = listMemoriesPageOutputSchema.parse(await (await app.request('/memory')).json());
     expect(body.memories.map((m) => m.id).sort()).toEqual(whole.memories.map((m) => m.id).sort());
     expect(body.memories.find((m) => m.updatedAt.startsWith('2026-03-05'))).toBeDefined();
+    expect(body.next).toBeNull();
+  });
+
+  it('pages the ids without skipping or repeating one', async () => {
+    const whole = listMemoryStampsOutputSchema.parse(
+      await (await app.request('/memory/ids')).json(),
+    );
+    const ids: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const query: string = cursor ? `&cursor=${cursor}` : '';
+      const res = await app.request(`/memory/ids?limit=2${query}`);
+      const page = listMemoryStampsOutputSchema.parse(await res.json());
+      expect(page.memories.length).toBeLessThanOrEqual(2);
+      ids.push(...page.memories.map((m) => m.id));
+      cursor = page.next;
+    } while (cursor);
+    expect(ids).toEqual(whole.memories.map((m) => m.id));
+  });
+
+  it('rejects a limit of 0 and a cursor it did not make', async () => {
+    expect((await app.request('/memory/ids?limit=0')).status).toBe(400);
+    expect((await app.request('/memory/ids?cursor=nonsense')).status).toBe(400);
   });
 });

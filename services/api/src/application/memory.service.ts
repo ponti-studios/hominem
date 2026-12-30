@@ -145,11 +145,21 @@ export async function listMemoriesPage(userId: string, input: ListInput) {
   return { memories: page.notes, next: page.next, serverTime: page.asOf };
 }
 
-/** Every memory id with its update time, so an app can drop the copies deleted elsewhere. */
-export async function listMemoryStamps(userId: string) {
+/**
+ * Memory ids with their update times, so an app can drop the copies deleted elsewhere. Drop nothing
+ * until every page is in, and use the first page's `serverTime` as the next `since`.
+ */
+export async function listMemoryStamps(
+  userId: string,
+  input: { limit?: number | undefined; cursor?: string | undefined } = {},
+) {
   // Read the clock first: anything that changes after it is found by the next `since`.
-  return NoteRepository.databaseTime(db).then(async (serverTime) => ({
-    memories: await NoteRepository.listStamps(db, { userId, kind: MEMORY_KIND }),
-    serverTime,
-  }));
+  const serverTime = await NoteRepository.databaseTime(db);
+  const page = await NoteRepository.listStamps(db, {
+    userId,
+    kind: MEMORY_KIND,
+    limit: input.limit ?? 1000,
+    cursor: input.cursor,
+  });
+  return { memories: page.items, next: page.next, serverTime };
 }

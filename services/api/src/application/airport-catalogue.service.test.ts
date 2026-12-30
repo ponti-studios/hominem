@@ -5,7 +5,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 import {
   getTravelAirport,
+  getTravelAirportPoints,
   syncAirportCatalogue,
+  travelAirportKey,
   updateTravelAirportCuration,
 } from './airport-catalogue.service';
 
@@ -217,6 +219,88 @@ describe('OurAirports reference refresh', () => {
         latitude: 40,
         longitude: -70,
       });
+    } finally {
+      await authDb.deleteFrom('user').where('id', '=', owner).execute();
+      if (referenceIds.length)
+        await db.deleteFrom('app.travelAirportReference').where('id', 'in', referenceIds).execute();
+    }
+  });
+
+  it('resolves a list of codes the same way one lookup at a time does', async () => {
+    const owner = `airport-batch-${base}`;
+    const shared = `B${base}`;
+    const curated = `C${base}`;
+    const station = `S${base}`;
+    const unknown = `U${base}`;
+    await authDb
+      .insertInto('user')
+      .values({ id: owner, name: 'Airport batch test', email: `${owner}@example.com` })
+      .execute();
+    let referenceIds: string[] = [];
+    try {
+      const references = await db
+        .insertInto('app.travelAirportReference')
+        .values(
+          [shared, shared, curated, curated].map((code, index) => ({
+            sourceId: base + 3000 + index,
+            code,
+            name: `Batch airport ${index}`,
+            city: `Batch city ${index}`,
+            country: 'ZZ',
+            type: 'large_airport',
+            latitude: 10 + index,
+            longitude: 20 + index,
+          })),
+        )
+        .returning('id')
+        .execute();
+      referenceIds = references.map(({ id }) => id);
+      await db
+        .insertInto('app.travelAirports')
+        .values([
+          { ownerUserid: owner, code: curated, referenceAirportId: referenceIds[3]!, latitude: 1 },
+          {
+            ownerUserid: owner,
+            code: station,
+            standalone: true,
+            name: 'Station',
+            city: 'Town',
+            country: 'ZZ',
+            latitude: 3,
+            longitude: 4,
+          },
+        ])
+        .execute();
+
+      // Default pick, pin from the leg, pin from the curation (which beats the leg), a station,
+      // lower case input and a code nothing knows about.
+      const selections = [
+        { code: shared, referenceId: null },
+        { code: shared, referenceId: referenceIds[1]! },
+        { code: curated, referenceId: referenceIds[2]! },
+        { code: station.toLowerCase(), referenceId: null },
+        { code: unknown, referenceId: null },
+      ];
+      const points = await getTravelAirportPoints(owner, selections);
+
+      for (const { code, referenceId } of selections) {
+        const single = await getTravelAirport(owner, code, referenceId);
+        const point = points.get(travelAirportKey(code, referenceId));
+        // Nothing known about a code is `null` one at a time and left out of the batch.
+        expect(point ?? null).toEqual(
+          single && {
+            code: single.code,
+            name: single.name,
+            servesPlace: single.servesPlace,
+            city: single.city,
+            country: single.country,
+            latitude: single.latitude,
+            longitude: single.longitude,
+          },
+        );
+      }
+      expect(points.get(travelAirportKey(shared, referenceIds[1]!))?.name).toBe('Batch airport 1');
+      expect(points.has(travelAirportKey(unknown, null))).toBe(false);
     } finally {
       await authDb.deleteFrom('user').where('id', '=', owner).execute();
       if (referenceIds.length)
