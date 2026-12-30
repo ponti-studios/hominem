@@ -1,6 +1,7 @@
 import { isAIUsageMetrics, type AIUsageMetrics } from '@hominem/ai';
 import {
   blockSchema,
+  chatMessageJsonObjectSchema,
   chatMessageSnapshotSchema,
   type Block,
   type ChatMessageJsonObject,
@@ -78,7 +79,11 @@ export function isExecuteOwnedEvent(event: { type: string; phase?: string }): bo
 
 const parseArguments = parseStrictArguments;
 
-function toToolRecord(call: GenerationToolCall, result?: ToolResult): ChatMessageToolCallRecord {
+function toToolRecord(
+  call: GenerationToolCall,
+  result?: ToolResult,
+  preview?: ChatMessageJsonObject | null,
+): ChatMessageToolCallRecord {
   let args: ChatMessageJsonObject = {};
   try {
     args = parseArgumentsLenient(call);
@@ -90,6 +95,7 @@ function toToolRecord(call: GenerationToolCall, result?: ToolResult): ChatMessag
     type: 'tool-call',
     toolCallId: call.id,
     args,
+    ...(!result && preview ? { preview } : {}),
     confirmationStatus: result ? undefined : 'pending',
     executionStatus: result ? (result.error ? 'failed' : 'completed') : 'pending',
   };
@@ -114,6 +120,33 @@ function addUsage(
 }
 
 const MAX_REPLY_BLOCKS = 3;
+
+/** Whether `next` is a newer view of what `earlier` shows, as after a read and then a write. */
+function supersedes(next: Block, earlier: Block): boolean {
+  if (next.type !== 'list' || earlier.type !== 'list') return false;
+  const { resource, title, rows } = next.data;
+  if (resource) {
+    // Rows in common, so histories of two different places both stay.
+    return (
+      earlier.data.resource === resource &&
+      (rows.length === 0 ||
+        earlier.data.rows.length === 0 ||
+        rows.some((row) => earlier.data.rows.some((other) => other.id === row.id)))
+    );
+  }
+  if (earlier.data.title !== title || earlier.data.rows.length === 0) return false;
+  return rows.length === 0 || rows[0]?.id === earlier.data.rows[0]?.id;
+}
+
+function dedupeBlocks(blocks: readonly Block[]): Block[] {
+  const result: Block[] = [];
+  for (const block of blocks) {
+    const stale = result.findLastIndex((earlier) => supersedes(block, earlier));
+    if (stale === -1) result.push(block);
+    else result[stale] = block;
+  }
+  return result;
+}
 
 // Only chat draws cards, so only chat tells the model one will be there.
 const CARD_NOTE =
@@ -401,6 +434,11 @@ export async function executeGenerationTurn(
   if (state.phase === 'failed') throw new Error(state.lastError ?? 'Generation failed');
 
   const pending = state.pendingConfirmation;
+  const parsedPendingPreview = result.pendingPreview
+    ? JSON.parse(result.pendingPreview.content)
+    : null;
+  const pendingPreview =
+    parsedPendingPreview === null ? null : chatMessageJsonObjectSchema.parse(parsedPendingPreview);
   const resultFor = (call: GenerationToolCall) =>
     result.toolResults.get(call.id) ??
     state.completedToolResults.find((completed) => completed.callId === call.id);
@@ -411,23 +449,24 @@ export async function executeGenerationTurn(
     // record without a result reads as waiting for the user.
     toolCallRecords: state.toolCalls.flatMap((call) => {
       const toolResult = resultFor(call);
-      return toolResult || call.id === pending?.id ? [toToolRecord(call, toolResult)] : [];
+      if (!toolResult && call.id !== pending?.id) return [];
+      return [toToolRecord(call, toolResult, call.id === pending?.id ? pendingPreview : undefined)];
     }),
-    blocks: state.toolCalls
-      .flatMap((call) => {
+    blocks: dedupeBlocks(
+      state.toolCalls.flatMap((call) => {
         const toolResult = resultFor(call);
         return toolResult && hasCardNote(toolResult)
           ? buildBlock(runtime.getToolDefinition(call.name), call, toolResult)
           : [];
-      })
-      .slice(0, MAX_REPLY_BLOCKS),
+      }),
+    ).slice(0, MAX_REPLY_BLOCKS),
     usage,
     pendingToolCall: pending
       ? {
           toolCallId: pending.id,
           toolName: pending.name,
           args: parseArgumentsLenient(pending),
-          preview: result.pendingPreview ? JSON.parse(result.pendingPreview.content) : null,
+          preview: pendingPreview,
         }
       : null,
   };

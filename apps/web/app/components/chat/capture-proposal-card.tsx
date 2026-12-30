@@ -161,9 +161,6 @@ export function CaptureProposalCard(data: CaptureBlockData) {
         <header className="flex items-start justify-between gap-4 px-4 py-3.5 sm:px-5">
           <div className="min-w-0">
             <h3 className="text-[15px] font-semibold text-foreground">{data.title}</h3>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">
-              {countLabel(data.tasks.length, data.notes.length)}
-            </p>
           </div>
         </header>
 

@@ -19,6 +19,17 @@ export default [
       route('tasks/:taskId', 'routes/tasks/tasks.$taskId.tsx'),
       route('proactivity', 'routes/proactivity/proactivity.tsx'),
 
+      // Places sub-app (contract in app/domains.tsx)
+      route('places', 'routes/places/layout.tsx', [
+        index('routes/places/index.tsx'),
+        route('lists', 'routes/places/lists.tsx'),
+        route('lists/:listId', 'routes/places/lists.$listId.tsx'),
+        route('lists/:listId/invites', 'routes/places/lists.$listId.invites.tsx'),
+        route(':placeId', 'routes/places/place.tsx'),
+        route('invites', 'routes/places/invites.tsx'),
+        route('visits', 'routes/places/visits.tsx'),
+      ]),
+
       // Finance sub-app (contract in app/domains.tsx)
       route('finance', 'routes/finance/layout.tsx', [
         index('routes/finance/finance.tsx'),
@@ -67,8 +78,12 @@ export default [
     route('usage', 'routes/usage.tsx'),
   ]),
 
-  // Public portfolio (stays at /p/:slug, see app/domains.tsx)
-  layout('routes/public-layout.tsx', [route('p/:slug', 'routes/p.$slug.tsx')]),
+  // Public portfolio (stays at /p/:slug, see app/domains.tsx) and Places share links
+  layout('routes/public-layout.tsx', [
+    route('p/:slug', 'routes/p.$slug.tsx'),
+    route('share/invite/:token', 'routes/share/invite.$token.tsx'),
+    route('share/list/:listId', 'routes/share/list.$listId.tsx'),
+  ]),
 
   // Catch-all 404 route
   route('*', 'routes/$.tsx'),

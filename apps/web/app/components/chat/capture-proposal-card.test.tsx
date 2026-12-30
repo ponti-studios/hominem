@@ -118,7 +118,7 @@ describe('CaptureProposalCard', () => {
     renderBlock();
 
     expect(screen.getByRole('heading', { name: 'Brain dump' })).toBeDefined();
-    expect(screen.getByText('2 tasks · 1 note')).toBeDefined();
+    expect(screen.queryByText('2 tasks · 1 note')).toBeNull();
     expect(screen.getByText('Which Sam do you mean?')).toBeDefined();
     expect(screen.getByRole('checkbox', { name: 'Include task Call the dentist' })).toBeDefined();
     expect(screen.getByRole('checkbox', { name: 'Include note Parking' })).toBeDefined();

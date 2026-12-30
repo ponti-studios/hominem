@@ -62,4 +62,17 @@ describe('parseBlock', () => {
   it('ignores a field a newer server added', () => {
     expect(parseBlock({ ...groceries, later: true }).status).toBe('ready');
   });
+
+  it('accepts internal hrefs and rejects external or protocol-relative ones', () => {
+    const withHref = (href: string) => ({
+      ...groceries,
+      data: {
+        ...groceries.data,
+        rows: [{ id: 'r', title: 'Account', href }],
+      },
+    });
+    expect(parseBlock(withHref('/finance/accounts/abc')).status).toBe('ready');
+    expect(parseBlock(withHref('//evil.example/accounts')).status).toBe('fallback');
+    expect(parseBlock(withHref('https://evil.example/accounts')).status).toBe('fallback');
+  });
 });

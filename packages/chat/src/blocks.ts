@@ -23,14 +23,24 @@ export const blockValueSchema = z.discriminatedUnion('kind', [
 
 export const listBlockRowSchema = z.object({
   id: z.string().min(1),
+  /** Optional heading the row sits under; consecutive rows sharing one are grouped. */
+  group: z.string().min(1).optional(),
   title: z.string().min(1),
   subtitle: z.string().min(1).optional(),
   /** A calendar day, `YYYY-MM-DD`. */
   date: z.iso.date().optional(),
   value: blockValueSchema.optional(),
+  /** Optional internal app path; rows with an href render as links. */
+  href: z
+    .string()
+    .max(500)
+    .regex(/^\/(?!\/)/, 'Expected an app path')
+    .optional(),
 });
 
 export const listBlockDataSchema = z.object({
+  /** What the card shows, when rows and title can't say: a later card of the same thing wins. */
+  resource: z.string().min(1).optional(),
   title: z.string().min(1),
   subtitle: z.string().min(1).optional(),
   total: blockValueSchema.optional(),

@@ -10,6 +10,7 @@ export const webAuthConfig = {
     '/collections',
     '/finance',
     '/career',
+    '/places',
     '/proactivity',
     '/p',
     '/account',

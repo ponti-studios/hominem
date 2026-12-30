@@ -108,6 +108,28 @@ describe('finance_account_create', () => {
     expect(withClosed.accounts?.some((account) => account.id === created.id)).toBe(true);
   });
 
+  it('excludes archived hidden accounts unless includeArchived is true', async () => {
+    const created = content(
+      await callTool(userId, 'finance_account_create', {
+        name: 'Example Hidden Account',
+        currencyCode: 'USD',
+      }),
+    );
+    await db
+      .updateTable('app.financeAccounts')
+      .set({ archivedAt: new Date('2026-12-01T00:00:00Z') })
+      .where('id', '=', created.id ?? '')
+      .execute();
+
+    const hidden = content(await callTool(userId, 'finance_accounts', {}));
+    expect(hidden.accounts?.some((account) => account.id === created.id)).toBe(false);
+
+    const withArchived = content(
+      await callTool(userId, 'finance_accounts', { includeArchived: true }),
+    );
+    expect(withArchived.accounts?.some((account) => account.id === created.id)).toBe(true);
+  });
+
   it('dryRun reports the outcome without writing', async () => {
     const wouldCreate = content(
       await callTool(userId, 'finance_account_create', {

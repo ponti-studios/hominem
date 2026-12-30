@@ -279,11 +279,14 @@ function accountsForUser(userId: string) {
 
 export async function listAccounts(
   userId: string,
-  options?: { includeClosed?: boolean; limit?: number },
+  options?: { includeClosed?: boolean; includeArchived?: boolean; limit?: number },
 ): Promise<AccountWithBalance[]> {
   let query = accountsForUser(userId);
   if (!options?.includeClosed) {
     query = query.where('lifecycleStatus', '!=', 'closed');
+  }
+  if (options?.includeArchived === false) {
+    query = query.where('archivedAt', 'is', null);
   }
   if (options?.limit !== undefined) {
     query = query.limit(options.limit);
@@ -294,7 +297,7 @@ export async function listAccounts(
 
 export async function countAccounts(
   userId: string,
-  options?: { includeClosed?: boolean },
+  options?: { includeClosed?: boolean; includeArchived?: boolean },
 ): Promise<number> {
   let query = db
     .selectFrom('app.financeAccounts')
@@ -303,20 +306,27 @@ export async function countAccounts(
   if (!options?.includeClosed) {
     query = query.where('lifecycleStatus', '!=', 'closed');
   }
+  if (options?.includeArchived === false) {
+    query = query.where('archivedAt', 'is', null);
+  }
   const row = await query.executeTakeFirst();
   return Number(row?.count ?? 0);
 }
 
 export async function getFinanceAccountList(
   userId: string,
-  options?: { includeClosed?: boolean; limit?: number },
+  options?: { includeClosed?: boolean; includeArchived?: boolean; limit?: number },
 ): Promise<FinanceAccountsResult> {
   const [accounts, totalCount] = await Promise.all([
     listAccounts(userId, {
       includeClosed: options?.includeClosed,
+      includeArchived: options?.includeArchived,
       limit: options?.limit,
     }),
-    countAccounts(userId, { includeClosed: options?.includeClosed }),
+    countAccounts(userId, {
+      includeClosed: options?.includeClosed,
+      includeArchived: options?.includeArchived,
+    }),
   ]);
 
   return {

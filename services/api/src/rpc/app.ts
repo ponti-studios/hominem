@@ -18,6 +18,8 @@ import { memoryRoutes } from './routes/memory';
 import { notesRoutes } from './routes/notes';
 import { peopleRoutes } from './routes/people';
 import { personalRoutes } from './routes/personal';
+import { placeListsRoutes, placePublicRoutes } from './routes/place-lists';
+import { placesRoutes } from './routes/places';
 import { possessionsRoutes } from './routes/possessions';
 import { proactivityRoutes } from './routes/proactivity';
 import { tasksRoutes } from './routes/tasks';
@@ -43,6 +45,9 @@ export const rpcRoutes = new Hono<AppContext>()
   .route('/people', peopleRoutes)
   .route('/personal', personalRoutes)
   .route('/possessions', possessionsRoutes)
+  .route('', placePublicRoutes)
+  .route('/places', placesRoutes)
+  .route('/lists', placeListsRoutes)
   .route('/tasks', tasksRoutes)
   .route('/telegram', telegramRoutes)
   .route('/usage', usageRoutes)

@@ -7,7 +7,7 @@ import { SelectField, SheetSelectField } from './form-field';
 import { TextAreaInput, TextInput } from './forms';
 
 describe('form field styling', () => {
-  it('uses the same attached label style for selects and text inputs', () => {
+  it('uses the same detached label style for selects and text inputs', () => {
     render(
       <>
         <TextInput label="Merchant" name="merchant" />
@@ -23,8 +23,12 @@ describe('form field styling', () => {
     const textLabel = screen.getByText('Merchant');
     const selectLabel = screen.getByText('Account');
     expect(selectLabel.className).toBe(textLabel.className);
-    expect(selectLabel.parentElement).toHaveClass('flex', 'flex-col');
-    expect(screen.getByRole('combobox', { name: 'Account' })).toHaveClass('rounded-tl-none');
+    expect(selectLabel.parentElement).toHaveClass('flex', 'flex-col', 'gap-1.5');
+    expect(textLabel.parentElement).toHaveClass('flex', 'flex-col', 'gap-1.5');
+    expect(textLabel).toHaveClass('font-mono', 'text-muted-foreground', 'uppercase');
+    expect(textLabel).not.toHaveClass('border', 'rounded-t-md', 'bg-muted');
+    expect(screen.getByRole('combobox', { name: 'Account' })).toHaveClass('rounded-lg');
+    expect(screen.getByRole('combobox', { name: 'Account' })).not.toHaveClass('rounded-tl-none');
     expect(screen.getByLabelText('Merchant')).toHaveClass('focus-visible:ring-inset');
     expect(screen.getByRole('combobox', { name: 'Account' })).toHaveClass(
       'focus-visible:ring-inset',
@@ -32,12 +36,12 @@ describe('form field styling', () => {
     expect(screen.getByLabelText('Merchant')).toHaveClass('focus-visible:ring-1');
     expect(screen.getByRole('combobox', { name: 'Account' })).toHaveClass('focus-visible:ring-1');
     expect(screen.getByLabelText('Merchant')).toHaveClass('focus-visible:ring-sky-400');
-    expect(screen.getByLabelText('Merchant')).toHaveClass('field-value');
-    expect(screen.getByLabelText('Notes')).toHaveClass('field-value');
+    expect(screen.getByLabelText('Merchant')).toHaveClass('font-mono');
+    expect(screen.getByLabelText('Notes')).toHaveClass('font-mono');
     expect(screen.getByRole('combobox', { name: 'Account' })).toHaveClass(
       'focus-visible:ring-sky-400',
     );
-    expect(screen.getByRole('combobox', { name: 'Account' })).toHaveClass('field-value');
+    expect(screen.getByRole('combobox', { name: 'Account' })).toHaveClass('font-mono');
     expect(screen.getByText('Notes').className).toBe(textLabel.className);
     expect(screen.getByLabelText('Notes')).toHaveClass('focus-visible:ring-inset');
   });

@@ -11,11 +11,12 @@ import {
   type ChartUnit,
 } from '@hominem/chat';
 import { formatCurrency } from '@hominem/utils';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { z } from 'zod';
 
+import { List, RowLink } from '~/components/design';
 import { ChartCard } from '~/components/design/chart-card';
-import { ListItems, ListRow } from '~/components/design/lists';
+import { listHeadingClass } from '~/components/design/lists';
 import { Stat } from '~/components/design/surfaces';
 
 import { CaptureProposalCard } from './capture-proposal-card';
@@ -40,15 +41,21 @@ function formatPoint(value: number, unit: ChartUnit) {
 
 function LedgerListCard({
   title,
-  subtitle,
   total,
   rows,
   totalRows,
 }: {
   title: string;
-  subtitle?: string;
   total?: BlockValue;
-  rows: { id: string; title: string; subtitle?: string; date?: string; value?: BlockValue }[];
+  rows: {
+    id: string;
+    group?: string;
+    title: string;
+    subtitle?: string;
+    date?: string;
+    value?: BlockValue;
+    href?: string;
+  }[];
   totalRows?: number;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -64,7 +71,6 @@ function LedgerListCard({
       <header className="flex items-start justify-between gap-4 px-4 py-3.5 sm:px-5">
         <div className="min-w-0">
           <h3 className="text-[15px] font-semibold text-foreground">{title}</h3>
-          {subtitle ? <p className="mt-0.5 text-[13px] text-muted-foreground">{subtitle}</p> : null}
         </div>
         {total ? (
           <p className="shrink-0 text-[15px] font-semibold text-foreground tabular-nums">
@@ -77,30 +83,47 @@ function LedgerListCard({
           Nothing to show yet.
         </p>
       ) : (
-        <ListItems
+        <List.Items
           as="div"
           className="divide-y divide-border border-t border-border"
           ariaLabel={title}
         >
-          {shown.map((row) => {
+          {shown.map((row, index) => {
             const detail = [row.date ? formatDay(row.date) : null, row.subtitle]
               .filter(Boolean)
               .join(' · ');
             const value = row.value ? formatValue(row.value) : null;
+            const showGroup = row.group && row.group !== shown[index - 1]?.group;
             return (
-              <ListRow
-                key={row.id}
-                title={row.title}
-                subtitle={detail || undefined}
-                trailing={
-                  value ? (
-                    <span className="font-medium text-foreground tabular-nums">{value}</span>
-                  ) : undefined
-                }
-              />
+              <Fragment key={row.id}>
+                {showGroup ? <p className={listHeadingClass}>{row.group}</p> : null}
+                {row.href ? (
+                  <RowLink
+                    chevron
+                    subtitle={detail || undefined}
+                    title={row.title}
+                    to={row.href}
+                    trailing={
+                      value ? (
+                        <span className="font-medium text-foreground tabular-nums">{value}</span>
+                      ) : undefined
+                    }
+                  />
+                ) : (
+                  <List.Row
+                    subtitle={detail || undefined}
+                    title={row.title}
+                    trailing={
+                      value ? (
+                        <span className="font-medium text-foreground tabular-nums">{value}</span>
+                      ) : undefined
+                    }
+                  />
+                )}
+              </Fragment>
             );
           })}
-        </ListItems>
+        </List.Items>
       )}
       {(canToggle || notSent > 0) && (
         <footer className="flex items-center justify-between gap-4 border-t border-border px-4 py-2.5 text-sm sm:px-5">
@@ -126,11 +149,9 @@ function LedgerListCard({
 
 function LedgerStatsCard({
   title,
-  subtitle,
   facts,
 }: {
   title: string;
-  subtitle?: string;
   facts: { label: string; value: BlockValue }[];
 }) {
   return (
@@ -140,7 +161,6 @@ function LedgerStatsCard({
     >
       <header>
         <h3 className="text-[15px] font-semibold text-foreground">{title}</h3>
-        {subtitle ? <p className="mt-0.5 text-[13px] text-muted-foreground">{subtitle}</p> : null}
       </header>
       <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
         {facts.map((fact) => (
@@ -157,13 +177,11 @@ function LedgerStatsCard({
 
 function LedgerChartCard({
   title,
-  subtitle,
   total,
   unit,
   series,
 }: {
   title: string;
-  subtitle?: string;
   total?: BlockValue;
   unit: ChartUnit;
   series: readonly [{ name: string; points: readonly { x: string; y: number }[] }];
@@ -174,7 +192,6 @@ function LedgerChartCard({
   return (
     <ChartCard
       title={title}
-      subtitle={subtitle}
       action={
         total ? (
           <span className="text-[15px] font-semibold text-foreground tabular-nums">
@@ -209,12 +226,10 @@ function LedgerChartCard({
 
 function LedgerTimelineCard({
   title,
-  subtitle,
   items,
   totalItems,
 }: {
   title: string;
-  subtitle?: string;
   items: readonly { time?: string; title: string; detail?: string }[];
   totalItems?: number;
 }) {
@@ -227,7 +242,6 @@ function LedgerTimelineCard({
     >
       <header>
         <h3 className="text-[15px] font-semibold text-foreground">{title}</h3>
-        {subtitle ? <p className="mt-0.5 text-[13px] text-muted-foreground">{subtitle}</p> : null}
       </header>
       <ol className="mt-4">
         {items.map((item, index) => (
@@ -264,41 +278,27 @@ const ledgerGenerativeUILibrary = {
     description:
       'A compact finance or ledger list with a title, optional total, and rows with optional dates, details, and values.',
     properties: listBlockDataSchema,
-    render: ({ title, subtitle, total, rows, totalRows }) => (
-      <LedgerListCard
-        title={title}
-        subtitle={subtitle}
-        total={total}
-        rows={rows}
-        totalRows={totalRows}
-      />
+    render: ({ title, total, rows, totalRows }) => (
+      <LedgerListCard title={title} total={total} rows={rows} totalRows={totalRows} />
     ),
   },
   LedgerStats: {
     description: 'A small grid of headline finance figures, each with a label and value.',
     properties: statsBlockDataSchema,
-    render: ({ title, subtitle, facts }) => (
-      <LedgerStatsCard title={title} subtitle={subtitle} facts={facts} />
-    ),
+    render: ({ title, facts }) => <LedgerStatsCard title={title} facts={facts} />,
   },
   LedgerChart: {
     description: 'A horizontal bar chart for a single finance series.',
     properties: chartBlockDataSchema,
-    render: ({ title, subtitle, total, unit, series }) => (
-      <LedgerChartCard
-        title={title}
-        subtitle={subtitle}
-        total={total}
-        unit={unit}
-        series={series}
-      />
+    render: ({ title, total, unit, series }) => (
+      <LedgerChartCard title={title} total={total} unit={unit} series={series} />
     ),
   },
   LedgerTimeline: {
     description: 'An ordered finance or travel timeline of dated events or numbered steps.',
     properties: timelineBlockDataSchema,
-    render: ({ title, subtitle, items, totalItems }) => (
-      <LedgerTimelineCard title={title} subtitle={subtitle} items={items} totalItems={totalItems} />
+    render: ({ title, items, totalItems }) => (
+      <LedgerTimelineCard title={title} items={items} totalItems={totalItems} />
     ),
   },
   CaptureProposal: {

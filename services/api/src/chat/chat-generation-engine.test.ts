@@ -876,6 +876,14 @@ describe('chat generation service', () => {
       toolCallId: 'call-1',
       preview: { recordId: 'record-1' },
     });
+    expect(result.toolCallRecords).toContainEqual(
+      expect.objectContaining({
+        toolCallId: 'call-1',
+        confirmationStatus: 'pending',
+        executionStatus: 'pending',
+        preview: { recordId: 'record-1' },
+      }),
+    );
   });
 
   it('converts a non-Error preview failure into an error result', async () => {
