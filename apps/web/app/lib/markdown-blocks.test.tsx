@@ -37,6 +37,13 @@ const replies = {
   quotesAndTables: '> a\n\n> b\n\n| x | y |\n| - | - |\n| 1 | 2 |\n\nAfter the table\n',
   references: 'See [the docs][d].\n\nMore.\n\n[d]: https://example.com\n',
   footnotes: 'Claim.[^1]\n\nMore.\n\n[^1]: Source.\n',
+  indentedFence: '  ```js\nconst a = 1;\n\nconst b = 2;\n  ```\n\nAfter\n',
+  fenceOnItemLine: '- ```\n  a\n  ```\n\n```\nb\n\nc\n```\n',
+  overIndentedTicks: '```\n    ```\n\nstill code\n```\n\nAfter\n',
+  htmlInList: '- <!--\n\n`c\n',
+  deepClosingTicks: '  ```\n    ```\n\nstill code\n  ```\n\nAfter\n',
+  nestedReference: '- item\n\n    [d]: https://example.com\n\nSee [d].\n',
+  quotedReference: '> [d]: https://example.com\n\nSee [d].\n',
   html: '<!-- a\n\nb -->\n\nafter\n',
 };
 

@@ -30,12 +30,12 @@ MarkdownBlock.displayName = 'MarkdownBlock';
 /** An assistant reply's text. While it streams, only the block still being written re-renders. */
 export function MarkdownReply() {
   const { text } = useMessagePartText();
-  return (
-    <div className="chat-markdown">
-      {splitMarkdownBlocks(text).map((block, index) => (
-        // Blocks only ever grow at the end, so their position identifies them.
-        <MarkdownBlock key={index} text={block} />
-      ))}
-    </div>
-  );
+  const blocks: ReactNode[] = [];
+  // Blocks only grow at the end, so where one starts identifies it.
+  let start = 0;
+  for (const block of splitMarkdownBlocks(text)) {
+    blocks.push(<MarkdownBlock key={start} text={block} />);
+    start += block.length;
+  }
+  return <div className="chat-markdown">{blocks}</div>;
 }
