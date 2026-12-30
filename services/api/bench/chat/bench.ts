@@ -436,7 +436,7 @@ async function main() {
     let firstByteAt: number | null = null;
     let firstTextDeltaAt: number | null = null;
     let committedAt: number | null = null;
-    let doneAt = performance.now();
+    let doneAt: number;
     for (;;) {
       const step = await reader.read();
       const now = performance.now();
