@@ -113,3 +113,6 @@ services/api/.data/
 
 # weekly platform analysis reports (scripts/analysis)
 scripts/analysis/reports/
+
+# Rust bench runner
+bench/runner/target/

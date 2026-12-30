@@ -2,10 +2,10 @@
  * Benchmarks a chat turn up to its first useful output: the first text, or the first tool call
  * that does real work. Compares four ways of giving the reply model its tools:
  *
- * - `routed`: production today. The router picks capabilities and every tool in them is sent.
+ * - `routed`: the router picks capabilities and every tool in them is sent.
  * - `search`: no router. The everyday tools plus `search_tools`; found tools join the next round.
  * - `keyword`: `search`, but areas whose words appear in the message are sent from the start.
- * - `parallel`: `routed`, but a reply with only the everyday tools starts alongside the router.
+ * - `parallel`: production today. `routed`, but a reply with only the everyday tools starts alongside the router.
  *   Its output is held until the router answers, then kept if nothing else was needed.
  *
  * Tools are never executed and nothing is read from the database.

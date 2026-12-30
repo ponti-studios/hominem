@@ -40,3 +40,7 @@ mod evals 'just/evals.just'
 mod mcp 'just/mcp.just'
 mod mobile 'just/mobile.just'
 mod ui 'just/ui.just'
+
+# Performance probes; writes one dated JSON to bench/results/. `just bench web omiro` picks suites.
+bench *suites:
+    cargo run --release --quiet --manifest-path bench/runner/Cargo.toml -- {{ suites }}
