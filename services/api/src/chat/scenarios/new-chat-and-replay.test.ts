@@ -50,6 +50,29 @@ describe('starting a chat and replaying it', () => {
     ).toHaveLength(1);
   });
 
+  it('does not charge the allowance again when a sent message is retried', async () => {
+    await app.stream('/start-stream', { title: 'Retry', message: 'Hello SCRIPT:SAY=Sure.' });
+    const chats = await (await app.get('')).json();
+    const chat = chats.items.find((item: { title: string }) => item.title === 'Retry');
+    const body = { generationId: randomUUID(), message: 'Again SCRIPT:SAY=Once.' };
+    const used = async () =>
+      (
+        await db
+          .selectFrom('app.billingUsageEvents')
+          .select('id')
+          .where('userId', '=', app.userId)
+          .where('kind', '=', 'chat')
+          .execute()
+      ).length;
+
+    await app.stream(`/${chat.id}/stream`, body);
+    const afterFirst = await used();
+    const again = await app.stream(`/${chat.id}/stream`, body);
+
+    expect(again.state.phase).toBe('committed');
+    expect(await used()).toBe(afterFirst);
+  });
+
   it('refuses a new chat once the monthly limit is reached, but still replays a finished one', async () => {
     const spender = await ChatApp.create();
     const generationId = randomUUID();

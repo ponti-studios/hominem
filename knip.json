@@ -9,7 +9,13 @@
       "project": ["src/**/*.{ts,tsx}"]
     },
     "apps/omiro": {
-      "entry": ["app/**/*.{ts,tsx}", "modules/*/app.plugin.js", "scripts/app-id-capabilities.js"],
+      "entry": [
+        "app/**/*.{ts,tsx}",
+        "modules/*/app.plugin.js",
+        "scripts/app-id-capabilities.js",
+        "vitest.bench.config.ts",
+        "bench/**/*.ts"
+      ],
       "project": ["**/*.{ts,tsx}", "plugins/**/*.js", "modules/*/app.plugin.js", "scripts/*.js"],
       "expo": {
         "config": []

@@ -358,11 +358,14 @@ export async function assertUnderMonthlyUsageLimit(userId: string): Promise<void
   });
 }
 
+type UsageBudget = { limitUsd: number | null; limitTokens: number | null };
+
+// The budget may still be loading: usage is read alongside it rather than after it.
 export async function assertUnderMonthlyUsageBudget(
   userId: string,
-  budget: { limitUsd: number | null; limitTokens: number | null },
+  pendingBudget: UsageBudget | Promise<UsageBudget>,
 ): Promise<void> {
-  const status = await getMonthlyUsageStatus(userId, budget.limitUsd ?? Number.MAX_SAFE_INTEGER);
+  const [status, budget] = await Promise.all([getMonthlyUsageStatus(userId), pendingBudget]);
   if (budget.limitUsd !== null && status.totalCostUsd >= budget.limitUsd) {
     throw new ForbiddenError('Monthly AI usage limit reached', {
       reason: 'usage_limit_exceeded',

@@ -1,7 +1,7 @@
 import { assertUnderMonthlyUsageBudget, getMonthlyUsageStatus } from '@hominem/ai';
 
 import { billingRules } from './billing.runtime';
-import { assertBillingUsage, billingState } from './billing.service';
+import { assertBillingUsage, billingPlan, billingState } from './billing.service';
 
 export {
   getAIUsagePageReport,
@@ -12,12 +12,20 @@ export {
   startAIUsageTimer,
 } from '@hominem/ai';
 
+async function checkUsageBudget(userId: string) {
+  const entitlement = billingPlan(billingRules(), userId);
+  await assertUnderMonthlyUsageBudget(
+    userId,
+    entitlement.then(({ limits }) => ({
+      limitUsd: limits.aiSpendUsdPerMonth,
+      limitTokens: limits.aiTokensPerMonth,
+    })),
+  );
+  return entitlement;
+}
+
 export async function assertAIUsageAllowed(userId: string): Promise<void> {
-  const state = await billingState(billingRules(), userId);
-  await assertUnderMonthlyUsageBudget(userId, {
-    limitUsd: state.limits.aiSpendUsdPerMonth,
-    limitTokens: state.limits.aiTokensPerMonth,
-  });
+  await checkUsageBudget(userId);
 }
 
 export async function getPlanMonthlyUsageStatus(userId: string) {
@@ -47,6 +55,6 @@ export async function getPlanMonthlyUsageStatus(userId: string) {
 
 /** Paid plans are capped by monthly provider tokens and an internal cost guard; Taster also keeps a message cap. */
 export async function assertChatAllowed(userId: string): Promise<void> {
-  await assertAIUsageAllowed(userId);
-  await assertBillingUsage(billingRules(), userId, 'chat');
+  const { plan } = await checkUsageBudget(userId);
+  await assertBillingUsage(billingRules(), userId, 'chat', undefined, plan);
 }
