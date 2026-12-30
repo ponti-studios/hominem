@@ -101,7 +101,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
     resolveResume(query, inputEnv, origin);
   const resolvePostAuthResumeWithEnv = (query: string, origin?: string) =>
     resolvePostAuthResume(query, inputEnv, origin);
-  // The top-up page link for a person the credit flag lets in; null for everyone else.
+  // The top-up page link for a person in credit mode; null for everyone else.
   const creditUrlFor = async (user: { id: string; email: string | null }, origin: string) => {
     const mode = inputEnv.CREDIT_MODE ?? 'off';
     if (mode === 'off' || !user.email) return null;
@@ -112,12 +112,7 @@ export function createLoginRoutes(dependencies: AuthDependencies) {
       grantPence: 0,
       grantsPerDay: 0,
     };
-    if (!inCreditMode(config, user.email)) {
-      if (mode !== 'test') return null;
-      // Loaded here, not at the top: importing the runtime builds the PostHog client, which a route test cannot do.
-      const { creditFlagFor } = await import('../../application/credit.runtime');
-      if (!(await creditFlagFor({ id: user.id, email: user.email }))) return null;
-    }
+    if (!inCreditMode(config, user.email)) return null;
     const token = signLinkToken(inputEnv.BETTER_AUTH_SECRET, user.id, new Date());
     return new URL(`/credit?t=${token}`, origin).toString();
   };

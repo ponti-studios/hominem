@@ -1,21 +1,17 @@
-import { logger } from '@hominem/telemetry';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import NewRelic from 'newrelic-react-native-agent';
-import { AppState, type AppStateStatus } from 'react-native';
 
 import { APP_ENV } from '~/constants';
-
-import { posthog } from './posthog';
 
 const rawNewRelicAppValue = Constants.expoConfig?.extra?.newRelicIosAppValue;
 const newRelicIosAppValue = typeof rawNewRelicAppValue === 'string' ? rawNewRelicAppValue : '';
 
-export const isNewRelicEnabled = APP_ENV === 'production' && Boolean(newRelicIosAppValue);
+const isNewRelicEnabled = APP_ENV === 'production' && Boolean(newRelicIosAppValue);
 
 if (isNewRelicEnabled) {
   NewRelic.startAgent(newRelicIosAppValue, {
-    analyticsEventEnabled: false,
+    analyticsEventEnabled: true,
     nativeCrashReportingEnabled: true,
     crashReportingEnabled: true,
     interactionTracingEnabled: true,
@@ -31,23 +27,38 @@ if (isNewRelicEnabled) {
   NewRelic.setAttribute('environment', APP_ENV);
 }
 
-function flushPostHog() {
-  posthog.flush().catch((error) => {
-    logger.error('[PostHog] Flush failed:', error);
-  });
+type EventAttributes = Record<string, string | number | boolean | null | undefined>;
+
+// New Relic can't edit or delete what it has stored, so attributes never carry an email address,
+// message text or anything else a person typed.
+function present(attributes: EventAttributes): Record<string, string | number | boolean> {
+  return Object.fromEntries(
+    Object.entries(attributes).flatMap(([key, value]) => (value == null ? [] : [[key, value]])),
+  );
 }
 
-export const initObservability = () => {
-  const handleAppStateChange = (state: AppStateStatus) => {
-    if (state === 'background') {
-      flushPostHog();
-    }
-  };
+export function trackEvent(name: string, attributes: EventAttributes = {}) {
+  if (!isNewRelicEnabled) {
+    return;
+  }
+  NewRelic.recordCustomEvent('OmiroEvent', name, new Map(Object.entries(present(attributes))));
+}
 
-  const subscription = AppState.addEventListener('change', handleAppStateChange);
+/** Ties what follows to a user id, or to nobody once signed out. */
+export function identifyUser(userId: string | null) {
+  if (!isNewRelicEnabled) {
+    return;
+  }
+  NewRelic.setUserId(userId ?? '');
+}
 
-  return () => {
-    subscription.remove();
-    flushPostHog();
-  };
-};
+/** Records where an error happened and what kind it was, without its message. */
+export function recordSafeError(error: Error, attributes: EventAttributes = {}) {
+  if (!isNewRelicEnabled) {
+    return;
+  }
+  const safeError = new Error('Application error');
+  safeError.name = 'ApplicationError';
+  safeError.stack = error.stack?.split('\n').slice(1, 21).join('\n');
+  NewRelic.recordError(safeError, false, present(attributes));
+}

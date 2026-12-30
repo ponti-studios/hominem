@@ -161,7 +161,7 @@ export default defineConfig(({ mode }: ConfigEnv): UserConfig => {
         '@tanstack/react-query',
         'lucide-react',
         'motion/react',
-        'posthog-js',
+        '@newrelic/browser-agent/loaders/browser-agent',
         'radix-ui',
         'react-hook-form',
         'react-image-crop',

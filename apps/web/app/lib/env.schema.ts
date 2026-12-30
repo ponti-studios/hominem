@@ -8,10 +8,8 @@ export const webSchema = runtimeSchema.extend({
   HOMINEM_INTERNAL_API_URL: z.url(),
   PUBLIC_APP_URL: z.url(),
   VITE_CAREER_PDF_WORKER_URL: z.preprocess(blankAsUndefined, z.url().optional()),
-  VITE_POSTHOG_PROJECT_TOKEN: z.preprocess(blankAsUndefined, z.string().optional()),
-  VITE_POSTHOG_HOST: z.preprocess(
-    blankAsUndefined,
-    z.url().optional().default('https://us.i.posthog.com'),
-  ),
+  VITE_NEWRELIC_BROWSER_ACCOUNT_ID: z.preprocess(blankAsUndefined, z.string().optional()),
+  VITE_NEWRELIC_BROWSER_APP_ID: z.preprocess(blankAsUndefined, z.string().optional()),
+  VITE_NEWRELIC_BROWSER_KEY: z.preprocess(blankAsUndefined, z.string().optional()),
   VITE_GOOGLE_MAPS_API_KEY: z.preprocess(blankAsUndefined, z.string().optional()),
 });

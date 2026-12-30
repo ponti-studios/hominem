@@ -1,5 +1,5 @@
 import { APP_ENV, RELEASE_CHANNEL } from '~/constants';
-import { posthog } from '~/services/posthog';
+import { recordSafeError, trackEvent } from '~/services/observability';
 
 import { getApiBaseOrigin } from './api-origin';
 import { normalizeEmail } from './validation';
@@ -40,7 +40,6 @@ function buildAuthAnalyticsProperties(context: AuthAnalyticsContext) {
     appEnvironment: APP_ENV,
     durationMs: context.durationMs ?? null,
     emailDomain: getEmailDomain(context.email),
-    errorMessage: context.error?.message ?? null,
     errorName: context.error?.name ?? null,
     isTimeout: Boolean(
       context.error?.name === 'AbortError' || context.error?.message.includes('timed out'),
@@ -53,15 +52,14 @@ function buildAuthAnalyticsProperties(context: AuthAnalyticsContext) {
 }
 
 export function captureAuthAnalyticsEvent(event: string, context: AuthAnalyticsContext) {
-  const properties = buildAuthAnalyticsProperties(context);
-  posthog.capture(event, properties);
+  trackEvent(event, buildAuthAnalyticsProperties(context));
 }
 
 export function captureAuthAnalyticsFailure(event: string, context: AuthAnalyticsContext) {
   const properties = buildAuthAnalyticsProperties(context);
-  posthog.capture(event, properties);
+  trackEvent(event, properties);
 
   if (context.error) {
-    posthog.captureException(context.error, properties);
+    recordSafeError(context.error, properties);
   }
 }

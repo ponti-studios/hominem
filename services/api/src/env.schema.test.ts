@@ -31,17 +31,3 @@ describe('apiSchema in-process worker toggle', () => {
     expect(apiSchema.shape.RUN_WORKERS.parse(undefined)).toBe(false);
   });
 });
-
-describe('apiSchema PostHog flag settings', () => {
-  it('uses the US host when the host is unset or empty, and takes a given one', () => {
-    expect(apiSchema.shape.POSTHOG_HOST.parse(undefined)).toBe('https://us.i.posthog.com');
-    expect(apiSchema.shape.POSTHOG_HOST.parse('')).toBe('https://us.i.posthog.com');
-    expect(apiSchema.shape.POSTHOG_HOST.parse('https://eu.i.posthog.com')).toBe(
-      'https://eu.i.posthog.com',
-    );
-  });
-
-  it('leaves the key unset when it is not given', () => {
-    expect(apiSchema.shape.POSTHOG_PROJECT_TOKEN.parse(undefined)).toBeUndefined();
-  });
-});

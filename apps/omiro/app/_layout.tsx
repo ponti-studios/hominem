@@ -11,7 +11,6 @@ import {
   useRouter,
   useSegments,
 } from 'expo-router';
-import { PostHogProvider } from 'posthog-react-native';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { LogBox, Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -36,8 +35,7 @@ import { useSpeechHeardReporter } from '~/services/chat/use-speech-heard-reporte
 import { resolveAuthRedirect } from '~/services/navigation/auth-route-guard';
 import { consumeRestoreAttempt, consumeResumeTarget } from '~/services/navigation/launch-state';
 import { getContentRoute } from '~/services/navigation/routes';
-import { initObservability } from '~/services/observability';
-import { posthog, posthogClient } from '~/services/posthog';
+import { identifyUser, trackEvent } from '~/services/observability';
 import queryClient from '~/services/query-client';
 import { mobilePersistOptions, refreshRestoredChats } from '~/services/query-persistence';
 import { recordActiveDay } from '~/services/review-prompt/review-prompt';
@@ -93,11 +91,17 @@ function InnerRootLayout() {
 
   useEffect(() => {
     if (isSignedIn && currentUser?.id) {
-      posthog.identify(currentUser.id, { email: currentUser.email ?? null });
+      identifyUser(currentUser.id);
     } else if (!isPending && !isSignedIn) {
-      posthog.reset();
+      identifyUser(null);
     }
   }, [currentUser, isPending, isSignedIn]);
+
+  // The route's pattern (`chats/[id]`), so no record's id is sent.
+  const screen = segments.join('/') || 'index';
+  useEffect(() => {
+    trackEvent('screen_viewed', { screen });
+  }, [screen]);
 
   useEffect(() => {
     const target = resolveAuthRedirect({
@@ -208,10 +212,8 @@ function RootLayout() {
       return;
     }
 
-    const cleanup = initObservability();
-    posthog.capture('app_health_check', { source: 'root_layout' });
+    trackEvent('app_health_check', { source: 'root_layout' });
     void recordActiveDay();
-    return cleanup;
   }, []);
 
   const content = (
@@ -238,11 +240,7 @@ function RootLayout() {
     </RestyleThemeProvider>
   );
 
-  return posthogClient ? (
-    <PostHogProvider client={posthogClient}>{content}</PostHogProvider>
-  ) : (
-    content
-  );
+  return content;
 }
 
 export default RootLayout;

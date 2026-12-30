@@ -50,58 +50,7 @@ export interface VoiceEventPayload {
   reason?: VoiceDiscardReason;
 }
 
-interface PostHogClientLike {
-  capture: (
-    event: string,
-    properties?: Record<string, string | number | boolean | null | undefined>,
-  ) => void;
-}
-
-function isPostHogClientLike(value: unknown): value is PostHogClientLike {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'capture' in value &&
-    typeof value.capture === 'function'
-  );
-}
-
-function readProperty(value: unknown, key: string): unknown {
-  if (typeof value !== 'object' || value === null) return undefined;
-  return Reflect.get(value, key);
-}
-
-function getBrowserPostHog(): PostHogClientLike | null {
-  if (typeof globalThis === 'undefined') return null;
-
-  const posthog = readProperty(readProperty(globalThis, 'window'), 'posthog');
-  return isPostHogClientLike(posthog) ? posthog : null;
-}
-
-function toCaptureProperties(
-  payload: VoiceEventPayload,
-): Record<string, string | number | boolean | null | undefined> {
-  return {
-    platform: payload.platform,
-    mimeType: payload.mimeType,
-    sizeBytes: payload.sizeBytes,
-    durationMs: payload.durationMs,
-    errorCode: payload.errorCode,
-    provider: payload.provider,
-    model: payload.model,
-    transport: payload.transport,
-    streamMode: payload.streamMode,
-    stage: payload.stage,
-    reason: payload.reason,
-  };
-}
-
 export function emitVoiceEvent(event: VoiceEventName, payload: VoiceEventPayload) {
   const eventData = { event, ...payload };
   console.info('[voice-event]', JSON.stringify(eventData));
-
-  const posthog = getBrowserPostHog();
-  if (!posthog) return;
-
-  posthog.capture(event, toCaptureProperties(payload));
 }

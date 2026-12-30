@@ -17,15 +17,6 @@ describe('parseOmiroEnvironment', () => {
 
     expect(env.EXPO_PUBLIC_API_BASE_URL).toBe(EXPO_PUBLIC_API_BASE_URL);
   });
-
-  it('applies optional observability defaults', () => {
-    expect(
-      parseOmiroEnvironment({ EXPO_PUBLIC_API_BASE_URL: 'http://localhost:4040' }),
-    ).toMatchObject({
-      EXPO_PUBLIC_POSTHOG_API_KEY: '',
-      EXPO_PUBLIC_POSTHOG_HOST: 'https://us.i.posthog.com',
-    });
-  });
 });
 
 describe('parseAppEnvironment', () => {

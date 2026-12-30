@@ -11,8 +11,8 @@ import {
 } from 'react-router';
 
 import { UpdateGuard } from '~/components/update-guard';
+import { AnalyticsProvider } from '~/lib/analytics';
 import { WEB_BRAND } from '~/lib/brand';
-import { AnalyticsProvider } from '~/lib/posthog';
 
 import type { Route } from './+types/root';
 import { ErrorState } from './components/error-state';
