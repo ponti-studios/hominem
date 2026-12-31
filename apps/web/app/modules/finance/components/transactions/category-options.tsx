@@ -1,5 +1,4 @@
-import { CategoryGlyph } from '~/components/design/category-glyph';
-
+import { CategoryGlyph } from '@ponti-studios/ui/data-display';
 // Same families the glyph colors follow, in the order the picker shows them.
 const FAMILIES: [string, string[]][] = [
   ['Home', ['housing', 'home', 'utilities', 'internet & phone']],

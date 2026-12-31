@@ -1,6 +1,7 @@
+import { DetailSection } from '@ponti-studios/ui/data-display';
+import { PanelState } from '@ponti-studios/ui/feedback';
 import { useOutletContext } from 'react-router';
 
-import { DetailSection, PanelState } from '~/components/design';
 import type { CareerApplicationWithRelations } from '~/modules/career/lib/types/records';
 import { formatApplicationDate } from '~/modules/career/lib/utils/applicationUtils';
 

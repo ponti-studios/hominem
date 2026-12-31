@@ -1,4 +1,9 @@
 import type { PlaceVisit } from '@hominem/rpc/types';
+import { DetailField, DetailSection, Stat } from '@ponti-studios/ui/data-display';
+import { ListSkeleton, PanelState } from '@ponti-studios/ui/feedback';
+import { TextAreaInput, TextInput } from '@ponti-studios/ui/forms';
+import { PageHeader, SectionCard } from '@ponti-studios/ui/layout';
+import { Chip } from '@ponti-studios/ui/primitives';
 import {
   ArrowLeft,
   Check,
@@ -13,19 +18,7 @@ import {
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
-import {
-  Chip,
-  DeleteButton,
-  DetailField,
-  DetailSection,
-  PageHeader,
-  PanelState,
-  SectionCard,
-  Stat,
-  TextAreaInput,
-  TextInput,
-} from '~/components/design';
-import { ListSkeleton } from '~/components/design/skeleton';
+import { DeleteButton } from '~/components/design/delete-button';
 import { Button } from '~/components/ui/button';
 
 import {

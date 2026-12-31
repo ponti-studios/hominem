@@ -1,19 +1,22 @@
 import { humanizeIdentifier } from '@hominem/utils/text';
+import { DetailSection } from '@ponti-studios/ui/data-display';
 import {
   DatePicker,
+  FormGrid,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  TextAreaInput,
+  TextInput,
   todayDateInput,
 } from '@ponti-studios/ui/forms';
+import { PageContainer, PageHeader } from '@ponti-studios/ui/layout';
 import type { ActionFunctionArgs, MetaFunction } from 'react-router';
 import { Form, redirect } from 'react-router';
 
-import { DetailSection, PageHeader } from '~/components/design';
-import { FormActions, FormGrid, TextAreaInput, TextInput } from '~/components/design/forms';
-import { PageContainer } from '~/components/design/page-container';
+import { FormActions } from '~/components/design/forms';
 import { formText } from '~/modules/career/lib/route-utils';
 import { createCareerServerClient } from '~/modules/career/lib/server-client';
 import { isJobApplicationStatus, JobApplicationStatus } from '~/modules/career/lib/types/career';

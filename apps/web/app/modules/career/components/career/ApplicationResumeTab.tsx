@@ -1,8 +1,8 @@
+import { PanelState } from '@ponti-studios/ui/feedback';
 import { FileText } from 'lucide-react';
 import { useState } from 'react';
 import { useFetcher } from 'react-router';
 
-import { PanelState } from '~/components/design';
 import type { CustomizeResumeApiRequest, JobAnalysis } from '~/modules/career/lib/api-contracts';
 import { careerTransport } from '~/modules/career/lib/transport';
 import type { CareerApplicationRecord } from '~/modules/career/lib/types/records';

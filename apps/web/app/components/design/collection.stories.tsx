@@ -1,18 +1,13 @@
-import { Button } from '@ponti-studios/ui/primitives';
+import { KeyValue, KeyValueList, List, ListHeader } from '@ponti-studios/ui/data-display';
+import { BlockSkeleton, ListSkeleton, Meter } from '@ponti-studios/ui/feedback';
+import { SearchInput } from '@ponti-studios/ui/forms';
+import { PageContainer, SectionCard } from '@ponti-studios/ui/layout';
+import { Button, InitialsAvatar } from '@ponti-studios/ui/primitives';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
-import { ListHeader } from '~/components/design';
-import { InitialsAvatar } from '~/components/design/avatar';
-import { KeyValue, KeyValueList } from '~/components/design/key-value';
-import { List } from '~/components/design/list';
 import { RowLink } from '~/components/design/lists';
-import { Meter } from '~/components/design/meter';
-import { PageContainer } from '~/components/design/page-container';
-import { SearchInput } from '~/components/design/search-input';
-import { BlockSkeleton, ListSkeleton } from '~/components/design/skeleton';
-import { SectionCard } from '~/components/design/surfaces';
 import { Badge } from '~/components/ui/badge';
 
 function Shell({ children }: { children: React.ReactNode }) {

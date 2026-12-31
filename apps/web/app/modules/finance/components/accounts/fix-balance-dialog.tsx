@@ -1,7 +1,9 @@
+import { ResultPanel } from '@ponti-studios/ui/feedback';
+import { AmountField } from '@ponti-studios/ui/forms';
+import { ActionDialog } from '@ponti-studios/ui/overlays';
 import { useEffect, useState } from 'react';
 import { useFetcher } from 'react-router';
 
-import { ActionDialog, AmountField, ResultPanel } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import {
   balanceAsBankShows,

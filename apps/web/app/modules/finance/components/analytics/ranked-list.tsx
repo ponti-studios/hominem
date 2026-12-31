@@ -1,5 +1,6 @@
-import { BlockSkeleton, ListHeader, SectionCard } from '~/components/design';
-
+import { ListHeader } from '@ponti-studios/ui/data-display';
+import { BlockSkeleton } from '@ponti-studios/ui/feedback';
+import { SectionCard } from '@ponti-studios/ui/layout';
 type RankedRow = { key: string; label: string; detail: string; value: string; share: number };
 
 /** A card of rows ranked by amount, each with a bar showing its size against the biggest. */

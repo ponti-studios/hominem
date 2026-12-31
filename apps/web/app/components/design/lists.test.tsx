@@ -1,8 +1,6 @@
+import { List } from '@ponti-studios/ui/data-display';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-
-import { List } from './list';
-
 describe('List', () => {
   it('composes search, items, and pagination in one list container', () => {
     const onPageChange = vi.fn();

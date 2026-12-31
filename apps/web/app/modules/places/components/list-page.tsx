@@ -1,18 +1,12 @@
+import { List } from '@ponti-studios/ui/data-display';
+import { ListSkeleton, PanelState } from '@ponti-studios/ui/feedback';
+import { SelectField, TextAreaInput, TextInput } from '@ponti-studios/ui/forms';
+import { PageHeader, SectionCard } from '@ponti-studios/ui/layout';
 import { ArrowLeft, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
-import {
-  DeleteButton,
-  List,
-  PageHeader,
-  PanelState,
-  SectionCard,
-  SelectField,
-  TextAreaInput,
-  TextInput,
-} from '~/components/design';
-import { ListSkeleton } from '~/components/design/skeleton';
+import { DeleteButton } from '~/components/design/delete-button';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import {

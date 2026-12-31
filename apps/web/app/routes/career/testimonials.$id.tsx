@@ -1,8 +1,10 @@
+import { DetailSection } from '@ponti-studios/ui/data-display';
+import { TextAreaInput, TextInput } from '@ponti-studios/ui/forms';
+import { PageContainer, PageHeader } from '@ponti-studios/ui/layout';
 import { Form, redirect } from 'react-router';
 
-import { DeleteButton, DetailSection, PageHeader } from '~/components/design';
-import { FormActions, TextAreaInput, TextInput } from '~/components/design/forms';
-import { PageContainer } from '~/components/design/page-container';
+import { DeleteButton } from '~/components/design/delete-button';
+import { FormActions } from '~/components/design/forms';
 import { formText } from '~/modules/career/lib/route-utils';
 import { createCareerServerClient } from '~/modules/career/lib/server-client';
 

@@ -1,9 +1,11 @@
 import { humanizeIdentifier } from '@hominem/utils/text';
+import { DetailField, DetailSection } from '@ponti-studios/ui/data-display';
+import { PageHeader } from '@ponti-studios/ui/layout';
 import { PencilIcon } from 'lucide-react';
 import { useState } from 'react';
 import { data, redirect } from 'react-router';
 
-import { DeleteButton, DetailField, DetailSection, PageHeader } from '~/components/design';
+import { DeleteButton } from '~/components/design/delete-button';
 import { Button } from '~/components/ui/button';
 import { PositionEditor } from '~/modules/career/components/career/work/PositionEditor';
 import { StatusBadge } from '~/modules/career/components/status-badge';

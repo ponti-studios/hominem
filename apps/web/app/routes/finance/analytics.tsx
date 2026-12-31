@@ -1,7 +1,7 @@
 import { getLastMonthFromRange } from '@hominem/utils/dates';
+import { PageHeader } from '@ponti-studios/ui/layout';
 import { useState } from 'react';
 
-import { PageHeader } from '~/components/design';
 import {
   AnalyticsControls,
   type RangeValue,

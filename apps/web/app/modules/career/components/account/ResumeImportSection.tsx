@@ -1,7 +1,7 @@
+import { DetailSection } from '@ponti-studios/ui/data-display';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { useRevalidator, useSearchParams } from 'react-router';
 
-import { DetailSection } from '~/components/design';
 import type { AccountDocumentFile } from '~/modules/career/lib/account/types';
 import type { ResumeAnalysisStage } from '~/modules/career/lib/resume-import/types';
 import { careerTransport } from '~/modules/career/lib/transport';

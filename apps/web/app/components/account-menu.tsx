@@ -1,7 +1,7 @@
+import { InitialsAvatar } from '@ponti-studios/ui/primitives';
 import { Activity, LogOut, Settings } from 'lucide-react';
 import { useNavigate } from 'react-router';
 
-import { InitialsAvatar } from '~/components/design/avatar';
 import { DockMenuContent, DockMenuItem } from '~/components/shell/dock-menu';
 import { Button } from '~/components/ui/button';
 import { DropdownMenu, DropdownMenuTrigger } from '~/components/ui/dropdown-menu';

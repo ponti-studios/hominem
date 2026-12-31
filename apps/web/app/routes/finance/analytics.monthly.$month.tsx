@@ -1,8 +1,8 @@
 import { Skeleton } from '@ponti-studios/ui/feedback';
+import { PageHeader } from '@ponti-studios/ui/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@ponti-studios/ui/primitives';
 import { redirect, useParams } from 'react-router';
 
-import { PageHeader } from '~/components/design';
 import { MonthlySummaryCard } from '~/modules/finance/components/analytics/monthly-summary-card';
 import { useMonthlyStats } from '~/modules/finance/hooks/use-monthly-stats';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';

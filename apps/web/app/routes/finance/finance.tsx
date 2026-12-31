@@ -1,7 +1,7 @@
+import { PageHeader } from '@ponti-studios/ui/layout';
 import { Button } from '@ponti-studios/ui/primitives';
 import { Link } from 'react-router';
 
-import { PageHeader } from '~/components/design/page-header';
 import { FinanceOverview } from '~/modules/finance/components/finance/finance-overview';
 import { TransactionsCard } from '~/modules/finance/components/transactions/transactions-card';
 import { useFinanceAccounts } from '~/modules/finance/hooks/use-finance-data';

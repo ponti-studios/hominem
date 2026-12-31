@@ -5,12 +5,12 @@ import {
   EmptyState,
   Spinner,
 } from '@ponti-studios/ui/feedback';
+import { PageHeader } from '@ponti-studios/ui/layout';
 import { Button, Card, CardContent } from '@ponti-studios/ui/primitives';
 import { AlertTriangle, Building2, CreditCard, RefreshCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
-import { PageHeader } from '~/components/design/page-header';
 import { cn } from '~/lib/utils';
 import { useAllAccounts } from '~/modules/finance/hooks/use-finance-data';
 import { labelCardCredit } from '~/modules/finance/lib/match';

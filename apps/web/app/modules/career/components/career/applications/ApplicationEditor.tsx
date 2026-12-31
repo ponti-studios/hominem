@@ -1,9 +1,14 @@
 import { humanizeIdentifier } from '@hominem/utils/text';
-import { DatePicker } from '@ponti-studios/ui/forms';
+import {
+  DatePicker,
+  FormGrid,
+  SelectField,
+  TextAreaInput,
+  TextInput,
+} from '@ponti-studios/ui/forms';
 import { Form } from 'react-router';
 
-import { SelectField } from '~/components/design/form-field';
-import { FormActions, FormGrid, TextAreaInput, TextInput } from '~/components/design/forms';
+import { FormActions } from '~/components/design/forms';
 import { JOB_APPLICATION_STATUSES } from '~/modules/career/lib/types/career';
 import type { CareerApplicationWithRelations } from '~/modules/career/lib/types/records';
 

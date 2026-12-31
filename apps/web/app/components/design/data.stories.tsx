@@ -1,17 +1,14 @@
-import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Phone } from 'lucide-react';
-
-import { ChartCard } from '~/components/design/chart-card';
-import { DataTable } from '~/components/design/data-table';
-import { SelectField } from '~/components/design/form-field';
+import { ChartCard, DataTable } from '@ponti-studios/ui/data-display';
 import {
   CurrencyField,
   IconField,
   PrefixInput,
+  SelectField,
   TextAreaInput,
   TextInput,
-} from '~/components/design/forms';
-
+} from '@ponti-studios/ui/forms';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Phone } from 'lucide-react';
 function Shell({ children }: { children: React.ReactNode }) {
   return <div className="min-h-full bg-background p-6 text-foreground">{children}</div>;
 }

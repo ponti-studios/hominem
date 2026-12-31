@@ -1,15 +1,11 @@
+import { List } from '@ponti-studios/ui/data-display';
+import { type FormSectionOption, FormSection, SearchInput } from '@ponti-studios/ui/forms';
+import { ScrollArea } from '@ponti-studios/ui/layout';
+import { FiltersSheet } from '@ponti-studios/ui/overlays';
 import { format, isValid, parseISO } from 'date-fns';
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import {
-  FiltersSheet,
-  FormSection,
-  List,
-  ScrollArea,
-  type FormSectionOption,
-} from '~/components/design';
-import { SearchInput } from '~/components/design/search-input';
 import type { TransactionFilterValues } from '~/modules/finance/hooks/use-transaction-filters';
 
 const TYPE_OPTIONS = [

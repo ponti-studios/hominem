@@ -1,9 +1,10 @@
 import { useApiClient } from '@hominem/rpc/react';
 import type { ProactivityOverview } from '@hominem/rpc/types';
+import { BlockSkeleton } from '@ponti-studios/ui/feedback';
+import { PageHeader } from '@ponti-studios/ui/layout';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { BlockSkeleton, PageHeader } from '~/components/design';
 import { Button } from '~/components/ui/button';
 
 import {

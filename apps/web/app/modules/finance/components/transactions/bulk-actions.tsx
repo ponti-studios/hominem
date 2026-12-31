@@ -1,9 +1,10 @@
 import { queryKeys, useApiClient } from '@hominem/rpc/react';
+import { SelectField, TextAreaInput, TextInput } from '@ponti-studios/ui/forms';
+import { SelectionBar } from '@ponti-studios/ui/layout';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeftRight, Ellipsis } from 'lucide-react';
 import { useState } from 'react';
 
-import { SelectField, SelectionBar, TextAreaInput, TextInput } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import {
   Dialog,

@@ -1,5 +1,4 @@
-import { FilterTabs } from '~/components/design';
-
+import { FilterTabs } from '@ponti-studios/ui/primitives';
 /** Only worth showing when the filters cover more than one currency. */
 export function CurrencyTabs({
   currencies,

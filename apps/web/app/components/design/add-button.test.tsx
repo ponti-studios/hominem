@@ -1,8 +1,6 @@
+import { AddButton } from '@ponti-studios/ui/primitives';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-
-import { AddButton } from './add-button';
-
 describe('AddButton', () => {
   it('shows the accessible label and forwards its click handler', () => {
     const onClick = vi.fn();

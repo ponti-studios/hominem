@@ -1,7 +1,7 @@
+import { listHeadingClass } from '@ponti-studios/ui/data-display';
+import { TextInput } from '@ponti-studios/ui/forms';
 import { Fragment, useState, type FormEvent } from 'react';
 
-import { TextInput } from '~/components/design';
-import { listHeadingClass } from '~/components/design/lists';
 import { Button } from '~/components/ui/button';
 import {
   Dialog,

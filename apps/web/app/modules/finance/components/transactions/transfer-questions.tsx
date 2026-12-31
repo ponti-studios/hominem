@@ -1,6 +1,7 @@
+import { List } from '@ponti-studios/ui/data-display';
+import { ActionDialog } from '@ponti-studios/ui/overlays';
 import { useState } from 'react';
 
-import { ActionDialog, List } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import {
   useAnswerTransferPair,

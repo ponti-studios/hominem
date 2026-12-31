@@ -1,9 +1,9 @@
 import type { Invite } from '@hominem/rpc/types';
+import { ListSkeleton, PanelState } from '@ponti-studios/ui/feedback';
+import { PageHeader, SectionCard } from '@ponti-studios/ui/layout';
 import { Check, Mail, X } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
-import { PageHeader, PanelState, SectionCard } from '~/components/design';
-import { ListSkeleton } from '~/components/design/skeleton';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 

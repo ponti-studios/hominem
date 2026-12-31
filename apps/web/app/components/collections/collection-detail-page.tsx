@@ -1,10 +1,12 @@
+import { List, ListHeader } from '@ponti-studios/ui/data-display';
+import { PanelState } from '@ponti-studios/ui/feedback';
+import { FormSection } from '@ponti-studios/ui/forms';
+import { PageHeader, SectionCard } from '@ponti-studios/ui/layout';
 import { LogOut, Mail, Pencil, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useRouteLoaderData } from 'react-router';
 
-import { DeleteButton, FormSection, ListHeader, PageHeader, PanelState } from '~/components/design';
-import { List } from '~/components/design/list';
-import { SectionCard } from '~/components/design/surfaces';
+import { DeleteButton } from '~/components/design/delete-button';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import {

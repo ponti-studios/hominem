@@ -1,15 +1,13 @@
 import { listSuggestions } from '@hominem/rpc/task-change';
 import { isOverdue } from '@hominem/rpc/task-when';
-import { EmptyState } from '@ponti-studios/ui/feedback';
-import { SurfacePanel } from '@ponti-studios/ui/layout';
+import { EmptyState, ListSkeleton } from '@ponti-studios/ui/feedback';
+import { PageHeader, SurfacePanel } from '@ponti-studios/ui/layout';
 import { Badge, Button } from '@ponti-studios/ui/primitives';
 import { ChevronRight, Inbox, TriangleAlert, X } from 'lucide-react';
 import { m } from 'motion/react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
-import { ListSkeleton } from '~/components/design';
-import { PageHeader } from '~/components/design/page-header';
 import { useCompleteTask, useTasksList } from '~/hooks/use-tasks';
 import { formatTaskDate } from '~/lib/task-badges';
 import { cn } from '~/lib/utils';

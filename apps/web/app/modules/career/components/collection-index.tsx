@@ -1,8 +1,8 @@
+import { PageHeader } from '@ponti-studios/ui/layout';
+import { AddButton } from '@ponti-studios/ui/primitives';
 import { PlusIcon } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { AddButton } from '~/components/design';
-import { PageHeader } from '~/components/design/page-header';
 import { ExpandableSearch } from '~/modules/career/components/career/ExpandableSearch';
 
 type CollectionSearch = {

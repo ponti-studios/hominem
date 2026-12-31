@@ -1,10 +1,14 @@
 import {
   DatePicker,
+  FormGrid,
+  SearchInput,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
+  TextAreaInput,
+  TextInput,
 } from '@ponti-studios/ui/forms';
 import {
   Sheet,
@@ -14,14 +18,12 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@ponti-studios/ui/overlays';
-import { Button } from '@ponti-studios/ui/primitives';
+import { Button, Chip } from '@ponti-studios/ui/primitives';
 import { BriefcaseIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Form } from 'react-router';
 
-import { Chip } from '~/components/design/chip';
-import { FormActions, FormGrid, TextAreaInput, TextInput } from '~/components/design/forms';
-import { SearchInput } from '~/components/design/search-input';
+import { FormActions } from '~/components/design/forms';
 import type { CareerProjectRecord } from '~/modules/career/lib/types/records';
 
 const PROJECT_STATUSES = [

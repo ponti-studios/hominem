@@ -1,9 +1,10 @@
+import { ListSkeleton, PanelState } from '@ponti-studios/ui/feedback';
+import { TextInput } from '@ponti-studios/ui/forms';
+import { PageHeader, SectionCard } from '@ponti-studios/ui/layout';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 
-import { PageHeader, PanelState, SectionCard, TextInput } from '~/components/design';
-import { ListSkeleton } from '~/components/design/skeleton';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 

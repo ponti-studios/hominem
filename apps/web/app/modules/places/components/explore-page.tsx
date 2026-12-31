@@ -1,8 +1,10 @@
+import { List } from '@ponti-studios/ui/data-display';
+import { ListSkeleton, PanelState } from '@ponti-studios/ui/feedback';
+import { PageHeader, SectionCard } from '@ponti-studios/ui/layout';
 import { MapPin, Star } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { List, PageHeader, PanelState, RowLink, SectionCard } from '~/components/design';
-import { ListSkeleton } from '~/components/design/skeleton';
+import { RowLink } from '~/components/design/lists';
 import { Button } from '~/components/ui/button';
 
 import { usePlaceLists, useSavedPlaces } from '../hooks/use-places';

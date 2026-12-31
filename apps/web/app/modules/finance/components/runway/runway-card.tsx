@@ -1,8 +1,9 @@
+import { Stat } from '@ponti-studios/ui/data-display';
+import { ProgressBar, toneText } from '@ponti-studios/ui/feedback';
+import { SectionCard } from '@ponti-studios/ui/layout';
 import { SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 
-import { SectionCard, Stat, toneText } from '~/components/design';
-import { ProgressBar } from '~/components/design/progress-bar';
 import { Button } from '~/components/ui/button';
 import { RunwayAdjust } from '~/modules/finance/components/runway/runway-adjust';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';

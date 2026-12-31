@@ -1,15 +1,10 @@
+import { Stat } from '@ponti-studios/ui/data-display';
+import { PanelState } from '@ponti-studios/ui/feedback';
+import { CardHeader, PageHeader, SectionCard } from '@ponti-studios/ui/layout';
+import { AddButton, FilterTabs } from '@ponti-studios/ui/primitives';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 
-import {
-  AddButton,
-  CardHeader,
-  FilterTabs,
-  PageHeader,
-  PanelState,
-  SectionCard,
-  Stat,
-} from '~/components/design';
 import { Button } from '~/components/ui/button';
 
 function Shell({ children }: { children: React.ReactNode }) {

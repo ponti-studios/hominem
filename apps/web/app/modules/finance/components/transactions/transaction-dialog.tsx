@@ -1,8 +1,8 @@
 import { queryKeys, useApiClient } from '@hominem/rpc/react';
+import type { FormSectionOption } from '@ponti-studios/ui/forms';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import type { FormSectionOption } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent } from '~/components/ui/dialog';
 import type { FinanceTransactionData } from '~/modules/finance/components/transactions/finance-transaction';

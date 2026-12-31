@@ -17,6 +17,7 @@ import {
   chatMessageToolCallsSchema,
   toolResultSchema,
 } from '@hominem/chat';
+import { PageContainer } from '@ponti-studios/ui/layout';
 import { ArrowUp, Brain, Menu, Square } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -41,7 +42,6 @@ import { useSpokenReply } from '~/components/chat/spoken-reply';
 import { ToolApprovalCard } from '~/components/chat/tool-approval-card';
 import { useSpeechInput } from '~/components/chat/use-speech-input';
 import { VoiceDock, VoiceListeningPanel, VoiceMicButton } from '~/components/chat/voice-ui';
-import { PageContainer } from '~/components/design/page-container';
 import { createChatAttachmentAdapter } from '~/lib/chat-attachments';
 import {
   createChatAdapter,

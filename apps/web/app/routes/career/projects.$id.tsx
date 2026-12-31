@@ -1,9 +1,10 @@
+import { DetailField, DetailSection, List } from '@ponti-studios/ui/data-display';
+import { PageHeader } from '@ponti-studios/ui/layout';
 import { CodeIcon, ExternalLinkIcon, PencilIcon } from 'lucide-react';
 import { useState } from 'react';
 import { redirect } from 'react-router';
 
-import { DeleteButton, DetailField, DetailSection, PageHeader } from '~/components/design';
-import { List } from '~/components/design/list';
+import { DeleteButton } from '~/components/design/delete-button';
 import { RowLink } from '~/components/design/lists';
 import { Button } from '~/components/ui/button';
 import { ProjectEditor } from '~/modules/career/components/career/projects/ProjectEditor';

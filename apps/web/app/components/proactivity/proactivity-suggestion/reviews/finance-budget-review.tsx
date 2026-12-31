@@ -1,6 +1,5 @@
+import { Meter } from '@ponti-studios/ui/feedback';
 import { useId, useState } from 'react';
-
-import { Meter } from '~/components/design';
 
 import type { ReviewProps, SuggestionReview } from '../types';
 import { ReviewFooter } from './review-footer';

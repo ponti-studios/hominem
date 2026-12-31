@@ -1,19 +1,12 @@
+import { type Tone, ResultPanel } from '@ponti-studios/ui/feedback';
+import { AmountField, QuickPicks, SelectField } from '@ponti-studios/ui/forms';
+import { SettingsAction, SettingsList, SettingsRow } from '@ponti-studios/ui/layout';
+import { ActionDialog } from '@ponti-studios/ui/overlays';
+import { FilterTabs } from '@ponti-studios/ui/primitives';
 import { AlertTriangle, Plus, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useFetcher } from 'react-router';
 
-import {
-  ActionDialog,
-  AmountField,
-  FilterTabs,
-  QuickPicks,
-  ResultPanel,
-  SelectField,
-  SettingsAction,
-  SettingsList,
-  SettingsRow,
-  type Tone,
-} from '~/components/design';
 import { Button } from '~/components/ui/button';
 import { currencySymbol } from '~/modules/finance/lib/number.utils';
 import type { loadRunway } from '~/modules/finance/lib/runway.server';

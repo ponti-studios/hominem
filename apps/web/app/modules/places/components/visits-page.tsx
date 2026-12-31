@@ -1,16 +1,10 @@
+import { ListSkeleton, PanelState } from '@ponti-studios/ui/feedback';
+import { SelectField, TextInput } from '@ponti-studios/ui/forms';
+import { PageHeader, SectionCard } from '@ponti-studios/ui/layout';
+import { Chip } from '@ponti-studios/ui/primitives';
 import { Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-
-import {
-  Chip,
-  PageHeader,
-  PanelState,
-  SectionCard,
-  SelectField,
-  TextInput,
-} from '~/components/design';
-import { ListSkeleton } from '~/components/design/skeleton';
 
 import { useMyVisits } from '../hooks/use-places';
 import { formatPlaceDate } from '../lib/format';

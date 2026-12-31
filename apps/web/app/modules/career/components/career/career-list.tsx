@@ -1,9 +1,9 @@
+import { List } from '@ponti-studios/ui/data-display';
+import { PanelState } from '@ponti-studios/ui/feedback';
+import { SectionCard } from '@ponti-studios/ui/layout';
 import type { ReactNode } from 'react';
 
-import { List } from '~/components/design/list';
 import { RowLink } from '~/components/design/lists';
-import { PanelState, SectionCard } from '~/components/design/surfaces';
-
 interface CareerCollectionEmptyProps {
   icon?: ReactNode;
   title: ReactNode;

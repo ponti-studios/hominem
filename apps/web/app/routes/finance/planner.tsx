@@ -1,17 +1,11 @@
+import { List, ListHeader } from '@ponti-studios/ui/data-display';
+import { type Tone, ResultPanel } from '@ponti-studios/ui/feedback';
+import { FormSection, SelectField } from '@ponti-studios/ui/forms';
+import { PageHeader, SectionCard } from '@ponti-studios/ui/layout';
+import { ActionDialog } from '@ponti-studios/ui/overlays';
 import { Plus, SlidersHorizontal } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 
-import {
-  ActionDialog,
-  List,
-  ListHeader,
-  PageHeader,
-  ResultPanel,
-  SectionCard,
-  SelectField,
-  FormSection,
-  type Tone,
-} from '~/components/design';
 import { Button } from '~/components/ui/button';
 import { cleanAmount, groupAmount } from '~/lib/amount';
 import { CashLine } from '~/modules/finance/components/planner/cash-line';

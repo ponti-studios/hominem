@@ -1,8 +1,8 @@
+import { FormSection } from '@ponti-studios/ui/forms';
 import { LoaderCircle, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { FormSection } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import {
   Dialog,

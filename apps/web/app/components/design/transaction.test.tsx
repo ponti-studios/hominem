@@ -1,9 +1,7 @@
+import { Transaction } from '@ponti-studios/ui/data-display';
+import { ProgressBar } from '@ponti-studios/ui/feedback';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-
-import { ProgressBar } from './progress-bar';
-import { Transaction } from './transaction';
-
 describe('shared finance components', () => {
   it('exposes progress values accessibly and clamps the visual value', () => {
     render(<ProgressBar value={12} max={10} label="Rulings completed" />);

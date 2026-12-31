@@ -8,19 +8,12 @@ import { describe, expect, it } from 'vitest';
 // grandfather list gets migrated and removed from the list; a file
 // NOT on the list that matches a pattern fails the build.
 //
-// New UI must compose from `~/components/design` (SectionCard, Stat,
-// PanelState, FilterTabs, PageHeader, DataTable, ChartCard,
-// Field, SelectField) instead of re-inventing these shapes.
+// New UI must compose from `@ponti-studios/ui` (SectionCard, Stat, PanelState,
+// FilterTabs, PageHeader, DataTable, ChartCard, Field, SelectField) and the
+// app-bound wrappers in `~/components/design` instead of re-inventing these shapes.
 
 const APP_DIR = join(process.cwd(), 'app');
 const DESIGN_DIR = join(APP_DIR, 'components/design');
-
-const PRIMITIVE_FILES = new Set([
-  'app/components/design/data-table.tsx',
-  'app/components/design/form-field.tsx',
-  'app/components/design/chart-card.tsx',
-  'app/components/design/skeleton.tsx',
-]);
 
 const GRANDFATHERED: Record<string, string[]> = {
   // rounded-xl border border-border bg-card + padding — a hand-rolled card.
@@ -122,7 +115,6 @@ describe('design system boundary', () => {
       const offenders = files
         .map((full) => `app${full.replace(APP_DIR, '')}`)
         .filter((rel) => {
-          if (PRIMITIVE_FILES.has(rel)) return false;
           const source = readFileSync(join(APP_DIR, rel.replace(/^app\//, '')), 'utf8');
           return source.includes(pattern);
         });

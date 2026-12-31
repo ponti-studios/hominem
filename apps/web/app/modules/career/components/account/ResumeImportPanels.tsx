@@ -1,10 +1,13 @@
 import { Collapsible } from '@base-ui/react/collapsible';
-import { DropZone, type DropZoneProps } from '@ponti-studios/ui/forms';
+import { List } from '@ponti-studios/ui/data-display';
+import { Meter, PanelState } from '@ponti-studios/ui/feedback';
+import { type DropZoneProps, DropZone } from '@ponti-studios/ui/forms';
+import { SectionCard } from '@ponti-studios/ui/layout';
 import { Button, buttonVariants } from '@ponti-studios/ui/primitives';
 import { ChevronDown, FileTextIcon, Loader2Icon, RefreshCwIcon } from 'lucide-react';
 import { useMemo } from 'react';
 
-import { DeleteButton, List, Meter, PanelState, SectionCard } from '~/components/design';
+import { DeleteButton } from '~/components/design/delete-button';
 import { cn } from '~/lib/utils';
 import type { AccountDocumentFile } from '~/modules/career/lib/account/types';
 import { RESUME_STAGE_INFO } from '~/modules/career/lib/resume-import/stages';

@@ -1,9 +1,9 @@
+import { DetailSection } from '@ponti-studios/ui/data-display';
+import { PageContainer, PageHeader } from '@ponti-studios/ui/layout';
 import { Button } from '@ponti-studios/ui/primitives';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 
-import { DetailSection, PageHeader } from '~/components/design';
-import { PageContainer } from '~/components/design/page-container';
 import { UploadResumeForm } from '~/modules/career/components/UploadResumeForm';
 import type { UploadResumeApiResponse } from '~/modules/career/lib/api-contracts';
 

@@ -1,12 +1,10 @@
+import { PanelState } from '@ponti-studios/ui/feedback';
+import { TextAreaInput } from '@ponti-studios/ui/forms';
+import { SectionCard } from '@ponti-studios/ui/layout';
+import { AddButton } from '@ponti-studios/ui/primitives';
 import { Form } from 'react-router';
 
-import {
-  AddButton,
-  DeleteButton,
-  PanelState,
-  SectionCard,
-  TextAreaInput,
-} from '~/components/design';
+import { DeleteButton } from '~/components/design/delete-button';
 import { formText } from '~/modules/career/lib/route-utils';
 import { createCareerServerClient } from '~/modules/career/lib/server-client';
 import { formatApplicationDate } from '~/modules/career/lib/utils/applicationUtils';

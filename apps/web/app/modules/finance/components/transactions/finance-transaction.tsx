@@ -1,6 +1,6 @@
 import type { TransactionListOutput } from '@hominem/rpc/finance';
+import { CategoryGlyph, Currency, List } from '@ponti-studios/ui/data-display';
 
-import { CategoryGlyph, Currency, List } from '~/components/design';
 import { cn } from '~/lib/utils';
 
 export type FinanceTransactionData = TransactionListOutput['data'][number];

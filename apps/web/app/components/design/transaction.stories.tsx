@@ -1,8 +1,6 @@
+import { Transaction } from '@ponti-studios/ui/data-display';
+import { ProgressBar } from '@ponti-studios/ui/feedback';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-
-import { ProgressBar } from './progress-bar';
-import { Transaction } from './transaction';
-
 const meta = {
   title: 'Design System/Finance',
   parameters: { layout: 'padded' },

@@ -1,6 +1,6 @@
+import { PageHeader, SectionCard } from '@ponti-studios/ui/layout';
 import { useNavigate } from 'react-router';
 
-import { PageHeader, SectionCard } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import { userContext } from '~/lib/middleware';
 import { useAcceptPlaceInvite, useDeclinePlaceInvite } from '~/modules/places/hooks/use-places';

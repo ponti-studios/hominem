@@ -1,7 +1,7 @@
+import { PrefixInput } from '@ponti-studios/ui/forms';
 import { Check, ExternalLink, Loader2, X } from 'lucide-react';
 import { useEffect, useEffectEvent, useState } from 'react';
 
-import { PrefixInput } from '~/components/design/forms';
 import { Button } from '~/components/ui/button';
 import { careerTransport } from '~/modules/career/lib/transport';
 
