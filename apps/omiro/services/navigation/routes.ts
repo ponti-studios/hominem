@@ -28,8 +28,36 @@ export const HEALTH_MEDICATION_ROUTE = '/(protected)/health/medication';
 export const HEALTH_KITCHEN_ROUTE = '/(protected)/health/kitchen';
 export const HEALTH_BODY_ROUTE = '/(protected)/health/body';
 
+export const FINANCE_ACCOUNTS_ROUTE = '/(protected)/finance/accounts';
+
 export function getHealthSymptomRoute(id: string) {
   return `/(protected)/health/symptoms/${encodeURIComponent(id)}`;
+}
+
+export function getFinanceAccountRoute(id: string) {
+  return `/(protected)/finance/accounts/${encodeURIComponent(id)}`;
+}
+
+/**
+ * Maps an internal web path carried by a chat block to its native route.
+ * Unknown paths return null so the row stays visible but non-interactive.
+ */
+export function getChatBlockRoute(href: string): string | null {
+  if (!href.startsWith('/') || href.startsWith('//')) {
+    return null;
+  }
+  if (href === '/finance/accounts') {
+    return FINANCE_ACCOUNTS_ROUTE;
+  }
+  const match = /^\/finance\/accounts\/([^/?#]+)\/?$/.exec(href);
+  if (!match?.[1]) {
+    return null;
+  }
+  try {
+    return getFinanceAccountRoute(decodeURIComponent(match[1]));
+  } catch {
+    return null;
+  }
 }
 
 export type TimeBlockSource = 'task' | 'event';

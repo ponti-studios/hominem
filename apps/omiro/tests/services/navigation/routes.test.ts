@@ -5,10 +5,13 @@ import {
   HOME_ROUTE,
   NEW_CHAT_ROUTE,
   CHAT_ROUTE,
+  FINANCE_ACCOUNTS_ROUTE,
   NOTES_ROUTE,
   SETTINGS_ROUTE,
   TASKS_ROUTE,
+  getChatBlockRoute,
   getContentRoute,
+  getFinanceAccountRoute,
   getTimeBlockRoute,
 } from '~/services/navigation/routes';
 
@@ -27,6 +30,18 @@ describe('protected routes', () => {
 
   it('rejects an empty content id', () => {
     expect(() => getContentRoute('chat', '')).toThrow('Content route requires an id');
+  });
+
+  it('builds canonical Finance account routes and maps safe chat links', () => {
+    expect(FINANCE_ACCOUNTS_ROUTE).toBe('/(protected)/finance/accounts');
+    expect(getFinanceAccountRoute('acct 1')).toBe('/(protected)/finance/accounts/acct%201');
+    expect(getChatBlockRoute('/finance/accounts')).toBe(FINANCE_ACCOUNTS_ROUTE);
+    expect(getChatBlockRoute('/finance/accounts/acct-1')).toBe(
+      '/(protected)/finance/accounts/acct-1',
+    );
+    expect(getChatBlockRoute('//evil.example/accounts')).toBeNull();
+    expect(getChatBlockRoute('https://evil.example/accounts')).toBeNull();
+    expect(getChatBlockRoute('/places/place-1')).toBeNull();
   });
 
   it('builds canonical Time item routes', () => {
