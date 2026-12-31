@@ -1,5 +1,4 @@
 import type { MiddlewareHandler } from 'hono';
-import { bodyLimit } from 'hono/body-limit';
 
 const KB = 1024;
 const MB = 1024 * KB;
@@ -16,28 +15,54 @@ function maxBodyBytesFor(method: string, path: string) {
   return DEFAULT_MAX_BYTES;
 }
 
-// Hono checks Content-Length up front and counts streamed bytes otherwise, so an oversized body is
-// rejected before the handler buffers it.
+// Content-Length is checked up front and streamed bytes are counted otherwise, so an oversized body
+// is rejected before the handler buffers it.
 //
-// Methods that never carry a body skip it. The Node adapter still exposes a body stream on OPTIONS
-// and DELETE, and bodyLimit's re-wrap of that request throws ("Cannot read private member #state"),
-// which turned every CORS preflight and collection delete into a 500.
+// This isn't Hono's bodyLimit because the server runs with `overrideGlobalObjects: false`. There,
+// Hono's `new Request(c.req.raw, ...)` throws ("Cannot read private member #state"), which turned
+// every chunked or unsized upload into a 500. Rebuild from the URL instead.
 const BODYLESS_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'DELETE']);
 
-export function requestBodyLimit(): MiddlewareHandler {
-  const limiters = new Map<number, MiddlewareHandler>();
-  return (c, next) => {
-    if (BODYLESS_METHODS.has(c.req.method)) return next();
-    const maxSize = maxBodyBytesFor(c.req.method, c.req.path);
-    let limiter = limiters.get(maxSize);
-    if (!limiter) {
-      limiter = bodyLimit({
-        maxSize,
-        onError: (ctx) =>
-          ctx.json({ error: 'payload_too_large', message: 'Request body too large.' }, 413),
-      });
-      limiters.set(maxSize, limiter);
+/** The whole body, or null once it passes `maxBytes`. */
+async function readUpTo(body: ReadableStream<Uint8Array>, maxBytes: number) {
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0;
+  const reader = body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      // Leave the rest for drainRejectedBody to discard.
+      reader.releaseLock();
+      return null;
     }
-    return limiter(c, next);
+    chunks.push(new Uint8Array(value));
+  }
+  return new Blob(chunks);
+}
+
+export function requestBodyLimit(): MiddlewareHandler {
+  return async (c, next) => {
+    const request = c.req.raw;
+    if (BODYLESS_METHODS.has(request.method) || !request.body) return next();
+    const maxBytes = maxBodyBytesFor(request.method, c.req.path);
+    const tooLarge = () =>
+      c.json({ error: 'payload_too_large', message: 'Request body too large.' }, 413);
+
+    const declared = request.headers.get('content-length');
+    if (declared !== null && !request.headers.has('transfer-encoding')) {
+      return Number(declared) > maxBytes ? tooLarge() : next();
+    }
+
+    const body = await readUpTo(request.body, maxBytes);
+    if (!body) return tooLarge();
+    c.req.raw = new Request(request.url, {
+      method: request.method,
+      headers: request.headers,
+      signal: request.signal,
+      body,
+    });
+    return next();
   };
 }
