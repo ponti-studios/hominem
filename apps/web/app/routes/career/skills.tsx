@@ -1,3 +1,5 @@
+import { DetailSection } from '@ponti-studios/ui/data-display';
+import { FormGrid, TextInput } from '@ponti-studios/ui/forms';
 import {
   Dialog,
   DialogContent,
@@ -5,13 +7,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@ponti-studios/ui/overlays';
+import { AddButton, Chip } from '@ponti-studios/ui/primitives';
 import { XIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Form } from 'react-router';
 
-import { AddButton, DetailSection } from '~/components/design';
-import { Chip } from '~/components/design/chip';
-import { FormActions, FormGrid, TextInput } from '~/components/design/forms';
+import { FormActions } from '~/components/design/forms';
 import { CollectionIndex } from '~/modules/career/components/collection-index';
 import { formText } from '~/modules/career/lib/route-utils';
 import { createCareerServerClient } from '~/modules/career/lib/server-client';

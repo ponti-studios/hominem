@@ -1,6 +1,6 @@
+import { type Tone, toneText } from '@ponti-studios/ui/feedback';
 import { useState, type PointerEvent } from 'react';
 
-import { toneText, type Tone } from '~/components/design';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import { addDays } from '~/modules/finance/lib/plan';
 import { shortDate } from '~/modules/finance/lib/transfers';

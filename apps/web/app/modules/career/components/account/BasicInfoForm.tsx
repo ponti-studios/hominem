@@ -1,9 +1,7 @@
-import { Input, Switch, Textarea } from '@ponti-studios/ui/forms';
+import { Field, FormGrid, IconField, Input, Switch, Textarea } from '@ponti-studios/ui/forms';
 import { Phone } from 'lucide-react';
 import { Controller, useFormContext } from 'react-hook-form';
 
-import { Field } from '~/components/design/form-field';
-import { FormGrid, IconField } from '~/components/design/forms';
 import { ProfileImageUpload } from '~/modules/career/components/ProfileImageUpload';
 import type { ProfileDetailsFormValues } from '~/modules/career/lib/account/types';
 import type { CareerProfileRecord } from '~/modules/career/lib/types/records';

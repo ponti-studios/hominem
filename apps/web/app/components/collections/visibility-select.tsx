@@ -1,5 +1,4 @@
-import { FormSection } from '~/components/design';
-
+import { FormSection } from '@ponti-studios/ui/forms';
 function isVisibility(value: string): value is 'private' | 'shared' {
   return value === 'private' || value === 'shared';
 }

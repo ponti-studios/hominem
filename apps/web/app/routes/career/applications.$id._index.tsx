@@ -1,8 +1,8 @@
+import { DetailField, DetailSection } from '@ponti-studios/ui/data-display';
 import { ExternalLinkIcon, PencilIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useOutletContext } from 'react-router';
 
-import { DetailField, DetailSection } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import { ApplicationEditor } from '~/modules/career/components/career/applications/ApplicationEditor';
 import type { CareerApplicationWithRelations } from '~/modules/career/lib/types/records';

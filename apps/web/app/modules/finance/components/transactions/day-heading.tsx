@@ -1,4 +1,5 @@
-import { listHeadingClass } from '~/components/design/lists';
+import { listHeadingClass } from '@ponti-studios/ui/data-display';
+
 import { formatDayHeading } from '~/modules/finance/lib/overview';
 
 /** Sits in the ledger between rows and names the day the rows below posted. */

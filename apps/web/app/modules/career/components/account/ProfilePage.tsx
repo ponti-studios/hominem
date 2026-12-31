@@ -1,11 +1,12 @@
+import { DetailSection } from '@ponti-studios/ui/data-display';
+import { PanelState } from '@ponti-studios/ui/feedback';
 import { Switch } from '@ponti-studios/ui/forms';
+import { PageContainer, PageHeader } from '@ponti-studios/ui/layout';
 import { Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { FormProvider, useForm, type SubmitHandler } from 'react-hook-form';
 import { useRevalidator } from 'react-router';
 
-import { DetailSection, PageHeader, PanelState } from '~/components/design';
-import { PageContainer } from '~/components/design/page-container';
 import { Button } from '~/components/ui/button';
 import { BasicInfoForm } from '~/modules/career/components/account/BasicInfoForm';
 import { CertificationsSection } from '~/modules/career/components/account/CertificationsSection';

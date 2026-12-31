@@ -1,11 +1,8 @@
 import '@testing-library/jest-dom/vitest';
+import { SelectField, SheetSelectField, TextAreaInput, TextInput } from '@ponti-studios/ui/forms';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import { SelectField, SheetSelectField } from './form-field';
-import { TextAreaInput, TextInput } from './forms';
-
 describe('form field styling', () => {
   it('uses the same detached label style for selects and text inputs', () => {
     render(

@@ -3,11 +3,11 @@ import {
   fetchGooglePlaceSuggestions,
   type GooglePlaceSuggestion,
 } from '@hominem/utils/google-maps';
+import { TextInput } from '@ponti-studios/ui/forms';
 import { MapPin, Search } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { TextInput } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import {
   Dialog,

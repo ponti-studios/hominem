@@ -1,12 +1,11 @@
 import { taskSuggestions } from '@hominem/rpc/task-change';
 import type { Task, TasksUpdateInput } from '@hominem/rpc/types';
-import { EmptyState } from '@ponti-studios/ui/feedback';
-import { SurfacePanel } from '@ponti-studios/ui/layout';
+import { BlockSkeleton, EmptyState } from '@ponti-studios/ui/feedback';
+import { PageContainer, PageHeader, SurfacePanel } from '@ponti-studios/ui/layout';
 import { Button } from '@ponti-studios/ui/primitives';
 import { Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router';
 
-import { BlockSkeleton, PageContainer, PageHeader } from '~/components/design';
 import { useCompleteTask, useDeleteTask, useTaskDetail, useUpdateTask } from '~/hooks/use-tasks';
 import { cn } from '~/lib/utils';
 

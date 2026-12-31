@@ -1,16 +1,10 @@
+import { CategoryGlyph, List, listHeadingClass } from '@ponti-studios/ui/data-display';
+import { PanelState, Toast } from '@ponti-studios/ui/feedback';
+import { PageHeader, SectionCard } from '@ponti-studios/ui/layout';
+import { AddButton } from '@ponti-studios/ui/primitives';
 import { ChevronRight } from 'lucide-react';
 import { Fragment, useState } from 'react';
 
-import {
-  AddButton,
-  CategoryGlyph,
-  List,
-  PageHeader,
-  PanelState,
-  SectionCard,
-  Toast,
-} from '~/components/design';
-import { listHeadingClass } from '~/components/design/lists';
 import { Button } from '~/components/ui/button';
 import { CategoryEditor } from '~/modules/finance/components/categories/category-editor';
 import { ConfirmDialog } from '~/modules/finance/components/categories/confirm-dialog';

@@ -1,7 +1,7 @@
+import { Stat } from '@ponti-studios/ui/data-display';
+import { PageHeader, SectionCard } from '@ponti-studios/ui/layout';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { PageHeader } from '~/components/design/page-header';
-import { SectionCard, Stat } from '~/components/design/surfaces';
 import { Button } from '~/components/ui/button';
 
 const meta = {

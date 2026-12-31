@@ -1,9 +1,15 @@
-import { DatePicker, Switch } from '@ponti-studios/ui/forms';
+import {
+  DatePicker,
+  FormGrid,
+  SelectField,
+  Switch,
+  TextAreaInput,
+  TextInput,
+} from '@ponti-studios/ui/forms';
 import { useState } from 'react';
 import { Form } from 'react-router';
 
-import { SelectField } from '~/components/design/form-field';
-import { FormActions, FormGrid, TextAreaInput, TextInput } from '~/components/design/forms';
+import { FormActions } from '~/components/design/forms';
 import type { CareerEngagementRecord } from '~/modules/career/lib/types/records';
 
 const ENGAGEMENT_KIND_OPTIONS = [

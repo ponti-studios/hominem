@@ -1,8 +1,6 @@
+import { FilterTabs } from '@ponti-studios/ui/primitives';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-
-import { FilterTabs } from './surfaces';
-
 describe('FilterTabs', () => {
   it('exposes the selected filter and notifies when another filter is selected', () => {
     const onChange = vi.fn();

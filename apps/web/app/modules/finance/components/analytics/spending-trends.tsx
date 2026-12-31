@@ -1,7 +1,10 @@
 import type { SpendingTimeSeriesOutput } from '@hominem/rpc/finance';
+import { Stat } from '@ponti-studios/ui/data-display';
+import { PanelState } from '@ponti-studios/ui/feedback';
+import { SectionCard } from '@ponti-studios/ui/layout';
+import { FilterTabs } from '@ponti-studios/ui/primitives';
 import { Suspense, useState } from 'react';
 
-import { FilterTabs, PanelState, SectionCard, Stat } from '~/components/design';
 import {
   LazyArea,
   LazyBar,

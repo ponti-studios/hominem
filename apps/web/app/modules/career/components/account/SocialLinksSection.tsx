@@ -1,9 +1,9 @@
+import { DetailSection } from '@ponti-studios/ui/data-display';
+import { PrefixInput } from '@ponti-studios/ui/forms';
 import { Globe } from 'lucide-react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { siGithub, siX } from 'simple-icons';
 
-import { DetailSection } from '~/components/design/detail';
-import { PrefixInput } from '~/components/design/forms';
 import type { ProfileDetailsFormValues } from '~/modules/career/lib/account/types';
 
 const linkedinPath =

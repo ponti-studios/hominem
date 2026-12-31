@@ -1,6 +1,6 @@
 import type { AccountListOutput } from '@hominem/rpc/finance';
+import { SectionCard } from '@ponti-studios/ui/layout';
 
-import { SectionCard } from '~/components/design';
 import { labelCardCredit } from '~/modules/finance/lib/match';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import { groupAccounts, totalsByCurrency } from '~/modules/finance/lib/overview';

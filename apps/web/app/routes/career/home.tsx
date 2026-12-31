@@ -1,7 +1,9 @@
+import { ListHeader } from '@ponti-studios/ui/data-display';
+import { PageHeader } from '@ponti-studios/ui/layout';
+import { AddButton } from '@ponti-studios/ui/primitives';
 import { BriefcaseIcon, FolderIcon, PlusIcon } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { AddButton, ListHeader, PageHeader } from '~/components/design';
 import { CareerCollection } from '~/modules/career/components/career/career-list';
 import { createCareerServerClient } from '~/modules/career/lib/server-client';
 import { formatDateRange } from '~/modules/career/lib/utils/dateRange';

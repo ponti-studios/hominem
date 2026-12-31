@@ -1,7 +1,6 @@
-import { DatePicker } from '@ponti-studios/ui/forms';
+import { type FormSectionOption, DatePicker, FormSection } from '@ponti-studios/ui/forms';
 import { useRef, useState } from 'react';
 
-import { FormSection, type FormSectionOption } from '~/components/design';
 import { cn } from '~/lib/utils';
 import { formatExactCurrency } from '~/modules/finance/lib/number.utils';
 

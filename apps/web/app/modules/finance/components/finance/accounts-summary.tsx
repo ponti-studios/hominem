@@ -1,9 +1,11 @@
 import type { AccountListOutput } from '@hominem/rpc/finance';
+import { List, ListHeader } from '@ponti-studios/ui/data-display';
+import { SectionCard } from '@ponti-studios/ui/layout';
 import { Button } from '@ponti-studios/ui/primitives';
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { List, ListHeader, RowLink, SectionCard } from '~/components/design';
+import { RowLink } from '~/components/design/lists';
 import { AccountName } from '~/modules/finance/components/accounts/account-name';
 import { labelCardCredit } from '~/modules/finance/lib/match';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';

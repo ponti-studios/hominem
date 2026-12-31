@@ -11,13 +11,11 @@ import {
   type ChartUnit,
 } from '@hominem/chat';
 import { formatCurrency } from '@hominem/utils';
+import { ChartCard, List, listHeadingClass, Stat } from '@ponti-studios/ui/data-display';
 import { Fragment, useState } from 'react';
 import { z } from 'zod';
 
-import { List, RowLink } from '~/components/design';
-import { ChartCard } from '~/components/design/chart-card';
-import { listHeadingClass } from '~/components/design/lists';
-import { Stat } from '~/components/design/surfaces';
+import { RowLink } from '~/components/design/lists';
 
 import { CaptureProposalCard } from './capture-proposal-card';
 

@@ -1,8 +1,9 @@
+import { DetailSection } from '@ponti-studios/ui/data-display';
+import { FormGrid, TextInput } from '@ponti-studios/ui/forms';
+import { AddButton } from '@ponti-studios/ui/primitives';
 import { AwardIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 
-import { AddButton, DetailSection } from '~/components/design';
-import { FormGrid, TextInput } from '~/components/design/forms';
 import { Button } from '~/components/ui/button';
 import { FormErrorAlert } from '~/modules/career/components/FormErrorAlert';
 import type {

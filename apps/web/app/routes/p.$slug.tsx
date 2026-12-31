@@ -1,4 +1,5 @@
-import { PageHeader } from '~/components/design/page-header';
+import { PageHeader } from '@ponti-studios/ui/layout';
+
 import { createCareerServerClient } from '~/modules/career/lib/server-client';
 
 import { Route } from './+types/p.$slug';

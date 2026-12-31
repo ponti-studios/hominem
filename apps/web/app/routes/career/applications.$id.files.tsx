@@ -1,10 +1,10 @@
-import { DropZone, type DropZoneProps } from '@ponti-studios/ui/forms';
+import { List } from '@ponti-studios/ui/data-display';
+import { type DropZoneProps, DropZone } from '@ponti-studios/ui/forms';
+import { SectionCard } from '@ponti-studios/ui/layout';
 import { useRef, useState } from 'react';
 import { Form } from 'react-router';
 
-import { DeleteButton } from '~/components/design';
-import { List } from '~/components/design/list';
-import { SectionCard } from '~/components/design/surfaces';
+import { DeleteButton } from '~/components/design/delete-button';
 import { createCareerServerClient, uploadCareerDocument } from '~/modules/career/lib/server-client';
 
 import { Route } from './+types/applications.$id.files';

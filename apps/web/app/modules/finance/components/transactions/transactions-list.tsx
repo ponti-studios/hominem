@@ -1,9 +1,8 @@
-import { EmptyState } from '@ponti-studios/ui/feedback';
-import { Skeleton } from '@ponti-studios/ui/feedback';
+import { List } from '@ponti-studios/ui/data-display';
+import { EmptyState, Skeleton } from '@ponti-studios/ui/feedback';
 import { Receipt } from 'lucide-react';
 import { Fragment } from 'react';
 
-import { List } from '~/components/design';
 import { DayHeading } from '~/modules/finance/components/transactions/day-heading';
 import { FinanceTransaction } from '~/modules/finance/components/transactions/finance-transaction';
 import type { useFinanceTransactions } from '~/modules/finance/hooks/use-finance-data';

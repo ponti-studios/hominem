@@ -1,7 +1,7 @@
+import { ScrollArea } from '@ponti-studios/ui/layout';
 import { Ellipsis, Sparkles, X } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 
-import { ScrollArea } from '~/components/design';
 import { cn } from '~/lib/utils';
 
 export type CategoryChip = { id: string; name: string; suggested?: boolean };

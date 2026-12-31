@@ -1,7 +1,8 @@
+import { PanelState } from '@ponti-studios/ui/feedback';
+import { SectionCard } from '@ponti-studios/ui/layout';
 import { format, startOfMonth, subDays, subMonths } from 'date-fns';
 import { Suspense, useState } from 'react';
 
-import { PanelState, SectionCard } from '~/components/design';
 import { CurrencyTabs } from '~/modules/finance/components/analytics/currency-tabs';
 import {
   LazyArea,

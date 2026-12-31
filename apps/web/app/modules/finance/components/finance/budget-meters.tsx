@@ -1,4 +1,5 @@
-import { Meter } from '~/components/design';
+import { Meter } from '@ponti-studios/ui/feedback';
+
 import { useBudgets } from '~/modules/finance/hooks/use-budgets';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
 

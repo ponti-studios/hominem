@@ -1,9 +1,7 @@
 import '@testing-library/jest-dom/vitest';
+import { Currency } from '@ponti-studios/ui/data-display';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-
-import { Currency } from './currency';
-
 describe('Currency', () => {
   it('keeps the symbol next to its amount, with pence and tabular digits', () => {
     render(

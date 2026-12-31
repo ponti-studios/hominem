@@ -1,8 +1,9 @@
 import { humanizeIdentifier } from '@hominem/utils/text';
+import { PageHeader } from '@ponti-studios/ui/layout';
 import { Briefcase, Calendar, FileText, PaperclipIcon, StickyNoteIcon } from 'lucide-react';
 import { NavLink, data, Outlet, redirect } from 'react-router';
 
-import { DeleteButton, PageHeader } from '~/components/design';
+import { DeleteButton } from '~/components/design/delete-button';
 import { cn } from '~/lib/utils';
 import { QuickActions } from '~/modules/career/components/career/applications/QuickActions';
 import { StatusBadge } from '~/modules/career/components/status-badge';

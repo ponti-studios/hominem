@@ -1,7 +1,7 @@
+import { SectionCard } from '@ponti-studios/ui/layout';
 import { CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 
-import { SectionCard } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import {
   useAcceptCollaborationInvite,

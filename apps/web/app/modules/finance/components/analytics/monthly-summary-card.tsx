@@ -1,6 +1,6 @@
+import { CardHeader } from '@ponti-studios/ui/layout';
 import { Card, CardContent } from '@ponti-studios/ui/primitives';
 
-import { CardHeader } from '~/components/design';
 import type { MonthlyStatsContract } from '~/modules/finance/hooks/use-monthly-stats';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
 

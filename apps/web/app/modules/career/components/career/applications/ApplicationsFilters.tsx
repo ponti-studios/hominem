@@ -1,10 +1,11 @@
 import { humanizeIdentifier } from '@hominem/utils/text';
+import { FormSection } from '@ponti-studios/ui/forms';
 import { PaginationControls } from '@ponti-studios/ui/navigation';
+import { FiltersSheet } from '@ponti-studios/ui/overlays';
 import { Button } from '@ponti-studios/ui/primitives';
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
 import { useState } from 'react';
 
-import { FiltersSheet, FormSection } from '~/components/design';
 import { ExpandableSearch } from '~/modules/career/components/career/ExpandableSearch';
 
 import type { ApplicationsFiltersProps } from './types';

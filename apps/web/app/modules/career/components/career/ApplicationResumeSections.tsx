@@ -1,7 +1,8 @@
-import { Button } from '@ponti-studios/ui/primitives';
+import { DetailSection } from '@ponti-studios/ui/data-display';
+import { FormGrid, SelectField, TextInput } from '@ponti-studios/ui/forms';
+import { Button, Chip } from '@ponti-studios/ui/primitives';
 import { AlertCircle, CheckCircle, Copy, Download, Sparkles } from 'lucide-react';
 
-import { Chip, DetailSection, FormGrid, SelectField, TextInput } from '~/components/design';
 import type { JobAnalysis } from '~/modules/career/lib/api-contracts';
 
 import {

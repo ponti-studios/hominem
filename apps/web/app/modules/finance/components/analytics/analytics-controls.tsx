@@ -1,8 +1,9 @@
-import { DatePicker } from '@ponti-studios/ui/forms';
+import { DatePicker, FormSection } from '@ponti-studios/ui/forms';
+import { FiltersSheet } from '@ponti-studios/ui/overlays';
+import { FilterTabs } from '@ponti-studios/ui/primitives';
 import { format } from 'date-fns';
 import { useState } from 'react';
 
-import { FilterTabs, FiltersSheet, FormSection } from '~/components/design';
 import { useFinanceTags } from '~/modules/finance/hooks/use-analytics';
 import { useFinanceAccounts } from '~/modules/finance/hooks/use-finance-data';
 import { type GroupBy, RANGE_OPTIONS } from '~/modules/finance/lib/ranges';

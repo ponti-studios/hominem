@@ -56,10 +56,11 @@ the consumer: bump the catalog pin in `pnpm-workspace.yaml`, `pnpm install`.
 
 ## Wire it into the app
 
-Delete the local copy; the design barrel re-exports the kit component so call
-sites keep importing from `~/components/design`. Adapt call sites to the kit API
-instead of adding a wrapper with different props. If a wrapper is truly needed,
-it may only re-export or add app glue — no duplicated classes/values.
+Delete the local copy and import the kit component directly from
+`@ponti-studios/ui/...`. Adapt call sites to the kit API instead of adding a
+wrapper with different props. Only keep a file under `~/components/design` when
+it adds real app glue (for example a router-bound `RowLink` or `FormActions`) —
+never a pure re-export — and no duplicated classes/values.
 
 ## Verify it
 

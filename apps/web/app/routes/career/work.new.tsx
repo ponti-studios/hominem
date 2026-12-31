@@ -1,7 +1,7 @@
+import { DetailSection } from '@ponti-studios/ui/data-display';
+import { PageContainer, PageHeader } from '@ponti-studios/ui/layout';
 import { redirect } from 'react-router';
 
-import { DetailSection, PageHeader } from '~/components/design';
-import { PageContainer } from '~/components/design/page-container';
 import { PositionEditor } from '~/modules/career/components/career/work/PositionEditor';
 import { ENGAGEMENT_KINDS } from '~/modules/career/lib/career-options';
 import { formChoice, formText } from '~/modules/career/lib/route-utils';

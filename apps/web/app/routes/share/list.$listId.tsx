@@ -1,6 +1,7 @@
+import { PanelState } from '@ponti-studios/ui/feedback';
+import { PageHeader, SectionCard } from '@ponti-studios/ui/layout';
 import { Link } from 'react-router';
 
-import { PageHeader, PanelState, SectionCard } from '~/components/design';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { userContext } from '~/lib/middleware';

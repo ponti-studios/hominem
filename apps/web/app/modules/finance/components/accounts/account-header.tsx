@@ -1,8 +1,8 @@
 import { Alert, AlertDescription } from '@ponti-studios/ui/feedback';
+import { PageHeader } from '@ponti-studios/ui/layout';
 import { Button } from '@ponti-studios/ui/primitives';
 import { Archive, ArchiveRestore, Ellipsis, Scale } from 'lucide-react';
 
-import { PageHeader } from '~/components/design/page-header';
 import {
   DropdownMenu,
   DropdownMenuContent,

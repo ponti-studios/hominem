@@ -1,9 +1,9 @@
+import { DetailField, DetailSection } from '@ponti-studios/ui/data-display';
+import { PageHeader } from '@ponti-studios/ui/layout';
+import { Chip } from '@ponti-studios/ui/primitives';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { Chip } from '~/components/design/chip';
 import { DeleteButton } from '~/components/design/delete-button';
-import { DetailField, DetailSection } from '~/components/design/detail';
-import { PageHeader } from '~/components/design/page-header';
 import { StatusBadge } from '~/modules/career/components/status-badge';
 
 const meta = {

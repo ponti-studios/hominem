@@ -1,11 +1,11 @@
 import { queryKeys } from '@hominem/rpc/react';
 import { Alert, AlertDescription, AlertTitle } from '@ponti-studios/ui/feedback';
+import { PageHeader } from '@ponti-studios/ui/layout';
 import { useQueryClient } from '@tanstack/react-query';
 import { RefreshCcw } from 'lucide-react';
 import { useState } from 'react';
 import { data, redirect, useParams } from 'react-router';
 
-import { PageHeader } from '~/components/design/page-header';
 import { AccountHeader } from '~/modules/finance/components/accounts/account-header';
 import { AccountSpendingChart } from '~/modules/finance/components/accounts/account-spending-chart';
 import { FixBalanceDialog } from '~/modules/finance/components/accounts/fix-balance-dialog';

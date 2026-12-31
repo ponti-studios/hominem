@@ -1,18 +1,12 @@
+import { ResultPanel, StatusLabel } from '@ponti-studios/ui/feedback';
+import { AmountField, QuickPicks } from '@ponti-studios/ui/forms';
+import { SettingsAction, SettingsList, SettingsRow } from '@ponti-studios/ui/layout';
+import { ActionDialog } from '@ponti-studios/ui/overlays';
+import { FilterTabs } from '@ponti-studios/ui/primitives';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Check } from 'lucide-react';
 import { useState } from 'react';
 
-import {
-  ActionDialog,
-  AmountField,
-  FilterTabs,
-  QuickPicks,
-  ResultPanel,
-  SettingsAction,
-  SettingsList,
-  SettingsRow,
-  StatusLabel,
-} from '~/components/design';
 import { Button } from '~/components/ui/button';
 
 function Shell({ children }: { children: React.ReactNode }) {

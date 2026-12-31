@@ -1,7 +1,7 @@
+import { PageHeader } from '@ponti-studios/ui/layout';
 import { m, useReducedMotion } from 'motion/react';
 import { Link } from 'react-router';
 
-import { PageHeader } from '~/components/design';
 import { Button } from '~/components/ui/button';
 import { TransactionsCard } from '~/modules/finance/components/transactions/transactions-card';
 import { TransferQuestions } from '~/modules/finance/components/transactions/transfer-questions';
