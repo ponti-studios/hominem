@@ -1,3 +1,6 @@
+import { request } from 'node:http';
+
+import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { describe, expect, it } from 'vitest';
 
@@ -41,5 +44,44 @@ describe('request body limit', () => {
     const response = await guarded.request('/x', { method: 'DELETE' });
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ deleted: true });
+  });
+});
+
+// `app.request` builds standard Requests, so only a real server shows how uploads arrive.
+describe('request body limit behind the Node server', () => {
+  async function send(headers: Record<string, string>, body?: string) {
+    let server: ReturnType<typeof serve> | undefined;
+    const port = await new Promise<number>((resolve) => {
+      server = serve({ fetch: app.fetch, port: 0, overrideGlobalObjects: false }, (info) =>
+        resolve(info.port),
+      );
+    });
+    try {
+      return await new Promise<{ status: number; text: string }>((resolve, reject) => {
+        const outgoing = request({ port, method: 'POST', path: '/anything', headers }, (res) => {
+          let text = '';
+          res.on('data', (chunk) => (text += chunk));
+          res.on('end', () => resolve({ status: res.statusCode ?? 0, text }));
+        });
+        outgoing.on('error', reject);
+        outgoing.useChunkedEncodingByDefault = false;
+        outgoing.end(body);
+      });
+    } finally {
+      server?.close();
+    }
+  }
+  const chunked = { 'transfer-encoding': 'chunked' };
+
+  it('accepts a POST with no Content-Length', async () => {
+    expect(await send({})).toEqual({ status: 200, text: '0' });
+  });
+
+  it('passes a chunked body on to the handler', async () => {
+    expect(await send(chunked, 'hello')).toEqual({ status: 200, text: '5' });
+  });
+
+  it('rejects an oversized chunked body with 413', async () => {
+    expect((await send(chunked, 'x'.repeat(1024 * 1024 + 1))).status).toBe(413);
   });
 });

@@ -243,6 +243,43 @@ describe('career application create/update/delete routes', () => {
     await expect(deleted.json()).resolves.toEqual({ removed: true });
   });
 
+  it('keeps the stage count, offer flag and current stage in write responses', async () => {
+    const app = createApp(userId);
+    const posting = {
+      company: 'Counted Co',
+      title: 'Backend Engineer',
+      jobPostingUrl: `https://jobs.example.com/${randomUUID()}`,
+    };
+    const staged = { stageCount: 1, hasOffer: false, currentStage: expect.any(String) };
+
+    const created = await postJson(app, '/career/applications/create', {
+      ...posting,
+      status: 'SCREENING',
+    });
+    const createdBody = await created.json();
+    expect(createdBody).toMatchObject(staged);
+
+    const stage = await db
+      .selectFrom('app.careerApplicationStages')
+      .select('id')
+      .where('applicationId', '=', createdBody.id)
+      .executeTakeFirstOrThrow();
+    await db
+      .insertInto('app.careerApplicationsOffers')
+      .values({ applicationId: createdBody.id, stageId: stage.id })
+      .execute();
+    const offered = { ...staged, hasOffer: true };
+
+    const updated = await postJson(app, '/career/applications/update', {
+      id: createdBody.id,
+      data: { notes: 'went well' },
+    });
+    await expect(updated.json()).resolves.toMatchObject(offered);
+
+    const again = await postJson(app, '/career/applications/create', posting);
+    await expect(again.json()).resolves.toMatchObject(offered);
+  });
+
   it('returns 404 when updating or deleting another owner application', async () => {
     const owner = createApp(userId);
     const intruder = createApp(otherUserId);
