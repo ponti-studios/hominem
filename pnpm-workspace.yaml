@@ -51,7 +51,7 @@ overrides:
   '@opentelemetry/api': 'catalog:'
   fast-uri: '>=4.2.3'
   expo-modules-core: 58.0.26
-  ua-parser-js: 1.0.39
+  ua-parser-js: 1.0.42
   prismjs: '>=1.30.0'
   markdown-it: '>=12.3.2'
   '@xmldom/xmldom': '>=0.9.12'
@@ -67,13 +67,13 @@ overrides:
   'qs@>=6.7.0 <6.16.1': 6.16.1
   'fast-xml-parser@<5.12.1': 5.12.1
   'serialize-javascript@<7.1.3': 7.1.3
-  'mongoose@>=9.0.0 <9.11.4': 9.13.1
+  'mongoose@>=9.0.0 <9.13.5': 9.13.5
   'basic-ftp@<6.2.4': 6.2.6
   'cross-spawn@>=7.0.0 <7.1.1': 7.1.1
   'engine.io@<6.6.12': 6.6.13
   '@azure/msal-node@>=5.0.0 <7.1.0': 7.2.3
-  'minimatch@>=7.0.0 <11.0.10': 11.0.10
-  'glob@>=9.0.0 <14.0.2': 14.0.6
+  'minimatch@>=7.0.0 <11.0.25': 11.0.25
+  'glob@>=9.0.0 <15.0.5': 15.0.5
   # css-what and domutils are only fixed in the majors css-select 7 pulls in.
   'css-select@<7.0.0': 7.0.0
   'parse5@>=7.0.0 <8.1.1': 8.1.1
@@ -81,8 +81,9 @@ overrides:
   'semver@>=6.0.0 <6.3.2': 6.3.2
   'semver@>=7.0.0 <7.8.6': 7.8.6
   'terser@<5.51.3': 5.51.3
-  'ws@>=7.0.0 <7.5.14': 7.5.14
-  'ws@>=8.0.0 <8.23.0': 8.23.0
+  'ws@>=7.0.0 <7.5.15': 7.5.15
+  'ws@>=8.0.0 <8.23.2': 8.23.2
+  'js-yaml@>=4.0.0 <4.3.3': 4.3.3
   postcss: '>=8.5.10'
   uuid: '>=11.1.1'
   axios: '>=1.15.1'
