@@ -13,8 +13,15 @@ import type React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 let fontScale = 1;
+const push = vi.hoisted(() => vi.fn());
 
+vi.mock('expo-router', () => ({ useRouter: () => ({ push }) }));
+vi.mock(
+  '@ponti-studios/ui/native',
+  async () => (await import('../../mocks/native')).nativeListModuleMock,
+);
 vi.mock('react-native', () => ({
+  useColorScheme: () => 'light',
   useWindowDimensions: () => ({ fontScale }),
   Pressable: ({
     children,
@@ -58,6 +65,7 @@ describe('BlockView', () => {
   afterEach(() => {
     cleanup();
     fontScale = 1;
+    push.mockReset();
   });
 
   it.each([
@@ -67,7 +75,7 @@ describe('BlockView', () => {
     fontScale = scale;
     render(<BlockView input={groceries} />);
 
-    expect(rows()[0].dataset.style?.includes('"flexDirection":"column"')).toBe(stacked);
+    expect(rows()[0].dataset.stacked).toBe(String(stacked));
   });
 
   it('shows the total and the newest five rows, then all of them', () => {
@@ -144,6 +152,38 @@ describe('BlockView', () => {
     render(<BlockView input={capture} />);
 
     expect(screen.getByTestId('block-fallback').textContent).toBe(capture.fallback);
+  });
+
+  it('opens linked rows through native routes and leaves unknown web paths inert', () => {
+    render(
+      <BlockView
+        input={{
+          type: 'list',
+          version: 1,
+          id: 'accounts',
+          fallback: 'Accounts',
+          data: {
+            title: 'Accounts',
+            rows: [
+              { id: 'acct-1', title: 'Checking', href: '/finance/accounts/acct-1' },
+              { id: 'acct-2', title: 'Unknown', href: '/places/place-1' },
+            ],
+          },
+        }}
+      />,
+    );
+
+    const linked = screen.getByTestId('block-row-acct-1');
+    expect(linked.getAttribute('role')).toBe('link');
+    expect(linked.textContent).toContain('chevron');
+    fireEvent.click(linked);
+    expect(push).toHaveBeenCalledWith('/(protected)/finance/accounts/acct-1');
+
+    const unknown = screen.getByTestId('block-row-acct-2');
+    expect(unknown.getAttribute('role')).toBeNull();
+    expect(unknown.textContent).not.toContain('chevron');
+    fireEvent.click(unknown);
+    expect(push).toHaveBeenCalledTimes(1);
   });
 
   it('draws nothing for something that is not a block', () => {

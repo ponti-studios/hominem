@@ -1,5 +1,6 @@
 import { BottomSheetModalProvider } from '@expo/ui/community/bottom-sheet';
 import { logger } from '@hominem/telemetry';
+import { NativeThemeProvider } from '@ponti-studios/ui/native';
 import { ThemeProvider as RestyleThemeProvider } from '@shopify/restyle';
 import { useIsRestoring } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
@@ -216,27 +217,32 @@ function RootLayout() {
     void recordActiveDay();
   }, []);
 
+  const nativeColorPreference =
+    colorScheme === 'dark' ? 'dark' : colorScheme === 'light' ? 'light' : 'system';
+
   const content = (
     <RestyleThemeProvider theme={restyleTheme}>
-      <ThemeProvider value={navigationTheme}>
-        <PersistQueryClientProvider
-          client={queryClient}
-          persistOptions={mobilePersistOptions}
-          onSuccess={() => refreshRestoredChats(queryClient)}
-        >
-          <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-            <GestureHandlerRootView style={{ flex: 1 }}>
-              <KeyboardProvider>
-                <AuthProvider>
-                  <BottomSheetModalProvider>
-                    <InnerRootLayout />
-                  </BottomSheetModalProvider>
-                </AuthProvider>
-              </KeyboardProvider>
-            </GestureHandlerRootView>
-          </SafeAreaProvider>
-        </PersistQueryClientProvider>
-      </ThemeProvider>
+      <NativeThemeProvider colorPreference={nativeColorPreference}>
+        <ThemeProvider value={navigationTheme}>
+          <PersistQueryClientProvider
+            client={queryClient}
+            persistOptions={mobilePersistOptions}
+            onSuccess={() => refreshRestoredChats(queryClient)}
+          >
+            <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+              <GestureHandlerRootView style={{ flex: 1 }}>
+                <KeyboardProvider>
+                  <AuthProvider>
+                    <BottomSheetModalProvider>
+                      <InnerRootLayout />
+                    </BottomSheetModalProvider>
+                  </AuthProvider>
+                </KeyboardProvider>
+              </GestureHandlerRootView>
+            </SafeAreaProvider>
+          </PersistQueryClientProvider>
+        </ThemeProvider>
+      </NativeThemeProvider>
     </RestyleThemeProvider>
   );
 
