@@ -180,6 +180,16 @@ function toApplicationDto(
   });
 }
 
+/** One application with the stage and offer facts that the card list also carries. */
+async function readApplicationDto(handle: DbHandle, ownerUserId: string, id: string) {
+  const application = await CareerRepository.getApplicationWithRelations(handle, ownerUserId, id);
+  if (!application) return null;
+  return toApplicationDto(application, {
+    stageCount: application.stages.length,
+    hasOffer: application.offers.length > 0,
+  });
+}
+
 /** The user's application for this same posting, matched by board id first, then normalized URL. */
 async function findExistingPosting(
   ownerUserId: string,
@@ -235,7 +245,10 @@ export async function createCareerApplication(
   input: z.infer<typeof careerApplicationCreateSchema>,
 ) {
   const existing = await findExistingPosting(ownerUserId, input);
-  if (existing) return { application: toApplicationDto(existing), alreadyExisted: true };
+  if (existing) {
+    const application = await readApplicationDto(db, ownerUserId, existing.id);
+    return { application: application ?? toApplicationDto(existing), alreadyExisted: true };
+  }
 
   return runInTransaction(async (tx) => {
     const requestedStatus = input.status ?? 'WISHLIST';
@@ -244,12 +257,11 @@ export async function createCareerApplication(
       status: 'WISHLIST',
     });
     const pipeline = await pipelineUpdateForStatus(tx, created.id, requestedStatus);
-    const application =
-      Object.keys(pipeline).length === 0
-        ? created
-        : ((await CareerRepository.updateApplication(tx, ownerUserId, created.id, pipeline)) ??
-          created);
-    return { application: toApplicationDto(application), alreadyExisted: false };
+    if (Object.keys(pipeline).length > 0) {
+      await CareerRepository.updateApplication(tx, ownerUserId, created.id, pipeline);
+    }
+    const application = await readApplicationDto(tx, ownerUserId, created.id);
+    return { application: application ?? toApplicationDto(created), alreadyExisted: false };
   });
 }
 
@@ -262,11 +274,8 @@ export async function updateCareerApplication(
     const existing = await CareerRepository.getApplicationWithRelations(tx, ownerUserId, id);
     if (!existing) return null;
     const pipeline = await pipelineUpdateForStatus(tx, id, data.status);
-    const updated = await CareerRepository.updateApplication(tx, ownerUserId, id, {
-      ...data,
-      ...pipeline,
-    });
-    return updated ? toApplicationDto(updated) : null;
+    await CareerRepository.updateApplication(tx, ownerUserId, id, { ...data, ...pipeline });
+    return readApplicationDto(tx, ownerUserId, id);
   });
 }
 
