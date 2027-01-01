@@ -1,0 +1,185 @@
+:root {
+  --ground: #0a0a0a;
+  --panel: #151413;
+  --ink: #f2f2f2;
+  --dim: #8a8a8a;
+  --line: #2c2b2a;
+  --red: #dc1f3a;
+  --hot: #ff4258;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  color-scheme: dark;
+  padding: 48px clamp(16px, 4vw, 48px) 96px;
+  font:
+    clamp(14px, 13px + 0.15vw, 16px) / 1.65 'IBM Plex Mono',
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
+
+h1 {
+  font:
+    400 clamp(44px, 8vw, 76px) / 1 Anton,
+    Impact,
+    sans-serif;
+  color: var(--red);
+  text-transform: uppercase;
+  margin: 0 0 16px;
+}
+
+h2 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 64px 0 16px;
+}
+
+p {
+  margin: 0;
+  max-width: 72ch;
+}
+
+.dim {
+  color: var(--dim);
+}
+
+mark {
+  background: var(--red);
+  color: var(--ground);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 4px;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 760px;
+}
+
+th {
+  color: var(--dim);
+  font-weight: 400;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 10px 20px 10px 0;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.bar {
+  display: block;
+  width: 140px;
+  height: 14px;
+  background: repeating-linear-gradient(135deg, #333 0 2px, transparent 2px 5px);
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(135deg, var(--red) 0 3px, #8f1426 3px 4px);
+}
+
+.best {
+  color: var(--hot);
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+button {
+  font: inherit;
+  color: var(--dim);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+button[aria-pressed='true'] {
+  color: var(--ink);
+  border-bottom: 3px solid var(--red);
+}
+
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 2px;
+}
+
+label {
+  color: var(--dim);
+  cursor: pointer;
+  margin-right: 20px;
+}
+
+input {
+  accent-color: var(--red);
+}
+
+.ask {
+  margin: 24px 0;
+  font-size: 1.15em;
+}
+
+.grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  align-items: start;
+}
+
+article {
+  background: var(--panel);
+  padding: 20px;
+  min-width: 0;
+}
+
+article header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.answer {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: 16px;
+}
+
+details {
+  margin-top: 12px;
+  color: var(--dim);
+}
+
+summary {
+  cursor: pointer;
+}
