@@ -6,30 +6,10 @@ import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-nativ
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { EmptyState } from '~/components/ui/EmptyState';
-import AppIcon, { type IconName } from '~/components/ui/icon';
+import AppIcon from '~/components/ui/icon';
 import { useFinanceAccount } from '~/services/finance/use-finance-accounts';
 
-import { formatAccountType, formatFinanceMoney, formatTransactionDay } from './finance-format';
-
-function accountTypeIcon(accountType: string): IconName {
-  switch (accountType.toLowerCase()) {
-    case 'savings':
-      return 'piggy.bank';
-    case 'credit':
-    case 'credit_card':
-      return 'credit.card';
-    case 'cash':
-      return 'banknote';
-    case 'investment':
-    case 'brokerage':
-      return 'chart.line';
-    case 'loan':
-    case 'liability':
-      return 'receipt';
-    default:
-      return 'landmark';
-  }
-}
+import { formatFinanceMoney, formatTransactionDay } from './finance-format';
 
 function TransactionRow({
   divider,
@@ -140,28 +120,16 @@ export function FinanceAccountScreen() {
     >
       <Stack.Screen options={{ title: account.name, headerBackButtonDisplayMode: 'minimal' }} />
       <View style={styles.hero}>
-        <View style={styles.metaRow}>
-          <View style={styles.metaItem}>
-            <AppIcon name={accountTypeIcon(account.accountType)} size={14} tintColor={tertiary} />
-            <AppText tone="tertiary" variant="overline">
-              {formatAccountType(account.accountType)}
-            </AppText>
-          </View>
-          <View style={styles.metaItem}>
-            <AppIcon name="coins" size={14} tintColor={tertiary} />
-            <AppText tone="tertiary" variant="overline">
-              {account.currencyCode}
-            </AppText>
-          </View>
-          {account.archived ? (
+        {account.archived ? (
+          <View style={styles.metaRow}>
             <View style={styles.metaItem}>
               <AppIcon name="archivebox" size={14} tintColor={tertiary} />
               <AppText tone="tertiary" variant="overline">
                 Archived
               </AppText>
             </View>
-          ) : null}
-        </View>
+          </View>
+        ) : null}
         <AppText
           accessibilityRole="header"
           adjustsFontSizeToFit

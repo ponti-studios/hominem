@@ -6,7 +6,6 @@ import ArrowDown from 'lucide-react-native/icons/arrow-down';
 import ArrowUp from 'lucide-react-native/icons/arrow-up';
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
 import AudioLines from 'lucide-react-native/icons/audio-lines';
-import Banknote from 'lucide-react-native/icons/banknote';
 import Bold from 'lucide-react-native/icons/bold';
 import Braces from 'lucide-react-native/icons/braces';
 import Brain from 'lucide-react-native/icons/brain';
@@ -15,7 +14,6 @@ import Calendar from 'lucide-react-native/icons/calendar';
 import CalendarPlus from 'lucide-react-native/icons/calendar-plus';
 import Camera from 'lucide-react-native/icons/camera';
 import ChartColumn from 'lucide-react-native/icons/chart-column';
-import ChartLine from 'lucide-react-native/icons/chart-line';
 import Check from 'lucide-react-native/icons/check';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
@@ -30,11 +28,9 @@ import CirclePlus from 'lucide-react-native/icons/circle-plus';
 import CircleUser from 'lucide-react-native/icons/circle-user';
 import CircleX from 'lucide-react-native/icons/circle-x';
 import Clock from 'lucide-react-native/icons/clock';
-import Coins from 'lucide-react-native/icons/coins';
 import Contrast from 'lucide-react-native/icons/contrast';
 import Copy from 'lucide-react-native/icons/copy';
 import Cpu from 'lucide-react-native/icons/cpu';
-import CreditCard from 'lucide-react-native/icons/credit-card';
 import Ellipsis from 'lucide-react-native/icons/ellipsis';
 import Eye from 'lucide-react-native/icons/eye';
 import EyeOff from 'lucide-react-native/icons/eye-off';
@@ -50,7 +46,6 @@ import IndentDecrease from 'lucide-react-native/icons/indent-decrease';
 import IndentIncrease from 'lucide-react-native/icons/indent-increase';
 import Info from 'lucide-react-native/icons/info';
 import Italic from 'lucide-react-native/icons/italic';
-import Landmark from 'lucide-react-native/icons/landmark';
 import List from 'lucide-react-native/icons/list';
 import ListChecks from 'lucide-react-native/icons/list-checks';
 import ListOrdered from 'lucide-react-native/icons/list-ordered';
@@ -66,14 +61,12 @@ import Minimize2 from 'lucide-react-native/icons/minimize-2';
 import Pause from 'lucide-react-native/icons/pause';
 import Pencil from 'lucide-react-native/icons/pencil';
 import PersonStanding from 'lucide-react-native/icons/person-standing';
-import PiggyBank from 'lucide-react-native/icons/piggy-bank';
 import Pill from 'lucide-react-native/icons/pill';
 import Pin from 'lucide-react-native/icons/pin';
 import PinOff from 'lucide-react-native/icons/pin-off';
 import Play from 'lucide-react-native/icons/play';
 import Plus from 'lucide-react-native/icons/plus';
 import Quote from 'lucide-react-native/icons/quote';
-import Receipt from 'lucide-react-native/icons/receipt';
 import RefreshCw from 'lucide-react-native/icons/refresh-cw';
 import RotateCw from 'lucide-react-native/icons/rotate-cw';
 import ScanFace from 'lucide-react-native/icons/scan-face';
@@ -112,7 +105,6 @@ export const iconMap = {
   'arrow.up.left.and.arrow.down.right': Maximize2,
   'arrow.up.right': ArrowUpRight,
   'arrow.uturn.backward': Undo2,
-  banknote: Banknote,
   bold: Bold,
   brain: Brain,
   'bubble.left': MessageCircle,
@@ -122,8 +114,6 @@ export const iconMap = {
   camera: Camera,
   'camera.rotate': SwitchCamera,
   'chart.bar': ChartColumn,
-  'chart.line': ChartLine,
-  coins: Coins,
   'dollarsign.circle': CircleDollarSign,
   checklist: ListChecks,
   checkmark: Check,
@@ -134,7 +124,6 @@ export const iconMap = {
   'circle.lefthalf.filled': Contrast,
   clock: Clock,
   cpu: Cpu,
-  'credit.card': CreditCard,
   curlybraces: Braces,
   'decrease.indent': IndentDecrease,
   doc: File,
@@ -160,7 +149,6 @@ export const iconMap = {
   italic: Italic,
   'keyboard.chevron.compact.down': ChevronDown,
   ladybug: Bug,
-  landmark: Landmark,
   'line.3.horizontal': Menu,
   'list.bullet': List,
   'list.number': ListOrdered,
@@ -174,7 +162,6 @@ export const iconMap = {
   pencil: Pencil,
   'person.2': Users,
   'person.crop.circle': CircleUser,
-  'piggy.bank': PiggyBank,
   pills: Pill,
   photo: Image,
   pin: Pin,
@@ -183,7 +170,6 @@ export const iconMap = {
   plus: Plus,
   'plus.circle': CirclePlus,
   'questionmark.circle': CircleHelp,
-  receipt: Receipt,
   'rectangle.portrait.and.arrow.right': LogOut,
   'slider.horizontal.3': SlidersHorizontal,
   sparkles: Sparkles,
