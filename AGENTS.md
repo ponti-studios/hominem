@@ -104,7 +104,8 @@ just db backup
 ```
 
 Omiro verbs: `just mobile setup | doctor | sim | run | rebuild | check | e2e | maestro`. Shared
-studio conventions are in the `studio-dev` skill; refresh installed skills with `just studio-update`.
+studio conventions are in the `studio-dev` skill. It and `ship-ios` are installed globally from
+`ponti-studios/kernel`, not copied into this repo; `just studio-check` confirms they are there.
 
 For unattended Omiro simulator runs (agent verification), use `scripts/run-omiro.sh`
 (`env | boot | build | metro | launch | screenshot [path] | status | all`). It prepares
