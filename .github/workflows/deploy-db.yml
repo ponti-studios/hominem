@@ -1,5 +1,9 @@
 name: deploy-db-migrations
 
+# deploy-api finds its migration run by this title. A workflow_run run's own head_sha is whatever
+# main points to when it starts, which can be newer than the commit it migrates.
+run-name: deploy-db-migrations ${{ github.event.workflow_run.head_sha || github.sha }}
+
 on:
   workflow_run:
     workflows: [validate-db]
