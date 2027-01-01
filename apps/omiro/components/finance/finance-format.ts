@@ -18,6 +18,25 @@ export function formatTransactionDay(day: string) {
   return dayFormat.format(new Date(year, month - 1, date));
 }
 
+const ACCOUNT_TYPE_LABELS: Record<string, string> = {
+  brokerage: 'Investments',
+  cash: 'Cash',
+  checking: 'Checking',
+  credit: 'Credit card',
+  credit_card: 'Credit card',
+  depository: 'Checking',
+  investment: 'Investments',
+  liability: 'Loan',
+  loan: 'Loan',
+  savings: 'Savings',
+};
+
 export function formatAccountType(accountType: string) {
-  return accountType.replaceAll('_', ' ');
+  const key = accountType.trim().toLowerCase();
+  const label = ACCOUNT_TYPE_LABELS[key];
+  if (label) {
+    return label;
+  }
+  const type = key.replaceAll('_', ' ');
+  return type.charAt(0).toUpperCase() + type.slice(1);
 }

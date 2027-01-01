@@ -7,6 +7,8 @@ import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-nativ
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { EmptyState } from '~/components/ui/EmptyState';
+import AppIcon from '~/components/ui/icon';
+import { PressableRow } from '~/components/ui/pressable-row';
 import { useFinanceAccounts } from '~/services/finance/use-finance-accounts';
 import { getFinanceAccountRoute } from '~/services/navigation/routes';
 
@@ -14,7 +16,7 @@ import { formatAccountType, formatFinanceMoney } from './finance-format';
 
 function accountSubtitle(account: AccountWithTransactions) {
   const type = formatAccountType(account.accountType);
-  return account.archived ? `${type} · archived` : type;
+  return account.archived ? `${type} · Archived` : type;
 }
 
 function sortedAccounts(accounts: readonly AccountWithTransactions[]) {
@@ -63,6 +65,13 @@ export function FinanceAccountsScreen() {
     },
     center: { alignItems: 'center', justifyContent: 'center', paddingVertical: 40 },
     archivedSection: { gap: 10 },
+    archivedToggle: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      minHeight: 44,
+      paddingHorizontal: 16,
+    },
   }));
   const {
     data: accounts = [],
@@ -133,22 +142,27 @@ export function FinanceAccountsScreen() {
       testID="finance-accounts-screen"
     >
       <Stack.Screen options={{ title: 'Accounts' }} />
-      <AppText variant="footnote" tone="mutedForeground">
-        {activeAccounts.length} {activeAccounts.length === 1 ? 'account' : 'accounts'}
-      </AppText>
       {activeAccounts.length > 0 ? (
         <AccountRows accounts={activeAccounts} onOpen={openAccount} />
       ) : null}
       {archivedAccounts.length > 0 ? (
         <View style={styles.archivedSection}>
-          <AppText
-            accessibilityRole="button"
+          <PressableRow
+            accessibilityLabel={showArchived ? 'Hide archived accounts' : 'Show archived accounts'}
+            accessibilityState={{ expanded: showArchived }}
             onPress={() => setShowArchived((visible) => !visible)}
-            tone="mutedForeground"
-            variant="footnote"
+            style={styles.archivedToggle}
+            testID="finance-archived-toggle"
           >
-            {showArchived ? 'Hide archived' : `Show archived (${archivedAccounts.length})`}
-          </AppText>
+            <AppText tone="mutedForeground" variant="subhead">
+              Archived
+            </AppText>
+            <AppIcon
+              name={showArchived ? 'chevron.down' : 'chevron.right'}
+              size={14}
+              tintColor={colors.mutedForeground}
+            />
+          </PressableRow>
           {showArchived ? <AccountRows accounts={archivedAccounts} onOpen={openAccount} /> : null}
         </View>
       ) : null}

@@ -27,6 +27,28 @@ vi.mock('react-native', () => ({
   ActivityIndicator: ({ color }: { color?: string }) => (
     <div data-color={color} data-testid="spinner" />
   ),
+  Pressable: ({
+    accessibilityLabel,
+    accessibilityState,
+    children,
+    onPress,
+    testID,
+  }: {
+    accessibilityLabel?: string;
+    accessibilityState?: { expanded?: boolean };
+    children: React.ReactNode;
+    onPress?: () => void;
+    testID?: string;
+  }) => (
+    <button
+      aria-expanded={accessibilityState?.expanded}
+      aria-label={accessibilityLabel}
+      data-testid={testID}
+      onClick={onPress}
+    >
+      {children}
+    </button>
+  ),
   RefreshControl: () => null,
   ScrollView: ({ children, testID }: { children: React.ReactNode; testID?: string }) => (
     <div data-testid={testID}>{children}</div>
@@ -115,12 +137,13 @@ describe('FinanceAccountsScreen', () => {
   it('lists active accounts alphabetically and opens their detail route', () => {
     render(<FinanceAccountsScreen />);
 
-    expect(screen.getByText('2 accounts')).toBeTruthy();
+    expect(screen.queryByText('2 accounts')).toBeNull();
     expect(
       screen.getAllByTestId(/^finance-account-row-/).map((row) => row.getAttribute('data-testid')),
     ).toEqual(['finance-account-row-acct-c', 'finance-account-row-acct-s']);
     expect(screen.getByText('$1,234.56')).toBeTruthy();
-    expect(screen.getByText('checking')).toBeTruthy();
+    expect(screen.getAllByText('Checking').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Savings').length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByTestId('finance-account-row-acct-c'));
     expect(mocks.push).toHaveBeenCalledWith('/(protected)/finance/accounts/acct-c');
@@ -131,11 +154,15 @@ describe('FinanceAccountsScreen', () => {
     render(<FinanceAccountsScreen />);
 
     expect(screen.queryByTestId('finance-account-row-acct-old')).toBeNull();
-    fireEvent.click(screen.getByText('Show archived (1)'));
+    const toggle = screen.getByTestId('finance-archived-toggle');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByTestId('finance-account-row-acct-old')).toBeTruthy();
-    expect(screen.getByText('credit card · archived')).toBeTruthy();
+    expect(screen.getByText('Credit card · Archived')).toBeTruthy();
 
-    fireEvent.click(screen.getByText('Hide archived'));
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByTestId('finance-account-row-acct-old')).toBeNull();
   });
 
