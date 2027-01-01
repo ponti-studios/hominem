@@ -54,7 +54,7 @@ export function ListBlockView({ block }: { block: ListBlock }) {
   const styles = useListStyles();
   const stacked = useWindowDimensions().fontScale > STACKED_FONT_SCALE;
   const [expanded, setExpanded] = useState(false);
-  const { title, subtitle, total, rows, totalRows = rows.length } = block.data;
+  const { title, total, rows, totalRows = rows.length } = block.data;
   const shown = expanded ? rows : rows.slice(0, COLLAPSED_ROWS);
   const canToggle = rows.length > COLLAPSED_ROWS;
   const notSent = totalRows - rows.length;
@@ -66,11 +66,6 @@ export function ListBlockView({ block }: { block: ListBlock }) {
           <AppText variant="headline" accessibilityRole="header">
             {title}
           </AppText>
-          {subtitle ? (
-            <AppText variant="footnote" tone="mutedForeground">
-              {subtitle}
-            </AppText>
-          ) : null}
         </View>
         {total ? <AppText variant="headline">{formatBlockValue(total)}</AppText> : null}
       </View>
