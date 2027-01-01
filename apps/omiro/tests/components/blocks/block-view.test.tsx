@@ -164,6 +164,7 @@ describe('BlockView', () => {
           fallback: 'Accounts',
           data: {
             title: 'Accounts',
+            subtitle: 'Balances now',
             rows: [
               { id: 'acct-1', title: 'Checking', href: '/finance/accounts/acct-1' },
               { id: 'acct-2', title: 'Unknown', href: '/places/place-1' },
@@ -173,6 +174,7 @@ describe('BlockView', () => {
       />,
     );
 
+    expect(screen.queryByText('Balances now')).toBeNull();
     const linked = screen.getByTestId('block-row-acct-1');
     expect(linked.getAttribute('role')).toBe('link');
     expect(linked.textContent).toContain('chevron');
