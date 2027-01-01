@@ -198,10 +198,10 @@ describe('FinanceAccountScreen', () => {
     render(<FinanceAccountScreen />);
 
     expect(mocks.useFinanceAccount).toHaveBeenCalledWith('acct-c');
-    expect(screen.getByText('checking')).toBeTruthy();
-    expect(screen.getByText('USD')).toBeTruthy();
-    expect(screen.getByTestId('icon-landmark')).toBeTruthy();
-    expect(screen.getByTestId('icon-coins')).toBeTruthy();
+    expect(screen.queryByText('checking')).toBeNull();
+    expect(screen.queryByText('USD')).toBeNull();
+    expect(screen.queryByTestId('icon-landmark')).toBeNull();
+    expect(screen.queryByTestId('icon-coins')).toBeNull();
     expect(screen.getByTestId('finance-account-balance').textContent).toBe('$1,234.56');
     expect(screen.queryByText('2 transactions')).toBeNull();
     expect(screen.getByText('Coffee')).toBeTruthy();
@@ -211,17 +211,17 @@ describe('FinanceAccountScreen', () => {
     expect(screen.getByText('$2,500.00')).toBeTruthy();
   });
 
-  it('uses account-type and archived icons', () => {
+  it('marks an archived account without showing type or currency', () => {
     mocks.useFinanceAccount.mockReturnValue(
       queryResult({ data: { ...savings, archived: true, transactions: [] } }),
     );
     render(<FinanceAccountScreen />);
 
-    expect(screen.getByText('savings')).toBeTruthy();
-    expect(screen.getByTestId('icon-piggy.bank')).toBeTruthy();
-    expect(screen.getByTestId('icon-coins')).toBeTruthy();
     expect(screen.getByTestId('icon-archivebox')).toBeTruthy();
     expect(screen.getByText('Archived')).toBeTruthy();
+    expect(screen.queryByText('savings')).toBeNull();
+    expect(screen.queryByText('USD')).toBeNull();
+    expect(screen.queryByTestId('icon-piggy.bank')).toBeNull();
   });
 
   it('shows an empty transaction state', () => {
