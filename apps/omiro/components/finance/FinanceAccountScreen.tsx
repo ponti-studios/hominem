@@ -67,7 +67,7 @@ export function FinanceAccountScreen() {
   if (isPending) {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: 'Account' }} />
+        <Stack.Screen options={{ title: 'Account', headerBackButtonDisplayMode: 'minimal' }} />
         <ActivityIndicator color={colors.mutedForeground} />
       </View>
     );
@@ -116,7 +116,7 @@ export function FinanceAccountScreen() {
       showsVerticalScrollIndicator={false}
       testID="finance-account-screen"
     >
-      <Stack.Screen options={{ title: account.name }} />
+      <Stack.Screen options={{ title: account.name, headerBackButtonDisplayMode: 'minimal' }} />
       <View style={styles.hero}>
         <AppText tone="tertiary" variant="overline">
           {heroLabel}

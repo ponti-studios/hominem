@@ -25,7 +25,10 @@ export default function FinanceLayout() {
           ),
         }}
       />
-      <Stack.Screen name="accounts/[id]" options={{ title: 'Account' }} />
+      <Stack.Screen
+        name="accounts/[id]"
+        options={{ title: 'Account', headerBackButtonDisplayMode: 'minimal' }}
+      />
     </Stack>
   );
 }
