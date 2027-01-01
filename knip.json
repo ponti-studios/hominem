@@ -17,7 +17,7 @@
         "bench/**/*.ts"
       ],
       "project": ["**/*.{ts,tsx}", "plugins/**/*.js", "modules/*/app.plugin.js", "scripts/*.js"],
-      "ignoreDependencies": ["expo-localization"],
+      "ignoreDependencies": ["expo-localization", "@swmansion/argent"],
       "expo": {
         "config": []
       }

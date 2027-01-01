@@ -117,7 +117,11 @@ for _ in {1..60}; do
   if curl --silent --fail "http://localhost:$METRO_PORT/status" 2>/dev/null | grep -q running; then
     bundle_url="$(curl --silent -H 'expo-platform: ios' -H 'accept: application/expo+json' "http://localhost:$METRO_PORT" | jq -r '.launchAsset.url // empty')"
     [[ -n "$bundle_url" ]] && curl --silent --max-time 420 -o /dev/null "$bundle_url" || echo 'bundle warm-up skipped' >&2
-    EXPO_PUBLIC_API_BASE_URL="$simulator_api_url" "$SCRIPT_DIR/maestro-run.sh" "${flow_args[@]}"
+    if [[ "${OMIRO_E2E_RUNNER:-maestro}" == argent ]]; then
+      EXPO_PUBLIC_API_BASE_URL="$simulator_api_url" "$SCRIPT_DIR/argent-run.sh" "${flow_args[@]}"
+    else
+      EXPO_PUBLIC_API_BASE_URL="$simulator_api_url" "$SCRIPT_DIR/maestro-run.sh" "${flow_args[@]}"
+    fi
     exit
   fi
   kill -0 "$metro_pid" 2>/dev/null || fail "Metro exited; see $METRO_LOG"

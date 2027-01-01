@@ -1,0 +1,5 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - run: ../argent-fragments/note-create.yaml
+  - run: ../argent-fragments/note-delete.yaml

@@ -40,6 +40,10 @@ check:
 e2e *flows:
     pnpm --filter @hominem/omiro run test:maestro -- {{ flows }}
 
+# Run Argent tests against the scripted API and isolated E2E Metro session.
+argent *flows:
+    pnpm --filter @hominem/omiro run test:argent -- {{ flows }}
+
 # Run the installed development client against an isolated E2E Metro session.
 maestro *flows:
     pnpm --filter @hominem/omiro run test:maestro -- {{ flows }}

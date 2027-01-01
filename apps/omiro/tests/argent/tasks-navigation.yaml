@@ -1,0 +1,41 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-tasks
+      timeoutMs: 5000
+  - tap:
+      id: side-drawer-tasks
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Tasks
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: task-composer-input
+      timeoutMs: 5000
+  - tap:
+      id: menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-new-chat
+      timeoutMs: 5000
+  - tap:
+      id: side-drawer-new-chat
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-chat-composer-input
+      timeoutMs: 10000

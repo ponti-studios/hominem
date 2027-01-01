@@ -1,0 +1,129 @@
+version: 2
+steps:
+  - run: auth-chat.yaml
+  - tap:
+      id: chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-new-chat
+      timeoutMs: 5000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-new-chat
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-chat-composer-input
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: new-chat-composer-input
+  - tool: keyboard
+    args:
+      text: Argent send message fixture
+      delayMs: 120
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: new-chat-composer-input
+      expectedText: Argent send message fixture
+  - tap:
+      id: new-chat-submit
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: chat-composer-input
+      timeoutMs: 15000
+  - await:
+      idle: true
+  - tap:
+      id: chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Argent send message fixture
+      timeoutMs: 10000
+  - tap:
+      id: side-drawer-close
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: chat-composer-input
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: chat-composer-input
+  - tool: keyboard
+    args:
+      text: Hello from Argent
+      delayMs: 120
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: chat-composer-input
+      expectedText: Hello from Argent
+  - tap:
+      id: composer-submit-message
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Hello from Argent
+      timeoutMs: 10000
+  - tap:
+      id: chat-more-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: chat-actions-menu-archive
+      timeoutMs: 5000
+  - await:
+      idle: true
+  - tap:
+      id: chat-actions-menu-archive
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-chat-menu-button
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-new-chat
+      timeoutMs: 5000
+  - await:
+      idle: true
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Argent send message fixture
+      timeoutMs: 10000
+  - tap:
+      id: side-drawer-new-chat
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-chat-composer-input
+      timeoutMs: 10000
+  - await:
+      idle: true

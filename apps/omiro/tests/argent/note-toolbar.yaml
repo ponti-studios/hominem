@@ -1,0 +1,70 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - run: ../argent-fragments/note-create.yaml
+  - tap:
+      id: note-body-input
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Bold
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Heading
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Checklist
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: note-toolbar-more
+      timeoutMs: 5000
+  - tap:
+      id: note-toolbar-more
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Strikethrough
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Numbered list
+      timeoutMs: 5000
+  - tap:
+      text: Bold
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: note-body-input
+      expectedText: '****'
+      timeoutMs: 5000
+  - tap:
+      id: note-toolbar-more
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Strikethrough
+      timeoutMs: 5000
+  - tap:
+      text: Dismiss keyboard
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: note-actions-button
+      timeoutMs: 5000
+  - run: ../argent-fragments/note-delete.yaml

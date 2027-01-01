@@ -1,0 +1,141 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-health
+      timeoutMs: 5000
+  - tap:
+      id: side-drawer-health
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: health-add
+      timeoutMs: 5000
+  - tap:
+      id: health-add
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Track a symptom
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Add a visit
+      timeoutMs: 5000
+  - tap:
+      id: health-add-menu-symptom
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: health-symptom-name-input
+      timeoutMs: 10000
+  - tap:
+      id: health-symptom-name-input
+  - tool: keyboard
+    args:
+      text: Argent symptom fixture
+      delayMs: 120
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: health-symptom-name-input
+      expectedText: Argent symptom fixture
+      timeoutMs: 5000
+  - tap:
+      id: health-symptom-start
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: health-symptom-menu
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Argent symptom fixture
+      timeoutMs: 5000
+  - tap:
+      id: health-symptom-pain-7
+  - tap:
+      id: health-symptom-notes-input
+  - tool: keyboard
+    args:
+      text: Argent symptom note
+      delayMs: 120
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: health-symptom-notes-input
+      expectedText: Argent symptom note
+      timeoutMs: 5000
+  - tap:
+      id: health-symptom-menu
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Remove symptom
+      timeoutMs: 5000
+  - await:
+      idle: true
+  - tap:
+      id: health-symptom-menu-list-remove
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Remove
+      timeoutMs: 5000
+  - await:
+      idle: true
+  - tap:
+      text: Remove
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: health-symptom-name-input
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Argent symptom fixture
+      timeoutMs: 5000
+  - tap:
+      text: Health
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: health-menu-button
+      timeoutMs: 10000
+  - tap:
+      id: health-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-new-chat
+      timeoutMs: 5000
+  - tap:
+      id: side-drawer-new-chat
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-chat-composer-input
+      timeoutMs: 10000
