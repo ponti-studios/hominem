@@ -20,7 +20,18 @@
       "ignoreDependencies": ["expo-localization", "@swmansion/argent"],
       "expo": {
         "config": []
-      }
+      },
+      "ignore": [
+        "thames-migrated/**",
+        "hooks/use-web-search-setting.ts",
+        "services/chat/outbox/offline-queue.ts",
+        "services/chat/speech-catalog.ts",
+        "services/chat/speech-voice.ts",
+        "services/chat/voice-gender.ts",
+        "services/storage/saved-value.ts",
+        "services/voice/cue-settings.ts",
+        "services/watch/watch-orb-settings.ts"
+      ]
     },
     "apps/web": {
       "entry": ["app/routes/**/*.{ts,tsx}", "tests/e2e/*.{ts,tsx}"],

@@ -1,0 +1,60 @@
+# What swift-format cannot say. Style: ~/.claude/skills/swift-style. Run through scripts/check-swift.sh.
+included:
+  - ThamesCore/Sources
+  - ios/Thames
+  - ios/ThamesControls
+  - watchOS
+excluded:
+  - "**/*.generated.swift"
+  - ios/Pods
+  - ios/DerivedData
+  - ThamesCore/.build
+
+disabled_rules:
+  - line_length            # swift-format owns layout
+  - trailing_comma
+  - identifier_name        # short names are fine in short scopes
+  - type_name
+  - todo
+  - opening_brace          # swift-format owns layout
+  - closure_parameter_position
+  - redundant_self          # Swift 5 mode needs explicit self in closures; teaching comments rely on it
+  - nesting
+  - large_tuple
+  - cyclomatic_complexity   # size is judged by function_body_length instead
+  - modifier_order
+
+opt_in_rules:
+  - force_unwrapping
+  - empty_count
+  - first_where
+  - sorted_first_last
+  - contains_over_filter_is_empty
+  - redundant_nil_coalescing
+  - toggle_bool
+  - modifier_order
+  - fatal_error_message
+
+force_unwrapping: error
+force_try: error
+function_body_length:
+  warning: 60
+  error: 100
+file_length:
+  warning: 400
+  error: 700
+type_body_length:
+  warning: 300
+  error: 500
+
+custom_rules:
+  vague_type_name:
+    name: "Vague type name"
+    regex: '\b(?:class|struct|enum|actor|protocol)\s+\w*(Manager|Helper|Util|Utils|Utility|Handler|Info|Object|Thing)\b'
+    message: "Name the type for what it is in the domain, not Manager/Helper/Util/Handler/Info."
+    severity: error
+  commented_out_code:
+    name: "Commented-out code"
+    regex: '^\s*//\s*(let|var|func|if|for|guard|return|try|await)\s.*[{;=)]\s*$'
+    message: "Delete code, do not comment it out."
+    severity: warning
