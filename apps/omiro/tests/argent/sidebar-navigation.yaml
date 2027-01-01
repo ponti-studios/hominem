@@ -1,0 +1,56 @@
+version: 2
+steps:
+  - run: auth-chat.yaml
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: chat-menu-button
+      timeoutMs: 30000
+  - tap:
+      id: chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-search
+      timeoutMs: 5000
+  - await:
+      idle: true
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-new-chat
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-new-note
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-settings
+      timeoutMs: 5000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-tasks
+      timeoutMs: 5000
+  - tap:
+      id: side-drawer-new-chat
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-chat-composer-input
+      timeoutMs: 10000
+  - assert:
+      visible:
+        id: new-chat-screen
+  - await:
+      idle: true

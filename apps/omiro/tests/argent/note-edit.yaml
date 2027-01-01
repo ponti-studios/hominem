@@ -1,0 +1,62 @@
+version: 2
+vars:
+  NOTE_TITLE: Argent edited note
+steps:
+  - run: sidebar-navigation.yaml
+  - run: ../argent-fragments/note-create.yaml
+  - tap:
+      id: note-title-input
+  - tool: keyboard
+    args:
+      text: Argent edited note
+      clear: true
+      delayMs: 120
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: note-title-input
+      expectedText: Argent edited note
+      timeoutMs: 10000
+  - tap:
+      id: note-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Argent edited note
+      timeoutMs: 15000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-new-chat
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-chat-menu-button
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Argent edited note
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: Argent edited note
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: note-title-input
+      expectedText: Argent edited note
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - run: ../argent-fragments/note-delete.yaml

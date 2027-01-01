@@ -1,0 +1,52 @@
+version: 2
+executionPrerequisite: The test note is open and its title has been observed in the
+  drawer.
+steps:
+  - tap:
+      id: note-actions-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: note-actions-menu-delete
+      timeoutMs: 5000
+  - await:
+      idle: true
+  - tap:
+      id: note-actions-menu-delete
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: This cannot be undone.
+      timeoutMs: 8000
+  - await:
+      idle: true
+  - tap:
+      text: Delete
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-chat-menu-button
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-new-chat
+      timeoutMs: 5000
+  - await:
+      idle: true
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: '{{var:NOTE_TITLE}}'
+      timeoutMs: 10000
+vars:
+  NOTE_TITLE: Argent note fixture
