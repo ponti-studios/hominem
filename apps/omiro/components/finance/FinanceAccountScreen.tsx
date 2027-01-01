@@ -6,7 +6,6 @@ import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-nativ
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { EmptyState } from '~/components/ui/EmptyState';
-import { Surface } from '~/components/ui/surface';
 import { useFinanceAccount } from '~/services/finance/use-finance-accounts';
 
 import { formatAccountType, formatFinanceMoney, formatTransactionDay } from './finance-format';
@@ -18,6 +17,9 @@ function TransactionRow({
   divider: boolean;
   transaction: TransactionData;
 }) {
+  const styles = useStyles(() => ({
+    amount: { fontVariant: ['tabular-nums'] },
+  }));
   const title =
     transaction.description?.trim() || transaction.merchantName?.trim() || 'Transaction';
   return (
@@ -34,7 +36,7 @@ function TransactionRow({
         <AppText
           tone={Number(transaction.amount) < 0 ? 'foreground' : 'success'}
           variant="body"
-          style={{ fontVariant: ['tabular-nums'] }}
+          style={styles.amount}
         >
           {formatFinanceMoney(Number(transaction.amount), transaction.currencyCode)}
         </AppText>
@@ -50,21 +52,15 @@ export function FinanceAccountScreen() {
   const { colors } = useAppTheme();
   const styles = useStyles((theme) => ({
     content: {
-      gap: 16,
+      gap: 14,
       paddingBottom: 40,
       paddingHorizontal: theme.spacing['2xl'],
       paddingTop: 8,
     },
     center: { alignItems: 'center', justifyContent: 'center', paddingVertical: 40 },
-    hero: { gap: 6, paddingHorizontal: 2 },
-    heroRow: {
-      alignItems: 'baseline',
-      flexDirection: 'row',
-      gap: 12,
-      justifyContent: 'space-between',
-    },
-    heroText: { flex: 1, gap: 4 },
-    sectionLabel: { paddingHorizontal: 2 },
+    hero: { gap: 6, paddingHorizontal: 6, paddingTop: 2 },
+    balance: { fontVariant: ['tabular-nums'] },
+    sectionLabel: { paddingHorizontal: 6 },
   }));
   const { data: account, isPending, isError, error, refetch, isRefetching } = useFinanceAccount(id);
 
@@ -98,6 +94,13 @@ export function FinanceAccountScreen() {
   }
 
   const transactions = account.transactions ?? [];
+  const heroLabel = [
+    formatAccountType(account.accountType),
+    account.currencyCode,
+    account.archived ? 'Archived' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <ScrollView
@@ -114,25 +117,19 @@ export function FinanceAccountScreen() {
       testID="finance-account-screen"
     >
       <Stack.Screen options={{ title: account.name }} />
-      <Surface style={styles.hero}>
-        <AppText variant="overline" tone="tertiary">
-          {formatAccountType(account.accountType)}
-          {account.archived ? ' · ARCHIVED' : ''}
+      <View style={styles.hero}>
+        <AppText tone="tertiary" variant="overline">
+          {heroLabel}
         </AppText>
-        <View style={styles.heroRow}>
-          <View style={styles.heroText}>
-            <AppText accessibilityRole="header" variant="title1">
-              {account.name}
-            </AppText>
-            <AppText variant="footnote" tone="mutedForeground">
-              {account.currencyCode}
-            </AppText>
-          </View>
-          <AppText variant="title2" style={{ fontVariant: ['tabular-nums'] }}>
-            {formatFinanceMoney(Number(account.currentBalance ?? 0), account.currencyCode)}
-          </AppText>
-        </View>
-      </Surface>
+        <AppText
+          accessibilityRole="header"
+          style={styles.balance}
+          testID="finance-account-balance"
+          variant="largeTitle"
+        >
+          {formatFinanceMoney(Number(account.currentBalance ?? 0), account.currencyCode)}
+        </AppText>
+      </View>
 
       <AppText style={styles.sectionLabel} tone="mutedForeground" variant="footnote">
         {transactions.length} {transactions.length === 1 ? 'transaction' : 'transactions'}

@@ -195,9 +195,8 @@ describe('FinanceAccountScreen', () => {
     render(<FinanceAccountScreen />);
 
     expect(mocks.useFinanceAccount).toHaveBeenCalledWith('acct-c');
-    expect(screen.getByText('checking')).toBeTruthy();
-    expect(screen.getByText('USD')).toBeTruthy();
-    expect(screen.getByText('$1,234.56')).toBeTruthy();
+    expect(screen.getByText('checking · USD')).toBeTruthy();
+    expect(screen.getByTestId('finance-account-balance').textContent).toBe('$1,234.56');
     expect(screen.getByText('2 transactions')).toBeTruthy();
     expect(screen.getByText('Coffee')).toBeTruthy();
     expect(screen.getByText('Dec 30, 2026')).toBeTruthy();
