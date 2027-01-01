@@ -18,9 +18,6 @@ function TransactionRow({
   divider: boolean;
   transaction: TransactionData;
 }) {
-  const styles = useStyles(() => ({
-    amount: { fontVariant: ['tabular-nums'] },
-  }));
   const title =
     transaction.description?.trim() || transaction.merchantName?.trim() || 'Transaction';
   return (
@@ -34,11 +31,7 @@ function TransactionRow({
       testID={`finance-transaction-row-${transaction.id}`}
       title={title}
       trailing={
-        <AppText
-          tone={Number(transaction.amount) < 0 ? 'foreground' : 'success'}
-          variant="body"
-          style={styles.amount}
-        >
+        <AppText tone={Number(transaction.amount) < 0 ? 'foreground' : 'success'} variant="amount">
           {formatFinanceMoney(Number(transaction.amount), transaction.currencyCode)}
         </AppText>
       }

@@ -1,5 +1,4 @@
 import type { AccountWithTransactions } from '@hominem/rpc/finance';
-import { formatCurrency } from '@hominem/utils';
 import { NativeList, NativeListRow } from '@ponti-studios/ui/native';
 import { Stack, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -11,7 +10,7 @@ import { EmptyState } from '~/components/ui/EmptyState';
 import { useFinanceAccounts } from '~/services/finance/use-finance-accounts';
 import { getFinanceAccountRoute } from '~/services/navigation/routes';
 
-import { formatAccountType } from './finance-format';
+import { formatAccountType, formatFinanceMoney } from './finance-format';
 
 function accountSubtitle(account: AccountWithTransactions) {
   const type = formatAccountType(account.accountType);
@@ -42,8 +41,8 @@ function AccountRows({
           testID={`finance-account-row-${account.id}`}
           title={account.name}
           trailing={
-            <AppText variant="body" style={{ fontVariant: ['tabular-nums'] }}>
-              {formatCurrency(Number(account.currentBalance ?? 0), account.currencyCode)}
+            <AppText variant="amount">
+              {formatFinanceMoney(Number(account.currentBalance ?? 0), account.currencyCode)}
             </AppText>
           }
         />
