@@ -6,9 +6,30 @@ import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-nativ
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { EmptyState } from '~/components/ui/EmptyState';
+import AppIcon, { type IconName } from '~/components/ui/icon';
 import { useFinanceAccount } from '~/services/finance/use-finance-accounts';
 
 import { formatAccountType, formatFinanceMoney, formatTransactionDay } from './finance-format';
+
+function accountTypeIcon(accountType: string): IconName {
+  switch (accountType.toLowerCase()) {
+    case 'savings':
+      return 'piggy.bank';
+    case 'credit':
+    case 'credit_card':
+      return 'credit.card';
+    case 'cash':
+      return 'banknote';
+    case 'investment':
+    case 'brokerage':
+      return 'chart.line';
+    case 'loan':
+    case 'liability':
+      return 'receipt';
+    default:
+      return 'landmark';
+  }
+}
 
 function TransactionRow({
   divider,
@@ -58,9 +79,16 @@ export function FinanceAccountScreen() {
       paddingTop: 8,
     },
     center: { alignItems: 'center', justifyContent: 'center', paddingVertical: 40 },
-    hero: { gap: 6, paddingHorizontal: 6, paddingTop: 2 },
-    balance: { fontVariant: ['tabular-nums'] },
-    sectionLabel: { paddingHorizontal: 6 },
+    hero: { alignItems: 'center', gap: 8, paddingHorizontal: 6, paddingTop: 2 },
+    metaRow: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 12,
+      justifyContent: 'center',
+    },
+    metaItem: { alignItems: 'center', flexDirection: 'row', gap: 5 },
+    balance: { alignSelf: 'stretch' },
   }));
   const { data: account, isPending, isError, error, refetch, isRefetching } = useFinanceAccount(id);
 
@@ -94,13 +122,7 @@ export function FinanceAccountScreen() {
   }
 
   const transactions = account.transactions ?? [];
-  const heroLabel = [
-    formatAccountType(account.accountType),
-    account.currencyCode,
-    account.archived ? 'Archived' : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const { tertiary } = colors;
 
   return (
     <ScrollView
@@ -118,22 +140,41 @@ export function FinanceAccountScreen() {
     >
       <Stack.Screen options={{ title: account.name, headerBackButtonDisplayMode: 'minimal' }} />
       <View style={styles.hero}>
-        <AppText tone="tertiary" variant="overline">
-          {heroLabel}
-        </AppText>
+        <View style={styles.metaRow}>
+          <View style={styles.metaItem}>
+            <AppIcon name={accountTypeIcon(account.accountType)} size={14} tintColor={tertiary} />
+            <AppText tone="tertiary" variant="overline">
+              {formatAccountType(account.accountType)}
+            </AppText>
+          </View>
+          <View style={styles.metaItem}>
+            <AppIcon name="coins" size={14} tintColor={tertiary} />
+            <AppText tone="tertiary" variant="overline">
+              {account.currencyCode}
+            </AppText>
+          </View>
+          {account.archived ? (
+            <View style={styles.metaItem}>
+              <AppIcon name="archivebox" size={14} tintColor={tertiary} />
+              <AppText tone="tertiary" variant="overline">
+                Archived
+              </AppText>
+            </View>
+          ) : null}
+        </View>
         <AppText
           accessibilityRole="header"
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          numberOfLines={1}
           style={styles.balance}
           testID="finance-account-balance"
-          variant="largeTitle"
+          textAlign="center"
+          variant="balance"
         >
           {formatFinanceMoney(Number(account.currentBalance ?? 0), account.currencyCode)}
         </AppText>
       </View>
-
-      <AppText style={styles.sectionLabel} tone="mutedForeground" variant="footnote">
-        {transactions.length} {transactions.length === 1 ? 'transaction' : 'transactions'}
-      </AppText>
       {transactions.length > 0 ? (
         <NativeList accessibilityLabel="Transactions" testID="finance-account-transactions">
           {transactions.map((transaction, index) => (
