@@ -1,5 +1,5 @@
 import type { TransactionData } from '@hominem/rpc/finance';
-import { NativeList, NativeListRow } from '@ponti-studios/ui/native';
+import { NativeList } from '@ponti-studios/ui/native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 
@@ -18,24 +18,50 @@ function TransactionRow({
   divider: boolean;
   transaction: TransactionData;
 }) {
+  const styles = useStyles((theme) => ({
+    row: {
+      borderTopColor: theme.colors.border,
+      borderTopWidth: divider ? 1 : 0,
+      gap: 3,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    top: {
+      alignItems: 'flex-start',
+      flexDirection: 'row',
+      gap: 12,
+      justifyContent: 'space-between',
+    },
+    title: { flex: 1, minWidth: 0 },
+    amount: { flexShrink: 0 },
+  }));
   const title =
     transaction.description?.trim() || transaction.merchantName?.trim() || 'Transaction';
+  const day = formatTransactionDay(transaction.postedOn);
+  const amount = formatFinanceMoney(Number(transaction.amount), transaction.currencyCode);
   return (
-    <NativeListRow
-      accessibilityLabel={`${title}, ${formatTransactionDay(transaction.postedOn)}, ${formatFinanceMoney(
-        Number(transaction.amount),
-        transaction.currencyCode,
-      )}`}
-      showDivider={divider}
-      subtitle={formatTransactionDay(transaction.postedOn)}
+    <View
+      accessible
+      accessibilityLabel={`${title}, ${day}, ${amount}`}
+      style={styles.row}
       testID={`finance-transaction-row-${transaction.id}`}
-      title={title}
-      trailing={
-        <AppText tone={Number(transaction.amount) < 0 ? 'foreground' : 'success'} variant="amount">
-          {formatFinanceMoney(Number(transaction.amount), transaction.currencyCode)}
+    >
+      <View style={styles.top}>
+        <AppText numberOfLines={1} style={styles.title} variant="body">
+          {title}
         </AppText>
-      }
-    />
+        <AppText
+          style={styles.amount}
+          tone={Number(transaction.amount) < 0 ? 'foreground' : 'success'}
+          variant="amount"
+        >
+          {amount}
+        </AppText>
+      </View>
+      <AppText tone="mutedForeground" variant="caption2">
+        {day}
+      </AppText>
+    </View>
   );
 }
 
