@@ -5,23 +5,18 @@ set positional-arguments := true
 
 ROOT_DIR := justfile_directory()
 
-# Shared studio skills, project-installed (see skills-lock.json).
+# Shared studio skills, installed globally from ponti-studios/kernel.
 
-SKILLS_DIR := justfile_directory() / ".agents/skills"
+SKILLS_DIR := env("HOME") / ".agents/skills"
 
 # Installed skill set version.
 studio-version:
     @cat "{{ SKILLS_DIR }}/studio-dev/scripts/VERSION"
 
-# Restore the installed skills from skills-lock.json.
-studio-update:
-    cd "{{ justfile_directory() }}" && npx -y skills experimental_install --yes
-
-# Fail when an installed skill is missing or the lockfile is.
+# Fail when a shared skill is missing.
 studio-check:
-    @test -f "{{ SKILLS_DIR }}/ship-ios/SKILL.md" || (echo "missing ship-ios: run just studio-update"; exit 1)
-    @test -f "{{ SKILLS_DIR }}/studio-dev/SKILL.md" || (echo "missing studio-dev: run just studio-update"; exit 1)
-    @test -f "{{ justfile_directory() }}/skills-lock.json" || (echo "missing skills-lock.json"; exit 1)
+    @test -f "{{ SKILLS_DIR }}/ship-ios/SKILL.md" || (echo "missing ship-ios: install it from ponti-studios/kernel"; exit 1)
+    @test -f "{{ SKILLS_DIR }}/studio-dev/SKILL.md" || (echo "missing studio-dev: install it from ponti-studios/kernel"; exit 1)
     @echo "skills ok"
 
 # Ship Omiro to TestFlight, the studio's way (see the ship-ios skill). Only when asked.
