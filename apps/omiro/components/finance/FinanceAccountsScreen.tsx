@@ -43,7 +43,7 @@ function AccountRows({
           testID={`finance-account-row-${account.id}`}
           title={account.name}
           trailing={
-            <AppText variant="amount">
+            <AppText variant="numeric">
               {formatFinanceMoney(Number(account.currentBalance ?? 0), account.currencyCode)}
             </AppText>
           }

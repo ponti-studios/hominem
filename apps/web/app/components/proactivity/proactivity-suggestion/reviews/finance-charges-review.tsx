@@ -19,7 +19,7 @@ export function FinanceChargesReview({ review, busy, onApply, onCancel }: Review
         <p className="font-mono text-[9.5px] tracking-[0.14em] text-muted-foreground uppercase">
           Charges to look at
         </p>
-        <span className="text-sm font-semibold tabular-nums">{gbp.format(total)}</span>
+        <span className="text-sm font-semibold numeric">{gbp.format(total)}</span>
       </div>
 
       <ul className="mt-2">
@@ -34,7 +34,7 @@ export function FinanceChargesReview({ review, busy, onApply, onCancel }: Review
                 <span className="text-muted-foreground"> · {charge.charges} charges</span>
               ) : null}
             </span>
-            <span className="shrink-0 font-medium tabular-nums">{gbp.format(charge.amount)}</span>
+            <span className="shrink-0 font-medium numeric">{gbp.format(charge.amount)}</span>
           </li>
         ))}
       </ul>

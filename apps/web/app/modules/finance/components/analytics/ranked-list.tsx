@@ -34,7 +34,7 @@ export function RankedList({
             <li key={row.key} className="px-4 py-3 sm:px-5">
               <div className="flex items-baseline justify-between gap-4">
                 <span className="min-w-0 truncate font-medium text-foreground">{row.label}</span>
-                <span className="shrink-0 text-sm font-medium text-foreground tabular-nums">
+                <span className="shrink-0 text-sm font-medium text-foreground numeric">
                   {row.value}
                 </span>
               </div>

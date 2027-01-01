@@ -61,7 +61,7 @@ export default function ShareListPage({ loaderData }: Route.ComponentProps) {
                   ) : null}
                 </div>
                 {place.rating != null ? (
-                  <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                  <span className="shrink-0 text-sm text-muted-foreground numeric">
                     {place.rating.toFixed(1)} ★
                   </span>
                 ) : null}

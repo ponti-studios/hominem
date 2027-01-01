@@ -80,7 +80,7 @@ export function RunwayCard({ live, settings }: RunwayCardProps) {
           <p className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 ${toneText[tone]}`}>
             <span
               aria-live="polite"
-              className="text-6xl leading-none font-semibold tabular-nums"
+              className="text-6xl leading-none font-semibold numeric"
               style={{ letterSpacing: '-0.03em' }}
             >
               {headline}

@@ -34,7 +34,7 @@ function CapRow({ budget }: { budget: Budget }) {
       <div className="flex shrink-0 items-center gap-1">
         <input
           aria-label={`${budget.category} cap`}
-          className="w-20 rounded-md bg-transparent px-1 py-1 text-right text-[15px] text-muted-foreground tabular-nums outline-none focus:bg-background focus:text-foreground"
+          className="w-20 rounded-md bg-transparent px-1 py-1 text-right text-[15px] text-muted-foreground numeric outline-none focus:bg-background focus:text-foreground"
           defaultValue={budget.amount}
           inputMode="decimal"
           onBlur={(event) => {
@@ -101,7 +101,7 @@ function AddCapRow({ settings, onDone }: { settings: Settings; onDone: () => voi
         />
         <input
           aria-label="Monthly cap"
-          className="h-10 w-20 rounded-lg bg-background px-2 text-right text-[15px] tabular-nums outline-none placeholder:text-muted-foreground/50 focus-visible:ring-1 focus-visible:ring-ring"
+          className="h-10 w-20 rounded-lg bg-background px-2 text-right text-[15px] numeric outline-none placeholder:text-muted-foreground/50 focus-visible:ring-1 focus-visible:ring-ring"
           inputMode="decimal"
           name="amount"
           pattern="[0-9]*[.]?[0-9]*"

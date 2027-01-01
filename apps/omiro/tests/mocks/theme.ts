@@ -1,5 +1,6 @@
 import {
   borderRadii,
+  fontFamilies,
   lightColors,
   shadows,
   spacing,
@@ -9,6 +10,7 @@ import {
 const theme = { borderRadii, colors: lightColors, shadows, spacing, textVariants };
 
 export const themeModuleMock = {
+  fontFamilies,
   useAppTheme: () => theme,
   useStyles: <T>(factory: (current: typeof theme) => T): T => factory(theme),
   withAlpha: (color: string): string => color,

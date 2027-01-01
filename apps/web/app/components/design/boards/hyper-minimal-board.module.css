@@ -334,6 +334,7 @@
   padding-top: 3px;
   color: var(--ink2);
   font-size: 11.5px;
+  font-family: var(--font-numeric);
   font-variant-numeric: tabular-nums;
 }
 
@@ -482,6 +483,7 @@
 .trow .when {
   color: var(--ink2);
   font-size: 11.5px;
+  font-family: var(--font-numeric);
   font-variant-numeric: tabular-nums;
 }
 

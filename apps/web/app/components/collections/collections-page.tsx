@@ -113,7 +113,8 @@ export function CollectionsPage({ view }: { view: 'all' | 'shared' }) {
             <ChevronLeft /> Previous
           </Button>
           <span className="text-sm text-muted-foreground tabular-nums">
-            Page {page + 1} of {pageCount}
+            Page <span className="numeric">{page + 1}</span> of{' '}
+            <span className="numeric">{pageCount}</span>
           </span>
           <Button
             disabled={page >= pageCount - 1}

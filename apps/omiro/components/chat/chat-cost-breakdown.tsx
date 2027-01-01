@@ -46,7 +46,6 @@ function formatTokens(value: number): string {
 function useChatCostStyles() {
   return useStyles(() => ({
     modelList: { overflow: 'hidden' },
-    tabular: { fontVariant: ['tabular-nums'] },
     emptyCard: { borderStyle: 'dashed', gap: 12, padding: 16 },
   }));
 }
@@ -68,7 +67,7 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
         <AppText variant="overline" tone="mutedForeground">
           {t.chat.cost.totalCost}
         </AppText>
-        <AppText variant="largeTitle" style={styles.tabular} testID="chat-cost-total">
+        <AppText numeric variant="largeTitle" testID="chat-cost-total">
           {formatUsdCost(data.totalCostUsd)}
         </AppText>
         <AppText variant="footnote" tone="mutedForeground">
@@ -91,7 +90,7 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
           <AppText variant="overline" tone="mutedForeground">
             {t.chat.cost.tokens}
           </AppText>
-          <AppText variant="title2" style={styles.tabular}>
+          <AppText numeric variant="title2">
             {formatTokens(data.totalTokens)}
           </AppText>
           <AppText variant="caption2" tone="mutedForeground">
@@ -109,7 +108,7 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
           <AppText variant="overline" tone="mutedForeground">
             {t.chat.cost.requests}
           </AppText>
-          <AppText variant="title2" style={styles.tabular}>
+          <AppText numeric variant="title2">
             {String(data.requestCount)}
           </AppText>
           <AppText variant="caption2" tone="mutedForeground">
@@ -144,7 +143,7 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
                     {t.chat.cost.tokensValue(formatTokens(row.totalTokens))}
                   </AppText>
                 </Column>
-                <AppText variant="headline" style={styles.tabular}>
+                <AppText numeric variant="headline">
                   {formatUsdCost(row.totalCostUsd)}
                 </AppText>
               </Row>

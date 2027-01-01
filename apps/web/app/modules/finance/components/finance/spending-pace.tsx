@@ -74,7 +74,7 @@ function SpendingPaceSummary({
   return (
     <div className="mt-1 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
       <div>
-        <p className="mt-1 text-4xl font-semibold tracking-tight text-foreground tabular-nums sm:text-5xl">
+        <p className="mt-1 text-4xl font-semibold tracking-tight text-foreground numeric sm:text-5xl">
           {formatCurrency(spent, currency)}
         </p>
       </div>
@@ -82,14 +82,14 @@ function SpendingPaceSummary({
         <dl className="flex gap-8 pb-1 text-sm">
           <div>
             <dt className="text-[13px] text-muted-foreground">Income</dt>
-            <dd className="mt-0.5 text-xl font-medium tabular-nums text-foreground">
+            <dd className="mt-0.5 text-xl font-medium numeric text-foreground">
               {formatCurrency(totals.income, currency)}
             </dd>
           </div>
           <div>
             <dt className="text-[13px] text-muted-foreground">Net</dt>
             <dd
-              className={`mt-0.5 text-xl font-medium tabular-nums ${totals.net < 0 ? 'text-destructive-text' : 'text-success-text'}`}
+              className={`mt-0.5 text-xl font-medium numeric ${totals.net < 0 ? 'text-destructive-text' : 'text-success-text'}`}
             >
               {formatCurrency(totals.net, currency)}
             </dd>

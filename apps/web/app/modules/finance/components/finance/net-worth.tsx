@@ -28,11 +28,11 @@ export function NetWorth({ accounts }: { accounts: AccountListOutput['accounts']
     <SectionCard className="flex flex-col gap-5 p-6 sm:p-8">
       <h2 className="text-[13px] font-medium text-muted-foreground">Net worth</h2>
       <p
-        className={`text-4xl font-semibold tracking-tight tabular-nums xl:text-5xl ${lead.cents < 0 ? 'text-destructive-text' : 'text-foreground'}`}
+        className={`text-4xl font-semibold tracking-tight numeric xl:text-5xl ${lead.cents < 0 ? 'text-destructive-text' : 'text-foreground'}`}
       >
         {formatCurrency(lead.cents / 100, lead.currencyCode)}
       </p>
-      <dl className="flex flex-col gap-2 text-sm tabular-nums">
+      <dl className="flex flex-col gap-2 text-sm numeric">
         {groups.map((group) => (
           <div
             className="flex items-center justify-between gap-4 border-t border-border pt-2 first:border-t-0 first:pt-0"

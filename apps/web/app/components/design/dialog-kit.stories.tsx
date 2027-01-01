@@ -164,10 +164,14 @@ function SettingsListDemo() {
           />
         </SettingsRow>
         <SettingsRow label="Food">
-          <span className="text-[15px] text-muted-foreground tabular-nums">600 / mo</span>
+          <span className="text-[15px] text-muted-foreground tabular-nums">
+            <span className="numeric">600</span> / mo
+          </span>
         </SettingsRow>
         <SettingsRow label="Travel">
-          <span className="text-[15px] text-muted-foreground tabular-nums">1,200 / mo</span>
+          <span className="text-[15px] text-muted-foreground tabular-nums">
+            <span className="numeric">1,200</span> / mo
+          </span>
         </SettingsRow>
         <SettingsAction onClick={() => undefined}>+ Add cap</SettingsAction>
       </SettingsList>

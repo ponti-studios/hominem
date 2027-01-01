@@ -53,7 +53,7 @@ function TransactionRow({
         <AppText
           style={styles.amount}
           tone={Number(transaction.amount) < 0 ? 'foreground' : 'success'}
-          variant="amount"
+          variant="numeric"
         >
           {amount}
         </AppText>

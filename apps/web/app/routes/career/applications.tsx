@@ -176,7 +176,8 @@ export default function ApplicationsRoute({
 
       {applications.length > 0 && (
         <p className="mt-4 font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase tabular-nums">
-          Showing {pageStart}–{pageEnd} of {total}
+          Showing <span className="numeric">{pageStart}</span>–
+          <span className="numeric">{pageEnd}</span> of <span className="numeric">{total}</span>
         </p>
       )}
     </CollectionIndex>

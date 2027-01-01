@@ -33,7 +33,10 @@ export function UsageSection({ monthlyUsage }: { monthlyUsage: PlanMonthlyUsageS
   } = useAppTheme().colors;
   const styles = useStyles((theme) => ({
     iconSlot: { alignItems: 'center', width: 24 },
-    usageLimit: { color: theme.colors.mutedForeground },
+    usageLimit: {
+      color: theme.colors.mutedForeground,
+      fontVariant: ['tabular-nums'],
+    },
     meterTrack: { height: 6, overflow: 'hidden' },
     meterFill: { borderRadius: 3, height: 6 },
   }));
@@ -53,10 +56,10 @@ export function UsageSection({ monthlyUsage }: { monthlyUsage: PlanMonthlyUsageS
               <AppIcon name="chart.bar" size={18} tintColor={tertiaryColor} />
             </View>
             <Row gap={6} align="baseline" wrap>
-              <AppText variant="title2" style={{ fontVariant: ['tabular-nums'] }}>
+              <AppText numeric variant="title2">
                 {formatTokens(monthlyUsage.totalTokens)}
               </AppText>
-              <Text style={[styles.usageLimit, { fontVariant: ['tabular-nums'] }]}>
+              <Text style={styles.usageLimit}>
                 {monthlyUsage.unlimited
                   ? t.settings.usage.unlimited
                   : t.settings.usage.limitOf(formatTokens(monthlyUsage.limitTokens ?? 0))}

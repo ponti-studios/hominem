@@ -130,9 +130,11 @@ export function HealthBadge({ children, tone }: { children: ReactNode; tone: Hea
     },
     text: { fontVariant: ['tabular-nums'], textAlign: 'center' },
   }));
+  const numeric =
+    typeof children === 'number' || (typeof children === 'string' && /^\d+$/.test(children));
   return (
     <View style={[styles.pill, { backgroundColor: palette.backgroundColor }]}>
-      <AppText variant="label" style={[styles.text, { color: palette.color }]}>
+      <AppText numeric={numeric} variant="label" style={[styles.text, { color: palette.color }]}>
         {children}
       </AppText>
     </View>

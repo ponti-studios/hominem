@@ -114,9 +114,7 @@ export function InvitesPage() {
             <h2 className="font-mono text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
               Received
             </h2>
-            <span className="text-sm text-muted-foreground tabular-nums">
-              {receivedInvites.length}
-            </span>
+            <span className="text-sm text-muted-foreground numeric">{receivedInvites.length}</span>
           </div>
           {received.isPending ? <ListSkeleton rows={2} label="Loading invites" /> : null}
           {!received.isPending && receivedInvites.length === 0 ? (
@@ -140,7 +138,7 @@ export function InvitesPage() {
             <h2 className="font-mono text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
               Sent
             </h2>
-            <span className="text-sm text-muted-foreground tabular-nums">{sentInvites.length}</span>
+            <span className="text-sm text-muted-foreground numeric">{sentInvites.length}</span>
           </div>
           {sent.isPending ? <ListSkeleton rows={2} label="Loading sent invites" /> : null}
           {!sent.isPending && sentInvites.length === 0 ? (

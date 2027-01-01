@@ -67,7 +67,11 @@ export function ListBlockView({ block }: { block: ListBlock }) {
             {title}
           </AppText>
         </View>
-        {total ? <AppText variant="headline">{formatBlockValue(total)}</AppText> : null}
+        {total ? (
+          <AppText numeric variant="headline">
+            {formatBlockValue(total)}
+          </AppText>
+        ) : null}
       </View>
       {rows.length === 0 ? (
         <View style={styles.empty}>
@@ -105,7 +109,7 @@ export function ListBlockView({ block }: { block: ListBlock }) {
                 title={row.title}
                 trailing={
                   value ? (
-                    <AppText style={{ fontVariant: ['tabular-nums'] }} variant="body">
+                    <AppText numeric variant="body">
                       {value}
                     </AppText>
                   ) : undefined

@@ -151,7 +151,7 @@ export function ListsPage() {
                     ) : null
                   }
                   meta={
-                    <span className="tabular-nums">
+                    <span className="numeric">
                       {list.places.length} place{list.places.length === 1 ? '' : 's'}
                     </span>
                   }

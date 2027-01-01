@@ -24,7 +24,7 @@ describe('List', () => {
 
     expect(screen.getByRole('list', { name: 'Transactions' })).toBeDefined();
     expect(screen.getByText('12 transactions')).toBeDefined();
-    expect(screen.getByText('Page 1 of 3')).toBeDefined();
+    expect(screen.getByText(/Page/).textContent).toBe('Page 1 of 3');
 
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
 

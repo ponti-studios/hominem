@@ -13,7 +13,7 @@ describe('Currency', () => {
     );
 
     for (const value of ['-$225.70', '-£225.70', '€0.11']) {
-      expect(screen.getByText(value)).toHaveClass('tabular-nums');
+      expect(screen.getByText(value)).toHaveClass('numeric');
     }
   });
 });

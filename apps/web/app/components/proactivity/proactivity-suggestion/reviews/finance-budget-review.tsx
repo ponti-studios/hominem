@@ -60,7 +60,7 @@ function BudgetReviewBody({ review, busy, onApply, onCancel }: BudgetReviewBodyP
         <span aria-hidden="true" className="text-muted-foreground">
           →
         </span>
-        <span className="text-2xl font-semibold tabular-nums">{money(amount, code)}</span>
+        <span className="text-2xl font-semibold numeric">{money(amount, code)}</span>
       </div>
 
       <div className="mt-4">

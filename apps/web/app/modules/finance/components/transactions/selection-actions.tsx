@@ -54,7 +54,7 @@ export function SelectionActions({
           <AnimatePresence mode="popLayout" initial={false}>
             <m.p
               animate={{ opacity: 1, transform: 'translateY(0px)' }}
-              className="truncate text-xl leading-tight font-semibold tabular-nums"
+              className="truncate text-xl leading-tight font-semibold numeric"
               data-slot="finance-selection-count"
               exit={{ opacity: 0, transform: reduceMotion ? 'none' : 'translateY(-4px)' }}
               initial={{ opacity: 0, transform: reduceMotion ? 'none' : 'translateY(4px)' }}
