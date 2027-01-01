@@ -115,6 +115,15 @@ export const textVariants = {
     fontWeight: '600',
     letterSpacing: -1.1,
   },
+  balance: {
+    fontFamily: fontFamilies.pixel,
+    fontSize: 40,
+    lineHeight: 48,
+    fontWeight: '400',
+    letterSpacing: 0,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
   largeTitle: {
     fontFamily: fontFamilies.sans,
     fontSize: 30,

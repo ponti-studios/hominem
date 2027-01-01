@@ -36,6 +36,9 @@ vi.mock('react-native', () => ({
   ),
 }));
 vi.mock('~/components/theme', async () => (await import('../../mocks/theme')).themeModuleMock);
+vi.mock('~/components/ui/icon', () => ({
+  default: ({ name }: { name: string }) => <span data-testid={`icon-${name}`} />,
+}));
 vi.mock('~/components/ui/EmptyState', () => ({
   EmptyState: ({
     action,
@@ -195,14 +198,30 @@ describe('FinanceAccountScreen', () => {
     render(<FinanceAccountScreen />);
 
     expect(mocks.useFinanceAccount).toHaveBeenCalledWith('acct-c');
-    expect(screen.getByText('checking · USD')).toBeTruthy();
+    expect(screen.getByText('checking')).toBeTruthy();
+    expect(screen.getByText('USD')).toBeTruthy();
+    expect(screen.getByTestId('icon-landmark')).toBeTruthy();
+    expect(screen.getByTestId('icon-coins')).toBeTruthy();
     expect(screen.getByTestId('finance-account-balance').textContent).toBe('$1,234.56');
-    expect(screen.getByText('2 transactions')).toBeTruthy();
+    expect(screen.queryByText('2 transactions')).toBeNull();
     expect(screen.getByText('Coffee')).toBeTruthy();
     expect(screen.getByText('Dec 30, 2026')).toBeTruthy();
     expect(screen.getByText('-$4.50')).toBeTruthy();
     expect(screen.getByText('Acme Payroll')).toBeTruthy();
     expect(screen.getByText('$2,500.00')).toBeTruthy();
+  });
+
+  it('uses account-type and archived icons', () => {
+    mocks.useFinanceAccount.mockReturnValue(
+      queryResult({ data: { ...savings, archived: true, transactions: [] } }),
+    );
+    render(<FinanceAccountScreen />);
+
+    expect(screen.getByText('savings')).toBeTruthy();
+    expect(screen.getByTestId('icon-piggy.bank')).toBeTruthy();
+    expect(screen.getByTestId('icon-coins')).toBeTruthy();
+    expect(screen.getByTestId('icon-archivebox')).toBeTruthy();
+    expect(screen.getByText('Archived')).toBeTruthy();
   });
 
   it('shows an empty transaction state', () => {
