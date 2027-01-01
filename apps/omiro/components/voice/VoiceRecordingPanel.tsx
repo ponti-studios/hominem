@@ -11,7 +11,7 @@ import {
 import Animated, { useAnimatedStyle, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { ComposerSendButton } from '~/components/composer/ComposerSendButton';
-import { useAppTheme, useStyles } from '~/components/theme';
+import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
 import { easing, loop } from '~/components/theme/motion';
 import { borderRadii } from '~/components/theme/tokens';
 import { AppText } from '~/components/ui/app-text';
@@ -68,7 +68,7 @@ export function VoiceRecordingPanel({
       height: 10,
       width: 10,
     },
-    timer: { fontVariant: ['tabular-nums'], minWidth: 36 },
+    timer: { fontFamily: fontFamilies.numeric, fontVariant: ['tabular-nums'], minWidth: 36 },
     stop: {
       alignItems: 'center',
       backgroundColor: theme.colors.primary,

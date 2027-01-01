@@ -49,7 +49,7 @@ function Stat({ label, value, detail }: { label: string; value: string; detail?:
       <p className="font-mono text-[10px] tracking-[0.14em] text-muted-foreground uppercase">
         {label}
       </p>
-      <p className="mt-1 text-lg font-semibold tracking-tight tabular-nums">{value}</p>
+      <p className="mt-1 text-lg font-semibold tracking-tight numeric">{value}</p>
       {detail ? <p className="mt-0.5 text-[11px] text-muted-foreground">{detail}</p> : null}
     </div>
   );
@@ -98,7 +98,7 @@ function BreakdownBody({ data }: { data: ChatsUsageOutput }) {
                     {requestLabel(row.requestCount)} · {formatTokens(row.totalTokens)} tokens
                   </p>
                 </div>
-                <p className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
+                <p className="shrink-0 text-sm font-semibold numeric text-foreground">
                   {formatUsdCost(row.totalCostUsd)}
                 </p>
               </div>

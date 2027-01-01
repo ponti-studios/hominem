@@ -36,7 +36,7 @@ export function ExplorePage() {
             <h2 className="font-mono text-[11px] tracking-[0.16em] text-muted-foreground uppercase">
               Saved places
             </h2>
-            <span className="text-sm text-muted-foreground tabular-nums">{savedPlaces.length}</span>
+            <span className="text-sm text-muted-foreground numeric">{savedPlaces.length}</span>
           </div>
           {places.isPending ? <ListSkeleton rows={4} label="Loading saved places" /> : null}
           {places.isError ? (
@@ -118,7 +118,7 @@ export function ExplorePage() {
                     title={list.name}
                     subtitle={list.description ?? undefined}
                     meta={
-                      <span className="tabular-nums">
+                      <span className="numeric">
                         {list.places.length} place{list.places.length === 1 ? '' : 's'}
                       </span>
                     }

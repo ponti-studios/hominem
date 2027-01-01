@@ -6,7 +6,7 @@ import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
-import { useStyles } from '~/components/theme';
+import { fontFamilies, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { Column } from '~/components/ui/layout';
 import {
@@ -47,7 +47,7 @@ function VisitRow({
       paddingVertical: 8,
     },
     date: { alignItems: 'center', width: 44 },
-    day: { fontVariant: ['tabular-nums'] },
+    day: { fontFamily: fontFamilies.numeric, fontVariant: ['tabular-nums'] },
     remove: {
       alignItems: 'center',
       backgroundColor: theme.colors.destructive,

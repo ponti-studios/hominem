@@ -38,6 +38,7 @@ vi.mock('react-native-reanimated', () => ({
   },
 }));
 vi.mock('~/components/theme', () => ({
+  fontFamilies: { numeric: 'Geist Pixel Square' },
   useAppTheme: () => ({
     colors: { foreground: 'fg', mutedForeground: 'muted', primary: 'primary' },
   }),

@@ -96,7 +96,7 @@ export function TransactionDetails({
             if (!isAmount(draft.amount)) onChange({ amount: valueAtFocus.current });
             else amount.onBlur();
           }}
-          className={cn(heroInputClass, 'py-1 text-4xl font-semibold tracking-tight tabular-nums')}
+          className={cn(heroInputClass, 'py-1 text-4xl font-semibold tracking-tight numeric')}
         />
       </div>
 

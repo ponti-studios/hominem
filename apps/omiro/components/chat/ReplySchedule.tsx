@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { useAppTheme } from '~/components/theme';
+import { fontFamilies, useAppTheme } from '~/components/theme';
 import { transition } from '~/components/theme/motion';
 import AppIcon from '~/components/ui/icon';
 import { useReducedMotion } from '~/hooks/use-reduced-motion';
@@ -43,6 +43,7 @@ export function ReplySchedule({
           >
             <Text
               style={{
+                fontFamily: fontFamilies.numeric,
                 fontVariant: ['tabular-nums'],
                 color: mutedForeground,
                 fontSize: 15,

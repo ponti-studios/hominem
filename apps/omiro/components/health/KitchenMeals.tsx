@@ -68,9 +68,8 @@ export function KitchenMealForm({
   const styles = useStyles((theme) => ({
     amount: {
       color: theme.colors.foreground,
-      fontFamily: fontFamilies.sans,
+      fontFamily: fontFamilies.numeric,
       fontSize: 17,
-      fontVariant: ['tabular-nums'],
       minWidth: 56,
       paddingVertical: 4,
       textAlign: 'right',

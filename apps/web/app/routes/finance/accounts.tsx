@@ -57,7 +57,7 @@ function AccountRow({ account }: { account: Account }) {
           {account.name}
         </Link>
       </div>
-      <p className="shrink-0 text-base font-semibold tabular-nums text-foreground">
+      <p className="shrink-0 text-base font-semibold numeric text-foreground">
         {account.currentBalance != null
           ? labelCardCredit(
               formatCurrency(Number(account.currentBalance), account.currencyCode),

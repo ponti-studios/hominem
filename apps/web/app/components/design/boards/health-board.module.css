@@ -270,6 +270,7 @@
 
 .v {
   color: var(--ink2);
+  font-family: var(--font-numeric);
   font-variant-numeric: tabular-nums;
 }
 
@@ -294,6 +295,7 @@
   padding: 4px 9px;
   border-radius: var(--radius-pill);
   font: 600 13px var(--sans);
+  font-family: var(--font-numeric);
   font-variant-numeric: tabular-nums;
 }
 
@@ -452,6 +454,7 @@
   background: var(--secondary);
   color: var(--ink2);
   font: 600 13px var(--sans);
+  font-family: var(--font-numeric);
   font-variant-numeric: tabular-nums;
 }
 
@@ -462,6 +465,7 @@
 
 .num {
   font: 600 44px/1 var(--sans);
+  font-family: var(--font-numeric);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
 }
@@ -510,6 +514,7 @@
 .dt b {
   display: block;
   font: 600 19px/1 var(--sans);
+  font-family: var(--font-numeric);
   font-variant-numeric: tabular-nums;
 }
 

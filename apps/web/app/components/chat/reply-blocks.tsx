@@ -71,7 +71,7 @@ function LedgerListCard({
           <h3 className="text-[15px] font-semibold text-foreground">{title}</h3>
         </div>
         {total ? (
-          <p className="shrink-0 text-[15px] font-semibold text-foreground tabular-nums">
+          <p className="shrink-0 text-[15px] font-semibold text-foreground numeric">
             {formatValue(total)}
           </p>
         ) : null}
@@ -103,7 +103,7 @@ function LedgerListCard({
                     to={row.href}
                     trailing={
                       value ? (
-                        <span className="font-medium text-foreground tabular-nums">{value}</span>
+                        <span className="font-medium text-foreground numeric">{value}</span>
                       ) : undefined
                     }
                   />
@@ -113,7 +113,7 @@ function LedgerListCard({
                     title={row.title}
                     trailing={
                       value ? (
-                        <span className="font-medium text-foreground tabular-nums">{value}</span>
+                        <span className="font-medium text-foreground numeric">{value}</span>
                       ) : undefined
                     }
                   />
@@ -192,7 +192,7 @@ function LedgerChartCard({
       title={title}
       action={
         total ? (
-          <span className="text-[15px] font-semibold text-foreground tabular-nums">
+          <span className="text-[15px] font-semibold text-foreground numeric">
             {formatValue(total)}
           </span>
         ) : undefined
@@ -205,7 +205,7 @@ function LedgerChartCard({
           <div key={`${point.x}:${point.y}`}>
             <div className="flex items-baseline justify-between gap-3 text-[13px]">
               <span className="truncate text-foreground">{point.x}</span>
-              <span className="shrink-0 text-muted-foreground tabular-nums">
+              <span className="shrink-0 text-muted-foreground numeric">
                 {formatPoint(point.y, unit)}
               </span>
             </div>
@@ -248,7 +248,7 @@ function LedgerTimelineCard({
               {item.time ? (
                 <span className="mt-1.5 size-2 rounded-full bg-primary ring-4 ring-primary/10" />
               ) : (
-                <span className="mt-0.5 flex size-5 items-center justify-center rounded-full bg-muted text-[11px] font-medium text-foreground tabular-nums">
+                <span className="mt-0.5 flex size-5 items-center justify-center rounded-full bg-muted text-[11px] font-medium text-foreground numeric">
                   {index + 1}
                 </span>
               )}

@@ -295,7 +295,7 @@ export function TasksPage({ view }: { view: View }) {
                   )}
                 >
                   {group.label}
-                  <span className="font-sans text-[11px] tracking-normal text-muted-foreground normal-case tabular-nums">
+                  <span className="font-sans text-[11px] tracking-normal text-muted-foreground normal-case numeric">
                     {group.tasks.length}
                   </span>
                 </h2>

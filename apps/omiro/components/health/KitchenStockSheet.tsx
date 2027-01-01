@@ -42,9 +42,8 @@ function Stepper({
     },
     input: {
       color: foreground,
-      fontFamily: fontFamilies.sans,
+      fontFamily: fontFamilies.numeric,
       fontSize: 44,
-      fontVariant: ['tabular-nums'],
       fontWeight: '600',
       minWidth: 110,
       textAlign: 'center',

@@ -114,7 +114,7 @@ function ChargesList({ charges }: { charges: PreparedCharge[] }) {
               {charge.merchant}
               {charge.charges > 1 ? ` · ${charge.charges} charges` : ''}
             </span>
-            <span className="font-medium text-foreground tabular-nums">
+            <span className="font-medium text-foreground numeric">
               {money(charge.amount, 'GBP', true)}
             </span>
           </li>

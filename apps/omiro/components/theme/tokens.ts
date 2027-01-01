@@ -1,13 +1,19 @@
-import { colorThemes, radii } from '@ponti-studios/ui/tokens';
+import { colorThemes, fontFamilyNames, radii } from '@ponti-studios/ui/tokens';
 import type { TextStyle } from 'react-native';
 
 export const fontFamilies = {
   sans: 'Geist',
   mono: 'Geist Mono',
-  pixel: 'Geist Pixel Square',
+  numeric: fontFamilyNames.numeric,
   serif: 'Fraunces',
   serifMedium: 'Fraunces Medium',
 } as const;
+
+/** Shared numeric text style: the designated numeric face with tabular figures. */
+export const numericTextStyle: TextStyle = {
+  fontFamily: fontFamilies.numeric,
+  fontVariant: ['tabular-nums'],
+};
 
 function palette(mode: ColorTheme) {
   return {
@@ -116,21 +122,16 @@ export const textVariants = {
     letterSpacing: -1.1,
   },
   balance: {
-    fontFamily: fontFamilies.pixel,
+    ...numericTextStyle,
     fontSize: 40,
     lineHeight: 48,
     fontWeight: '400',
     letterSpacing: 0,
     textAlign: 'center',
-    fontVariant: ['tabular-nums'],
   },
-  amount: {
-    fontFamily: fontFamilies.pixel,
-    fontSize: 17,
-    lineHeight: 24,
-    fontWeight: '400',
-    letterSpacing: 0,
-    fontVariant: ['tabular-nums'],
+  numeric: {
+    ...baseTextVariant,
+    ...numericTextStyle,
   },
   largeTitle: {
     fontFamily: fontFamilies.sans,

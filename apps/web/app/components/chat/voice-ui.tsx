@@ -44,7 +44,7 @@ export function VoiceListeningPanel({
         <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-muted-foreground">
           <span aria-hidden="true" className="size-2 rounded-full bg-destructive" />
           <span>Listening</span>
-          <span aria-live="off" className="tabular-nums">
+          <span aria-live="off" className="numeric">
             {formatElapsed(elapsed)}
           </span>
         </div>

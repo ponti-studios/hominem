@@ -54,7 +54,7 @@ export function TransferQuestions() {
     <>
       <Button onClick={() => setOpen(true)} size="sm" variant="outline">
         Transfers
-        <span className="tabular-nums text-muted-foreground">{pairs.length}</span>
+        <span className="numeric text-muted-foreground">{pairs.length}</span>
       </Button>
       <ActionDialog
         onOpenChange={(next) => {
@@ -98,7 +98,7 @@ export function TransferQuestions() {
                 const name = `${amount} from ${from.accountName} to ${to.accountName}`;
                 return (
                   <li className="flex flex-col gap-3 p-4" key={ids.join()}>
-                    <p className="text-lg font-medium tabular-nums">{amount}</p>
+                    <p className="text-lg font-medium numeric">{amount}</p>
                     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
                       <Leg label="Left" leg={from} />
                       <Leg label="Landed" leg={to} />
