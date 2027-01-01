@@ -124,6 +124,14 @@ export const textVariants = {
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
+  amount: {
+    fontFamily: fontFamilies.pixel,
+    fontSize: 17,
+    lineHeight: 24,
+    fontWeight: '400',
+    letterSpacing: 0,
+    fontVariant: ['tabular-nums'],
+  },
   largeTitle: {
     fontFamily: fontFamilies.sans,
     fontSize: 30,
