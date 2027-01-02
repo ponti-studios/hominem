@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findLargestCompleteSpendingChange } from './monthly-breakdown-trends';
+import { findLargestCompleteSpendingChange } from './spending-change';
 
 describe('findLargestCompleteSpendingChange', () => {
   it('ignores incomplete range endpoints and finds the largest adjacent completed-month change', () => {
@@ -16,10 +16,10 @@ describe('findLargestCompleteSpendingChange', () => {
 
     const result = findLargestCompleteSpendingChange({
       data,
-      dateFrom: new Date(2026, 4, 11),
-      dateTo: new Date(2026, 10, 11),
+      from: '2026-05-11',
+      to: '2026-11-11',
       groupBy: 'month',
-      now: new Date(2026, 10, 11),
+      today: '2026-11-11',
     });
 
     expect(result).toEqual({
@@ -34,12 +34,26 @@ describe('findLargestCompleteSpendingChange', () => {
       data: [
         { date: '2026-11', income: 0, expenses: 5000, amount: -5000, count: 1, average: 5000 },
       ],
-      dateFrom: new Date(2026, 10, 1),
-      dateTo: new Date(2026, 10, 11),
+      from: '2026-11-01',
+      to: '2026-11-11',
       groupBy: 'month',
-      now: new Date(2026, 10, 11),
+      today: '2026-11-11',
     });
 
     expect(result).toBeNull();
+  });
+
+  it('compares neighbouring weeks, never across a gap', () => {
+    const result = findLargestCompleteSpendingChange({
+      data: [
+        { date: '2026-11-02', expenses: 100 },
+        { date: '2026-11-09', expenses: 40 },
+        { date: '2026-11-23', expenses: 900 },
+      ],
+      groupBy: 'week',
+      today: '2026-12-05',
+    });
+
+    expect(result?.delta).toBe(-60);
   });
 });

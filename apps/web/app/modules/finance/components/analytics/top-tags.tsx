@@ -1,7 +1,8 @@
+import { timesLabel } from '@hominem/utils/finance';
+
 import { RankedList } from '~/modules/finance/components/analytics/ranked-list';
 import { useTagBreakdown } from '~/modules/finance/hooks/use-analytics';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
-import { timesLabel } from '~/modules/finance/lib/ranges';
 
 interface TopTagsProps {
   dateFrom?: Date | undefined;

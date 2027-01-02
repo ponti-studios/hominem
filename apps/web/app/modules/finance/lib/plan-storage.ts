@@ -1,4 +1,4 @@
-import type { PlanItem, PlanRepeat } from './plan';
+import type { PlanItem, PlanRepeat } from '@hominem/utils/finance';
 
 /** What's remembered between visits: the rows, and the two numbers she may have changed. */
 export type SavedPlan = { items: PlanItem[]; cash?: string; reserve?: string };

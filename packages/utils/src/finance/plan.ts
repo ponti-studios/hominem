@@ -90,3 +90,45 @@ export function lowestPoint(points: readonly number[], from: string): LowPoint {
   });
   return { amount: points[day] ?? 0, day, date: addDays(from, day) };
 }
+
+/** Below zero is trouble; below what she wants to keep is a warning. */
+export function lowTone(low: LowPoint, reserve: number): 'ok' | 'warning' | 'danger' {
+  if (low.amount < 0) return 'danger';
+  return reserve > 0 && low.amount < reserve ? 'warning' : 'ok';
+}
+
+/** First of next month: where a monthly paycheck most likely lands. */
+function firstOfNextMonth(today: string): string {
+  const [year = 1970, month = 1] = today.split('-').map(Number);
+  return new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+}
+
+/** Your usual income and spending start as two repeating rows, so every dollar on the line is a
+ * row you can see, edit or split. The first edit makes the list yours. */
+export function starterPlan(
+  today: string,
+  income: number | null,
+  expenses: number | null,
+): PlanItem[] {
+  if (!today) return [];
+  const items: PlanItem[] = [];
+  if (income !== null && income > 0) {
+    items.push({
+      id: 'plan-income',
+      name: 'Income',
+      amount: income,
+      date: firstOfNextMonth(today),
+      repeat: 'monthly',
+    });
+  }
+  if (expenses !== null && expenses > 0) {
+    items.push({
+      id: 'plan-spending',
+      name: 'Spending',
+      amount: -Math.round(((expenses * 12) / 52) * 100) / 100,
+      date: today,
+      repeat: 'weekly',
+    });
+  }
+  return items;
+}

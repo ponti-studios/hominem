@@ -28,7 +28,6 @@
         "services/chat/speech-catalog.ts",
         "services/chat/speech-voice.ts",
         "services/chat/voice-gender.ts",
-        "services/storage/saved-value.ts",
         "services/voice/cue-settings.ts",
         "services/watch/watch-orb-settings.ts"
       ]

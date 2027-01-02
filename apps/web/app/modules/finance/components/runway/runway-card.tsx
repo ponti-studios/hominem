@@ -1,12 +1,3 @@
-import { Stat } from '@ponti-studios/ui/data-display';
-import { ProgressBar, toneText } from '@ponti-studios/ui/feedback';
-import { SectionCard } from '@ponti-studios/ui/layout';
-import { SlidersHorizontal } from 'lucide-react';
-import { useState } from 'react';
-
-import { Button } from '~/components/ui/button';
-import { RunwayAdjust } from '~/modules/finance/components/runway/runway-adjust';
-import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import {
   RUNWAY_DANGER_MONTHS,
   RUNWAY_SCALE_MONTHS,
@@ -18,7 +9,16 @@ import {
   runOutLabel,
   runwayMonths,
   runwayTone,
-} from '~/modules/finance/lib/runway';
+} from '@hominem/utils/finance';
+import { Stat } from '@ponti-studios/ui/data-display';
+import { ProgressBar, toneText } from '@ponti-studios/ui/feedback';
+import { SectionCard } from '@ponti-studios/ui/layout';
+import { SlidersHorizontal } from 'lucide-react';
+import { useState } from 'react';
+
+import { Button } from '~/components/ui/button';
+import { RunwayAdjust } from '~/modules/finance/components/runway/runway-adjust';
+import { formatCurrency } from '~/modules/finance/lib/number.utils';
 import type { loadRunway } from '~/modules/finance/lib/runway.server';
 
 type Loaded = Awaited<ReturnType<typeof loadRunway>>;

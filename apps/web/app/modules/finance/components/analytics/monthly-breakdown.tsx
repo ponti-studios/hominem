@@ -1,12 +1,16 @@
 import type { TimeSeriesDataPoint } from '@hominem/rpc/finance';
+import {
+  bucketLabel,
+  findLargestCompleteSpendingChange,
+  isoDay,
+  timesLabel,
+  type GroupBy,
+} from '@hominem/utils/finance';
 import { List, ListHeader } from '@ponti-studios/ui/data-display';
 import { SectionCard } from '@ponti-studios/ui/layout';
 
 import { RowLink } from '~/components/design/lists';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
-import { bucketLabel, type GroupBy, timesLabel } from '~/modules/finance/lib/ranges';
-
-import { findLargestCompleteSpendingChange } from './monthly-breakdown-trends';
 
 const TITLES = { month: 'Month by month', week: 'Week by week', day: 'Day by day' };
 
@@ -29,7 +33,13 @@ export function MonthlyBreakdown({
 }: MonthlyBreakdownProps) {
   if (data.length === 0) return null;
   const rows = [...data].sort((a, b) => b.date.localeCompare(a.date));
-  const change = findLargestCompleteSpendingChange({ data: rows, dateFrom, dateTo, groupBy });
+  const change = findLargestCompleteSpendingChange({
+    data: rows,
+    from: dateFrom && isoDay(dateFrom),
+    to: dateTo && isoDay(dateTo),
+    groupBy,
+    today: isoDay(new Date()),
+  });
   const money = (amount: number) => formatCurrency(Math.abs(amount), currency);
 
   return (

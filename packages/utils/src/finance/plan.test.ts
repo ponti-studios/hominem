@@ -4,8 +4,10 @@ import {
   addDays,
   dayIndex,
   lowestPoint,
+  lowTone,
   occurrenceDays,
   projectCash,
+  starterPlan,
   type PlanItem,
   type PlanRepeat,
 } from './plan';
@@ -89,5 +91,30 @@ describe('lowestPoint', () => {
 
   it('can be today, and can be negative', () => {
     expect(lowestPoint([-50, 20, 100], from)).toEqual({ amount: -50, day: 0, date: from });
+  });
+});
+
+describe('lowTone', () => {
+  const low = (amount: number) => ({ amount, day: 0, date: from });
+
+  it('warns under the reserve and alarms under zero', () => {
+    expect(lowTone(low(600), 500)).toBe('ok');
+    expect(lowTone(low(400), 500)).toBe('warning');
+    expect(lowTone(low(-1), 500)).toBe('danger');
+    expect(lowTone(low(0), 0)).toBe('ok');
+  });
+});
+
+describe('starterPlan', () => {
+  it('turns usual income and spending into repeating rows', () => {
+    expect(starterPlan(from, 6700, 1000)).toMatchObject([
+      { amount: 6700, date: '2027-01-01', repeat: 'monthly' },
+      { amount: -230.77, date: from, repeat: 'weekly' },
+    ]);
+  });
+
+  it('leaves out what the history does not know', () => {
+    expect(starterPlan(from, null, 0)).toEqual([]);
+    expect(starterPlan('', 6700, 1000)).toEqual([]);
   });
 });

@@ -1,12 +1,11 @@
-import { format } from 'date-fns';
 import { describe, expect, it } from 'vitest';
 
-import { bucketLabel, defaultGroupBy, presetRange, timesLabel } from './ranges';
+import { bucketLabel, defaultGroupBy, isoDay, presetRange, timesLabel } from './ranges';
 
 describe('presetRange', () => {
   const today = new Date(2026, 11, 5);
   const start = (preset: Parameters<typeof presetRange>[0]) =>
-    format(presetRange(preset, today).from, 'yyyy-MM-dd');
+    isoDay(presetRange(preset, today).from);
 
   it('counts the current month and starts on a first', () => {
     expect(start('1m')).toBe('2026-12-01');

@@ -1,4 +1,5 @@
 import type { SpendingTimeSeriesOutput } from '@hominem/rpc/finance';
+import { bucketLabel, type GroupBy } from '@hominem/utils/finance';
 import { Stat } from '@ponti-studios/ui/data-display';
 import { PanelState } from '@ponti-studios/ui/feedback';
 import { SectionCard } from '@ponti-studios/ui/layout';
@@ -16,7 +17,6 @@ import {
   LazyYAxis,
 } from '~/modules/finance/components/lazy-recharts';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
-import { bucketLabel, type GroupBy } from '~/modules/finance/lib/ranges';
 
 const CHART_TYPES = [
   { value: 'area', label: 'Area' },

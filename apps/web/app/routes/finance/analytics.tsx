@@ -1,4 +1,10 @@
 import { getLastMonthFromRange } from '@hominem/utils/dates';
+import {
+  defaultGroupBy,
+  type GroupBy,
+  presetRange,
+  type RangePreset,
+} from '@hominem/utils/finance';
 import { PageHeader } from '@ponti-studios/ui/layout';
 import { useState } from 'react';
 
@@ -14,12 +20,6 @@ import { TopTags } from '~/modules/finance/components/analytics/top-tags';
 import { BudgetOverview } from '~/modules/finance/components/budget-overview';
 import { RunwayCard } from '~/modules/finance/components/runway/runway-card';
 import { useCurrencySeries } from '~/modules/finance/hooks/use-currency-series';
-import {
-  defaultGroupBy,
-  type GroupBy,
-  presetRange,
-  type RangePreset,
-} from '~/modules/finance/lib/ranges';
 import { loadRunway, saveRunwaySettings } from '~/modules/finance/lib/runway.server';
 
 import type { Route } from './+types/analytics';

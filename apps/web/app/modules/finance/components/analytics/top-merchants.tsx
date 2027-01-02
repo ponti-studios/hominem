@@ -1,9 +1,9 @@
+import { timesLabel } from '@hominem/utils/finance';
 import { format } from 'date-fns';
 
 import { RankedList } from '~/modules/finance/components/analytics/ranked-list';
 import { useFinanceTopMerchants } from '~/modules/finance/hooks/use-finance-top-merchants';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
-import { timesLabel } from '~/modules/finance/lib/ranges';
 
 interface TopMerchantsProps {
   dateFrom?: Date | undefined;

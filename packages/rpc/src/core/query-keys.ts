@@ -156,6 +156,7 @@ export const queryKeys = {
         ['finance', 'analyze', 'spending-time-series', options] as const,
     },
     runway: {
+      forecast: ['finance', 'runway-forecast'] as const,
       settings: ['finance', 'runway-settings'] as const,
     },
     affordability: {

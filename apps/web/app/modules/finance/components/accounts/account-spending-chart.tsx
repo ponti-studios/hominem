@@ -1,9 +1,9 @@
+import { presetRange } from '@hominem/utils/finance';
 import { useState } from 'react';
 
 import { CurrencyTabs } from '~/modules/finance/components/analytics/currency-tabs';
 import { SpendingTrends } from '~/modules/finance/components/analytics/spending-trends';
 import { useCurrencySeries } from '~/modules/finance/hooks/use-currency-series';
-import { presetRange } from '~/modules/finance/lib/ranges';
 
 /** Six months of one account, drawn the same way analytics draws the whole ledger. */
 export function AccountSpendingChart({ accountId }: { accountId: string }) {

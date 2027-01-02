@@ -1,3 +1,4 @@
+import type { PlanItem, PlanRepeat } from '@hominem/utils/finance';
 import { AmountField, DatePicker, FormSection } from '@ponti-studios/ui/forms';
 import { ActionDialog } from '@ponti-studios/ui/overlays';
 import { FilterTabs } from '@ponti-studios/ui/primitives';
@@ -5,7 +6,6 @@ import { useRef, useState } from 'react';
 
 import { Button } from '~/components/ui/button';
 import { currencySymbol } from '~/modules/finance/lib/number.utils';
-import type { PlanItem, PlanRepeat } from '~/modules/finance/lib/plan';
 
 type Direction = 'spend' | 'income';
 
