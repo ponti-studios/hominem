@@ -27,15 +27,18 @@ import {
   usePlace,
   usePlaceLists,
   usePlaces,
+  useVisitHistory,
 } from '~/services/places/use-places';
 
 import { ListCard } from './ListCard';
+import { NewPlaceCard } from './NewPlaceCard';
 import { PlaceCard } from './PlaceCard';
 import { formatDistance } from './places-format';
 import {
   findSaved,
   fromApple,
   fromSaved,
+  fromVisit,
   matchesQuery,
   metersBetween,
   type MapPlace,
@@ -43,8 +46,11 @@ import {
 import { PlacesBrowse } from './PlacesBrowse';
 import { PlacesSheet, useSheetInset, type SheetStop } from './PlacesSheet';
 import { promptForListName } from './prompts';
+import { VisitsCard } from './VisitsCard';
 
 const WORLD: MapRegion = { latitude: 20, longitude: 0, latitudeDelta: 120, longitudeDelta: 120 };
+
+const DRAFT_PIN_ID = 'draft';
 
 const hasCoordinate = (place: MapPlace): place is MapPlace & { coordinate: MapCoordinate } =>
   place.coordinate !== null;
@@ -103,7 +109,10 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
   const [stop, setStop] = useState<SheetStop>('half');
   const [query, setQuery] = useState('');
   const [listId, setListId] = useState<string | null>(null);
-  const [managing, setManaging] = useState(false);
+  // What the sheet shows when no place is open. A place opened from it comes back to it.
+  const [panel, setPanel] = useState<'browse' | 'list' | 'new' | 'visits'>('browse');
+  const [visitQuery, setVisitQuery] = useState('');
+  const [draftPin, setDraftPin] = useState<MapCoordinate | null>(null);
   const [here, setHere] = useState<MapCoordinate | null>(null);
   const [movedFocus, setMovedFocus] = useState<MapFocus | null>(null);
   const [selection, setSelection] = useState<{ id: string; found: MapPlace | null } | null>(
@@ -113,6 +122,7 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
   const places = usePlaces();
   const listsQuery = usePlaceLists();
   const createList = useCreatePlaceList();
+  const history = useVisitHistory({ enabled: panel === 'visits' });
   const detail = usePlace(selection && !selection.found ? selection.id : undefined);
   const search = usePlaceSearch(query, readRegion);
 
@@ -149,23 +159,35 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
     return { found: unsaved, shown: [...saved] };
   }, [known, list, mine, query, search.results, searching]);
 
+  const visited = useMemo(
+    () => [
+      ...new Map(
+        (history.data ?? []).flatMap(({ place }) => (place ? [[place.id, fromVisit(place)]] : [])),
+      ).values(),
+    ],
+    [history.data],
+  );
+  const onMap = panel === 'visits' ? visited : [...shown, ...found];
   const selected = selection
     ? (known.find((place) => place.id === selection.id) ??
       selection.found ??
       (detail.data ? fromSaved(detail.data) : null))
     : null;
   const pins = useMemo(() => {
-    const all = [...shown, ...found];
+    const all = panel === 'visits' ? [...visited] : [...shown, ...found];
     if (selected && !all.some((place) => place.id === selected.id)) {
       all.push(selected);
     }
-    return all.filter(hasCoordinate).map((place) => ({
+    const placed = all.filter(hasCoordinate).map((place) => ({
       ...place.coordinate,
       id: place.id,
       saved: place.savedId !== null,
       title: place.name,
     }));
-  }, [found, selected, shown]);
+    return draftPin
+      ? [...placed, { ...draftPin, id: DRAFT_PIN_ID, saved: false, title: 'New place' }]
+      : placed;
+  }, [draftPin, found, panel, selected, shown, visited]);
   // Until something is opened or searched, the map frames the linked place or everything saved.
   const openingFocus = initialPlaceId
     ? selected && focusOn(`place:${selected.id}`, [selected])
@@ -178,7 +200,8 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
     here && place.coordinate ? formatDistance(metersBetween(here, place.coordinate), metric) : null;
 
   function open(place: MapPlace) {
-    setManaging(false);
+    setPanel((current) => (current === 'visits' ? current : 'browse'));
+    setDraftPin(null);
     setSelection({ id: place.id, found: place.savedId ? null : place });
     setMovedFocus((current) => focusOn(`place:${place.id}`, [place]) ?? current);
     setStop('half');
@@ -195,6 +218,23 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
     const next = lists.find((candidate) => candidate.id === id);
     const shownPlaces = next ? next.places.map(fromSaved) : mine;
     setMovedFocus((current) => focusOn(`list:${id ?? 'all'}`, shownPlaces) ?? current);
+  }
+
+  function showPanel(next: typeof panel) {
+    setPanel(next);
+    setDraftPin(null);
+    setStop('half');
+  }
+
+  function pinDraft(coordinate: MapCoordinate | null) {
+    setDraftPin(coordinate);
+    if (coordinate) {
+      setStop('half');
+      setMovedFocus({
+        coordinates: [coordinate],
+        key: `draft:${coordinate.latitude},${coordinate.longitude}`,
+      });
+    }
   }
 
   function addList() {
@@ -219,7 +259,7 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
           region.current = { latitude, longitude, latitudeDelta, longitudeDelta };
         }}
         onSelectPin={({ nativeEvent: { id } }) => {
-          const place = [...shown, ...found].find((candidate) => candidate.id === id);
+          const place = onMap.find((candidate) => candidate.id === id);
           if (place) {
             open(place);
           }
@@ -304,13 +344,46 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
               <ActivityIndicator color={colors.mutedForeground} />
             )}
           </View>
-        ) : managing && list ? (
+        ) : panel === 'visits' ? (
+          <VisitsCard
+            isError={history.isError}
+            isPending={history.isPending}
+            onClose={() => showPanel('browse')}
+            onExpand={() => setStop('full')}
+            onOpen={(place) => open(known.find(({ id }) => id === place.id) ?? fromVisit(place))}
+            onQueryChange={setVisitQuery}
+            onRetry={() => {
+              void history.refetch();
+            }}
+            query={visitQuery}
+            visits={history.data ?? []}
+          />
+        ) : panel === 'new' ? (
+          <NewPlaceCard
+            here={here}
+            initialName={query.trim()}
+            onClose={() => showPanel('browse')}
+            onLocate={() => {
+              void map.current?.showUserLocation();
+            }}
+            onPin={pinDraft}
+            onSaved={(id, coordinate) => {
+              setQuery('');
+              showPanel('browse');
+              setSelection({ id, found: null });
+              if (coordinate) {
+                setMovedFocus({ coordinates: [coordinate], key: `place:${id}` });
+              }
+            }}
+            readRegion={readRegion}
+          />
+        ) : panel === 'list' && list ? (
           <ListCard
             key={list.id}
             list={list}
-            onClose={() => setManaging(false)}
+            onClose={() => setPanel('browse')}
             onDeleted={() => {
-              setManaging(false);
+              setPanel('browse');
               selectList(null);
             }}
           />
@@ -324,8 +397,12 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
             isSearching={search.isSearching}
             listId={list?.id ?? null}
             lists={lists}
+            onAdd={() => {
+              setPanel('new');
+              setStop('full');
+            }}
             onCreateList={addList}
-            onManageList={() => setManaging(true)}
+            onManageList={() => setPanel('list')}
             onOpen={open}
             onQueryChange={setQuery}
             onRetry={() => {
@@ -343,6 +420,10 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
               );
             }}
             onSelectList={selectList}
+            onShowVisits={() => {
+              setVisitQuery('');
+              showPanel('visits');
+            }}
             places={shown}
             query={query}
           />

@@ -19,7 +19,13 @@ import {
   useUpdateVisit,
 } from '~/services/places/use-places';
 
-import { formatRating, formatVisitDay, toDayInput, visitDayToLocal } from './places-format';
+import {
+  formatRating,
+  formatVisitDay,
+  splitNames,
+  toDayInput,
+  visitDayToLocal,
+} from './places-format';
 import { confirmRemoval } from './prompts';
 
 const STARS = [1, 2, 3, 4, 5];
@@ -132,6 +138,7 @@ function useFormStyles() {
     divided: { borderTopColor: theme.colors.border, borderTopWidth: 1 },
     top: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
     buttons: { flexDirection: 'row' },
+    field: { backgroundColor: theme.colors.secondary, minHeight: 44 },
   }));
 }
 
@@ -194,18 +201,24 @@ function VisitLogger({
   );
 }
 
+// A visit logged here is titled with the place's name, which the card already shows.
+function ownTitle(visit: PlaceVisit, placeName: string) {
+  const title = visit.title?.trim();
+  return title && title !== placeName ? title : '';
+}
+
 function VisitEditor({
   onDone,
-  placeId,
+  placeName,
   visit,
 }: {
   onDone: () => void;
-  placeId: string;
+  placeName: string;
   visit: PlaceVisit;
 }) {
   const { mutedForeground } = useAppTheme().colors;
-  const updateVisit = useUpdateVisit(placeId);
-  const deleteVisit = useDeleteVisit(placeId);
+  const updateVisit = useUpdateVisit();
+  const deleteVisit = useDeleteVisit();
   const [draft, setDraft] = useState<VisitDraft>({
     day: visitDayToLocal(visit.date),
     note: visit.visitNotes ?? '',
@@ -213,6 +226,14 @@ function VisitEditor({
   });
   const styles = useFormStyles();
   const day = toDayInput(draft.day);
+  const initial = {
+    people: visit.people.join(', '),
+    tags: visit.tags.join(', '),
+    title: ownTitle(visit, placeName),
+  };
+  const [title, setTitle] = useState(initial.title);
+  const [people, setPeople] = useState(initial.people);
+  const [tags, setTags] = useState(initial.tags);
 
   return (
     <View style={[styles.form, styles.divided]} testID={`visit-editor-${visit.id}`}>
@@ -264,6 +285,12 @@ function VisitEditor({
               input: {
                 // Left out when unchanged, so a visit saved with a time of day keeps it.
                 ...(day === visit.date.slice(0, 10) ? {} : { date: day }),
+                // A visit must have a title, so one without its own takes the place's name.
+                ...(title.trim() === initial.title
+                  ? {}
+                  : { title: title.trim() || placeName.slice(0, 200) }),
+                ...(people === initial.people ? {} : { people: splitNames(people) }),
+                ...(tags === initial.tags ? {} : { tags: splitNames(tags) }),
                 visitNotes: draft.note.trim() || null,
                 visitRating: draft.rating,
               },
@@ -272,6 +299,38 @@ function VisitEditor({
           )
         }
         submitLabel="Save"
+      />
+      <TextField
+        accessibilityLabel="Title"
+        focusBorder={false}
+        maxLength={200}
+        onChangeText={setTitle}
+        placeholder="Title"
+        style={styles.field}
+        testID="visit-title"
+        value={title}
+      />
+      <TextField
+        accessibilityHint="Separate names with commas"
+        accessibilityLabel="People"
+        autoCapitalize="words"
+        focusBorder={false}
+        onChangeText={setPeople}
+        placeholder="People"
+        style={styles.field}
+        testID="visit-people"
+        value={people}
+      />
+      <TextField
+        accessibilityHint="Separate tags with commas"
+        accessibilityLabel="Tags"
+        autoCapitalize="none"
+        focusBorder={false}
+        onChangeText={setTags}
+        placeholder="Tags"
+        style={styles.field}
+        testID="visit-tags"
+        value={tags}
       />
     </View>
   );
@@ -298,12 +357,11 @@ function VisitRow({
     title: { flex: 1, minWidth: 0 },
   }));
   const day = formatVisitDay(visit.date);
-  const named = visit.title?.trim();
-  // A visit logged here is titled with the place's name, which the card already shows.
-  const title = named && named !== placeName ? named : null;
+  const title = ownTitle(visit, placeName);
   const rating = visit.visitRating === null ? null : formatRating(visit.visitRating);
   const people = visit.people.length > 0 ? `With ${visit.people.join(', ')}` : null;
-  const details = [visit.description, visit.visitNotes, visit.visitReview, people].flatMap(
+  const tags = visit.tags.join(' · ');
+  const details = [visit.description, visit.visitNotes, visit.visitReview, people, tags].flatMap(
     (text) => text?.trim() || [],
   );
   return (
@@ -315,7 +373,7 @@ function VisitRow({
       testID={`place-visit-${visit.id}`}
     >
       <View style={styles.top}>
-        <AppText style={styles.title}>{title ?? day}</AppText>
+        <AppText style={styles.title}>{title || day}</AppText>
         {rating ? <AppText variant="numeric">{rating}</AppText> : null}
       </View>
       {title ? (
@@ -384,7 +442,7 @@ export function PlaceVisits({
           <VisitEditor
             key={visit.id}
             onDone={() => setEditingId(null)}
-            placeId={placeId}
+            placeName={placeName}
             visit={visit}
           />
         ) : (

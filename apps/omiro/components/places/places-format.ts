@@ -17,6 +17,29 @@ export function formatVisitDay(value: string) {
   return Number.isNaN(date.valueOf()) ? value : dayFormat.format(date);
 }
 
+const monthFormat = new Intl.DateTimeFormat('en-US', {
+  month: 'long',
+  timeZone: 'UTC',
+  year: 'numeric',
+});
+
+export function formatVisitMonth(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.valueOf()) ? 'Undated' : monthFormat.format(date);
+}
+
+/** "Ana, Ben" as names, without blanks or repeats. */
+export function splitNames(text: string) {
+  return [
+    ...new Set(
+      text
+        .split(',')
+        .map((name) => name.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
 /** The local calendar day as `YYYY-MM-DD`; `toISOString` would give tomorrow in the evening. */
 export function toDayInput(date: Date) {
   const month = String(date.getMonth() + 1).padStart(2, '0');

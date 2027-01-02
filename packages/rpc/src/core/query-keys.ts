@@ -171,6 +171,9 @@ export const queryKeys = {
     list: ['places', 'list'] as const,
     lists: ['places', 'lists'] as const,
     detail: (id: string) => ['places', 'detail', id] as const,
+    /** Every visits query, so a change to one visit refreshes its place and the history. */
+    allVisits: ['places', 'visits'] as const,
+    visitHistory: ['places', 'visits', 'history'] as const,
     visits: (id: string) => ['places', 'visits', id] as const,
     receivedInvites: ['places', 'invites', 'received'] as const,
     listInvites: (listId: string) => ['places', 'invites', 'list', listId] as const,

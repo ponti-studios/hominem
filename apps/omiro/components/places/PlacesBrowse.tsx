@@ -25,6 +25,7 @@ interface PlacesBrowseProps {
   isSearching: boolean;
   listId: string | null;
   lists: PlaceLists;
+  onAdd: () => void;
   onCreateList: () => void;
   onManageList: () => void;
   onOpen: (place: MapPlace) => void;
@@ -34,6 +35,7 @@ interface PlacesBrowseProps {
   onSearchFocus: () => void;
   onSearchSubmit: () => void;
   onSelectList: (listId: string | null) => void;
+  onShowVisits: () => void;
   places: MapPlace[];
   query: string;
 }
@@ -96,6 +98,7 @@ export function PlacesBrowse({
   isSearching,
   listId,
   lists,
+  onAdd,
   onCreateList,
   onManageList,
   onOpen,
@@ -105,6 +108,7 @@ export function PlacesBrowse({
   onSearchFocus,
   onSearchSubmit,
   onSelectList,
+  onShowVisits,
   places,
   query,
 }: PlacesBrowseProps) {
@@ -204,7 +208,17 @@ export function PlacesBrowse({
             >
               <AppIcon name="ellipsis" size={18} />
             </IconButton>
-          ) : null}
+          ) : (
+            <IconButton
+              accessibilityLabel="Visits"
+              onPress={onShowVisits}
+              style={styles.manage}
+              testID="places-visits"
+              variant="plain"
+            >
+              <AppIcon name="clock" size={18} />
+            </IconButton>
+          )}
         </View>
       )}
       <ScrollView
@@ -264,6 +278,19 @@ export function PlacesBrowse({
           <AppText textAlign="center" tone="mutedForeground">
             {empty}
           </AppText>
+        ) : null}
+        {searching && !isSearching ? (
+          <NativeList>
+            <NativeListRow
+              leading=<AppIcon name="plus" size={18} tintColor={mutedForeground} />
+              onPress={() => {
+                Keyboard.dismiss();
+                onAdd();
+              }}
+              testID="places-add"
+              title={`Add “${query.trim()}”`}
+            />
+          </NativeList>
         ) : null}
       </ScrollView>
     </View>

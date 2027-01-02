@@ -13,7 +13,12 @@ import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
 import { LookAround, type MapCoordinate } from '~/modules/omiro-maps';
 import type { PlaceLists } from '~/services/places/places-schema';
-import { useDeletePlace, useSavePlace, useSetPlaceInList } from '~/services/places/use-places';
+import {
+  useDeletePlace,
+  useRemoveFromList,
+  useSavePlace,
+  useSetPlaceInList,
+} from '~/services/places/use-places';
 
 import { ActionTile } from './ActionTile';
 import { formatRating, phoneUrl, placePhotoUrl, webUrl } from './places-format';
@@ -110,6 +115,7 @@ export function PlaceCard({
   const savePlace = useSavePlace();
   const deletePlace = useDeletePlace();
   const setInList = useSetPlaceInList();
+  const removeFromList = useRemoveFromList();
   const styles = useStyles((theme) => ({
     fill: { flex: 1 },
     header: {
@@ -134,6 +140,14 @@ export function PlaceCard({
   const description = detail?.description?.trim();
   const meta = [place.category, distance].filter(Boolean).join(' · ');
   const pendingListId = setInList.isPending ? setInList.variables.listId : null;
+
+  // Anyone who can change a list can take a place out of it, whoever saved that place.
+  const sharedIn =
+    savedId && !canEdit
+      ? lists.filter(
+          (list) => list.hasAccess && list.places.some((item) => item.placeId === savedId),
+        )
+      : [];
 
   function save() {
     if (!saveInput) {
@@ -290,6 +304,31 @@ export function PlaceCard({
               testID="place-new-list"
               title="New list"
             />
+          </NativeList>
+        ) : null}
+        {savedId && sharedIn.length > 0 ? (
+          <NativeList accessibilityLabel="Lists" testID="place-shared-lists">
+            {sharedIn.map((list, index) => (
+              <NativeListRow
+                disabled={removeFromList.isPending}
+                key={list.id}
+                leading=<AppIcon name="trash" size={18} tintColor={colors.destructiveText} />
+                onPress={() =>
+                  confirmRemoval(`Remove ${place.name} from ${list.name}?`, () =>
+                    removeFromList.mutate(
+                      { listId: list.id, placeId: savedId },
+                      {
+                        onSuccess: onRemoved,
+                        onError: () => Alert.alert('Could not update this list'),
+                      },
+                    ),
+                  )
+                }
+                showDivider={index > 0}
+                testID={`place-remove-from-${list.id}`}
+                title={`Remove from ${list.name}`}
+              />
+            ))}
           </NativeList>
         ) : null}
         {place.address || hours ? (

@@ -1,6 +1,7 @@
 import { queryKeys, useApiClient } from '@hominem/rpc/react';
 import type {
   LogVisitInput,
+  MyVisitsOutput,
   PlaceCreateInput,
   PlaceDetailOutput,
   PlacesListOutput,
@@ -14,6 +15,7 @@ import {
   placeSchema,
   placesSchema,
   placeVisitsSchema,
+  visitHistorySchema,
   type PlaceLists,
 } from './places-schema';
 
@@ -63,6 +65,23 @@ export function usePlaceVisits(id: string | undefined) {
   });
 }
 
+/** The most the API returns. It has no way to ask for older visits than these. */
+export const VISIT_HISTORY_LIMIT = 100;
+
+export function useVisitHistory({ enabled }: { enabled: boolean }) {
+  const client = useApiClient();
+  return useQuery<MyVisitsOutput>({
+    queryKey: queryKeys.places.visitHistory,
+    enabled,
+    queryFn: async () => {
+      const response = await client.api.places.visits.$get({
+        query: { limit: String(VISIT_HISTORY_LIMIT) },
+      });
+      return visitHistorySchema.parse(await response.json());
+    },
+  });
+}
+
 export function useSavePlace() {
   const client = useApiClient();
   const queryClient = useQueryClient();
@@ -88,6 +107,22 @@ export function useDeletePlace() {
     onSuccess: (_, id) => {
       queryClient.removeQueries({ queryKey: queryKeys.places.detail(id) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.places.list });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.places.lists });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.places.allVisits });
+    },
+  });
+}
+
+/** Takes a place someone else saved out of a list that you can change. */
+export function useRemoveFromList() {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ listId, placeId }: { listId: string; placeId: string }) => {
+      await client.api.places[':id'].lists[':listId'].$delete({ param: { id: placeId, listId } });
+    },
+    // Not awaited, for the same reason as deleting a place.
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.places.lists });
     },
   });
@@ -137,28 +172,28 @@ export function useLogVisit(placeId: string) {
     mutationFn: async (input: LogVisitInput) => {
       await client.api.places[':id'].visits.$post({ param: { id: placeId }, json: input });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.places.visits(placeId) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.places.allVisits }),
   });
 }
 
-export function useUpdateVisit(placeId: string) {
+export function useUpdateVisit() {
   const client = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ input, visitId }: { input: UpdateVisitInput; visitId: string }) => {
       await client.api.places.visits[':visitId'].$patch({ param: { visitId }, json: input });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.places.visits(placeId) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.places.allVisits }),
   });
 }
 
-export function useDeleteVisit(placeId: string) {
+export function useDeleteVisit() {
   const client = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (visitId: string) => {
       await client.api.places.visits[':visitId'].$delete({ param: { visitId } });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.places.visits(placeId) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.places.allVisits }),
   });
 }
