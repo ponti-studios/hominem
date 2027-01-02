@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { redirectSystemPath } from '~/app/+native-intent';
+vi.mock('~/constants', () => ({ WEB_BASE_URL: 'https://web.hominem.localhost' }));
+
+const { redirectSystemPath } = await import('~/app/+native-intent');
 
 describe('native Time intents', () => {
   it('rewrites task deep links to the Tasks list route', () => {
