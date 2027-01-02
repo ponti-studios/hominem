@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native'
 
 import { hairline, useAppTheme, useStyles } from '~/components/theme';
 import { GroupLabel } from '~/components/ui/screen-kit';
+import { usePullToRefresh } from '~/hooks/use-pull-to-refresh';
 
 interface GroupedSection<T> {
   data: readonly T[];
@@ -22,7 +23,6 @@ export function GroupedList<T>({
   loadingMore = false,
   onEndReached,
   onRefresh,
-  refreshing,
   renderRow,
   sections,
   testID,
@@ -32,13 +32,13 @@ export function GroupedList<T>({
   keyOf: (item: T) => string;
   loadingMore?: boolean;
   onEndReached?: () => void;
-  onRefresh: () => void;
-  refreshing: boolean;
+  onRefresh: () => Promise<unknown>;
   renderRow: (item: T) => ReactNode;
   sections: readonly GroupedSection<T>[];
   testID: string;
 }) {
   const { mutedForeground } = useAppTheme().colors;
+  const pull = usePullToRefresh(onRefresh);
   const styles = useStyles((theme) => ({
     content: {
       flexGrow: 1,
@@ -96,11 +96,7 @@ export function GroupedList<T>({
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       onEndReached={onEndReached}
-      refreshControl=<RefreshControl
-        onRefresh={onRefresh}
-        refreshing={refreshing}
-        tintColor={mutedForeground}
-      />
+      refreshControl=<RefreshControl {...pull} tintColor={mutedForeground} />
       renderItem={({ item: cell }) =>
         cell.kind === 'title' ? (
           <View style={styles.title}>

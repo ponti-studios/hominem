@@ -17,6 +17,7 @@ export function DangerRow({
     <PressableRow
       accessibilityLabel={title}
       disabled={disabled}
+      align="center"
       justify="center"
       minHeight={52}
       onPress={onPress}

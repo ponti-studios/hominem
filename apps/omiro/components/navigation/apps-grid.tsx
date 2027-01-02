@@ -5,6 +5,7 @@ import { AppText } from '~/components/ui/app-text';
 import AppIcon, { type IconName } from '~/components/ui/icon';
 import { PressableScale } from '~/components/ui/pressable-scale';
 import {
+  COLLECTIONS_ROUTE,
   FINANCE_ROUTE,
   HEALTH_ROUTE,
   PLACES_ROUTE,
@@ -23,6 +24,7 @@ const APPS: readonly DrawerApp[] = [
   { icon: 'dollarsign.circle', id: 'finance', label: 'Finance', route: FINANCE_ROUTE },
   { icon: 'mappin.and.ellipse', id: 'places', label: 'Places', route: PLACES_ROUTE },
   { icon: 'heart', id: 'health', label: 'Health', route: HEALTH_ROUTE },
+  { icon: 'square.stack', id: 'collections', label: 'Collections', route: COLLECTIONS_ROUTE },
 ];
 
 /** Everything in Omiro besides chats and notes, four to a row at the top of the side drawer. */

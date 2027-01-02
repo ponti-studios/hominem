@@ -60,8 +60,8 @@ export function getCollectionAddRoute(id: string) {
   return `${getCollectionRoute(id)}/add`;
 }
 
-export function getAddToCollectionRoute(entityType: 'notes' | 'places', entityId: string) {
-  return `/(protected)/add-to-collection?entityType=${entityType}&entityId=${encodeURIComponent(entityId)}`;
+export function getAddNoteToCollectionRoute(noteId: string) {
+  return `/(protected)/add-to-collection?noteId=${encodeURIComponent(noteId)}`;
 }
 
 // Matching a UUID keeps web-only siblings such as /places/lists and /places/visits inert.

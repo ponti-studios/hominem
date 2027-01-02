@@ -50,7 +50,11 @@ import {
   clearResumeTarget,
   writeResumeTarget,
 } from '~/services/navigation/launch-state';
-import { getContentRoute, NEW_CHAT_ROUTE } from '~/services/navigation/routes';
+import {
+  getAddNoteToCollectionRoute,
+  getContentRoute,
+  NEW_CHAT_ROUTE,
+} from '~/services/navigation/routes';
 import { readChatNoteSeed } from '~/services/notes/chat-note-seed';
 import { useNoteDelete } from '~/services/notes/use-note-delete';
 import { useNoteQuery } from '~/services/notes/use-note-query';
@@ -451,6 +455,7 @@ function NoteActionsMenu({
   isPinned,
   isStartingChat,
   onClose,
+  onCollect,
   onDeleteNote,
   onExportPdf,
   onStartChat,
@@ -461,6 +466,7 @@ function NoteActionsMenu({
   isPinned: boolean;
   isStartingChat: boolean;
   onClose: () => void;
+  onCollect: () => void;
   onDeleteNote: () => void;
   onExportPdf: () => void;
   onStartChat: () => void;
@@ -495,6 +501,12 @@ function NoteActionsMenu({
               onPress: onStartChat,
             },
             {
+              key: 'collect',
+              icon: 'square.stack',
+              label: t.notes.editor.addToCollection,
+              onPress: onCollect,
+            },
+            {
               key: 'export-pdf',
               icon: 'square.and.arrow.up',
               label: t.notes.editor.exportPdf,
@@ -523,6 +535,7 @@ function NoteEditorHeader({
   isPreviewing,
   isStartingChat,
   onCloseActions,
+  onCollect,
   onDeleteNote,
   onExportPdf,
   onOpenActions,
@@ -539,6 +552,7 @@ function NoteEditorHeader({
   isPreviewing: boolean;
   isStartingChat: boolean;
   onCloseActions: () => void;
+  onCollect: () => void;
   onDeleteNote: () => void;
   onExportPdf: () => void;
   onOpenActions: () => void;
@@ -588,6 +602,7 @@ function NoteEditorHeader({
         isPinned={isPinned}
         isStartingChat={isStartingChat}
         onClose={onCloseActions}
+        onCollect={onCollect}
         onDeleteNote={onDeleteNote}
         onExportPdf={onExportPdf}
         onStartChat={onStartChat}
@@ -1226,6 +1241,7 @@ function NoteEditorBody({
         isPreviewing={isPreviewing}
         isStartingChat={isStartingChat}
         onCloseActions={() => setShowActionsMenu(false)}
+        onCollect={() => router.push(getAddNoteToCollectionRoute(note.id))}
         onDeleteNote={onDeleteNote}
         onExportPdf={() => {
           shareNoteAsPdf(store.get().title, store.get().content).catch(() =>

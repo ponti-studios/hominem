@@ -92,6 +92,8 @@ export const queryKeys = {
   collections: {
     all: ['collections'] as const,
     detail: (id: string) => ['collections', id] as const,
+    pages: ['collections', 'pages'] as const,
+    membership: ['collections', 'membership'] as const,
   },
 
   collaborationInvites: {

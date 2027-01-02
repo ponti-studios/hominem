@@ -1,0 +1,212 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-tasks
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-tasks
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: task-composer-input
+      timeoutMs: 15000
+  - await:
+      idle: true
+  - echo: Add a task, then find it under All tasks
+  - tap:
+      id: task-composer-input
+  - tool: keyboard
+    args:
+      text: add argent picnic tomorrow
+      delayMs: 120
+  - tap:
+      id: task-composer-submit
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: task-reply-Okay
+      timeoutMs: 30000
+  - await:
+      idle: true
+  - tap:
+      id: task-reply-Okay
+  - await:
+      idle: true
+  - tap:
+      id: tasks-all
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: all-tasks-open
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Argent picnic, ' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: task-title
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - echo: Move the deadline to today and give it a slot
+  - tap:
+      id: task-due
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: task-due-today
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: task-due-today
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Due, Today
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: task-schedule
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: task-schedule-tomorrow
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: task-schedule-tomorrow
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: task-schedule-start
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: task-length-30
+  - await:
+      idle: true
+  - tap:
+      id: task-schedule
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: task-schedule-start
+      timeoutMs: 10000
+  - echo: Priority from the system sheet
+  - tap:
+      id: task-priority
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: High
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^High$' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Priority, High
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - echo: A subtask, finished
+  - scroll-to:
+      target:
+        id: subtask-input
+  - await:
+      idle: true
+  - tap:
+      id: subtask-input
+  - tool: keyboard
+    args:
+      text: Bring plates
+      delayMs: 120
+  - tool: keyboard
+    args:
+      key: enter
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Bring plates
+      timeoutMs: 10000
+  - tool: keyboard
+    args:
+      key: enter
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Mark complete, Bring plates$' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Mark incomplete, Bring plates
+      timeoutMs: 10000
+  - echo: Delete it all
+  - scroll-to:
+      target:
+        id: task-delete
+  - await:
+      idle: true
+  - tap:
+      id: task-delete
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: 'Delete this task?'
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Delete$' }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: task-title
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Argent picnic
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: all-tasks-done
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Bring plates
+      timeoutMs: 10000

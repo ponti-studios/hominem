@@ -48,6 +48,7 @@ import IndentDecrease from 'lucide-react-native/icons/indent-decrease';
 import IndentIncrease from 'lucide-react-native/icons/indent-increase';
 import Info from 'lucide-react-native/icons/info';
 import Italic from 'lucide-react-native/icons/italic';
+import Layers from 'lucide-react-native/icons/layers';
 import List from 'lucide-react-native/icons/list';
 import ListChecks from 'lucide-react-native/icons/list-checks';
 import ListOrdered from 'lucide-react-native/icons/list-ordered';
@@ -187,6 +188,7 @@ export const iconMap = {
   'speaker.wave.2': Volume2,
   'square.and.arrow.up': Share,
   'square.and.pencil': SquarePen,
+  'square.stack': Layers,
   'stop.fill': Square,
   strikethrough: Strikethrough,
   'sun.max': Sun,

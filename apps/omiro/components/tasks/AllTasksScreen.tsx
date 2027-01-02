@@ -25,7 +25,7 @@ const keyOf = (task: TaskListItem) => task.id;
 
 /** Every task there is, which Today leaves out on purpose. */
 export function AllTasksScreen() {
-  const { data, isError, isPending, isRefetching, refetch } = useTasksQuery();
+  const { data, isError, isPending, refetch } = useTasksQuery();
   const complete = useTaskComplete();
   const [view, setView] = useState<TasksView>('open');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -43,16 +43,13 @@ export function AllTasksScreen() {
         : [{ data: getDoneTasks(tasks), key: 'done' }],
     [tasks, view],
   );
-  const refresh = () => {
-    void refetch();
-  };
 
   return (
     <>
       <GroupedList
         empty={
           isPending || isError ? (
-            <ScreenStatus error={isError} onRetry={refresh} title="Tasks unavailable" />
+            <ScreenStatus error={isError} onRetry={refetch} title="Tasks unavailable" />
           ) : (
             <EmptyState
               icon="checkmark.circle"
@@ -66,8 +63,7 @@ export function AllTasksScreen() {
           </View>
         }
         keyOf={keyOf}
-        onRefresh={refresh}
-        refreshing={isRefetching}
+        onRefresh={refetch}
         renderRow={(task) => (
           <TaskRow
             grouped

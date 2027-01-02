@@ -63,3 +63,13 @@ list_id="$(api "$API_URL/api/lists" | jq -r '[.[] | select(.name == "Rome trip")
 [[ -n "$list_id" ]] || list_id="$(api -X POST "$API_URL/api/lists" -d '{"name":"Rome trip"}' | jq -r '.id')"
 api -X POST "$API_URL/api/lists/$list_id/invites" -d "{\"invitedUserEmail\":\"$invitee\"}" >/dev/null
 echo 'seed: shared a list with the e2e user'
+
+# The same person shares a collection. Removing the e2e user first turns an accepted invite back into one
+# that waits for an answer.
+collection_id="$(api "$API_URL/api/collections" | jq -r '[.collections[] | select(.name == "Rome shelf")][0].id // empty')"
+[[ -n "$collection_id" ]] ||
+  collection_id="$(api -X POST "$API_URL/api/collections" -d '{"name":"Rome shelf"}' | jq -r '.collection.id')"
+member_id="$(api "$API_URL/api/collections/$collection_id" | jq -r --arg email "$invitee" '[.members[] | select(.userEmail == $email)][0].id // empty')"
+[[ -z "$member_id" ]] || api -X DELETE "$API_URL/api/collections/$collection_id/members/$member_id" >/dev/null
+api -X POST "$API_URL/api/collections/$collection_id/members" -d "{\"email\":\"$invitee\",\"role\":\"viewer\"}" >/dev/null
+echo 'seed: shared a collection with the e2e user'
