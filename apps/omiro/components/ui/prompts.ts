@@ -90,3 +90,37 @@ export function showActions(actions: readonly SheetAction[], title?: string) {
     (index) => actions[index]?.onPress(),
   );
 }
+
+/** A prompt with one button for each thing that can be done with the typed text. */
+export function promptWithChoices(
+  title: string,
+  choices: readonly { label: string; onValue: (value: string) => void }[],
+  { keyboard, message, value }: PromptOptions = {},
+) {
+  Alert.prompt(
+    title,
+    message,
+    [
+      { text: 'Cancel', style: 'cancel' },
+      ...choices.map(({ label, onValue }) => ({
+        text: label,
+        onPress: (typed?: string) => {
+          const trimmed = typed?.trim();
+          if (trimmed) {
+            onValue(trimmed);
+          }
+        },
+      })),
+    ],
+    'plain-text',
+    value,
+    keyboard,
+  );
+}
+
+export const prompt = (
+  title: string,
+  action: string,
+  onValue: (value: string) => void,
+  options?: PromptOptions,
+) => promptForText(title, action, onValue, options);

@@ -11,6 +11,7 @@ import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
 import { PressableRow } from '~/components/ui/pressable-row';
+import { confirmRemoval } from '~/components/ui/prompts';
 import { TextField } from '~/components/ui/text-field';
 import {
   useDeleteVisit,
@@ -20,7 +21,6 @@ import {
 } from '~/services/places/use-places';
 
 import { formatRating, formatVisitDay, toDayInput, visitDayToLocal } from './places-format';
-import { confirmRemoval } from './prompts';
 
 const STARS = [1, 2, 3, 4, 5];
 

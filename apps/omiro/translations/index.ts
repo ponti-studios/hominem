@@ -76,6 +76,7 @@ const t = {
       missingNoteTitle: 'Note unavailable',
       missingNoteMessage: 'This note may have been deleted or is no longer available.',
       startChat: 'Start chat',
+      addToCollection: 'Add to collection',
       exportPdf: 'Export as PDF',
       exportPdfFailed: 'Could not export this note',
       startChatMessage: "Let's talk about this note.",

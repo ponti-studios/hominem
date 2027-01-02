@@ -33,9 +33,11 @@ export function createRpcTaskSyncApi(client: HonoClient): TaskSyncApi {
       await assertOk(response);
       return response.json();
     },
-    create: async (id, fields) => {
+    create: async (id, fields, parentTaskId) => {
       await assertOk(
-        await client.api.tasks.$post({ json: { id, artifactType: 'task', ...fields } }),
+        await client.api.tasks.$post({
+          json: { id, artifactType: 'task', parentTaskId, ...fields },
+        }),
       );
     },
     update: async (id, fields) => {

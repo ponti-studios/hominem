@@ -11,6 +11,7 @@ import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
+import { confirmRemoval } from '~/components/ui/prompts';
 import { LookAround, type MapCoordinate } from '~/modules/omiro-maps';
 import type { PlaceLists } from '~/services/places/places-schema';
 import { useDeletePlace, useSavePlace, useSetPlaceInList } from '~/services/places/use-places';
@@ -19,7 +20,6 @@ import { ActionTile } from './ActionTile';
 import { formatRating, phoneUrl, placePhotoUrl, webUrl } from './places-format';
 import type { MapPlace } from './places-model';
 import { PlaceVisits } from './PlaceVisits';
-import { confirmRemoval } from './prompts';
 
 function openUrl(url: string) {
   void Linking.openURL(url).catch(() => Alert.alert('Could not open this link'));

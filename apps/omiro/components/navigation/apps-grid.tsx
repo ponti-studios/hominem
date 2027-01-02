@@ -6,6 +6,7 @@ import AppIcon, { type IconName } from '~/components/ui/icon';
 import { PressableScale } from '~/components/ui/pressable-scale';
 import {
   CAREER_ROUTE,
+  COLLECTIONS_ROUTE,
   FINANCE_ROUTE,
   HEALTH_ROUTE,
   PLACES_ROUTE,
@@ -25,9 +26,10 @@ const APPS: readonly DrawerApp[] = [
   { icon: 'mappin.and.ellipse', id: 'places', label: 'Places', route: PLACES_ROUTE },
   { icon: 'heart', id: 'health', label: 'Health', route: HEALTH_ROUTE },
   { icon: 'briefcase', id: 'career', label: 'Career', route: CAREER_ROUTE },
+  { icon: 'square.stack', id: 'collections', label: 'Collections', route: COLLECTIONS_ROUTE },
 ];
 
-/** Everything in Omiro besides chats and notes, four to a row at the top of the side drawer. */
+/** Everything in Omiro besides chats and notes, in rows of four at the top of the side drawer. */
 export function AppsGrid({ onOpen }: { onOpen: (route: string) => void }) {
   const { foreground } = useAppTheme().colors;
   const styles = useStyles((theme) => ({

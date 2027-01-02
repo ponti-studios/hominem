@@ -163,3 +163,13 @@ SQL
   api -X POST "$API_URL/api/finance/runway/settings/currency" -d '{"currencyCode":"USD"}' >/dev/null
   echo 'seed: added finance accounts and six months of transactions'
 fi
+
+# The same person shares a collection. Removing the e2e user first turns an accepted invite back into one
+# that waits for an answer.
+collection_id="$(api "$API_URL/api/collections" | jq -r '[.collections[] | select(.name == "Rome shelf")][0].id // empty')"
+[[ -n "$collection_id" ]] ||
+  collection_id="$(api -X POST "$API_URL/api/collections" -d '{"name":"Rome shelf"}' | jq -r '.collection.id')"
+member_id="$(api "$API_URL/api/collections/$collection_id" | jq -r --arg email "$invitee" '[.members[] | select(.userEmail == $email)][0].id // empty')"
+[[ -z "$member_id" ]] || api -X DELETE "$API_URL/api/collections/$collection_id/members/$member_id" >/dev/null
+api -X POST "$API_URL/api/collections/$collection_id/members" -d "{\"email\":\"$invitee\",\"role\":\"viewer\"}" >/dev/null
+echo 'seed: shared a collection with the e2e user'

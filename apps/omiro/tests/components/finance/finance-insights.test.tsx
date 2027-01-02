@@ -42,7 +42,7 @@ vi.mock('expo-router', () => ({
   useRouter: () => ({ back: mocks.back, push: mocks.push }),
 }));
 vi.mock('react-native', async () =>
-  (await import('../../mocks/react-native')).reactNativeMock(mocks),
+  (await import('../../mocks/react-native')).reactNativeSystemMock(mocks),
 );
 vi.mock(
   'react-native-gesture-handler',

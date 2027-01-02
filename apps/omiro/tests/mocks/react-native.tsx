@@ -1,16 +1,22 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, type ReactElement, type ReactNode } from 'react';
+import { vi } from 'vitest';
+
+/** What the system dialogs were asked to show, so a test can press their buttons. */
+export const dialogs = { actionSheet: vi.fn(), alert: vi.fn(), prompt: vi.fn() };
+
+/** How wide everything that measures itself is told it is. */
+export const LAYOUT_WIDTH = 310;
 
 interface BoxProps {
   accessibilityLabel?: string;
   accessibilityValue?: { text: string };
-  children?: ReactNode;
+  children?: ReactNode | ((state: { pressed: boolean }) => ReactNode);
   onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
+  onBlur?: () => void;
+  onFocus?: () => void;
   onLayout?: (event: { nativeEvent: { layout: { width: number } } }) => void;
   testID?: string;
 }
-
-/** How wide everything that measures itself is told it is. */
-export const LAYOUT_WIDTH = 310;
 
 /** Keys stand in for VoiceOver swipes on an adjustable: up for increment, anything else back. */
 const Box = ({
@@ -18,6 +24,8 @@ const Box = ({
   accessibilityValue,
   children,
   onAccessibilityAction,
+  onBlur,
+  onFocus,
   onLayout,
   testID,
 }: BoxProps) => {
@@ -28,83 +36,193 @@ const Box = ({
       aria-label={accessibilityLabel}
       aria-valuetext={accessibilityValue?.text}
       data-testid={testID}
+      onBlur={onBlur}
+      onFocus={onFocus}
       onKeyDown={({ key }) =>
         onAccessibilityAction?.({
           nativeEvent: { actionName: key === 'ArrowUp' ? 'increment' : 'decrement' },
         })
       }
     >
-      {children}
+      {typeof children === 'function' ? children({ pressed: false }) : children}
     </div>
   );
 };
 
-interface InputProps {
-  onChangeText: (text: string) => void;
+interface PressableProps extends BoxProps {
+  accessibilityState?: { checked?: boolean; expanded?: boolean; selected?: boolean };
+  disabled?: boolean;
+  label?: string;
+  onPress?: () => void;
+}
+
+const Pressable = ({
+  accessibilityLabel,
+  accessibilityState,
+  children,
+  disabled,
+  label,
+  onPress,
+  testID,
+}: PressableProps) => (
+  <button
+    aria-expanded={accessibilityState?.expanded}
+    aria-label={accessibilityLabel}
+    aria-pressed={accessibilityState?.checked ?? accessibilityState?.selected}
+    data-testid={testID}
+    disabled={disabled}
+    onClick={onPress}
+  >
+    {label}
+    {typeof children === 'function' ? children({ pressed: false }) : children}
+  </button>
+);
+
+interface FlatListProps<T> {
+  ListEmptyComponent?: ReactElement;
+  ListFooterComponent?: ReactElement;
+  ListHeaderComponent?: ReactElement;
+  data: T[];
+  keyExtractor?: (item: T, index: number) => string;
+  onEndReached?: () => void;
+  refreshControl?: ReactElement;
+  renderItem: (row: { index: number; item: T }) => ReactNode;
+  testID?: string;
+}
+
+function FlatList<T>({
+  ListEmptyComponent,
+  ListFooterComponent,
+  ListHeaderComponent,
+  data,
+  keyExtractor,
+  onEndReached,
+  refreshControl,
+  renderItem,
+  testID,
+}: FlatListProps<T>) {
+  return (
+    <div data-testid={testID} onScroll={onEndReached}>
+      {refreshControl}
+      {ListHeaderComponent}
+      {data.length === 0 ? ListEmptyComponent : null}
+      {data.map((item, index) => (
+        <div key={keyExtractor ? keyExtractor(item, index) : index}>
+          {renderItem({ index, item })}
+        </div>
+      ))}
+      {ListFooterComponent}
+    </div>
+  );
+}
+
+const Switch = ({
+  disabled,
+  onValueChange,
+  testID,
+  value,
+}: {
+  disabled?: boolean;
+  onValueChange: (value: boolean) => void;
   testID: string;
+  value: boolean;
+}) => (
+  <input
+    checked={value}
+    data-testid={testID}
+    disabled={disabled}
+    onChange={(event) => onValueChange(event.target.checked)}
+    type="checkbox"
+  />
+);
+
+/** What the kit's rows and sheets need of React Native, as plain elements. */
+export function reactNativeSystemMock(system: { alert: unknown; prompt: unknown; sheet: unknown }) {
+  return {
+    ...reactNativeMock,
+    ActionSheetIOS: { showActionSheetWithOptions: system.sheet },
+    Alert: { alert: system.alert, prompt: system.prompt },
+    RefreshControl: () => null,
+    StyleSheet: { absoluteFill: {}, create: <T,>(styles: T) => styles, hairlineWidth: 1 },
+    TextInput: Input,
+    useWindowDimensions: () => ({ height: 800, width: 390 }),
+  };
+}
+
+export const reactNativeMock = {
+  ActionSheetIOS: { showActionSheetWithOptions: dialogs.actionSheet },
+  ActivityIndicator: () => <div data-testid="spinner" />,
+  Alert: { alert: dialogs.alert, prompt: dialogs.prompt },
+  FlatList,
+  Keyboard: { dismiss: vi.fn() },
+  Modal: ({ children, visible }: { children: ReactNode; visible: boolean }) =>
+    visible ? <div>{children}</div> : null,
+  Pressable,
+  RefreshControl: ({ onRefresh }: { onRefresh: () => void }) => (
+    <button data-testid="pull-to-refresh" onClick={onRefresh} />
+  ),
+  ScrollView: ({ children, refreshControl, testID }: BoxProps & { refreshControl?: ReactNode }) => (
+    <Box testID={testID}>
+      {refreshControl}
+      {children}
+    </Box>
+  ),
+  StyleSheet: { absoluteFill: {}, create: <T,>(styles: T) => styles, hairlineWidth: 1 },
+  Switch,
+  Text: Box,
+  View: Box,
+};
+
+interface InputProps {
+  onChangeText?: (text: string) => void;
+  testID?: string;
   value: string;
 }
 
 const Input = ({ onChangeText, testID, value }: InputProps) => (
   <input
     data-testid={testID}
-    onChange={(event) => onChangeText(event.target.value)}
+    onChange={(event) => onChangeText?.(event.target.value)}
     value={value}
   />
 );
 
-const Press = ({
-  accessibilityLabel,
-  children,
-  disabled,
-  label,
-  onPress,
-  testID,
-}: BoxProps & { disabled?: boolean; label?: string; onPress?: () => void }) => (
-  <button
-    aria-label={accessibilityLabel}
-    data-testid={testID}
-    disabled={disabled}
-    onClick={onPress}
-  >
-    {label}
-    {children}
-  </button>
-);
+export const textFieldMock = {
+  TextField: ({
+    accessibilityLabel,
+    maxLength,
+    onBlur,
+    onChangeText,
+    onSubmitEditing,
+    placeholder,
+    testID,
+    value,
+  }: Omit<InputProps, 'testID'> & {
+    accessibilityLabel?: string;
+    maxLength?: number;
+    onBlur?: () => void;
+    onSubmitEditing?: () => void;
+    placeholder?: string;
+    testID?: string;
+  }) => (
+    <input
+      aria-label={accessibilityLabel}
+      data-testid={testID}
+      maxLength={maxLength}
+      onBlur={onBlur}
+      onChange={(event) => onChangeText?.(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          onSubmitEditing?.();
+        }
+      }}
+      placeholder={placeholder}
+      value={value}
+    />
+  ),
+};
 
-/** What the kit's rows and sheets need of React Native, as plain elements. */
-export function reactNativeMock(system: { alert: unknown; prompt: unknown; sheet: unknown }) {
-  return {
-    ActionSheetIOS: { showActionSheetWithOptions: system.sheet },
-    ActivityIndicator: () => <div data-testid="spinner" />,
-    Alert: { alert: system.alert, prompt: system.prompt },
-    FlatList: <T,>({
-      data,
-      renderItem,
-    }: {
-      data: T[];
-      renderItem: (row: { item: T }) => ReactNode;
-    }) => (
-      <div>
-        {data.map((item, index) => (
-          <div key={index}>{renderItem({ item })}</div>
-        ))}
-      </div>
-    ),
-    Pressable: Press,
-    RefreshControl: () => null,
-    ScrollView: ({ refreshControl, ...props }: BoxProps & { refreshControl?: ReactNode }) => (
-      <Box {...props} />
-    ),
-    StyleSheet: { absoluteFill: {}, create: <T,>(styles: T) => styles, hairlineWidth: 1 },
-    TextInput: Input,
-    useWindowDimensions: () => ({ height: 800, width: 390 }),
-    View: Box,
-  };
-}
-
-export const textFieldMock = { TextField: Input };
-export const pressMock = Press;
+export const pressMock = Pressable;
 export const bottomSheetMock = {
   BottomSheet: ({ children, testID, visible }: BoxProps & { visible: boolean }) =>
     visible ? <div data-testid={testID}>{children}</div> : null,

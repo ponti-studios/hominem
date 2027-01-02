@@ -136,6 +136,18 @@ function ProtectedShell() {
                       options={{ headerShown: false, gestureEnabled: false }}
                     />
                     <Stack.Screen
+                      name="collections"
+                      options={{ headerShown: false, gestureEnabled: false }}
+                    />
+                    <Stack.Screen
+                      name="add-to-collection"
+                      options={{
+                        presentation: 'formSheet',
+                        sheetGrabberVisible: true,
+                        title: 'Add to collection',
+                      }}
+                    />
+                    <Stack.Screen
                       name="time/[source]/[id]"
                       options={{
                         contentStyle: { backgroundColor: background },

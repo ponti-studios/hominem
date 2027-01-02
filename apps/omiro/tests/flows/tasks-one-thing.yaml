@@ -14,28 +14,21 @@ appId: com.pontistudios.hakumi.dev
     timeout: 2000
 - takeScreenshot: tasks-one-thing-top
 
-# When anything is carried over, its rows show without a tap. The first one
-# opens the detail sheet, whose Move button opens the day picker.
+# When anything is carried over, its rows show without a tap, each with a Move button that opens
+# the day picker.
 - runFlow:
     when:
-      visible: '(?i)carried over'
+      visible:
+        id: 'carried-move-.*'
     commands:
       - tapOn:
-          point: 50%, 38%
+          id: 'carried-move-.*'
+          index: 0
+      - waitForAnimationToEnd:
+          timeout: 1500
+      - takeScreenshot: tasks-one-thing-detail-move
+      - tapOn:
+          id: 'move-tomorrow'
       - waitForAnimationToEnd:
           timeout: 2000
-      - runFlow:
-          when:
-            visible:
-              id: 'task-move'
-          commands:
-            - takeScreenshot: tasks-one-thing-detail-move
-            - tapOn:
-                id: 'task-move'
-            - waitForAnimationToEnd:
-                timeout: 1500
-            - tapOn:
-                id: 'move-tomorrow'
-            - waitForAnimationToEnd:
-                timeout: 2000
-            - takeScreenshot: tasks-one-thing-moved
+      - takeScreenshot: tasks-one-thing-moved

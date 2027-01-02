@@ -18,6 +18,7 @@ export const NEW_NOTE_ROUTE = '/(protected)/notes/new';
 export const CHAT_ROUTE = '/(protected)/(tabs)/chat';
 export const NOTES_ROUTE = '/(protected)/(tabs)/notes';
 export const TASKS_ROUTE = '/(protected)/(tabs)/tasks';
+export const ALL_TASKS_ROUTE = '/(protected)/(tabs)/tasks/all';
 export const SETTINGS_ROUTE = '/(protected)/settings';
 export const ARCHIVED_CHATS_ROUTE = '/(protected)/chats/archived';
 
@@ -52,6 +53,7 @@ export const CAREER_SKILLS_ROUTE = '/(protected)/career/skills';
 export const CAREER_TESTIMONIALS_ROUTE = '/(protected)/career/testimonials';
 export const CAREER_NEW_APPLICATION_ROUTE = '/(protected)/career/applications/new';
 export const CAREER_RESUME_ROUTE = '/(protected)/career/resume';
+export const COLLECTIONS_ROUTE = '/(protected)/collections';
 
 export function getHealthSymptomRoute(id: string) {
   return `/(protected)/health/symptoms/${encodeURIComponent(id)}`;
@@ -126,6 +128,22 @@ export function getFinanceNewTransactionRoute(accountId?: string) {
 
 export function getPlaceRoute(id: string) {
   return `/(protected)/places/${encodeURIComponent(id)}`;
+}
+
+export function getCollectionRoute(id: string) {
+  return `${COLLECTIONS_ROUTE}/${encodeURIComponent(id)}`;
+}
+
+export function getCollectionDetailsRoute(id: string) {
+  return `${getCollectionRoute(id)}/details`;
+}
+
+export function getCollectionAddRoute(id: string) {
+  return `${getCollectionRoute(id)}/add`;
+}
+
+export function getAddNoteToCollectionRoute(noteId: string) {
+  return `/(protected)/add-to-collection?noteId=${encodeURIComponent(noteId)}`;
 }
 
 // Matching a UUID keeps web-only siblings such as /places/lists and /places/visits inert.

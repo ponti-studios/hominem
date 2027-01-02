@@ -1,0 +1,165 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-collections
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-collections
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: collections-new
+      timeoutMs: 15000
+  - await:
+      idle: true
+  - echo: Make a collection from its name
+  - tap:
+      id: collections-new
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: New collection
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tool: keyboard
+    args:
+      text: Argent shelf
+      delayMs: 120
+  - tap:
+      text: { matches: '^Create$' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: collection-add
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Nothing here yet
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - echo: Put a note in it
+  - tap:
+      id: collection-add
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: collection-add-search
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: collection-add-search
+  - tool: keyboard
+    args:
+      text: Shopping
+      delayMs: 120
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Shopping list
+      timeoutMs: 10000
+  - tool: keyboard
+    args:
+      key: enter
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Shopping list$' }
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^(Back|Argent shelf)$' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Shopping list, Note
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - echo: Describe it, then look again
+  - tap:
+      id: collection-details
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: collection-description-input
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: collection-description-input
+  - tool: keyboard
+    args:
+      text: For the flat
+      delayMs: 120
+  - tap:
+      id: collection-name
+  - tool: keyboard
+    args:
+      key: enter
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^(Back|Argent shelf)$' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: For the flat
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - echo: Delete it
+  - tap:
+      id: collection-details
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: collection-delete
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: collection-delete
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Delete Argent shelf?
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Delete$' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: collections-new
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Argent shelf
+      timeoutMs: 10000

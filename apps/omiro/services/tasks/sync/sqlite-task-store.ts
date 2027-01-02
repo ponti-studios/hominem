@@ -1,4 +1,6 @@
-import type { ServerTaskFields, StoredTask } from './task-mapping';
+import { z } from 'zod';
+
+import { toPriority, type StoredTask } from './task-mapping';
 import type { OutboxOp, OutboxPayload, TaskStore } from './task-store';
 
 export type SqlValue = string | number | null;
@@ -11,7 +13,7 @@ export interface SqliteDriver {
   all(sql: string, params?: SqlValue[]): SqlRow[];
 }
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 function text(row: SqlRow, key: string): string {
   const value = row[key];
@@ -30,70 +32,50 @@ function toTask(row: SqlRow): StoredTask {
     notes: nullableText(row, 'notes'),
     status: text(row, 'status') === 'completed' ? 'completed' : 'pending',
     completedAt: nullableText(row, 'completed_at'),
-    priority: 'none',
+    priority: toPriority(row['priority']),
     startAt: nullableText(row, 'start_at'),
+    endAt: nullableText(row, 'end_at'),
+    durationMinutes: typeof row['duration_minutes'] === 'number' ? row['duration_minutes'] : null,
     dueAt: nullableText(row, 'due_at'),
     location: nullableText(row, 'location'),
-    listTitle: null,
+    parentTaskId: nullableText(row, 'parent_task_id'),
     createdAt: nullableText(row, 'created_at'),
     updatedAt: nullableText(row, 'updated_at'),
     deletedAt: nullableText(row, 'deleted_at'),
   };
 }
 
-function readFields(value: object): Partial<ServerTaskFields> {
-  const fields: Partial<ServerTaskFields> = {};
-  const title: unknown = Reflect.get(value, 'title');
-  if (typeof title === 'string') {
-    fields.title = title;
-  }
-  const nullable = [
-    'description',
-    'dueAt',
-    'scheduledStartAt',
-    'scheduledEndAt',
-    'location',
-  ] as const;
-  for (const key of nullable) {
-    const field: unknown = Reflect.get(value, key);
-    if (typeof field === 'string' || field === null) {
-      fields[key] = field;
-    }
-  }
-  return fields;
-}
+const nullableString = z.string().nullable();
+const serverFieldsSchema = z.object({
+  title: z.string(),
+  description: nullableString,
+  priority: z.enum(['high', 'medium', 'low']),
+  dueAt: nullableString,
+  scheduledStartAt: nullableString,
+  scheduledEndAt: nullableString,
+  durationMinutes: z.number().nullable(),
+  location: nullableString,
+});
+
+// An edit made before an app update is still in the queue after it, so what older versions did not
+// write has a default.
+const payloadSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('create'),
+    fields: serverFieldsSchema.extend({
+      priority: serverFieldsSchema.shape.priority.default('medium'),
+      durationMinutes: serverFieldsSchema.shape.durationMinutes.default(null),
+    }),
+    parentTaskId: z.string().nullable().default(null),
+  }),
+  z.object({ kind: z.literal('update'), fields: serverFieldsSchema.partial() }),
+  z.object({ kind: z.literal('complete'), completed: z.boolean() }),
+  z.object({ kind: z.literal('delete') }),
+]);
 
 function parsePayload(raw: string): OutboxPayload | null {
   try {
-    const value: unknown = JSON.parse(raw);
-    if (typeof value !== 'object' || value === null) {
-      return null;
-    }
-    const kind: unknown = Reflect.get(value, 'kind');
-    const fieldsValue: unknown = Reflect.get(value, 'fields');
-    const fields =
-      typeof fieldsValue === 'object' && fieldsValue !== null ? readFields(fieldsValue) : null;
-    if (kind === 'update' && fields) {
-      return { kind, fields };
-    }
-    if (kind === 'create' && fields && typeof fields.title === 'string') {
-      return {
-        kind,
-        fields: {
-          title: fields.title,
-          description: fields.description ?? null,
-          dueAt: fields.dueAt ?? null,
-          scheduledStartAt: fields.scheduledStartAt ?? null,
-          scheduledEndAt: fields.scheduledEndAt ?? null,
-          location: fields.location ?? null,
-        },
-      };
-    }
-    const completed: unknown = Reflect.get(value, 'completed');
-    if (kind === 'complete' && typeof completed === 'boolean') {
-      return { kind, completed };
-    }
-    return kind === 'delete' ? { kind } : null;
+    return payloadSchema.safeParse(JSON.parse(raw)).data ?? null;
   } catch {
     return null;
   }
@@ -117,39 +99,53 @@ function toOp(row: SqlRow): OutboxOp | null {
 
 function migrate(db: SqliteDriver) {
   const [versionRow] = db.all('PRAGMA user_version');
-  const version = versionRow?.['user_version'];
-  if (typeof version === 'number' && version >= SCHEMA_VERSION) {
+  const version = Number(versionRow?.['user_version'] ?? 0);
+  if (version >= SCHEMA_VERSION) {
     return;
   }
+  if (version < 1) {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS tasks (
+        id TEXT PRIMARY KEY NOT NULL,
+        title TEXT NOT NULL,
+        notes TEXT,
+        status TEXT NOT NULL,
+        completed_at TEXT,
+        start_at TEXT,
+        due_at TEXT,
+        location TEXT,
+        created_at TEXT,
+        updated_at TEXT,
+        deleted_at TEXT
+      );
+      CREATE INDEX IF NOT EXISTS tasks_due_idx ON tasks (due_at);
+      CREATE TABLE IF NOT EXISTS outbox (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        task_id TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',
+        failed_reason TEXT
+      );
+      CREATE TABLE IF NOT EXISTS meta (
+        key TEXT PRIMARY KEY NOT NULL,
+        value TEXT
+      );
+    `);
+  }
+  // Version 1 kept a slot's end in due_at. Dropping the cursor pulls every task again, which fills in
+  // the new columns and the real deadlines.
   db.exec(`
-    CREATE TABLE IF NOT EXISTS tasks (
-      id TEXT PRIMARY KEY NOT NULL,
-      title TEXT NOT NULL,
-      notes TEXT,
-      status TEXT NOT NULL,
-      completed_at TEXT,
-      start_at TEXT,
-      due_at TEXT,
-      location TEXT,
-      created_at TEXT,
-      updated_at TEXT,
-      deleted_at TEXT
-    );
-    CREATE INDEX IF NOT EXISTS tasks_due_idx ON tasks (due_at);
-    CREATE TABLE IF NOT EXISTS outbox (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      task_id TEXT NOT NULL,
-      payload TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'pending',
-      failed_reason TEXT
-    );
-    CREATE TABLE IF NOT EXISTS meta (
-      key TEXT PRIMARY KEY NOT NULL,
-      value TEXT
-    );
+    BEGIN;
+    ALTER TABLE tasks ADD COLUMN end_at TEXT;
+    ALTER TABLE tasks ADD COLUMN duration_minutes INTEGER;
+    ALTER TABLE tasks ADD COLUMN priority TEXT;
+    ALTER TABLE tasks ADD COLUMN parent_task_id TEXT;
+    UPDATE tasks SET end_at = due_at WHERE start_at IS NOT NULL;
+    DELETE FROM meta WHERE key = 'cursor';
+    PRAGMA user_version = ${SCHEMA_VERSION};
+    COMMIT;
   `);
-  db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
 }
 
 export function createSqliteTaskStore(db: SqliteDriver): TaskStore {
@@ -169,17 +165,22 @@ export function createSqliteTaskStore(db: SqliteDriver): TaskStore {
     putTask: (task) => {
       db.run(
         `INSERT OR REPLACE INTO tasks
-          (id, title, notes, status, completed_at, start_at, due_at, location, created_at, updated_at, deleted_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          (id, title, notes, status, completed_at, priority, start_at, end_at, duration_minutes,
+           due_at, location, parent_task_id, created_at, updated_at, deleted_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           task.id,
           task.title,
           task.notes,
           task.status,
           task.completedAt,
+          task.priority,
           task.startAt,
+          task.endAt,
+          task.durationMinutes,
           task.dueAt,
           task.location,
+          task.parentTaskId,
           task.createdAt,
           task.updatedAt,
           task.deletedAt,
@@ -187,7 +188,7 @@ export function createSqliteTaskStore(db: SqliteDriver): TaskStore {
       );
     },
     removeTask: (id) => {
-      db.run('DELETE FROM tasks WHERE id = ?', [id]);
+      db.run('DELETE FROM tasks WHERE id = ? OR parent_task_id = ?', [id, id]);
     },
 
     getCursor: () => {

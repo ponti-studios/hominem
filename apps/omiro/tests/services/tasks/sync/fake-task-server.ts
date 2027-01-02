@@ -57,7 +57,7 @@ export function createFakeTaskServer() {
         hasMore: after.length > pageSize,
       };
     },
-    create: async (id: string, fields: ServerTaskFields) => {
+    create: async (id: string, fields: ServerTaskFields, parentTaskId) => {
       guard(`create:${id}`);
       if (refuseCreates) {
         throw new TaskSyncHttpError(refuseCreates.status, refuseCreates.message);
@@ -65,14 +65,17 @@ export function createFakeTaskServer() {
       if (rows.has(id)) {
         return;
       }
+      if (parentTaskId) {
+        row(parentTaskId);
+      }
       const now = tick();
       rows.set(id, {
         id,
         ownerUserId: 'user',
-        parentTaskId: null,
+        parentTaskId,
         status: 'pending',
-        priority: 'medium',
-        durationMinutes: null,
+        priority: fields.priority,
+        durationMinutes: fields.durationMinutes,
         schedulingWindowStartAt: null,
         schedulingWindowEndAt: null,
         timeZone: null,
@@ -106,6 +109,11 @@ export function createFakeTaskServer() {
       guard(`remove:${id}`);
       row(id);
       write(id, { deletedAt: tick() });
+      for (const child of rows.values()) {
+        if (child.parentTaskId === id) {
+          write(child.id, { deletedAt: tick() });
+        }
+      }
     },
   };
 

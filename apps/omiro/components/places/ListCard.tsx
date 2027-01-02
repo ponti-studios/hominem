@@ -7,6 +7,7 @@ import { AppText } from '~/components/ui/app-text';
 import { ControlRow } from '~/components/ui/control-row';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
+import { confirmRemoval } from '~/components/ui/prompts';
 import { WEB_BASE_URL } from '~/constants';
 import type { PlaceInvite, PlaceLists } from '~/services/places/places-schema';
 import {
@@ -19,7 +20,7 @@ import {
 } from '~/services/places/use-place-sharing';
 
 import { ActionTile } from './ActionTile';
-import { confirmRemoval, promptForInvitee, promptForRename } from './prompts';
+import { promptForInvitee, promptForRename } from './prompts';
 
 function share(path: string) {
   void Share.share({ url: `${WEB_BASE_URL}${path}` }).catch(() =>
