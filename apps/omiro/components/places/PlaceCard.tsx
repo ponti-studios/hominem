@@ -9,16 +9,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
-import AppIcon, { type IconName } from '~/components/ui/icon';
+import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
-import { PressableScale } from '~/components/ui/pressable-scale';
 import { LookAround, type MapCoordinate } from '~/modules/omiro-maps';
 import type { PlaceLists } from '~/services/places/places-schema';
 import { useDeletePlace, useSavePlace, useSetPlaceInList } from '~/services/places/use-places';
 
+import { ActionTile } from './ActionTile';
 import { formatRating, phoneUrl, placePhotoUrl, webUrl } from './places-format';
 import type { MapPlace } from './places-model';
 import { PlaceVisits } from './PlaceVisits';
+import { confirmRemoval } from './prompts';
 
 function openUrl(url: string) {
   void Linking.openURL(url).catch(() => Alert.alert('Could not open this link'));
@@ -29,60 +30,6 @@ function directionsUrl({ address, coordinate, name }: MapPlace) {
     ? `${coordinate.latitude},${coordinate.longitude}`
     : [name, address].filter(Boolean).join(' ');
   return `https://maps.apple.com/?daddr=${encodeURIComponent(target)}`;
-}
-
-function Action({
-  disabled = false,
-  icon,
-  label,
-  onPress,
-  primary = false,
-  testID,
-}: {
-  disabled?: boolean;
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-  primary?: boolean;
-  testID: string;
-}) {
-  const { colors } = useAppTheme();
-  const styles = useStyles((theme) => ({
-    action: {
-      alignItems: 'center',
-      backgroundColor: primary ? theme.colors.primary : theme.colors.secondary,
-      borderCurve: 'continuous',
-      borderRadius: theme.borderRadii.lg,
-      flex: 1,
-      gap: 4,
-      justifyContent: 'center',
-      minHeight: 60,
-    },
-  }));
-  return (
-    <PressableScale
-      accessibilityLabel={label}
-      disabled={disabled}
-      haptic
-      onPress={onPress}
-      style={styles.action}
-      testID={testID}
-    >
-      <AppIcon
-        name={icon}
-        size={20}
-        tintColor={primary ? colors.primaryForeground : colors.primaryText}
-      />
-      <AppText
-        adjustsFontSizeToFit
-        numberOfLines={1}
-        tone={primary ? 'primaryForeground' : 'primaryText'}
-        variant="label"
-      >
-        {label}
-      </AppText>
-    </PressableScale>
-  );
 }
 
 function Hero({
@@ -201,20 +148,16 @@ export function PlaceCard({
     });
   }
 
-  function confirmRemove(id: string) {
-    Alert.alert(`Remove ${place.name}?`, 'It also leaves every list it is in.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: () =>
-          deletePlace.mutate(id, {
-            onSuccess: onRemoved,
-            onError: () => Alert.alert('Could not remove this place'),
-          }),
-      },
-    ]);
-  }
+  const confirmRemove = (id: string) =>
+    confirmRemoval(
+      `Remove ${place.name}?`,
+      () =>
+        deletePlace.mutate(id, {
+          onSuccess: onRemoved,
+          onError: () => Alert.alert('Could not remove this place'),
+        }),
+      { message: 'It also leaves every list it is in.' },
+    );
 
   return (
     <View style={styles.fill} testID="place-card">
@@ -260,7 +203,7 @@ export function PlaceCard({
       >
         <View style={styles.actions}>
           {saveInput ? (
-            <Action
+            <ActionTile
               disabled={savePlace.isPending}
               icon="bookmark"
               label="Save"
@@ -269,7 +212,7 @@ export function PlaceCard({
               testID="place-save"
             />
           ) : null}
-          <Action
+          <ActionTile
             icon="arrow.triangle.turn.up.right.diamond"
             label="Go"
             onPress={() => openUrl(directionsUrl(place))}
@@ -277,7 +220,7 @@ export function PlaceCard({
             testID="place-directions"
           />
           {phone ? (
-            <Action
+            <ActionTile
               icon="phone"
               label="Call"
               onPress={() => openUrl(phoneUrl(phone))}
@@ -285,14 +228,14 @@ export function PlaceCard({
             />
           ) : null}
           {website ? (
-            <Action
+            <ActionTile
               icon="globe"
               label="Website"
               onPress={() => openUrl(website)}
               testID="place-website"
             />
           ) : null}
-          <Action icon="sparkles" label="Ask" onPress={onAsk} testID="place-ask" />
+          <ActionTile icon="sparkles" label="Ask" onPress={onAsk} testID="place-ask" />
         </View>
         <Hero
           coordinate={place.coordinate}
@@ -308,7 +251,7 @@ export function PlaceCard({
         {savedId ? (
           <PlaceVisits
             canLog={canEdit}
-            onRate={onExpand}
+            onExpand={onExpand}
             placeId={savedId}
             placeName={place.name}
           />

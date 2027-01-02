@@ -9,12 +9,133 @@ import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
+import { IconButton } from '~/components/ui/icon-button';
+import { PressableRow } from '~/components/ui/pressable-row';
 import { TextField } from '~/components/ui/text-field';
-import { useLogVisit, usePlaceVisits } from '~/services/places/use-places';
+import {
+  useDeleteVisit,
+  useLogVisit,
+  usePlaceVisits,
+  useUpdateVisit,
+} from '~/services/places/use-places';
 
-import { formatRating, formatVisitDay, toDayInput } from './places-format';
+import { formatRating, formatVisitDay, toDayInput, visitDayToLocal } from './places-format';
+import { confirmRemoval } from './prompts';
 
 const STARS = [1, 2, 3, 4, 5];
+
+interface VisitDraft {
+  day: Date;
+  note: string;
+  rating: number | null;
+}
+
+function Stars({
+  onRate,
+  rating,
+  testID,
+}: {
+  onRate: (rating: number | null) => void;
+  rating: number | null;
+  testID: string;
+}) {
+  const { mutedForeground, primary } = useAppTheme().colors;
+  const styles = useStyles(() => ({
+    stars: { flexDirection: 'row' },
+    star: { alignItems: 'center', height: 44, justifyContent: 'center', width: 38 },
+  }));
+  return (
+    <View style={styles.stars}>
+      {STARS.map((star) => {
+        const on = rating !== null && star <= rating;
+        return (
+          <Pressable
+            accessibilityLabel={`${star} ${star === 1 ? 'star' : 'stars'}`}
+            accessibilityRole="button"
+            accessibilityState={{ selected: rating === star }}
+            key={star}
+            onPress={() => {
+              void Haptics.selectionAsync();
+              onRate(rating === star ? null : star);
+            }}
+            style={styles.star}
+            testID={`${testID}-${star}`}
+          >
+            <AppIcon
+              fill={on ? primary : 'transparent'}
+              name="star"
+              size={24}
+              tintColor={on ? primary : mutedForeground}
+            />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function VisitFields({
+  busy,
+  draft,
+  onChange,
+  onSubmit,
+  submitLabel,
+}: {
+  busy: boolean;
+  draft: VisitDraft;
+  onChange: (draft: VisitDraft) => void;
+  onSubmit: () => void;
+  submitLabel: string;
+}) {
+  const [today] = useState(() => new Date());
+  const styles = useStyles((theme) => ({
+    note: { backgroundColor: theme.colors.secondary, minHeight: 44 },
+    bottom: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+  }));
+  return (
+    <>
+      <View style={styles.bottom}>
+        <DateTimePicker
+          display="compact"
+          maximumDate={today}
+          mode="date"
+          onValueChange={(_, day) => onChange({ ...draft, day })}
+          testID="visit-date"
+          value={draft.day}
+        />
+        <Button
+          label={submitLabel}
+          loading={busy}
+          onPress={onSubmit}
+          size="sm"
+          testID="visit-submit"
+        />
+      </View>
+      {/* Last, so the button stays in view above the keyboard. */}
+      <TextField
+        accessibilityLabel="Note"
+        focusBorder={false}
+        multiline
+        onChangeText={(note) => onChange({ ...draft, note })}
+        placeholder="Note"
+        style={styles.note}
+        testID="visit-note"
+        value={draft.note}
+      />
+    </>
+  );
+}
+
+function useFormStyles() {
+  return useStyles((theme) => ({
+    form: { gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
+    divided: { borderTopColor: theme.colors.border, borderTopWidth: 1 },
+    top: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+    buttons: { flexDirection: 'row' },
+  }));
+}
+
+const emptyDraft = (): VisitDraft => ({ day: new Date(), note: '', rating: null });
 
 function VisitLogger({
   onRate,
@@ -25,35 +146,22 @@ function VisitLogger({
   placeId: string;
   placeName: string;
 }) {
-  const { mutedForeground, primary } = useAppTheme().colors;
   const logVisit = useLogVisit(placeId);
-  const [rating, setRating] = useState<number | null>(null);
-  const [note, setNote] = useState('');
-  const [day, setDay] = useState(() => new Date());
-  const [today] = useState(() => new Date());
-  const styles = useStyles((theme) => ({
-    card: { gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
-    top: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-    stars: { flexDirection: 'row' },
-    star: { alignItems: 'center', height: 44, justifyContent: 'center', width: 38 },
-    note: { backgroundColor: theme.colors.secondary, minHeight: 44 },
-    bottom: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  }));
+  const [draft, setDraft] = useState(emptyDraft);
+  const styles = useFormStyles();
 
   function submit() {
     logVisit.mutate(
       {
         title: placeName.slice(0, 200),
-        date: toDayInput(day),
-        visitNotes: note.trim() || null,
-        visitRating: rating,
+        date: toDayInput(draft.day),
+        visitNotes: draft.note.trim() || null,
+        visitRating: draft.rating,
       },
       {
         onSuccess: () => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          setRating(null);
-          setNote('');
-          setDay(new Date());
+          setDraft(emptyDraft());
         },
         onError: () => Alert.alert('Could not log this visit'),
       },
@@ -61,74 +169,123 @@ function VisitLogger({
   }
 
   return (
-    <View style={styles.card}>
+    <View style={styles.form}>
       <View style={styles.top}>
         <AppText variant="body">Been here?</AppText>
-        <View style={styles.stars}>
-          {STARS.map((star) => {
-            const on = rating !== null && star <= rating;
-            return (
-              <Pressable
-                accessibilityLabel={`${star} ${star === 1 ? 'star' : 'stars'}`}
-                accessibilityRole="button"
-                accessibilityState={{ selected: rating === star }}
-                key={star}
-                onPress={() => {
-                  void Haptics.selectionAsync();
-                  setRating(rating === star ? null : star);
-                  onRate();
-                }}
-                style={styles.star}
-                testID={`visit-star-${star}`}
-              >
-                <AppIcon
-                  fill={on ? primary : 'transparent'}
-                  name="star"
-                  size={24}
-                  tintColor={on ? primary : mutedForeground}
-                />
-              </Pressable>
-            );
-          })}
-        </View>
+        <Stars
+          onRate={(rating) => {
+            setDraft({ ...draft, rating });
+            onRate();
+          }}
+          rating={draft.rating}
+          testID="visit-star"
+        />
       </View>
-      {rating === null ? null : (
-        <>
-          <View style={styles.bottom}>
-            <DateTimePicker
-              display="compact"
-              maximumDate={today}
-              mode="date"
-              onValueChange={(_, date) => setDay(date)}
-              testID="visit-date"
-              value={day}
-            />
-            <Button
-              label="Log visit"
-              loading={logVisit.isPending}
-              onPress={submit}
-              size="sm"
-              testID="visit-submit"
-            />
-          </View>
-          {/* Last, so the button stays in view above the keyboard. */}
-          <TextField
-            accessibilityLabel="Note"
-            focusBorder={false}
-            multiline
-            onChangeText={setNote}
-            placeholder="Note"
-            style={styles.note}
-            testID="visit-note"
-            value={note}
-          />
-        </>
+      {draft.rating === null ? null : (
+        <VisitFields
+          busy={logVisit.isPending}
+          draft={draft}
+          onChange={setDraft}
+          onSubmit={submit}
+          submitLabel="Log visit"
+        />
       )}
     </View>
   );
 }
 
-function VisitRow({ placeName, visit }: { placeName: string; visit: PlaceVisit }) {
+function VisitEditor({
+  onDone,
+  placeId,
+  visit,
+}: {
+  onDone: () => void;
+  placeId: string;
+  visit: PlaceVisit;
+}) {
+  const { mutedForeground } = useAppTheme().colors;
+  const updateVisit = useUpdateVisit(placeId);
+  const deleteVisit = useDeleteVisit(placeId);
+  const [draft, setDraft] = useState<VisitDraft>({
+    day: visitDayToLocal(visit.date),
+    note: visit.visitNotes ?? '',
+    rating: visit.visitRating,
+  });
+  const styles = useFormStyles();
+  const day = toDayInput(draft.day);
+
+  return (
+    <View style={[styles.form, styles.divided]} testID={`visit-editor-${visit.id}`}>
+      <View style={styles.top}>
+        <Stars
+          onRate={(rating) => setDraft({ ...draft, rating })}
+          rating={draft.rating}
+          testID="visit-edit-star"
+        />
+        <View style={styles.buttons}>
+          <IconButton
+            accessibilityLabel="Delete visit"
+            disabled={deleteVisit.isPending}
+            onPress={() =>
+              confirmRemoval(
+                'Delete this visit?',
+                () =>
+                  deleteVisit.mutate(visit.id, {
+                    onError: () => Alert.alert('Could not delete this visit'),
+                  }),
+                { action: 'Delete' },
+              )
+            }
+            size="md"
+            testID="visit-delete"
+            variant="plain"
+          >
+            <AppIcon name="trash" size={18} tintColor={mutedForeground} />
+          </IconButton>
+          <IconButton
+            accessibilityLabel="Cancel"
+            onPress={onDone}
+            size="md"
+            testID="visit-cancel"
+            variant="plain"
+          >
+            <AppIcon name="xmark" size={18} tintColor={mutedForeground} />
+          </IconButton>
+        </View>
+      </View>
+      <VisitFields
+        busy={updateVisit.isPending}
+        draft={draft}
+        onChange={setDraft}
+        onSubmit={() =>
+          updateVisit.mutate(
+            {
+              visitId: visit.id,
+              input: {
+                // Left out when unchanged, so a visit saved with a time of day keeps it.
+                ...(day === visit.date.slice(0, 10) ? {} : { date: day }),
+                visitNotes: draft.note.trim() || null,
+                visitRating: draft.rating,
+              },
+            },
+            { onSuccess: onDone, onError: () => Alert.alert('Could not save this visit') },
+          )
+        }
+        submitLabel="Save"
+      />
+    </View>
+  );
+}
+
+function VisitRow({
+  onEdit,
+  placeName,
+  visit,
+}: {
+  onEdit: () => void;
+  placeName: string;
+  visit: PlaceVisit;
+}) {
   const styles = useStyles((theme) => ({
     row: {
       borderTopColor: theme.colors.border,
@@ -150,9 +307,10 @@ function VisitRow({ placeName, visit }: { placeName: string; visit: PlaceVisit }
     (text) => text?.trim() || [],
   );
   return (
-    <View
-      accessible
+    <PressableRow
+      accessibilityHint="Edits this visit"
       accessibilityLabel={[title, day, rating, ...details].filter(Boolean).join(', ')}
+      onPress={onEdit}
       style={styles.row}
       testID={`place-visit-${visit.id}`}
     >
@@ -170,19 +328,19 @@ function VisitRow({ placeName, visit }: { placeName: string; visit: PlaceVisit }
           {text}
         </AppText>
       ))}
-    </View>
+    </PressableRow>
   );
 }
 
 export function PlaceVisits({
   canLog,
-  onRate,
+  onExpand,
   placeId,
   placeName,
 }: {
   canLog: boolean;
-  /** Rating opens the rest of the form, which needs more room than a half sheet has. */
-  onRate: () => void;
+  /** Writing about a visit needs more room than a half sheet has. */
+  onExpand: () => void;
   placeId: string;
   placeName: string;
 }) {
@@ -195,13 +353,14 @@ export function PlaceVisits({
       paddingVertical: 12,
     },
   }));
+  const [editingId, setEditingId] = useState<string | null>(null);
   const { data: visits = [], isError, isPending, refetch } = usePlaceVisits(placeId);
   if (!canLog && visits.length === 0) {
     return null;
   }
   return (
     <NativeList accessibilityLabel="Visits" testID="place-visits">
-      {canLog ? <VisitLogger onRate={onRate} placeId={placeId} placeName={placeName} /> : null}
+      {canLog ? <VisitLogger onRate={onExpand} placeId={placeId} placeName={placeName} /> : null}
       {isPending ? (
         <View style={styles.message}>
           <ActivityIndicator color={mutedForeground} />
@@ -220,9 +379,26 @@ export function PlaceVisits({
           </AppText>
         </Pressable>
       ) : null}
-      {visits.map((visit) => (
-        <VisitRow key={visit.id} placeName={placeName} visit={visit} />
-      ))}
+      {visits.map((visit) =>
+        editingId === visit.id ? (
+          <VisitEditor
+            key={visit.id}
+            onDone={() => setEditingId(null)}
+            placeId={placeId}
+            visit={visit}
+          />
+        ) : (
+          <VisitRow
+            key={visit.id}
+            onEdit={() => {
+              setEditingId(visit.id);
+              onExpand();
+            }}
+            placeName={placeName}
+            visit={visit}
+          />
+        ),
+      )}
     </NativeList>
   );
 }

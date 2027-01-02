@@ -1,0 +1,163 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-places
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-places
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: From
+      timeoutMs: 15000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Join$' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: places-list-options
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: places-list-options
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: list-close
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: list-invite
+      timeoutMs: 10000
+  - tap:
+      id: list-close
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: places-list-all
+      timeoutMs: 10000
+  - tap:
+      id: places-list-all
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Park bench
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: From
+      timeoutMs: 10000
+  - tap:
+      text: { matches: '^Bankside$' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: places-list-options
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: places-list-options
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: list-public
+      timeoutMs: 10000
+  - tap:
+      id: list-public
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: list-share
+      timeoutMs: 10000
+  - tap:
+      id: list-public
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: list-share
+      timeoutMs: 10000
+  - tap:
+      id: list-close
+  - tap:
+      text: { matches: '^Borough Market, .*Food market' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: place-ask
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.6
+      toX: 0.5
+      toY: 0.12
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Saturday lunch, ' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: visit-edit-star-3
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: visit-edit-star-3
+  - tap:
+      id: visit-submit
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Saturday lunch, May 14, 2026, ★ 3.0
+      timeoutMs: 10000
+  - tap:
+      text: { matches: '^Saturday lunch, ' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: visit-edit-star-5
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: visit-edit-star-5
+  - tap:
+      id: visit-submit
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Saturday lunch, May 14, 2026, ★ 5.0
+      timeoutMs: 10000

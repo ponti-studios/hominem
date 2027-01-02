@@ -18,3 +18,6 @@ export const API_BASE_URL = env.EXPO_PUBLIC_API_BASE_URL;
 export const APP_ENV = appEnvironment;
 export const APP_NAME = BRAND.appName;
 export const RELEASE_CHANNEL = releaseChannel;
+/** Where links shared with other people open. */
+export const WEB_BASE_URL =
+  appEnvironment === 'production' ? 'https://omiro.ponti.io' : 'https://web.hominem.localhost';

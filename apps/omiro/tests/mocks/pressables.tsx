@@ -18,3 +18,4 @@ export const buttonMock = { Button: Press };
 export const chipMock = { Chip: Press };
 export const iconButtonMock = { IconButton: Press };
 export const pressableScaleMock = { PressableScale: Press };
+export const pressableRowMock = { PressableRow: Press };
