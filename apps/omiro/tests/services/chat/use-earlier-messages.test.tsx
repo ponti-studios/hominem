@@ -88,6 +88,17 @@ describe('useEarlierMessages', () => {
     // Two new messages push two others out of the latest page.
     rerender({ latest: [...history.slice(72), item(120), item(121)] });
     expect(ids(result.current.messages)).toEqual(ids(range(0, 122)));
+
+    // A long conversation, reply by reply, until nothing of the first latest page is left in it.
+    for (let count = 123; count <= 200; count += 1) {
+      rerender({ latest: range(count - PAGE, count) });
+    }
+    expect(ids(result.current.messages)).toEqual(ids(range(0, 200)));
+
+    // A reply that was written again does not bring the old one back later.
+    rerender({ latest: [...range(150, 199), item(200)] });
+    rerender({ latest: range(210, 260) });
+    expect(ids(result.current.messages)).not.toContain('m199');
   });
 
   it('keeps what is shown when loading fails', async () => {

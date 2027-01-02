@@ -16,6 +16,24 @@ interface Earlier {
 
 const NO_IDS: ReadonlySet<string> = new Set();
 
+/**
+ * What newer messages pushed off the front of the latest page. Anything missing from further along was
+ * deleted or replaced, and must not come back.
+ */
+function pushedOut(previous: ChatMessageItem[], latest: ChatMessageItem[]) {
+  const [first] = latest;
+  if (!first) {
+    return [];
+  }
+  const ids = new Set(latest.map((message) => message.id));
+  return previous.filter((message) => !ids.has(message.id) && message.createdAt < first.createdAt);
+}
+
+function append(history: ChatMessageItem[], more: ChatMessageItem[]) {
+  const ids = new Set(history.map((message) => message.id));
+  return [...history, ...more.filter((message) => !ids.has(message.id))];
+}
+
 /** Puts loaded history before the latest messages, which win wherever the two overlap. */
 export function joinEarlierMessages(earlier: ChatMessageItem[], latest: ChatMessageItem[]) {
   const [first] = latest;
@@ -39,6 +57,18 @@ export function useEarlierMessages(chatId: string, latest: ChatMessageItem[]) {
   const [state, setState] = useState<Earlier | null>(null);
   const loaded = state?.chatId === chatId ? state : null;
 
+  const [seen, setSeen] = useState({ chatId, latest });
+  const latestChanged =
+    seen.latest.length !== latest.length ||
+    seen.latest.some((message, index) => message.id !== latest[index]?.id);
+  if (seen.chatId !== chatId || latestChanged) {
+    setSeen({ chatId, latest });
+    const left = seen.chatId === chatId ? pushedOut(seen.latest, latest) : [];
+    if (loaded && left.length > 0) {
+      setState({ ...loaded, messages: append(loaded.messages, left) });
+    }
+  }
+
   const load = useMutation({
     mutationFn: async () => {
       const pages = (loaded?.pages ?? 0) + 1;
@@ -53,17 +83,13 @@ export function useEarlierMessages(chatId: string, latest: ChatMessageItem[]) {
       return { hasMore: page.length === CHAT_MESSAGES_LIMIT, messages: toMessageList(page), pages };
     },
     onSuccess: ({ hasMore, messages, pages }) =>
-      setState({
+      setState((current) => ({
         chatId,
         hasMore,
         pages,
-        // The latest messages are kept too, so none go missing once newer ones push them out of
-        // the latest page.
-        messages: joinEarlierMessages(
-          messages,
-          joinEarlierMessages(loaded?.messages ?? [], latest),
-        ),
-      }),
+        // New messages shift the pages, so one page can overlap what is already here.
+        messages: append(messages, current?.chatId === chatId ? current.messages : []),
+      })),
   });
 
   const history = loaded?.messages;
