@@ -29,6 +29,27 @@ export default function FinanceLayout() {
         name="accounts/[id]"
         options={{ title: 'Account', headerBackButtonDisplayMode: 'minimal' }}
       />
+      <Stack.Screen name="accounts/new" options={{ title: 'New account', presentation: 'modal' }} />
+      <Stack.Screen
+        name="transactions/index"
+        options={{ title: 'Transactions', headerBackButtonDisplayMode: 'minimal' }}
+      />
+      <Stack.Screen
+        name="transactions/[id]"
+        options={{ title: 'Transaction', headerBackButtonDisplayMode: 'minimal' }}
+      />
+      <Stack.Screen
+        name="transactions/new"
+        options={{ title: 'New transaction', presentation: 'modal' }}
+      />
+      <Stack.Screen
+        name="transactions/transfers"
+        options={{ title: 'Transfers', headerBackButtonDisplayMode: 'minimal' }}
+      />
+      <Stack.Screen
+        name="categories/index"
+        options={{ title: 'Categories', headerBackButtonDisplayMode: 'minimal' }}
+      />
     </Stack>
   );
 }

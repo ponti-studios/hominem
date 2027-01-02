@@ -3,6 +3,7 @@ import Activity from 'lucide-react-native/icons/activity';
 import AlignLeft from 'lucide-react-native/icons/align-left';
 import Archive from 'lucide-react-native/icons/archive';
 import ArrowDown from 'lucide-react-native/icons/arrow-down';
+import ArrowLeftRight from 'lucide-react-native/icons/arrow-left-right';
 import ArrowUp from 'lucide-react-native/icons/arrow-up';
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
 import AudioLines from 'lucide-react-native/icons/audio-lines';
@@ -19,6 +20,7 @@ import Check from 'lucide-react-native/icons/check';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import Circle from 'lucide-react-native/icons/circle';
 import CircleAlert from 'lucide-react-native/icons/circle-alert';
 import CircleArrowUp from 'lucide-react-native/icons/circle-arrow-up';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
@@ -38,6 +40,7 @@ import EyeOff from 'lucide-react-native/icons/eye-off';
 import File from 'lucide-react-native/icons/file';
 import FileSearch from 'lucide-react-native/icons/file-search';
 import FileText from 'lucide-react-native/icons/file-text';
+import Folder from 'lucide-react-native/icons/folder';
 import Globe from 'lucide-react-native/icons/globe';
 import Heading from 'lucide-react-native/icons/heading';
 import Heart from 'lucide-react-native/icons/heart';
@@ -89,6 +92,7 @@ import StickyNote from 'lucide-react-native/icons/sticky-note';
 import Strikethrough from 'lucide-react-native/icons/strikethrough';
 import Sun from 'lucide-react-native/icons/sun';
 import SwitchCamera from 'lucide-react-native/icons/switch-camera';
+import Tag from 'lucide-react-native/icons/tag';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
 import Undo2 from 'lucide-react-native/icons/undo-2';
@@ -105,6 +109,7 @@ export const iconMap = {
   'arrow.clockwise.circle': RefreshCw,
   'arrow.down': ArrowDown,
   'arrow.down.right.and.arrow.up.left': Minimize2,
+  'arrow.left.arrow.right': ArrowLeftRight,
   'arrow.triangle.2.circlepath': RefreshCw,
   'arrow.up': ArrowUp,
   'arrow.up.circle.fill': CircleArrowUp,
@@ -129,6 +134,7 @@ export const iconMap = {
   'chevron.down': ChevronDown,
   'chevron.left': ChevronLeft,
   'chevron.right': ChevronRight,
+  circle: Circle,
   'circle.lefthalf.filled': Contrast,
   clock: Clock,
   cpu: Cpu,
@@ -149,6 +155,7 @@ export const iconMap = {
   faceid: ScanFace,
   'figure.run': PersonStanding,
   'fork.knife': Utensils,
+  folder: Folder,
   gearshape: Settings,
   globe: Globe,
   heart: Heart,
@@ -195,6 +202,7 @@ export const iconMap = {
   'text.viewfinder': ScanText,
   'textformat.size.larger': Heading,
   star: Star,
+  tag: Tag,
   trash: Trash2,
   tray: Inbox,
   'wand.and.sparkles': WandSparkles,

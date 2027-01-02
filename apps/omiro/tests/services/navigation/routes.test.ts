@@ -13,6 +13,9 @@ import {
   getChatBlockRoute,
   getContentRoute,
   getFinanceAccountRoute,
+  getFinanceNewTransactionRoute,
+  getFinanceTransactionRoute,
+  getFinanceTransactionsRoute,
   getPlaceRoute,
   getTimeBlockRoute,
 } from '~/services/navigation/routes';
@@ -43,6 +46,17 @@ describe('protected routes', () => {
     );
     expect(getChatBlockRoute('//evil.example/accounts')).toBeNull();
     expect(getChatBlockRoute('https://evil.example/accounts')).toBeNull();
+  });
+
+  it('builds transaction routes with their filters', () => {
+    expect(getFinanceTransactionRoute('tx 1')).toBe('/(protected)/finance/transactions/tx%201');
+    expect(getFinanceTransactionsRoute({ category: 'Food & drink', type: 'expense' })).toBe(
+      '/(protected)/finance/transactions?category=Food%20%26%20drink&type=expense',
+    );
+    expect(getFinanceNewTransactionRoute()).toBe('/(protected)/finance/transactions/new');
+    expect(getFinanceNewTransactionRoute('a 1')).toBe(
+      '/(protected)/finance/transactions/new?account=a%201',
+    );
   });
 
   it('maps saved place links and leaves web-only Places pages inert', () => {
