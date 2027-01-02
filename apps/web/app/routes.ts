@@ -2,6 +2,7 @@ import { index, layout, type RouteConfig, route } from '@react-router/dev/routes
 
 export default [
   route('health', 'routes/health.ts'),
+  route('.well-known/apple-app-site-association', 'routes/apple-app-site-association.ts'),
 
   // Hosted-login shims — the API's hosted /login page owns the OTP surface.
   route('/auth', 'routes/auth/index.tsx'),

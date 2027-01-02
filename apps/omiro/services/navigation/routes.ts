@@ -77,6 +77,26 @@ export function getChatBlockRoute(href: string): string | null {
   }
 }
 
+/** The native screen for a link to the web app, falling back to the closest screen that exists. */
+export function getWebLinkRoute(link: string): string {
+  const [path = '/'] = link.split(/[?#]/);
+  const invite = /^\/share\/invite\/([^/]+)\/?$/.exec(path)?.[1];
+  if (invite) {
+    return `${PLACES_ROUTE}?invite=${invite}`;
+  }
+  const exact = getChatBlockRoute(path);
+  if (exact) {
+    return exact;
+  }
+  if (path.startsWith('/places')) {
+    return PLACES_ROUTE;
+  }
+  if (path.startsWith('/finance')) {
+    return FINANCE_ROUTE;
+  }
+  return path.startsWith('/tasks') ? TASKS_ROUTE : HOME_ROUTE;
+}
+
 export type TimeBlockSource = 'task' | 'event';
 
 export function getTimeBlockRoute(source: TimeBlockSource, id: string) {

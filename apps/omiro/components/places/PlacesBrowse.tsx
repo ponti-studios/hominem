@@ -22,6 +22,7 @@ interface PlacesBrowseProps {
   isError: boolean;
   isPending: boolean;
   isSearchError: boolean;
+  inviteToken?: string;
   isSearching: boolean;
   listId: string | null;
   lists: PlaceLists;
@@ -93,6 +94,7 @@ export function PlacesBrowse({
   isError,
   isPending,
   isSearchError,
+  inviteToken,
   isSearching,
   listId,
   lists,
@@ -213,7 +215,9 @@ export function PlacesBrowse({
         keyboardShouldPersistTaps="handled"
         style={styles.fill}
       >
-        {searching || listId ? null : <ReceivedInvites onJoined={onSelectList} />}
+        {searching || listId ? null : (
+          <ReceivedInvites linkedToken={inviteToken} onJoined={onSelectList} />
+        )}
         {isPending && !searching ? <ActivityIndicator color={mutedForeground} /> : null}
         {isError ? (
           <View style={styles.center}>

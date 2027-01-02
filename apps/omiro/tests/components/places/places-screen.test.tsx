@@ -189,12 +189,12 @@ afterEach(() => {
 
 afterAll(() => server.close());
 
-function renderScreen(initialPlaceId?: string) {
+function renderScreen(initialPlaceId?: string, inviteToken?: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
       <HonoProvider config={{ baseUrl: API }} queryClient={queryClient}>
-        <PlacesScreen initialPlaceId={initialPlaceId} />
+        <PlacesScreen initialPlaceId={initialPlaceId} inviteToken={inviteToken} />
       </HonoProvider>
     </QueryClientProvider>,
   );
@@ -452,5 +452,12 @@ describe('sharing lists', () => {
     fireEvent.click(screen.getByTestId('places-list-all'));
     fireEvent.click(await screen.findByTestId('places-invite-decline-invite-1'));
     await sent('POST /api/lists/invites/decline');
+  });
+
+  it('says so when an opened invite link is no longer waiting for you', async () => {
+    renderScreen(undefined, 'spent-token');
+    await waitFor(() =>
+      expect(mocks.alert).toHaveBeenCalledWith('Invite not found', expect.any(String)),
+    );
   });
 });

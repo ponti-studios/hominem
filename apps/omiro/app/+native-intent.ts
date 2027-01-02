@@ -1,3 +1,4 @@
+import { WEB_BASE_URL } from '~/constants';
 import {
   NEW_CHAT_ROUTE,
   SETTINGS_ROUTE,
@@ -5,6 +6,7 @@ import {
   TASKS_ROUTE,
   getContentRoute,
   getTimeBlockRoute,
+  getWebLinkRoute,
 } from '~/services/navigation/routes';
 
 export function redirectSystemPath({
@@ -14,6 +16,9 @@ export function redirectSystemPath({
   path: string;
   initial: boolean;
 }): string {
+  if (path.startsWith(`${WEB_BASE_URL}/`)) {
+    return getWebLinkRoute(path.slice(WEB_BASE_URL.length));
+  }
   const normalized = path.startsWith('/') ? path.slice(1) : path;
 
   if (normalized === 'note/add') {

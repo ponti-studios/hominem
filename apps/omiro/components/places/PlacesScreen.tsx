@@ -78,7 +78,13 @@ function MapButton({
 }
 
 /** The saved places as a map with a sheet over it. `initialPlaceId` opens on that place's card. */
-export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
+export function PlacesScreen({
+  initialPlaceId,
+  inviteToken,
+}: {
+  initialPlaceId?: string;
+  inviteToken?: string;
+}) {
   const router = useRouter();
   const isFocused = useIsFocused();
   const drawerOpen = useSideDrawerOpen();
@@ -318,6 +324,7 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
           <PlacesBrowse
             distanceTo={distanceTo}
             found={found}
+            inviteToken={inviteToken}
             isError={places.isError}
             isPending={places.isPending}
             isSearchError={search.isError}
