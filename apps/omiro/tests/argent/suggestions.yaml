@@ -1,0 +1,135 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-suggestions
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-suggestions
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: No applications in two weeks
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: suggestion-task-title
+      expectedText: Apply to three roles
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: suggestion-accept
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Task added
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Nothing needs you
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: suggestion-undo-5eed0000-0000-4000-8000-000000000001
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: No applications in two weeks
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: suggestion-snooze
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Nothing needs you
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: suggestion-undo-5eed0000-0000-4000-8000-000000000001
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: No applications in two weeks
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - scroll-to:
+      target:
+        id: suggestion-row-5eed0000-0000-4000-8000-000000000002
+  - await:
+      idle: true
+  - tap:
+      id: suggestion-row-5eed0000-0000-4000-8000-000000000002
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Next check
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: suggestion-accept
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: suggestion-undo-5eed0000-0000-4000-8000-000000000002
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: suggestions-menu
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: suggestions-menu-list-findings
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: suggestions-menu-list-findings
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: findings-screen
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Goal paused
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: suggestion-undo-5eed0000-0000-4000-8000-000000000002
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: finding-row-5eed0000-0000-4000-8000-000000000002
+      timeoutMs: 10000
