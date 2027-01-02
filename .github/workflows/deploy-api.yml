@@ -71,14 +71,14 @@ jobs:
 
           const deadline = Date.now() + 35 * 60 * 1000;
           const pause = () => new Promise((resolve) => setTimeout(resolve, 15000));
-          const runs = async (workflow) => {
-            const result = await api(`/actions/workflows/${workflow}/runs?head_sha=${targetSha}&per_page=100`);
-            return result.workflow_runs.filter((run) => run.head_branch === 'main' && run.head_sha === targetSha);
+          const runs = async (workflow, query) => {
+            const result = await api(`/actions/workflows/${workflow}/runs?branch=main&${query}&per_page=100`);
+            return result.workflow_runs;
           };
 
           let validation;
           while (Date.now() < deadline) {
-            validation = (await runs('validate-db.yml')).find((run) => run.event === 'push');
+            validation = (await runs('validate-db.yml', `event=push&head_sha=${targetSha}`))[0];
             if (validation?.status === 'completed') break;
             await pause();
           }
@@ -87,7 +87,10 @@ jobs:
 
           let migration;
           while (Date.now() < deadline) {
-            migration = (await runs('deploy-db.yml')).find((run) => run.event === 'workflow_run');
+            // Match on the title set by run-name in deploy-db.yml, not on head_sha.
+            migration = (await runs('deploy-db.yml', 'event=workflow_run')).find(
+              (run) => run.display_title.endsWith(targetSha) && run.conclusion !== 'skipped',
+            );
             if (migration?.status === 'completed') break;
             await pause();
           }
