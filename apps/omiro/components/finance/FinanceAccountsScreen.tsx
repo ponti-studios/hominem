@@ -9,19 +9,9 @@ import { AppText } from '~/components/ui/app-text';
 import { EmptyState } from '~/components/ui/EmptyState';
 import AppIcon from '~/components/ui/icon';
 import { PressableRow } from '~/components/ui/pressable-row';
-import {
-  AppScreen,
-  GroupRow,
-  HeaderAction,
-  RowGroup,
-  ScreenStatus,
-} from '~/components/ui/screen-kit';
+import { AppScreen, HeaderAction, ScreenStatus } from '~/components/ui/screen-kit';
 import { useFinanceAccounts } from '~/services/finance/use-finance-accounts';
-import {
-  FINANCE_NEW_ACCOUNT_ROUTE,
-  FINANCE_TRANSACTIONS_ROUTE,
-  getFinanceAccountRoute,
-} from '~/services/navigation/routes';
+import { FINANCE_NEW_ACCOUNT_ROUTE, getFinanceAccountRoute } from '~/services/navigation/routes';
 
 import { formatAccountType, formatFinanceMoney } from './finance-format';
 
@@ -160,14 +150,6 @@ export function FinanceAccountsScreen() {
           ),
         }}
       />
-      <RowGroup>
-        <GroupRow
-          onPress={() => router.push(FINANCE_TRANSACTIONS_ROUTE)}
-          testID="finance-open-transactions"
-          title="Transactions"
-          trailingIcon="chevron"
-        />
-      </RowGroup>
       {activeAccounts.length > 0 ? (
         <AccountRows accounts={activeAccounts} onOpen={openAccount} />
       ) : null}

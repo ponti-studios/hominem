@@ -44,11 +44,9 @@ describe('FinanceAccountsScreen', () => {
     expect(screen.queryByTestId('finance-account-row-acct-old')).toBeNull();
   });
 
-  it('leads to every transaction and to a new account', async () => {
+  it('leads to a new account', async () => {
     renderScreen(<FinanceAccountsScreen />);
-    fireEvent.click(await screen.findByTestId('finance-open-transactions'));
-    expect(router.push).toHaveBeenLastCalledWith('/(protected)/finance/transactions');
-    fireEvent.click(screen.getByTestId('finance-account-add'));
+    fireEvent.click(await screen.findByTestId('finance-account-add'));
     expect(router.push).toHaveBeenLastCalledWith('/(protected)/finance/accounts/new');
   });
 

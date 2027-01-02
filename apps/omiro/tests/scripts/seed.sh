@@ -208,8 +208,14 @@ SQL
   echo 'seed: added finance accounts and six months of transactions'
 fi
 
-# The same person shares a collection. Removing the e2e user first turns an accepted invite back into one
+# Removing a place keeps its visits, so each Places flow leaves one behind; they would bury the seeded ones.
+if [[ "${DATABASE_URL%%\?*}" == *_e2e ]]; then
+  psql "$DATABASE_URL" -qc "delete from app.place_visits where owner_userid = '${E2E_USER_ID:?}' and place_id is null"
+fi
+
+# The collaborator shares a collection too. Removing the e2e user first turns an accepted invite back into one
 # that waits for an answer.
+E2E_SESSION_COOKIE="$E2E_COLLABORATOR_SESSION_COOKIE"
 collection_id="$(api "$API_URL/api/collections" | jq -r '[.collections[] | select(.name == "Rome shelf")][0].id // empty')"
 [[ -n "$collection_id" ]] ||
   collection_id="$(api -X POST "$API_URL/api/collections" -d '{"name":"Rome shelf"}' | jq -r '.collection.id')"

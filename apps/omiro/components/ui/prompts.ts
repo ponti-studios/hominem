@@ -119,10 +119,3 @@ export function promptWithChoices(
     keyboard,
   );
 }
-
-export const prompt = (
-  title: string,
-  action: string,
-  onValue: (value: string) => void,
-  options?: PromptOptions,
-) => promptForText(title, action, onValue, options);

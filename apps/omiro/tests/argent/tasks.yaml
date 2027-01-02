@@ -99,7 +99,7 @@ steps:
     args:
       condition: visible
       selector:
-        identifier: task-schedule-start
+        identifier: task-length-30
       timeoutMs: 10000
   - await:
       idle: true
@@ -113,7 +113,7 @@ steps:
     args:
       condition: hidden
       selector:
-        identifier: task-schedule-start
+        identifier: task-length-30
       timeoutMs: 10000
   - echo: Priority from the system sheet
   - tap:

@@ -294,7 +294,7 @@ export function EditorScreen<Input>({
   const ready = input !== null && dirty && !save.isPending && !remove?.write.isPending;
 
   return (
-    <AppScreen testID={testID}>
+    <AppScreen editor testID={testID}>
       <Stack.Screen
         options={{
           headerRight: () => (

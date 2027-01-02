@@ -244,4 +244,29 @@ describeIntegration('finance analytics integration', () => {
       expect(result.stats?.totalExpenses).toBe(201);
     },
   );
+
+  financeIntegrationTest('charts more buckets than a page of transactions holds', async () => {
+    const day = (index: number) =>
+      new Date(Date.UTC(2025, 0, 1 + index)).toISOString().slice(0, 10);
+    await seedTransactions(
+      ownerId,
+      Array.from({ length: 250 }, (_, index) => ({
+        accountId,
+        amount: -1,
+        description: `Day ${index}`,
+        merchantName: 'Daily Merchant',
+        postedOn: day(index),
+      })),
+    );
+
+    const result = await getSpendingTimeSeriesByContract({
+      userId: ownerId,
+      dateFrom: '2025-01-01',
+      dateTo: '2025-12-31',
+      groupBy: 'day',
+      limit: 4000,
+    });
+
+    expect(result.data).toHaveLength(250);
+  });
 });

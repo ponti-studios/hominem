@@ -41,7 +41,7 @@ export function NewAccountScreen() {
     );
 
   return (
-    <AppScreen testID="new-account-screen">
+    <AppScreen editor testID="new-account-screen">
       <Stack.Screen
         options={{
           headerLeft: () => (

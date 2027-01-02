@@ -90,7 +90,7 @@ export function NewTransactionScreen() {
   );
 
   return (
-    <AppScreen testID="new-transaction-screen">
+    <AppScreen editor testID="new-transaction-screen">
       <Stack.Screen
         options={{
           headerLeft: () => (

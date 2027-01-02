@@ -115,8 +115,13 @@ steps:
       selector:
         text: Argent symptom fixture
       timeoutMs: 5000
-  - tap:
-      text: Health
+  - await:
+      idle: true
+  # The back button, by place: its label also names a hidden title.
+  - tool: gesture-tap
+    args:
+      x: 0.14
+      y: 0.096
   - tool: await-ui-element
     args:
       condition: visible

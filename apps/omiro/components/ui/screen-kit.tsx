@@ -36,12 +36,15 @@ export type BadgeTone = 'good' | 'warn' | 'bad';
 
 export function AppScreen({
   children,
+  editor = false,
   onRefresh,
   refreshing = false,
   scrollRef,
   testID,
 }: {
   children: ReactNode;
+  /** For a form longer than the space above the keyboard: keeps the focused field in view. */
+  editor?: boolean;
   onRefresh?: () => void;
   refreshing?: boolean;
   scrollRef?: RefObject<ScrollViewInstance | null>;
@@ -59,7 +62,7 @@ export function AppScreen({
   return (
     <ScrollView
       ref={scrollRef}
-      automaticallyAdjustKeyboardInsets
+      automaticallyAdjustKeyboardInsets={editor}
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic"
       keyboardDismissMode="interactive"

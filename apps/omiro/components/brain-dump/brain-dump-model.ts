@@ -3,7 +3,7 @@ import type { BrainDumpCommitInput, BrainDumpProposal } from '@hominem/rpc/types
 import { dayLabel, isDateOnly } from '~/components/tasks/task-time';
 import { formatClockTime } from '~/services/date/format-date';
 
-export interface TaskDraft {
+interface TaskDraft {
   id: string;
   kind: 'task';
   selected: boolean;
@@ -14,7 +14,7 @@ export interface TaskDraft {
   priority?: 'low' | 'medium' | 'high';
 }
 
-export interface NoteDraft {
+interface NoteDraft {
   id: string;
   kind: 'note';
   selected: boolean;

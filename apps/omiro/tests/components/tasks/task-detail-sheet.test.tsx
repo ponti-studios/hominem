@@ -159,7 +159,9 @@ describe('TaskDetailSheet', () => {
     fireEvent.click(await screen.findByTestId('task-due-time-add'));
     today.setHours(9);
     await onServer(task.id, { dueAt: today.toISOString() });
-    expect(screen.getByTestId('task-due').textContent).toContain(formatDue(today.toISOString()));
+    expect(screen.getByTestId('task-due').getAttribute('aria-label')).toContain(
+      formatDue(today.toISOString()),
+    );
 
     press('task-due-clear');
     await onServer(task.id, { dueAt: null });
@@ -180,7 +182,7 @@ describe('TaskDetailSheet', () => {
 
     press('task-length-30');
     await onServer(task.id, { ...slot, durationMinutes: 30, scheduledEndAt: end(30) });
-    expect(screen.getByTestId('task-schedule').textContent).toContain(
+    expect(screen.getByTestId('task-schedule').getAttribute('aria-label')).toContain(
       formatSchedule(start.toISOString(), end(30)),
     );
 

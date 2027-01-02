@@ -22,6 +22,7 @@ import {
   FINANCE_ACCOUNTS_ROUTE,
   FINANCE_ANALYTICS_ROUTE,
   FINANCE_BUDGETS_ROUTE,
+  FINANCE_NEW_ACCOUNT_ROUTE,
   FINANCE_PLANNER_ROUTE,
   FINANCE_RUNWAY_ROUTE,
   FINANCE_TRANSACTIONS_ROUTE,
@@ -92,6 +93,13 @@ function Links() {
     : null;
   return (
     <RowGroup>
+      <GroupRow
+        leading="list.bullet"
+        onPress={() => router.push(FINANCE_TRANSACTIONS_ROUTE)}
+        testID="finance-open-transactions"
+        title="Transactions"
+        trailingIcon="chevron"
+      />
       <GroupRow
         leading="chart.bar"
         onPress={() => router.push(FINANCE_ANALYTICS_ROUTE)}
@@ -191,7 +199,6 @@ function TransactionRow({ transaction }: { transaction: TransactionListOutput['d
 }
 
 function Recent() {
-  const router = useRouter();
   const { data, isError, refetch } = useRecentTransactions();
   return (
     <RowGroup title="Recent">
@@ -205,18 +212,13 @@ function Recent() {
       {data?.data.map((transaction) => (
         <TransactionRow key={transaction.id} transaction={transaction} />
       ))}
-      <GroupRow
-        onPress={() => router.push(FINANCE_TRANSACTIONS_ROUTE)}
-        testID="finance-open-transactions"
-        title="All transactions"
-        trailingIcon="chevron"
-      />
     </RowGroup>
   );
 }
 
 /** What am I worth, and how is the month going? */
 export function FinanceOverviewScreen() {
+  const router = useRouter();
   const { data, isError, refetch } = useFinanceAccountList();
   const refresh = useFinanceRefresh();
 
@@ -236,7 +238,14 @@ export function FinanceOverviewScreen() {
   if (data.accounts.length === 0) {
     return (
       <AppScreen {...refresh} testID="finance-screen">
-        <EmptyState icon="dollarsign.circle" title="No accounts yet" />
+        <EmptyState
+          action={{
+            label: 'Add account',
+            onPress: () => router.push(FINANCE_NEW_ACCOUNT_ROUTE),
+          }}
+          icon="dollarsign.circle"
+          title="No accounts yet"
+        />
       </AppScreen>
     );
   }

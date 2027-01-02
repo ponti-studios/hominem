@@ -25,7 +25,8 @@ export function AppText(allProps: AppTextProps) {
       {...props}
       style={[
         textVariants[variant],
-        { color: colors[tone], textAlign },
+        // An undefined textAlign would still replace the variant's own.
+        { color: colors[tone], ...(textAlign ? { textAlign } : {}) },
         numeric ? numericTextStyle : null,
         layout,
         style,

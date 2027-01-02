@@ -91,6 +91,14 @@ steps:
       selector:
         identifier: visit-star-4
       timeoutMs: 10000
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.6
+      toX: 0.5
+      toY: 0.12
+  - await:
+      idle: true
   - scroll-to:
       target:
         id: place-remove

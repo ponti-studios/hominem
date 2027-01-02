@@ -115,7 +115,7 @@ steps:
     args:
       condition: visible
       selector:
-        identifier: findings-screen
+        text: Findings
       timeoutMs: 10000
   - tool: await-ui-element
     args:

@@ -17,7 +17,7 @@ steps:
     args:
       condition: visible
       selector:
-        identifier: career-now
+        text: Programmer
       timeoutMs: 15000
   - tool: await-ui-element
     args:
@@ -33,7 +33,7 @@ steps:
     args:
       condition: visible
       selector:
-        identifier: career-experience
+        text: Experience
       timeoutMs: 10000
   - tool: await-ui-element
     args:

@@ -42,6 +42,7 @@ import { useNoteFormatting } from '~/hooks/use-note-formatting';
 import { type SaveIndicator, useSaveIndicator } from '~/hooks/use-save-indicator';
 import { useRetrySaveOnReconnect } from '~/hooks/use-save-retry';
 import { useInlineEnhance } from '~/services/ai';
+import { isNotFoundError } from '~/services/api/is-not-found-error';
 import { normalizeChatTitle, useAddChatSource, useStartChat } from '~/services/chat';
 import { isOfflineUnavailable } from '~/services/chat/chat-errors';
 import { useIsPinned, usePin } from '~/services/inbox/use-sidebar';
@@ -295,6 +296,11 @@ function NoteDetailEditor({
   const { save, flushSave, detachFile, saveStatus } = useNoteEditor(noteId, onCreated);
   const { mutate: deleteNote } = useNoteDelete({ noteId });
 
+  const leaveNote = useCallback(() => {
+    clearLastThread(noteId);
+    router.replace(NEW_CHAT_ROUTE);
+  }, [noteId, router]);
+
   const handleDeleteNote = useCallback(() => {
     Alert.alert(t.inbox.item.deleteNote.title, t.inbox.item.deleteNote.message, [
       { text: t.inbox.item.deleteNote.cancel, style: 'cancel' },
@@ -303,15 +309,12 @@ function NoteDetailEditor({
         style: 'destructive',
         onPress: () => {
           deleteNote(undefined, {
-            onSuccess: () => {
-              clearLastThread(noteId);
-              router.replace(NEW_CHAT_ROUTE);
-            },
+            onSuccess: leaveNote,
           });
         },
       },
     ]);
-  }, [deleteNote, noteId, router]);
+  }, [deleteNote, leaveNote]);
 
   if (isInitialLoading) {
     return (
@@ -338,12 +341,17 @@ function NoteDetailEditor({
           showsVerticalScrollIndicator={false}
         >
           <EmptyState
-            action={{
-              label: t.notes.editor.loadErrorRetry,
-              onPress: () => {
-                void refetch();
-              },
-            }}
+            // The app opens on the last note, so one that is gone must not be opened again.
+            action={
+              isNotFoundError(error)
+                ? { label: t.chat.goBack, onPress: leaveNote }
+                : {
+                    label: t.notes.editor.loadErrorRetry,
+                    onPress: () => {
+                      void refetch();
+                    },
+                  }
+            }
             icon="arrow.clockwise.circle"
             title={error ? t.notes.editor.loadErrorTitle : t.notes.editor.missingNoteTitle}
           />

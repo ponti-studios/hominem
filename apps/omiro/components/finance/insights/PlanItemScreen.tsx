@@ -74,7 +74,7 @@ function PlanItemEditor({
   };
 
   return (
-    <AppScreen testID="finance-plan-item-screen">
+    <AppScreen editor testID="finance-plan-item-screen">
       <Stack.Screen
         options={{
           title: editing ? 'Planned' : 'New',

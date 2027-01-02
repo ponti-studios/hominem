@@ -134,7 +134,7 @@ function ApplicationForm({
   };
 
   return (
-    <AppScreen testID="application-form">
+    <AppScreen editor testID="application-form">
       <Stack.Screen
         options={{
           headerRight: () =>

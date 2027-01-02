@@ -89,7 +89,7 @@ steps:
     args:
       condition: visible
       selector:
-        identifier: application-hero
+        text: Applied
       timeoutMs: 10000
   - tool: await-ui-element
     args:
@@ -170,7 +170,7 @@ steps:
     args:
       condition: hidden
       selector:
-        identifier: application-hero
+        text: Start screening
       timeoutMs: 10000
   - tool: await-ui-element
     args:

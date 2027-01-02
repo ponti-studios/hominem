@@ -1,7 +1,6 @@
 import { LOCATION_TOOL_NAME } from '@hominem/chat';
 import { deriveSessionSource } from '@hominem/chat/ui';
 import { useApiClient } from '@hominem/rpc/react';
-import { isObject } from '@hominem/utils';
 import { Stack, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
@@ -28,6 +27,7 @@ import { Column } from '~/components/ui/layout';
 import { useChatData } from '~/hooks/use-chat-data';
 import { useChatSearch } from '~/hooks/use-chat-search';
 import { useNetworkStatus } from '~/hooks/use-network-status';
+import { isNotFoundError } from '~/services/api/is-not-found-error';
 import { exportChat, getChatTitle, useActiveChat, useEditChatMessage } from '~/services/chat';
 import type { ChatGenerationState } from '~/services/chat/chat-generation';
 import { fetchAllChatMessages } from '~/services/chat/use-chat-messages';
@@ -46,10 +46,6 @@ import {
 import { NEW_CHAT_ROUTE } from '~/services/navigation/routes';
 import { useStreamBenchTrigger } from '~/services/perf/use-stream-bench-trigger';
 import t from '~/translations';
-
-function isNotFoundError(error: unknown): boolean {
-  return isObject(error) && 'status' in error && error.status === 404;
-}
 
 function findPendingToolCall(messages: ReturnType<typeof useChatData>['messages']) {
   return messages

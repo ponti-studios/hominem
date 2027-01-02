@@ -11,7 +11,7 @@ steps:
     args:
       condition: visible
       selector:
-        text: 'Scripted response: Hello from the Argent pilot, (Answer in roughly 300 to 400 words.)'
+        text: 'Scripted response: Hello from the Argent pilot'
       timeoutMs: 15000
   - await:
       idle: true

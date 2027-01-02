@@ -79,7 +79,8 @@ function PropertyRow({
           tone={alert ? 'destructiveText' : 'mutedForeground'}
           variant="subhead"
         >
-          {value ?? 'None'}
+          {/* Open, the controls below already show it. */}
+          {open ? null : (value ?? 'None')}
         </AppText>
         <AppIcon name={open ? 'chevron.down' : 'chevron.right'} size={13} tintColor={tertiary} />
       </PressableRow>

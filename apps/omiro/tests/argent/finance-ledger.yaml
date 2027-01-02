@@ -23,7 +23,7 @@ steps:
     args:
       condition: visible
       selector:
-        text: Rainy day
+        text: Transactions
       timeoutMs: 10000
   - await:
       idle: true
@@ -71,7 +71,7 @@ steps:
     args:
       condition: visible
       selector:
-        identifier: new-transaction-accounts
+        text: Insights Checking
       timeoutMs: 10000
   - await:
       idle: true
@@ -79,9 +79,9 @@ steps:
       text: { matches: '^Everyday$' }
   - tool: await-ui-element
     args:
-      condition: hidden
+      condition: visible
       selector:
-        identifier: new-transaction-accounts
+        identifier: new-transaction-description
       timeoutMs: 10000
   - await:
       idle: true
@@ -117,7 +117,7 @@ steps:
     args:
       condition: visible
       selector:
-        identifier: transaction-categories
+        text: Bank Fees
       timeoutMs: 10000
   - await:
       idle: true
@@ -127,7 +127,7 @@ steps:
     args:
       condition: hidden
       selector:
-        identifier: transaction-categories
+        text: Bank Fees
       timeoutMs: 10000
   - tool: await-ui-element
     args:
@@ -169,7 +169,7 @@ steps:
     args:
       condition: visible
       selector:
-        identifier: transfers-screen
+        text: To rainy day
       timeoutMs: 10000
   - tool: await-ui-element
     args:

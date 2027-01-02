@@ -177,7 +177,7 @@ function ResumeEditor({
     update.mutate({ resumeUrl: text.trim() }, { onSuccess: onDone });
   };
   return (
-    <AppScreen testID="resume-editor">
+    <AppScreen editor testID="resume-editor">
       <Stack.Screen
         options={{
           headerRight: () =>

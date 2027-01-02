@@ -179,6 +179,7 @@ function TransactionDetail({
 
   return (
     <AppScreen
+      editor
       onRefresh={() => {
         setIsPulling(true);
         void onRefresh().finally(() => setIsPulling(false));
