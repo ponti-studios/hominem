@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatDistance, toDayInput } from '~/components/places/places-format';
+import { formatDistance, splitNames, toDayInput } from '~/components/places/places-format';
 import {
   categoryLabel,
   findSaved,
@@ -64,5 +64,10 @@ describe('places model', () => {
 
   it('sends the local day, even late in the evening', () => {
     expect(toDayInput(new Date(2026, 4, 9, 23, 59))).toBe('2026-05-09');
+  });
+
+  it('reads names separated by commas', () => {
+    expect(splitNames(' Ana, Ben,, Ana ')).toEqual(['Ana', 'Ben']);
+    expect(splitNames('')).toEqual([]);
   });
 });

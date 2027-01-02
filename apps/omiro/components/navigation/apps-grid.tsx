@@ -10,6 +10,7 @@ import {
   FINANCE_ROUTE,
   HEALTH_ROUTE,
   PLACES_ROUTE,
+  SUGGESTIONS_ROUTE,
   TASKS_ROUTE,
 } from '~/services/navigation/routes';
 
@@ -27,6 +28,7 @@ const APPS: readonly DrawerApp[] = [
   { icon: 'heart', id: 'health', label: 'Health', route: HEALTH_ROUTE },
   { icon: 'briefcase', id: 'career', label: 'Career', route: CAREER_ROUTE },
   { icon: 'square.stack', id: 'collections', label: 'Collections', route: COLLECTIONS_ROUTE },
+  { icon: 'sparkles', id: 'suggestions', label: 'Suggestions', route: SUGGESTIONS_ROUTE },
 ];
 
 /** Everything in Omiro besides chats and notes, in rows of four at the top of the side drawer. */

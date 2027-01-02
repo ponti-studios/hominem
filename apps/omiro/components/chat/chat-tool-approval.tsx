@@ -10,6 +10,8 @@ import { useToolCardStyles } from './chat-card.styles';
 import { ToolApprovalContext } from './chat-tool-approval-context';
 import { describeToolArgs, formatToolName, getToolIcon } from './chat-tool-call.helpers';
 
+const MAX_DETAILS = 6;
+
 type ToolCall = NonNullable<ChatMessageItem['toolCalls']>[number];
 
 export function ToolApprovalCard({ toolCall }: { toolCall: ToolCall }) {
@@ -17,7 +19,9 @@ export function ToolApprovalCard({ toolCall }: { toolCall: ToolCall }) {
   const { primary } = useAppTheme().colors;
   const styles = useToolCardStyles();
   const name = formatToolName(toolCall.toolName);
-  const detail = describeToolArgs(toolCall.args)[0]?.value;
+  // The server's preview names what will change; the arguments may only hold ids.
+  const preview = describeToolArgs(toolCall.preview);
+  const details = preview.length > 0 ? preview : describeToolArgs(toolCall.args);
   const canAnswer = approval !== null && approval.toolCallId === toolCall.toolCallId;
 
   return (
@@ -26,11 +30,13 @@ export function ToolApprovalCard({ toolCall }: { toolCall: ToolCall }) {
         <AppIcon name={getToolIcon(toolCall.toolName)} size={20} tintColor={primary} />
         <View style={styles.cardBody}>
           <Text style={styles.cardTitle}>{name}</Text>
-          {detail ? (
-            <Text numberOfLines={2} style={styles.detail}>
-              {detail}
-            </Text>
-          ) : null}
+          {details.slice(0, MAX_DETAILS).map(({ label, value }) => (
+            <View accessible accessibilityLabel={`${label}, ${value}`} key={label}>
+              <Text numberOfLines={3} style={styles.detail}>
+                {value}
+              </Text>
+            </View>
+          ))}
         </View>
       </View>
       {canAnswer ? (

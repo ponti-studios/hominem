@@ -10,3 +10,10 @@ export const promptForRename = (current: string, onName: (name: string) => void)
 
 export const promptForInvitee = (onEmail: (email: string) => void) =>
   promptForText('Invite by email', 'Invite', onEmail, { keyboard: 'email-address' });
+
+/** Clearing the description is allowed, so unlike the others an empty answer is saved. */
+export const promptForDescription = (
+  current: string | null,
+  onDescription: (description: string) => void,
+) =>
+  promptForText('Description', 'Save', onDescription, { allowEmpty: true, value: current ?? '' });

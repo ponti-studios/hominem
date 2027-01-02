@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { CaptureBlock } from '@hominem/chat';
 import capture from '@hominem/chat/fixtures/blocks/capture.json';
 import empty from '@hominem/chat/fixtures/blocks/empty.json';
 import groceries from '@hominem/chat/fixtures/blocks/groceries.json';
@@ -55,8 +56,14 @@ vi.mock('react-native', () => ({
     </div>
   ),
 }));
+vi.mock('~/components/blocks/CaptureBlockView', () => ({
+  CaptureBlockView: ({ block }: { block: CaptureBlock }) => (
+    <div data-testid="block-capture">{block.data.title}</div>
+  ),
+}));
 vi.mock('~/components/theme', async () => (await import('../../mocks/theme')).themeModuleMock);
 
+const { isFigure } = await import('~/components/blocks/format');
 const { BlockView } = await import('~/components/blocks/BlockView');
 
 const rows = () => screen.queryAllByTestId(/^block-row-/);
@@ -102,8 +109,41 @@ describe('BlockView', () => {
       'Dining, $186.40',
       'Other, $92.15',
     ]);
-    expect(bars[0].lastElementChild?.getAttribute('data-style')).toContain('"width":"100%"');
+    expect(bars[0].lastElementChild?.firstElementChild?.getAttribute('data-style')).toContain(
+      '"width":"100%"',
+    );
     expect(screen.getByText('$2,140.63')).toBeTruthy();
+  });
+
+  it('leaves the bar of a zero empty, and rounds a long number', () => {
+    const points = [
+      { x: 'Walks', y: 0 },
+      { x: 'Runs', y: 1234.5678 },
+    ];
+    render(
+      <BlockView
+        input={{
+          ...spendingChart,
+          data: {
+            ...spendingChart.data,
+            series: [{ name: 'Distance', points }],
+            unit: { kind: 'number', suffix: 'km' },
+          },
+        }}
+      />,
+    );
+    expect(screen.getByTestId('block-bar-0').lastElementChild?.childElementCount).toBe(0);
+    expect(screen.getByTestId('block-bar-1').getAttribute('aria-label')).toBe('Runs, 1,234.57 km');
+  });
+
+  it.each([
+    ['42%', true],
+    ['3.2 GB', true],
+    ['12 min', true],
+    ['Trader Joe’s', false],
+    ['Mar 3', false],
+  ])('reads %s as a figure: %s', (text, figure) => {
+    expect(isFigure({ kind: 'text', text })).toBe(figure);
   });
 
   it('shows each headline figure with its label', () => {
@@ -148,10 +188,11 @@ describe('BlockView', () => {
     expect(screen.getByTestId('block-fallback').textContent).toBe(unknownType.fallback);
   });
 
-  it('shows the server fallback for a capture proposal it cannot review yet', () => {
+  it('opens a capture proposal for review', () => {
     render(<BlockView input={capture} />);
 
-    expect(screen.getByTestId('block-fallback').textContent).toBe(capture.fallback);
+    expect(screen.getByTestId('block-capture').textContent).toBe(capture.data.title);
+    expect(screen.queryByTestId('block-fallback')).toBeNull();
   });
 
   it('opens linked rows through native routes and leaves unknown web paths inert', () => {

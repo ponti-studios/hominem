@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { RefreshControl } from 'react-native';
 
 import { ChatMessageList } from '~/components/chat';
@@ -25,6 +25,7 @@ type ChatScreenMessageListProps = {
   generation: ChatGenerationState | null;
   bottomInset: number;
   footer?: ReactNode;
+  earlier?: ComponentProps<typeof ChatMessageList>['earlier'];
 };
 
 export function ChatScreenMessageList({
@@ -39,6 +40,7 @@ export function ChatScreenMessageList({
   generation,
   bottomInset,
   footer,
+  earlier,
 }: ChatScreenMessageListProps) {
   // Only a pull shows the spinner. iOS moves the list down to make room for it, so showing it for
   // the refetch that follows every reply scrolls the chat by itself.
@@ -89,6 +91,7 @@ export function ChatScreenMessageList({
       onRetry={onRetry}
       generation={generation}
       footer={footer}
+      earlier={earlier}
       formatTimestamp={formatRelativeAge}
       emptyState={missingConversationState ?? errorState ?? emptyState}
       refreshControl=<RefreshControl

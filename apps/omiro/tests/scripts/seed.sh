@@ -82,6 +82,50 @@ seed_application '{"company":"Globex","title":"Globex","status":"WISHLIST","jobP
 echo 'seed: saved 2 job applications'
 # --- End career applications ---
 
+# Suggestions. Goals and checks have no API that creates them, so these rows go straight into the
+# e2e database, and are replaced so every run starts with unanswered suggestions.
+if [[ "${DATABASE_URL%%\?*}" == *_e2e ]]; then
+  PGOPTIONS='--client-min-messages=error' psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -v user="${E2E_USER_ID:?}" <<'SQL' ||
+begin;
+delete from app.goals where id in (
+  '5eed0000-0000-4000-8000-000000000001',
+  '5eed0000-0000-4000-8000-000000000002'
+);
+delete from app.proactivity_runs where owner_userid = :'user' and trigger_id = 'seed-check';
+insert into app.goals (id, owner_userid, title, domains) values
+  ('5eed0000-0000-4000-8000-000000000001', :'user', 'Find a better role', '{career}'),
+  ('5eed0000-0000-4000-8000-000000000002', :'user', 'Learn to sail', '{career}');
+with checked as (
+  select to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') as at
+), evaluation (goal_id, decision) as (values
+  ('5eed0000-0000-4000-8000-000000000001', jsonb_build_object(
+    'kind', 'propose',
+    'summary', 'No applications in two weeks',
+    'reason', 'The last one was before the holidays.',
+    'nextStep', 'Apply to three roles',
+    'evidenceIds', jsonb_build_array('seed'))),
+  ('5eed0000-0000-4000-8000-000000000002', jsonb_build_object(
+    'kind', 'defer',
+    'reason', 'The season has not started.',
+    'reevaluateAt', '2099-03-01T09:00:00.000Z',
+    'evidenceIds', jsonb_build_array()))
+)
+insert into app.proactivity_runs (owner_userid, trigger_id, processed_at, run)
+select :'user', 'seed-check', now(), jsonb_build_object(
+  'ownerId', :'user',
+  'triggerId', 'seed-check',
+  'processedAt', at,
+  'deliveryIntents', jsonb_build_array(),
+  'evaluations', (select jsonb_agg(jsonb_build_object(
+    'ownerId', :'user', 'triggerId', 'seed-check', 'goalId', goal_id, 'evaluatedAt', at,
+    'decision', decision)) from evaluation))
+from checked;
+commit;
+SQL
+    { echo 'seed: could not add suggestions for the e2e user' >&2; exit 1; }
+  echo 'seed: added 2 suggestions'
+fi
+
 # A second person shares a list with the e2e user. Inviting again reopens an answered invite, so every
 # run has one waiting.
 invitee="${E2E_USER_EMAIL:?}"

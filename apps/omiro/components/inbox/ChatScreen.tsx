@@ -32,6 +32,8 @@ import { exportChat, getChatTitle, useActiveChat, useEditChatMessage } from '~/s
 import type { ChatGenerationState } from '~/services/chat/chat-generation';
 import { fetchAllChatMessages } from '~/services/chat/use-chat-messages';
 import { useChatScreenGeneration } from '~/services/chat/use-chat-screen-generation';
+import { useEarlierMessages } from '~/services/chat/use-earlier-messages';
+import { useRenameChat } from '~/services/chat/use-rename-chat';
 import { useIsPinned, usePin } from '~/services/inbox/use-sidebar';
 import { getCurrentCity } from '~/services/location/current-city';
 import { useAnswerLocationRequest } from '~/services/location/use-answer-location-request';
@@ -115,7 +117,20 @@ export function ChatScreen({ id }: { id: string }) {
 
   const { messages, messagesError, isMessagesLoading, refetchMessages } = useChatData({ chatId });
   const isConversationGone = isNotFoundError(activeChatError) || isNotFoundError(messagesError);
-  const search = useChatSearch(messages, chatId);
+  const earlier = useEarlierMessages(chatId, messages);
+  const { ids: earlierIds, isLoading: isLoadingEarlier, load: loadEarlier } = earlier;
+  const earlierMessages = useMemo(
+    () => ({
+      hasMore: earlier.hasMore,
+      ids: earlierIds,
+      isLoading: isLoadingEarlier,
+      onLoad: () => {
+        void loadEarlier().catch(() => Alert.alert(t.chat.earlier.failed));
+      },
+    }),
+    [earlier.hasMore, earlierIds, isLoadingEarlier, loadEarlier],
+  );
+  const search = useChatSearch(earlier.messages, chatId);
   const handleToggleDebug = useCallback(() => setShowDebug((value) => !value), []);
 
   const {
@@ -174,7 +189,9 @@ export function ChatScreen({ id }: { id: string }) {
     toolCallId: pendingToolCall?.toolCall.toolCallId,
     disabled: isRespondingToToolCall,
     respond: (approved: boolean) => {
-      void respondToToolCall(approved);
+      void respondToToolCall(approved).catch((error: unknown) =>
+        Alert.alert(t.chat.answerFailed, error instanceof Error ? error.message : undefined),
+      );
     },
   };
   const derivedSource = useMemo(
@@ -225,6 +242,27 @@ export function ChatScreen({ id }: { id: string }) {
   const actionsSheetRef = useRef<ChatActionsSheetHandle>(null);
   const isPinned = useIsPinned('chat', chatId);
   const { mutate: pin } = usePin();
+  const { mutate: rename } = useRenameChat(chatId);
+  const askForTitle = () =>
+    Alert.prompt(
+      t.chat.rename.title,
+      undefined,
+      [
+        { text: t.chat.rename.cancel, style: 'cancel' },
+        {
+          text: t.chat.rename.save,
+          onPress: (title?: string) => {
+            if (title?.trim()) {
+              rename(title, {
+                onError: (error) => Alert.alert(t.chat.rename.failed, error.message),
+              });
+            }
+          },
+        },
+      ],
+      'plain-text',
+      displayTitle,
+    );
 
   const chatMenuSections = useChatActionsMenu({
     chatId,
@@ -246,6 +284,12 @@ export function ChatScreen({ id }: { id: string }) {
         label: isPinned ? t.sidebar.unpin : t.sidebar.pin,
         icon: isPinned ? ('pin.slash' as const) : ('pin' as const),
         onPress: () => pin({ kind: 'chat', id: chatId, pinned: !isPinned }),
+      },
+      {
+        key: 'rename',
+        label: t.chat.rename.title,
+        icon: 'pencil' as const,
+        onPress: askForTitle,
       },
     ],
   };
@@ -306,6 +350,7 @@ export function ChatScreen({ id }: { id: string }) {
                     />
                   ) : null
                 }
+                earlier={earlierMessages}
                 status={listStatus}
                 refetchMessages={refetchMessages}
                 onGoBack={leaveChat}

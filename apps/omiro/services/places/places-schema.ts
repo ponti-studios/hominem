@@ -1,4 +1,9 @@
-import type { PlaceDetailOutput, PlacesListOutput, PlaceVisitsOutput } from '@hominem/rpc/types';
+import type {
+  MyVisitsOutput,
+  PlaceDetailOutput,
+  PlacesListOutput,
+  PlaceVisitsOutput,
+} from '@hominem/rpc/types';
 import { z } from 'zod';
 
 const nullableText = z.string().nullable();
@@ -76,22 +81,37 @@ export const placeListsSchema = z.array(listSchema);
 export type PlaceLists = z.infer<typeof placeListsSchema>;
 export type PlaceListItem = PlaceLists[number]['places'][number];
 
-export const placeVisitsSchema = z.array(
-  z.object({
-    id: z.string(),
-    placeId: z.string(),
-    title: nullableText,
-    description: nullableText,
-    date: z.string(),
-    visitNotes: nullableText,
-    visitRating: nullableNumber,
-    visitReview: nullableText,
-    tags: z.array(z.string()),
-    people: z.array(z.string()),
-    createdAt: z.string(),
-    updatedAt: z.string(),
+const visitSchema = z.object({
+  id: z.string(),
+  placeId: z.string(),
+  title: nullableText,
+  description: nullableText,
+  date: z.string(),
+  visitNotes: nullableText,
+  visitRating: nullableNumber,
+  visitReview: nullableText,
+  tags: z.array(z.string()),
+  people: z.array(z.string()),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export const placeVisitsSchema = z.array(visitSchema) satisfies z.ZodType<PlaceVisitsOutput>;
+
+export const visitHistorySchema = z.array(
+  visitSchema.extend({
+    place: z
+      .object({
+        id: z.string(),
+        name: z.string(),
+        address: nullableText,
+        latitude: nullableNumber,
+        longitude: nullableNumber,
+        imageUrl: nullableText,
+      })
+      .optional(),
   }),
-) satisfies z.ZodType<PlaceVisitsOutput>;
+) satisfies z.ZodType<MyVisitsOutput>;
 
 export const placeInviteSchema = z.object({
   id: z.string(),

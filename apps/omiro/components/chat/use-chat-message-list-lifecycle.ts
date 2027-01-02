@@ -31,6 +31,7 @@ function announceMessage(message: ChatMessageItem, previous?: ChatMessageItem) {
 
 export function useChatMessageListLifecycle({
   displayMessages,
+  earlierIds,
   renderedMessages,
   isMessagesLoading,
   showSearch,
@@ -38,6 +39,7 @@ export function useChatMessageListLifecycle({
   onNewUserMessage,
 }: {
   displayMessages: ChatMessageItem[];
+  earlierIds?: ReadonlySet<string>;
   renderedMessages: ChatMessageItem[];
   isMessagesLoading: boolean;
   showSearch: boolean;
@@ -74,7 +76,9 @@ export function useChatMessageListLifecycle({
 
     for (const message of renderedMessages) {
       const previous = previousMessages.get(identityOf(message));
-      announceMessage(message, previous);
+      if (previous || !earlierIds?.has(message.id)) {
+        announceMessage(message, previous);
+      }
       previousMessages.set(identityOf(message), message);
     }
     const renderedIds = new Set(renderedMessages.map(identityOf));
@@ -83,7 +87,7 @@ export function useChatMessageListLifecycle({
         previousMessages.delete(id);
       }
     }
-  }, [displayMessages.length, hasSearchQuery, isMessagesLoading, renderedMessages]);
+  }, [displayMessages.length, earlierIds, hasSearchQuery, isMessagesLoading, renderedMessages]);
 
   useEffect(() => {
     const lastMessage = renderedMessages.at(-1) ?? null;

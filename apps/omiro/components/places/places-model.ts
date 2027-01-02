@@ -1,4 +1,4 @@
-import type { PlaceCreateInput, PlaceDetailOutput } from '@hominem/rpc/types';
+import type { PlaceCreateInput, PlaceDetailOutput, Visit } from '@hominem/rpc/types';
 
 import type { MapCoordinate } from '~/modules/omiro-maps';
 import type { AppleMapPlace } from '~/services/location/apple-maps';
@@ -50,6 +50,19 @@ export function fromSaved(place: PlaceDetailOutput | PlaceListItem): MapPlace {
     category: categoryLabel(place.types?.[0]),
     coordinate: coordinateOf(place),
     rating: place.rating,
+    saveInput: null,
+  };
+}
+
+export function fromVisit(place: NonNullable<Visit['place']>): MapPlace {
+  return {
+    id: place.id,
+    savedId: place.id,
+    name: place.name,
+    address: place.address?.trim() || null,
+    category: null,
+    coordinate: coordinateOf(place),
+    rating: null,
     saveInput: null,
   };
 }

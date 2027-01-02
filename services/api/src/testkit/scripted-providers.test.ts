@@ -1,6 +1,7 @@
 import { streamChatCompletion } from '@hominem/ai';
 import { describe, expect, it } from 'vitest';
 
+import { extractBrainDump } from '../application/capture.service';
 import { extractTimeBlock } from '../application/time-block-extraction.service';
 
 // Install/teardown for the whole suite lives in testkit/setup.ts
@@ -14,6 +15,17 @@ async function collect<T>(stream: AsyncIterable<T>) {
 }
 
 describe('scripted OpenRouter provider', () => {
+  it('sorts a brain dump into tasks and notes', async () => {
+    const { proposal } = await extractBrainDump(
+      { text: 'Call the dentist. Remember parked on level 3.', timezone: 'UTC' },
+      'Sort this.',
+    );
+    expect(proposal).toEqual({
+      tasks: [{ title: 'Call the dentist' }],
+      notes: [{ title: 'parked on level 3', content: 'parked on level 3' }],
+    });
+  });
+
   it('returns a deterministic collection tool call', async () => {
     const chunks = await collect(
       streamChatCompletion({

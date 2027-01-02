@@ -1,23 +1,17 @@
-import type { ChartBlock, ChartUnit } from '@hominem/chat';
+import type { ChartBlock } from '@hominem/chat';
 
 import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { Row, Column } from '~/components/ui/layout';
 import { Surface } from '~/components/ui/surface';
 
-import { formatBlockValue } from './format';
-
-function formatPoint(value: number, unit: ChartUnit): string {
-  if (unit.kind === 'money') {
-    return formatBlockValue({ kind: 'money', amount: value, currency: unit.currency });
-  }
-  return unit.suffix ? `${value} ${unit.suffix}` : String(value);
-}
+import { formatBlockValue, formatPoint, isFigure } from './format';
 
 /** Horizontal bars: a long label gets its own line, at any text size. */
 export function ChartBlockView({ block }: { block: ChartBlock }) {
   const styles = useStyles(() => ({
-    fill: { height: 8, minWidth: 4 },
+    track: { height: 8, overflow: 'hidden' },
+    fill: { height: 8 },
   }));
   const { title, subtitle, total, unit, series } = block.data;
   const [{ points }] = series;
@@ -42,7 +36,11 @@ export function ChartBlockView({ block }: { block: ChartBlock }) {
             </AppText>
           ) : null}
         </Column>
-        {total ? <AppText variant="headline">{formatBlockValue(total)}</AppText> : null}
+        {total ? (
+          <AppText numeric={isFigure(total)} variant="headline">
+            {formatBlockValue(total)}
+          </AppText>
+        ) : null}
       </Row>
       {points.map((point, index) => {
         const value = formatPoint(point.y, unit);
@@ -58,14 +56,20 @@ export function ChartBlockView({ block }: { block: ChartBlock }) {
               <AppText flexShrink={1} variant="body">
                 {point.x}
               </AppText>
-              <AppText variant="body">{value}</AppText>
+              <AppText numeric variant="body">
+                {value}
+              </AppText>
             </Row>
-            <Surface
-              radius="sm"
-              tone="primary"
-              shadow={false}
-              style={[styles.fill, { width: `${largest ? (point.y / largest) * 100 : 0}%` }]}
-            />
+            <Surface radius="sm" shadow={false} style={styles.track} tone="muted">
+              {point.y > 0 ? (
+                <Surface
+                  radius="sm"
+                  tone="primary"
+                  shadow={false}
+                  style={[styles.fill, { width: `${Math.max(2, (point.y / largest) * 100)}%` }]}
+                />
+              ) : null}
+            </Surface>
           </Column>
         );
       })}

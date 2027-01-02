@@ -54,6 +54,10 @@ export const CAREER_TESTIMONIALS_ROUTE = '/(protected)/career/testimonials';
 export const CAREER_NEW_APPLICATION_ROUTE = '/(protected)/career/applications/new';
 export const CAREER_RESUME_ROUTE = '/(protected)/career/resume';
 export const COLLECTIONS_ROUTE = '/(protected)/collections';
+export const SUGGESTIONS_ROUTE = '/(protected)/suggestions';
+export const FINDINGS_ROUTE = '/(protected)/suggestions/findings';
+
+export const BRAIN_DUMP_ROUTE = '/(protected)/brain-dump';
 
 export function getHealthSymptomRoute(id: string) {
   return `/(protected)/health/symptoms/${encodeURIComponent(id)}`;
@@ -144,6 +148,10 @@ export function getCollectionAddRoute(id: string) {
 
 export function getAddNoteToCollectionRoute(noteId: string) {
   return `/(protected)/add-to-collection?noteId=${encodeURIComponent(noteId)}`;
+}
+
+export function getFindingRoute(goalId: string) {
+  return `/(protected)/suggestions/${encodeURIComponent(goalId)}`;
 }
 
 // Matching a UUID keeps web-only siblings such as /places/lists and /places/visits inert.

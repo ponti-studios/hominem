@@ -1,6 +1,8 @@
 import { ActionSheetIOS, Alert } from 'react-native';
 
 interface PromptOptions {
+  /** Empty answers are kept as well, for a value that can be cleared. */
+  allowEmpty?: boolean;
   keyboard?: 'decimal-pad' | 'email-address' | 'numbers-and-punctuation';
   message?: string;
   value?: string;
@@ -10,7 +12,7 @@ export function promptForText(
   title: string,
   action: string,
   onValue: (value: string) => void,
-  { keyboard, message, value }: PromptOptions = {},
+  { allowEmpty = false, keyboard, message, value }: PromptOptions = {},
 ) {
   Alert.prompt(
     title,
@@ -20,8 +22,8 @@ export function promptForText(
       {
         text: action,
         onPress: (typed?: string) => {
-          const trimmed = typed?.trim();
-          if (trimmed) {
+          const trimmed = typed?.trim() ?? '';
+          if (trimmed || allowEmpty) {
             onValue(trimmed);
           }
         },

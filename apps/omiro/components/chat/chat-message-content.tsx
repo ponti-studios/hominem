@@ -5,11 +5,23 @@ import { fontFamilies, useAppTheme } from '~/components/theme';
 import { useStreamingMessageText } from '~/services/chat/streaming-text-store';
 import { countRender } from '~/services/perf/stream-perf';
 
+import { ChatCodeBlock } from './chat-code-block';
 import { getMarkdownComponent } from './chat-markdown-loader';
 import type { parseReplySchedule } from './reply-schedule';
 import { ReplySchedule } from './ReplySchedule';
 
 type MarkdownComponent = typeof import('react-native-markdown-display').default;
+
+const trimEnd = (code: string) => code.replace(/\n$/, '');
+
+const markdownRules = {
+  code_block: ({ content, key }: { content: string; key: string }) => (
+    <ChatCodeBlock code={trimEnd(content)} key={key} />
+  ),
+  fence: ({ content, key, sourceInfo }: { content: string; key: string; sourceInfo?: string }) => (
+    <ChatCodeBlock code={trimEnd(content)} key={key} language={sourceInfo?.trim()} />
+  ),
+};
 
 function useMarkdownComponent(): MarkdownComponent | null {
   const [Markdown, setMarkdown] = useState<MarkdownComponent | null>(null);
@@ -141,13 +153,6 @@ export function MessageContent({
       td: { padding: 8 },
       tr: { borderColor: border },
       paragraph: { marginBottom: 10, marginTop: 0 },
-      code_block: {
-        backgroundColor: popover,
-        borderRadius: borderRadii.lg,
-        color: textPrimary,
-        fontFamily: fontFamilies.mono,
-        padding: 12,
-      },
       code_inline: {
         backgroundColor: popover,
         borderRadius: 4,
@@ -155,19 +160,14 @@ export function MessageContent({
         fontFamily: fontFamilies.mono,
         paddingHorizontal: 4,
       },
-      fence: {
-        backgroundColor: popover,
-        borderRadius: borderRadii.lg,
-        color: textPrimary,
-        fontFamily: fontFamilies.mono,
-        padding: 12,
-      },
     }),
     [textPrimary, popover, primary, border, textStyle, borderRadii.lg],
   );
   const markdown = (value: string) => {
     const markdownChildren = { children: value };
-    return Markdown ? createElement(Markdown, { style: markdownStyle, ...markdownChildren }) : null;
+    return Markdown
+      ? createElement(Markdown, { rules: markdownRules, style: markdownStyle, ...markdownChildren })
+      : null;
   };
 
   return (

@@ -16,6 +16,16 @@ export function createChatMessageStyles(theme: Theme) {
       borderRadius: borderRadii.md,
       backgroundColor: theme.colors.card,
     },
+    file: {
+      flexDirection: 'row' as const,
+      alignItems: 'center' as const,
+      gap: 8,
+      minHeight: 44,
+      paddingHorizontal: 12,
+      borderCurve: 'continuous' as const,
+      borderRadius: borderRadii.md,
+      backgroundColor: theme.colors.card,
+    },
     reasoningPanel: {
       gap: 4,
       marginBottom: 8,
