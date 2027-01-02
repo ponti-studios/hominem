@@ -285,6 +285,7 @@ export async function getMonthlyStatsReport(userId: string, month?: string) {
 type TransactionSort = 'oldest' | 'biggest' | 'smallest';
 
 export interface TransactionSearchInput {
+  id?: string | undefined;
   accountIds?: string[] | undefined;
   dateFrom?: string | undefined;
   dateTo?: string | undefined;
@@ -340,6 +341,7 @@ export async function searchTransactions(userId: string, input: TransactionSearc
 
   const applyFilters = (query: ReturnType<typeof filterableBase>) => {
     let filtered = query;
+    if (input.id) filtered = filtered.where('t.id', '=', input.id);
     if (accountIds.length > 0) filtered = filtered.where('t.accountId', 'in', accountIds);
     if (input.dateFrom) filtered = filtered.where('t.postedOn', '>=', input.dateFrom);
     if (input.dateTo) filtered = filtered.where('t.postedOn', '<=', input.dateTo);
