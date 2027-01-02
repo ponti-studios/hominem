@@ -211,7 +211,9 @@ function Field({ multiline, ...props }: FieldMockProps) {
   const onChange = (event: { target: { value: string } }) =>
     props.onChangeText?.(event.target.value);
   const onKeyDown = (event: { key: string }) => {
-    if (event.key === 'Enter') props.onSubmitEditing?.();
+    if (event.key === 'Enter') {
+      props.onSubmitEditing?.();
+    }
   };
   if (multiline) {
     return (
