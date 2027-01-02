@@ -13,7 +13,7 @@ private func clean(_ value: String?) -> String? {
   return trimmed.isEmpty ? nil : trimmed
 }
 
-private func placeDictionary(from item: MKMapItem, fallback: String) -> [String: Any] {
+func placeDictionary(from item: MKMapItem, fallback: String) -> [String: Any] {
   let coordinate = item.location.coordinate
   let address =
     clean(item.addressRepresentations?.fullAddress(includingRegion: true, singleLine: true))
@@ -22,7 +22,7 @@ private func placeDictionary(from item: MKMapItem, fallback: String) -> [String:
     ?? fallback
   let title = clean(item.name) ?? address
   let subtitle = address == title ? "" : address
-  return [
+  var place: [String: Any] = [
     "id": item.identifier?.rawValue ?? "\(coordinate.latitude),\(coordinate.longitude):\(title)",
     "title": title,
     "subtitle": subtitle,
@@ -30,14 +30,21 @@ private func placeDictionary(from item: MKMapItem, fallback: String) -> [String:
     "latitude": coordinate.latitude,
     "longitude": coordinate.longitude,
   ]
+  place["phoneNumber"] = clean(item.phoneNumber)
+  place["websiteUri"] = item.url?.absoluteString
+  place["category"] = item.pointOfInterestCategory?.rawValue
+  return place
 }
 
-private func findPlaces(query: String, limit: Int) async throws -> [MKMapItem] {
+private func findPlaces(
+  query: String, limit: Int, near region: MKCoordinateRegion? = nil
+) async throws -> [MKMapItem] {
   let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
   guard !trimmed.isEmpty else { return [] }
   let request = MKLocalSearch.Request()
   request.naturalLanguageQuery = trimmed
   request.resultTypes = [.address, .pointOfInterest]
+  if let region { request.region = region }
   let response = try await MKLocalSearch(request: request).start()
   return Array(response.mapItems.prefix(limit))
 }
@@ -97,6 +104,12 @@ public class OmiroMapsModule: Module {
       return items.map { placeDictionary(from: $0, fallback: trimmed) }
     }
 
+    AsyncFunction("searchNear") {
+      (query: String, region: MapRegion) async throws -> [[String: Any]] in
+      let items = try await findPlaces(query: query, limit: 20, near: region.coordinateRegion)
+      return items.map { placeDictionary(from: $0, fallback: query) }
+    }
+
     AsyncFunction("lookup") { (query: String) async throws -> [String: Any]? in
       let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
       let items = try await findPlaces(query: trimmed, limit: 1)
@@ -112,6 +125,29 @@ public class OmiroMapsModule: Module {
         width: width,
         height: height
       )
+    }
+
+    View(PlacesMapView.self) {
+      ViewName("PlacesMap")
+      Events("onSelectPin", "onSelectPlace", "onRegionChange", "onUserLocation")
+
+      Prop("pins") { (view: PlacesMapView, pins: [MapPin]) in view.pins = pins }
+      Prop("selectedId") { (view: PlacesMapView, id: String?) in view.selectedId = id }
+      Prop("focus") { (view: PlacesMapView, focus: MapFocus?) in view.focus = focus }
+      Prop("bottomInset") { (view: PlacesMapView, inset: Double) in view.bottomInset = inset }
+      Prop("pinColor") { (view: PlacesMapView, color: UIColor) in view.pinColor = color }
+      OnViewDidUpdateProps { view in view.applyProps() }
+
+      AsyncFunction("showUserLocation") { (view: PlacesMapView) in view.showUserLocation() }
+    }
+
+    View(LookAroundView.self) {
+      ViewName("LookAround")
+      Events("onAvailability")
+
+      Prop("coordinate") { (view: LookAroundView, coordinate: MapCoordinate) in
+        view.show(coordinate)
+      }
     }
   }
 }

@@ -7,11 +7,13 @@ import {
   CHAT_ROUTE,
   FINANCE_ACCOUNTS_ROUTE,
   NOTES_ROUTE,
+  PLACES_ROUTE,
   SETTINGS_ROUTE,
   TASKS_ROUTE,
   getChatBlockRoute,
   getContentRoute,
   getFinanceAccountRoute,
+  getPlaceRoute,
   getTimeBlockRoute,
 } from '~/services/navigation/routes';
 
@@ -41,6 +43,16 @@ describe('protected routes', () => {
     );
     expect(getChatBlockRoute('//evil.example/accounts')).toBeNull();
     expect(getChatBlockRoute('https://evil.example/accounts')).toBeNull();
+  });
+
+  it('maps saved place links and leaves web-only Places pages inert', () => {
+    const id = '01a254be-4cd2-7446-ac68-7d575a4e7501';
+    expect(getPlaceRoute(id)).toBe(`/(protected)/places/${id}`);
+    expect(getChatBlockRoute('/places')).toBe(PLACES_ROUTE);
+    expect(getChatBlockRoute(`/places/${id}`)).toBe(`/(protected)/places/${id}`);
+    expect(getChatBlockRoute('/places/lists')).toBeNull();
+    expect(getChatBlockRoute('/places/visits')).toBeNull();
+    expect(getChatBlockRoute(`/places/lists/${id}`)).toBeNull();
     expect(getChatBlockRoute('/places/place-1')).toBeNull();
   });
 

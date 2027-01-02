@@ -10,6 +10,7 @@ interface NativeListRowProps {
   accessibilityLabel?: string;
   accessibilityRole?: 'link' | 'button';
   chevron?: boolean;
+  leading?: ReactNode;
   onPress?: () => void;
   showDivider?: boolean;
   stacked?: boolean;
@@ -26,6 +27,7 @@ export const nativeListModuleMock = {
     accessibilityLabel,
     accessibilityRole,
     chevron,
+    leading,
     onPress,
     showDivider,
     stacked,
@@ -45,6 +47,7 @@ export const nativeListModuleMock = {
         onClick: onPress,
         role: accessibilityRole,
       },
+      leading,
       title,
       subtitle ? createElement('span', null, subtitle) : null,
       trailing,

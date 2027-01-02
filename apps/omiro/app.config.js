@@ -187,7 +187,7 @@ function createConfig({ config }) {
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         NSLocationWhenInUseUsageDescription:
-          'Omiro uses your city when you ask something that depends on where you are, and reads location details from media you choose.',
+          'Omiro uses your city when you ask something that depends on where you are, shows where you are on the Places map, and reads location details from media you choose.',
         NSMicrophoneUsageDescription:
           'Allow Omiro to access your microphone to record voice notes on your device.',
       },

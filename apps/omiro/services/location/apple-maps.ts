@@ -1,6 +1,6 @@
-import OmiroMaps, { type AppleMapPlace } from '~/modules/omiro-maps';
+import OmiroMaps, { type AppleMapPlace, type MapRegion } from '~/modules/omiro-maps';
 
-export type { AppleMapPlace };
+export type { AppleMapPlace, MapRegion };
 
 export async function searchAppleMapPlaces(query: string): Promise<AppleMapPlace[]> {
   if (query.trim().length < 3) {
@@ -11,6 +11,11 @@ export async function searchAppleMapPlaces(query: string): Promise<AppleMapPlace
   } catch {
     return [];
   }
+}
+
+/** Rejects when Apple cannot be reached, so the caller can tell a failure from no matches. */
+export async function searchPlacesNear(query: string, region: MapRegion) {
+  return OmiroMaps.searchNear(query, region);
 }
 
 export async function lookupAppleMapPlace(query: string): Promise<AppleMapPlace | null> {

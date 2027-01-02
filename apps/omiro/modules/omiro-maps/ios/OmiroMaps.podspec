@@ -1,8 +1,8 @@
 Pod::Spec.new do |s|
   s.name           = 'OmiroMaps'
   s.version        = '1.0.0'
-  s.summary        = 'Apple Maps search and snapshots for Omiro task locations'
-  s.description    = 'Local Expo module using MapKit for place search and map previews.'
+  s.summary        = 'Apple Maps search, snapshots and the Places map for Omiro'
+  s.description    = 'Local Expo module using MapKit for place search, map previews and the Places map.'
   s.author         = 'chase bridges'
   s.homepage       = 'https://github.com/hackefeller/hominem'
   s.license        = { :type => 'ISC' }

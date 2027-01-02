@@ -88,6 +88,7 @@ describe('places generative UI blocks', () => {
             id: 'place-1',
             title: 'Borough Market',
             subtitle: '8 Southwark St, London SE1 1TL, UK',
+            href: '/places/place-1',
           },
           { id: 'place-2', title: 'Roscioli' },
         ],
@@ -107,6 +108,7 @@ describe('places generative UI blocks', () => {
             id: 'place-1',
             title: 'Borough Market',
             subtitle: '8 Southwark St, London SE1 1TL, UK',
+            href: '/places/place-1',
           },
         ],
       },
@@ -120,7 +122,7 @@ describe('places generative UI blocks', () => {
     expect(placeBlock).toMatchObject({
       data: {
         title: 'Saved place',
-        rows: [{ id: 'place-1', title: 'Borough Market' }],
+        rows: [{ id: 'place-1', title: 'Borough Market', href: '/places/place-1' }],
       },
     });
 
@@ -129,7 +131,7 @@ describe('places generative UI blocks', () => {
     expect(listBlock).toMatchObject({
       data: {
         title: 'Two Weeks in Europe',
-        rows: [{ id: 'place-1', title: 'Borough Market' }],
+        rows: [{ id: 'place-1', title: 'Borough Market', href: '/places/place-1' }],
       },
     });
   });
@@ -149,6 +151,22 @@ describe('places generative UI blocks', () => {
       },
     });
     expect(placeRemoveFromListBlock({ removed: true })).toBeNull();
+  });
+
+  it('links every place when one was saved to several lists', () => {
+    const block = placeCreateBlock({
+      place: place(),
+      lists: [list(), list({ id: 'list-2', name: 'Markets' })],
+    });
+    expect(parseBlock({ ...block, id: 'block-lists' }).status).toBe('ready');
+    expect(block).toMatchObject({
+      data: {
+        rows: [
+          { id: 'list-1:place-1', href: '/places/place-1' },
+          { id: 'list-2:place-1', href: '/places/place-1' },
+        ],
+      },
+    });
   });
 
   it('renders a logged or updated visit as a list block', () => {
