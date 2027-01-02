@@ -27,6 +27,22 @@ export const ApplicationNotesRepository = {
       .executeTakeFirstOrThrow();
   },
 
+  async update(
+    handle: DbHandle,
+    applicationId: string,
+    id: string,
+    content: string,
+  ): Promise<CareerApplicationNoteRecord | null> {
+    const updated = await handle
+      .updateTable('app.careerApplicationNotes')
+      .set({ content })
+      .where('id', '=', id)
+      .where('applicationId', '=', applicationId)
+      .returningAll()
+      .executeTakeFirst();
+    return updated ?? null;
+  },
+
   async remove(handle: DbHandle, applicationId: string, id: string): Promise<void> {
     await handle
       .deleteFrom('app.careerApplicationNotes')
