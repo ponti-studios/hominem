@@ -188,40 +188,45 @@ const Input = ({ onChangeText, testID, value }: InputProps) => (
   />
 );
 
-export const textFieldMock = {
-  TextField: ({
-    accessibilityLabel,
-    maxLength,
-    onBlur,
-    onChangeText,
-    onSubmitEditing,
-    placeholder,
-    testID,
-    value,
-  }: Omit<InputProps, 'testID'> & {
-    accessibilityLabel?: string;
-    maxLength?: number;
-    onBlur?: () => void;
-    onSubmitEditing?: () => void;
-    placeholder?: string;
-    testID?: string;
-  }) => (
-    <textarea
-      aria-label={accessibilityLabel}
-      data-testid={testID}
-      maxLength={maxLength}
-      onBlur={onBlur}
-      onChange={(event) => onChangeText?.(event.target.value)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          onSubmitEditing?.();
-        }
-      }}
-      placeholder={placeholder}
-      value={value}
-    />
-  ),
-};
+interface FieldMockProps extends Omit<InputProps, 'testID'> {
+  accessibilityLabel?: string;
+  maxLength?: number;
+  multiline?: boolean;
+  onBlur?: () => void;
+  onSubmitEditing?: () => void;
+  placeholder?: string;
+  testID?: string;
+}
+
+/** A text area keeps its newlines; a text field keeps its value as an attribute the tests read. */
+function Field({ multiline, ...props }: FieldMockProps) {
+  const shared = {
+    'aria-label': props.accessibilityLabel,
+    'data-testid': props.testID,
+    maxLength: props.maxLength,
+    onBlur: props.onBlur,
+    placeholder: props.placeholder,
+    value: props.value,
+  };
+  const onChange = (event: { target: { value: string } }) =>
+    props.onChangeText?.(event.target.value);
+  const onKeyDown = (event: { key: string }) => {
+    if (event.key === 'Enter') props.onSubmitEditing?.();
+  };
+  if (multiline) {
+    return (
+      <textarea
+        {...shared}
+        // Tests read a field's text with getAttribute('value'), which only a field's attribute keeps.
+        ref={(node) => node?.setAttribute('value', props.value)}
+        onChange={onChange}
+      />
+    );
+  }
+  return <input {...shared} onChange={onChange} onKeyDown={onKeyDown} />;
+}
+
+export const textFieldMock = { TextField: Field };
 
 export const pressMock = Pressable;
 export const bottomSheetMock = {
