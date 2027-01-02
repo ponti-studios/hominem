@@ -29,11 +29,13 @@ function task(id: string, overrides: Partial<StoredTask> = {}): StoredTask {
     notes: null,
     status: 'pending',
     completedAt: null,
-    priority: 'none',
+    priority: 'medium',
     startAt: null,
     dueAt: '2026-10-07T15:00:00.000Z',
     location: null,
-    listTitle: null,
+    parentTaskId: null,
+    endAt: null,
+    durationMinutes: null,
     createdAt: '2026-10-06T10:00:00.000Z',
     updatedAt: null,
     deletedAt: null,
@@ -72,6 +74,10 @@ describe.each(stores)('%s task store', (_name, create) => {
       status: 'completed',
       completedAt: '2026-10-06T11:00:00.000Z',
       startAt: '2026-10-07T14:00:00.000Z',
+      endAt: '2026-10-07T15:30:00.000Z',
+      durationMinutes: 90,
+      priority: 'high',
+      parentTaskId: 'parent',
       location: 'Clinic',
       updatedAt: '2026-10-06T10:00:00.123Z',
     });
@@ -137,14 +143,31 @@ describe.each(stores)('%s task store', (_name, create) => {
     const fields = {
       title: 'Call',
       description: null,
+      priority: 'low' as const,
+      durationMinutes: null,
       dueAt: '2026-10-07T15:00:00.000Z',
       scheduledStartAt: null,
       scheduledEndAt: null,
       location: 'Home',
     };
-    store.enqueue('a', { kind: 'create', fields });
+    store.enqueue('a', { kind: 'create', fields, parentTaskId: 'parent' });
 
-    expect(store.listOps()[0]?.payload).toEqual({ kind: 'create', fields });
+    expect(store.listOps()[0]?.payload).toEqual({
+      kind: 'create',
+      fields,
+      parentTaskId: 'parent',
+    });
+  });
+
+  it('removes the subtasks of a removed task', () => {
+    const store = create();
+    store.putTask(task('a'));
+    store.putTask(task('child', { parentTaskId: 'a' }));
+    store.putTask(task('b'));
+
+    store.removeTask('a');
+
+    expect(store.listTasks().map((t) => t.id)).toEqual(['b']);
   });
 
   it('clears everything', () => {
@@ -158,5 +181,55 @@ describe.each(stores)('%s task store', (_name, create) => {
     expect(store.listTasks()).toEqual([]);
     expect(store.listOps()).toEqual([]);
     expect(store.getCursor()).toBeNull();
+  });
+});
+
+describe('opening a database from before slots had their own end', () => {
+  it('keeps the tasks and the queue, and pulls everything again', () => {
+    const db = nodeDriver();
+    db.exec(`
+      CREATE TABLE tasks (
+        id TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL, notes TEXT, status TEXT NOT NULL,
+        completed_at TEXT, start_at TEXT, due_at TEXT, location TEXT, created_at TEXT,
+        updated_at TEXT, deleted_at TEXT
+      );
+      CREATE TABLE outbox (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, task_id TEXT NOT NULL, payload TEXT NOT NULL,
+        created_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', failed_reason TEXT
+      );
+      CREATE TABLE meta (key TEXT PRIMARY KEY NOT NULL, value TEXT);
+      INSERT INTO tasks (id, title, status, start_at, due_at)
+        VALUES ('block', 'Focus', 'pending', '2026-10-07T09:00:00.000Z', '2026-10-07T10:00:00.000Z');
+      INSERT INTO meta VALUES ('cursor', 'old');
+      PRAGMA user_version = 1;
+    `);
+    const fields = {
+      title: 'Call',
+      description: null,
+      dueAt: null,
+      scheduledStartAt: null,
+      scheduledEndAt: null,
+      location: null,
+    };
+    db.run('INSERT INTO outbox (task_id, payload, created_at) VALUES (?, ?, ?)', [
+      'new',
+      JSON.stringify({ kind: 'create', fields }),
+      '2026-10-06T10:00:00.000Z',
+    ]);
+
+    const store = createSqliteTaskStore(db);
+
+    expect(store.getTask('block')).toMatchObject({
+      endAt: '2026-10-07T10:00:00.000Z',
+      parentTaskId: null,
+      priority: 'medium',
+    });
+    expect(store.getCursor()).toBeNull();
+    expect(store.listOps()[0]?.payload).toEqual({
+      kind: 'create',
+      fields: { ...fields, durationMinutes: null, priority: 'medium' },
+      parentTaskId: null,
+    });
+    expect(createSqliteTaskStore(db).listTasks()).toHaveLength(1);
   });
 });

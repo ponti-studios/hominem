@@ -125,6 +125,8 @@ export function createRemindersImporter({
           title: reminder.title,
           notes: reminder.notes,
           startAt: reminder.startAt,
+          // Apple's reminders have one range: a start before the due time is a slot ending then.
+          endAt: reminder.dueAt,
           dueAt: reminder.dueAt,
           location: reminder.location,
         });

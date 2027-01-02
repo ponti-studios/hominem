@@ -28,15 +28,20 @@ describe('inbox and dated tasks', () => {
     makeTaskListItem('dated', { dueAt: '2026-10-08T10:00:00.000Z' }),
     makeTaskListItem('block', {
       startAt: '2026-10-08T09:00:00.000Z',
-      dueAt: '2026-10-08T10:00:00.000Z',
+      endAt: '2026-10-08T10:00:00.000Z',
     }),
     makeTaskListItem('undated'),
+    makeTaskListItem('sub-undated', { parentTaskId: 'undated' }),
+    makeTaskListItem('sub-dated', {
+      dueAt: '2026-10-08T10:00:00.000Z',
+      parentTaskId: 'undated',
+    }),
     makeTaskListItem('done-undated', { status: 'completed' }),
     makeTaskListItem('done-dated', { status: 'completed', dueAt: '2026-10-08T10:00:00.000Z' }),
   ];
 
   it('lists only open tasks that have a day as dated', () => {
-    expect(getDatedTasks(tasks).map((t) => t.id)).toEqual(['dated', 'block']);
+    expect(getDatedTasks(tasks).map((t) => t.id)).toEqual(['dated', 'block', 'sub-dated']);
   });
 
   it('lists only open tasks with no day as the inbox', () => {
@@ -85,9 +90,9 @@ describe('labels', () => {
     const dateOnly = new Date(2026, 9, 8).toISOString();
     const timed = new Date(2026, 9, 8, 14, 30).toISOString();
 
-    expect(taskTimeLabel({ startAt: null, dueAt: dateOnly }, wed)).toBe('Tomorrow');
-    expect(taskTimeLabel({ startAt: null, dueAt: timed }, wed)).toMatch(/2:30/);
-    expect(taskTimeLabel({ startAt: null, dueAt: null }, wed)).toBeNull();
+    expect(taskTimeLabel({ startAt: null, endAt: null, dueAt: dateOnly }, wed)).toBe('Tomorrow');
+    expect(taskTimeLabel({ startAt: null, endAt: null, dueAt: timed }, wed)).toMatch(/2:30/);
+    expect(taskTimeLabel({ startAt: null, endAt: null, dueAt: null }, wed)).toBeNull();
   });
 
   it('words how long ago a task was added', () => {

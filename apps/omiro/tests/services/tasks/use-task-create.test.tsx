@@ -17,7 +17,7 @@ describe('useTaskCreate', () => {
     vi.clearAllMocks();
   });
 
-  it('creates the task in the local service without a priority', async () => {
+  it('creates the task in the local service', async () => {
     service.create.mockReturnValue({ id: 'task-1' });
     const { result } = renderHookWithQueryClient(() => useTaskCreate());
 
@@ -25,16 +25,12 @@ describe('useTaskCreate', () => {
       await result.current.mutateAsync({
         title: 'Buy milk',
         dueAt: '2026-10-07T15:00:00.000Z',
-        priority: 'high',
       });
     });
 
     expect(service.create).toHaveBeenCalledWith({
       title: 'Buy milk',
-      notes: undefined,
-      startAt: undefined,
       dueAt: '2026-10-07T15:00:00.000Z',
-      location: undefined,
     });
   });
 
@@ -46,8 +42,6 @@ describe('useTaskCreate', () => {
       await result.current.mutateAsync({ title: 'Someday' });
     });
 
-    expect(service.create).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Someday', dueAt: undefined, startAt: undefined }),
-    );
+    expect(service.create).toHaveBeenCalledWith({ title: 'Someday' });
   });
 });

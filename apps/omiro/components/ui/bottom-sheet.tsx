@@ -136,8 +136,9 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   avoiding: { flex: 1, justifyContent: 'flex-end' },
   scrim: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
-  sheet: { marginHorizontal: SHEET_INSET },
-  surface: { overflow: 'hidden', paddingBottom: 20, paddingHorizontal: 20 },
+  // Shrinks above the keyboard, so a tall sheet scrolls instead of leaving the top of the screen.
+  sheet: { flexShrink: 1, marginHorizontal: SHEET_INSET },
+  surface: { flexShrink: 1, overflow: 'hidden', paddingBottom: 20, paddingHorizontal: 20 },
   grabberArea: { alignItems: 'center', height: 28, justifyContent: 'center' },
   grabber: { borderRadius: 3, height: 5, opacity: 0.4, width: 36 },
 });

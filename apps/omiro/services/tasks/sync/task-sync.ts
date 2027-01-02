@@ -21,7 +21,7 @@ export interface TaskChangesPage {
 
 export interface TaskSyncApi {
   changes(since: string | null): Promise<TaskChangesPage>;
-  create(id: string, fields: ServerTaskFields): Promise<void>;
+  create(id: string, fields: ServerTaskFields, parentTaskId: string | null): Promise<void>;
   update(id: string, fields: Partial<ServerTaskFields>): Promise<void>;
   complete(id: string, completed: boolean): Promise<void>;
   remove(id: string): Promise<void>;
@@ -37,7 +37,7 @@ export interface SyncResult {
 async function sendOp(api: TaskSyncApi, op: OutboxOp) {
   switch (op.payload.kind) {
     case 'create':
-      return api.create(op.taskId, op.payload.fields);
+      return api.create(op.taskId, op.payload.fields, op.payload.parentTaskId);
     case 'update':
       return api.update(op.taskId, op.payload.fields);
     case 'complete':
@@ -47,8 +47,13 @@ async function sendOp(api: TaskSyncApi, op: OutboxOp) {
   }
 }
 
+function parentOf(op: OutboxOp) {
+  return op.payload.kind === 'create' ? op.payload.parentTaskId : null;
+}
+
+// A create only finds nothing when the task it belongs under was deleted somewhere else.
 function isSatisfiedByNotFound(op: OutboxOp, error: TaskSyncHttpError) {
-  return error.status === 404 && op.payload.kind !== 'create';
+  return error.status === 404 && (op.payload.kind !== 'create' || parentOf(op) !== null);
 }
 
 async function push(api: TaskSyncApi, store: TaskStore) {
@@ -68,7 +73,9 @@ async function push(api: TaskSyncApi, store: TaskStore) {
       blocked.add(op.taskId);
       return pushNext(index + 1, pushed);
     }
-    if (blocked.has(op.taskId)) {
+    const parentId = parentOf(op);
+    if (blocked.has(op.taskId) || (parentId !== null && blocked.has(parentId))) {
+      blocked.add(op.taskId);
       return pushNext(index + 1, pushed);
     }
     try {
@@ -80,6 +87,9 @@ async function push(api: TaskSyncApi, store: TaskStore) {
         return { online: false, pushed, failed: failedCount() };
       }
       if (isSatisfiedByNotFound(op, error)) {
+        if (op.payload.kind === 'create') {
+          store.removeTask(op.taskId);
+        }
         store.removeOp(op.id);
         return pushNext(index + 1, pushed);
       }

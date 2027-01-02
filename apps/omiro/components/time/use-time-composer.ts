@@ -61,7 +61,7 @@ export function useTimeComposer({ onError, onOpenEvent }: UseTimeComposerOptions
           parse: parseTimeBlock.mutateAsync,
           prompt: submittedPrompt,
           taskBusyIntervals: tasks.flatMap((task) =>
-            task.startAt && task.dueAt ? [{ startDate: task.startAt, endDate: task.dueAt }] : [],
+            task.startAt && task.endAt ? [{ startDate: task.startAt, endDate: task.endAt }] : [],
           ),
         });
         if (requestTokenRef.current !== requestToken) {
@@ -195,11 +195,10 @@ export function useTimeComposer({ onError, onOpenEvent }: UseTimeComposerOptions
     try {
       await createTask.mutateAsync({
         title,
-        dueAt: block.end_time
-          ? block.end_time
-          : block.deadline_fixed
-            ? new Date(`${block.deadline_fixed}T23:59:59`).toISOString()
-            : null,
+        dueAt: block.deadline_fixed
+          ? new Date(`${block.deadline_fixed}T23:59:59`).toISOString()
+          : null,
+        endAt: block.end_time,
         location: block.location,
         startAt: block.start_time,
       });

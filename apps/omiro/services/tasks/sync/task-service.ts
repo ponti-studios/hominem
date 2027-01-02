@@ -1,4 +1,10 @@
-import { toServerFields, type StoredTask } from './task-mapping';
+import type { TaskPriority } from '../task-types';
+import {
+  changedServerFields,
+  toServerFields,
+  withWholeSlot,
+  type StoredTask,
+} from './task-mapping';
 import type { OutboxOp, TaskStore } from './task-store';
 import { syncTasks, type SyncResult, type TaskSyncApi } from './task-sync';
 
@@ -6,13 +12,14 @@ export interface NewTaskInput {
   title: string;
   notes?: string | null;
   startAt?: string | null;
+  endAt?: string | null;
+  durationMinutes?: number | null;
   dueAt?: string | null;
   location?: string | null;
+  parentTaskId?: string | null;
 }
 
-export type TaskPatch = Partial<
-  Pick<NewTaskInput, 'title' | 'notes' | 'startAt' | 'dueAt' | 'location'>
->;
+export type TaskPatch = Partial<Omit<NewTaskInput, 'parentTaskId'> & { priority: TaskPriority }>;
 
 interface TaskServiceOptions {
   store: TaskStore;
@@ -92,33 +99,41 @@ export function createTaskService({
       return task && !task.deletedAt ? task : null;
     },
     create: (input) => {
-      const startAt = input.startAt ?? null;
-      const dueAt = input.dueAt ?? null;
-      const task: StoredTask = {
+      const task: StoredTask = withWholeSlot({
         id: newId(),
         title: input.title.trim(),
         notes: input.notes ?? null,
         status: 'pending',
         completedAt: null,
-        priority: 'none',
-        startAt,
-        dueAt,
+        priority: 'medium',
+        startAt: input.startAt ?? null,
+        endAt: input.endAt ?? null,
+        durationMinutes: input.durationMinutes ?? null,
+        dueAt: input.dueAt ?? null,
         location: input.location ?? null,
-        listTitle: null,
+        parentTaskId: input.parentTaskId ?? null,
         createdAt: now().toISOString(),
         updatedAt: null,
         deletedAt: null,
-      };
+      });
       store.putTask(task);
-      store.enqueue(task.id, { kind: 'create', fields: toServerFields(task) });
+      store.enqueue(task.id, {
+        kind: 'create',
+        fields: toServerFields(task),
+        parentTaskId: task.parentTaskId,
+      });
       changed();
       return task;
     },
     update: (id, patch) => {
       const current = requireTask(id);
-      const next: StoredTask = { ...current, ...patch };
+      const next: StoredTask = withWholeSlot({ ...current, ...patch });
+      const fields = changedServerFields(current, next);
+      if (Object.keys(fields).length === 0) {
+        return current;
+      }
       store.putTask(next);
-      store.enqueue(id, { kind: 'update', fields: toServerFields(next) });
+      store.enqueue(id, { kind: 'update', fields });
       changed();
       return next;
     },

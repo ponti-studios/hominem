@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
   fromLabel,
+  getDoneTasks,
+  groupOpenTasks,
   groupTasks,
   moveOptions,
   moveToDayPatch,
+  subtaskProgress,
+  subtasksOf,
   UPCOMING_VISIBLE,
 } from '~/components/tasks/task-time';
 
@@ -46,7 +50,7 @@ describe('groupTasks', () => {
 
   it('uses the start of a time block as its day', () => {
     const sections = groupTasks(
-      [makeTaskListItem('block', { startAt: at(7, 10), dueAt: at(7, 11, 30) })],
+      [makeTaskListItem('block', { startAt: at(7, 10), endAt: at(7, 11, 30) })],
       now,
     );
     expect(sections.today).toHaveLength(1);
@@ -99,16 +103,68 @@ describe('moveOptions', () => {
 
 describe('moveToDayPatch', () => {
   it('keeps the time of day and the block length', () => {
-    const patch = moveToDayPatch(
-      { startAt: at(5, 10), dueAt: at(5, 11, 30) },
-      new Date(2026, 9, 9),
-    );
-    expect(patch.startAt).toBe(at(9, 10));
-    expect(patch.dueAt).toBe(at(9, 11, 30));
+    const block = makeTaskListItem('block', { startAt: at(5, 10), endAt: at(5, 11, 30) });
+    const slot = { startAt: at(9, 10), endAt: at(9, 11, 30), durationMinutes: 90 };
+    expect(moveToDayPatch(block, new Date(2026, 9, 9))).toEqual({ ...slot, dueAt: null });
+    expect(moveToDayPatch({ ...block, dueAt: at(20) }, new Date(2026, 9, 9))).toEqual({
+      ...slot,
+      dueAt: at(20),
+    });
+  });
+
+  it('moves a deadline that is only the end of the block', () => {
+    const block = makeTaskListItem('block', {
+      startAt: at(5, 10),
+      endAt: at(5, 11),
+      dueAt: at(5, 11),
+    });
+    expect(moveToDayPatch(block, new Date(2026, 9, 9)).dueAt).toBe(at(9, 11));
   });
 
   it('keeps a day-only task day-only', () => {
-    const patch = moveToDayPatch({ startAt: null, dueAt: at(5) }, new Date(2026, 9, 9));
-    expect(patch).toEqual({ startAt: null, dueAt: at(9) });
+    const task = makeTaskListItem('day', { dueAt: at(5) });
+    expect(moveToDayPatch(task, new Date(2026, 9, 9))).toEqual({ dueAt: at(9) });
+  });
+});
+
+describe('all tasks', () => {
+  const parent = makeTaskListItem('parent', { createdAt: at(1) });
+  const first = makeTaskListItem('first', {
+    createdAt: at(2),
+    parentTaskId: 'parent',
+    status: 'completed',
+  });
+  const second = makeTaskListItem('second', { createdAt: at(3), parentTaskId: 'parent' });
+
+  it('keeps what Today leaves out, and nothing twice', () => {
+    const groups = groupOpenTasks(
+      [
+        makeTaskListItem('far', { dueAt: at(30) }),
+        makeTaskListItem('old', { dueAt: at(5) }),
+        parent,
+        second,
+      ],
+      now,
+    );
+    expect(groups.map(({ key, tasks }) => [key, tasks.map((task) => task.id)])).toEqual([
+      ['carried', ['old']],
+      ['upcoming', ['far']],
+      ['someday', ['parent']],
+    ]);
+  });
+
+  it('lists done tasks newest first', () => {
+    const done = (id: string, day: number) =>
+      makeTaskListItem(id, { completedAt: at(day), status: 'completed' });
+    expect(getDoneTasks([done('a', 1), done('b', 3), first, parent]).map(({ id }) => id)).toEqual([
+      'b',
+      'a',
+    ]);
+  });
+
+  it('finds subtasks in the order they were added and counts the finished ones', () => {
+    const tasks = [second, first, parent];
+    expect(subtasksOf(tasks, 'parent').map((task) => task.id)).toEqual(['first', 'second']);
+    expect(subtaskProgress(tasks).get('parent')).toEqual({ done: 1, total: 2 });
   });
 });

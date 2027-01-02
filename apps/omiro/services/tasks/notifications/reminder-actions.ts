@@ -1,5 +1,5 @@
-import type { StoredTask } from '../sync/task-mapping';
 import type { TaskPatch, TaskService } from '../sync/task-service';
+import { slotPatch, taskDurationMinutes, type Task } from '../task-types';
 
 export const REMINDER_CATEGORY = 'task-reminder';
 
@@ -7,18 +7,13 @@ export const REMINDER_ACTION = { complete: 'complete', snooze: 'snooze' } as con
 
 const SNOOZE_MINUTES = 60;
 
-export function snoozePatch(task: Pick<StoredTask, 'startAt' | 'dueAt'>, now: Date): TaskPatch {
+export function snoozePatch(
+  task: Pick<Task, 'dueAt' | 'durationMinutes' | 'endAt' | 'startAt'>,
+  now: Date,
+): TaskPatch {
   const next = new Date(now.getTime() + SNOOZE_MINUTES * 60_000);
-  if (!task.startAt) {
-    return { dueAt: next.toISOString() };
-  }
-  const length = task.dueAt
-    ? new Date(task.dueAt).getTime() - new Date(task.startAt).getTime()
-    : null;
-  return {
-    startAt: next.toISOString(),
-    dueAt: length === null ? null : new Date(next.getTime() + length).toISOString(),
-  };
+  const minutes = task.startAt ? taskDurationMinutes(task) : null;
+  return minutes ? slotPatch(task, next, minutes) : { dueAt: next.toISOString() };
 }
 
 interface ReminderResponse {

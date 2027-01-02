@@ -1,17 +1,25 @@
 /**
  * Tasks answer one question: what should I do now?
- * Keep Product shape: undated tasks wait in triage, not Today/Upcoming; no Overdue section;
- * no tags, lists, priority, subtasks, recurrence, bulk reschedule, all-tasks, sort/filter or
- * completed archive; today shows Carried over, Today, Upcoming (7 days, 3 visible).
+ * Keep Product shape: undated tasks wait in triage, not Today/Upcoming; today shows Carried over,
+ * Today, Upcoming (7 days, 3 visible), and no Overdue section. Priority, subtasks and deadlines are
+ * edited in the task's sheet; everything open or done is one tap away in All tasks. No tags, lists,
+ * recurrence, bulk reschedule, sort or filter.
  */
+import { formatDue, formatSchedule } from '@hominem/rpc/task-when';
+
 import { formatClockTime } from '~/services/date/format-date';
-import type { TaskListItem } from '~/services/tasks/task-types';
+import { slotPatch, taskDurationMinutes, type TaskListItem } from '~/services/tasks/task-types';
 
 const DAY_MS = 86_400_000;
 const STALE_AFTER_DAYS = 14;
 
+/** A subtask lives inside its parent until it has a day of its own. */
+function isListed(task: TaskListItem) {
+  return !task.parentTaskId || hasDate(task);
+}
+
 function getOpenTasks(tasks: TaskListItem[]) {
-  return tasks.filter((task) => task.status !== 'completed');
+  return tasks.filter((task) => task.status !== 'completed' && isListed(task));
 }
 
 function hasDate(task: Pick<TaskListItem, 'dueAt' | 'startAt'>) {
@@ -61,17 +69,29 @@ export function dayLabel(value: string | Date, now: Date = new Date()): string {
 }
 
 export function taskTimeLabel(
-  { dueAt, startAt }: Pick<TaskListItem, 'dueAt' | 'startAt'>,
+  { dueAt, endAt, startAt }: Pick<TaskListItem, 'dueAt' | 'endAt' | 'startAt'>,
   now: Date = new Date(),
 ) {
-  if (startAt && dueAt) {
-    return `${formatClockTime(startAt)} – ${formatClockTime(dueAt)}`;
+  if (startAt && endAt) {
+    return `${formatClockTime(startAt)} – ${formatClockTime(endAt)}`;
   }
   const when = startAt ?? dueAt;
   if (!when) {
     return null;
   }
   return isDateOnly(when) ? dayLabel(when, now) : formatClockTime(when);
+}
+
+/** For lists that span days, where a bare clock time would not say which one. */
+export function dayAndTimeLabel({
+  dueAt,
+  endAt,
+  startAt,
+}: Pick<TaskListItem, 'dueAt' | 'endAt' | 'startAt'>) {
+  if (startAt) {
+    return formatSchedule(startAt, endAt);
+  }
+  return dueAt ? formatDue(dueAt) : null;
 }
 
 export interface PlaceOption {
@@ -136,6 +156,12 @@ function taskDay(task: Pick<TaskListItem, 'dueAt' | 'startAt'>): Date | null {
   return when ? startOfDay(new Date(when)) : null;
 }
 
+function byTime(a: TaskListItem, b: TaskListItem) {
+  return (
+    new Date(a.startAt ?? a.dueAt ?? 0).getTime() - new Date(b.startAt ?? b.dueAt ?? 0).getTime()
+  );
+}
+
 export function groupTasks(tasks: TaskListItem[], now: Date = new Date()): TaskSections {
   const today = startOfDay(now).getTime();
   const horizon = addDays(startOfDay(now), UPCOMING_DAYS).getTime();
@@ -147,8 +173,6 @@ export function groupTasks(tasks: TaskListItem[], now: Date = new Date()): TaskS
     doneToday: 0,
   };
   const inWeek: TaskListItem[] = [];
-  const byTime = (a: TaskListItem, b: TaskListItem) =>
-    new Date(a.startAt ?? a.dueAt ?? 0).getTime() - new Date(b.startAt ?? b.dueAt ?? 0).getTime();
 
   for (const task of tasks) {
     if (task.status === 'completed') {
@@ -248,9 +272,72 @@ function onDay(value: string, day: Date): string {
   ).toISOString();
 }
 
-export function moveToDayPatch(task: Pick<TaskListItem, 'dueAt' | 'startAt'>, day: Date) {
-  return {
-    startAt: task.startAt ? onDay(task.startAt, day) : null,
-    dueAt: task.dueAt ? onDay(task.dueAt, day) : startOfDay(day).toISOString(),
-  };
+/** Moves the slot when there is one, which leaves the deadline alone, and otherwise the deadline. */
+export function moveToDayPatch(
+  task: Pick<TaskListItem, 'dueAt' | 'durationMinutes' | 'endAt' | 'startAt'>,
+  day: Date,
+) {
+  const minutes = task.startAt ? taskDurationMinutes(task) : null;
+  return task.startAt && minutes
+    ? slotPatch(task, new Date(onDay(task.startAt, day)), minutes)
+    : { dueAt: task.dueAt ? onDay(task.dueAt, day) : startOfDay(day).toISOString() };
+}
+
+interface TaskGroup {
+  key: string;
+  title?: string;
+  tasks: TaskListItem[];
+}
+
+/** Every open task, however far out, under the day it next needs attention. */
+export function groupOpenTasks(tasks: TaskListItem[], now: Date = new Date()): TaskGroup[] {
+  const today = startOfDay(now).getTime();
+  const carried: TaskListItem[] = [];
+  const onToday: TaskListItem[] = [];
+  const upcoming: TaskListItem[] = [];
+  const someday: TaskListItem[] = [];
+  for (const task of getOpenTasks(tasks).sort(byTime)) {
+    const day = taskDay(task)?.getTime();
+    const group =
+      day === undefined ? someday : day < today ? carried : day === today ? onToday : upcoming;
+    group.push(task);
+  }
+  return [
+    { key: 'carried', title: 'Carried over', tasks: carried },
+    { key: 'today', title: 'Today', tasks: onToday },
+    { key: 'upcoming', title: 'Upcoming', tasks: upcoming },
+    { key: 'someday', title: 'No day', tasks: someday },
+  ].filter((group) => group.tasks.length > 0);
+}
+
+export function getDoneTasks(tasks: TaskListItem[]) {
+  return tasks
+    .filter((task) => task.status === 'completed' && isListed(task))
+    .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
+}
+
+/** In the order they were added, which is the only order the API keeps. */
+export function subtasksOf(tasks: TaskListItem[], parentId: string) {
+  return tasks
+    .filter((task) => task.parentTaskId === parentId)
+    .sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? ''));
+}
+
+export function subtaskProgress(tasks: TaskListItem[]) {
+  const progress = new Map<string, { done: number; total: number }>();
+  for (const { parentTaskId, status } of tasks) {
+    if (parentTaskId) {
+      const { done, total } = progress.get(parentTaskId) ?? { done: 0, total: 0 };
+      progress.set(parentTaskId, {
+        done: done + (status === 'completed' ? 1 : 0),
+        total: total + 1,
+      });
+    }
+  }
+  return progress;
+}
+
+/** A slot someone is likely to mean when they have not picked one: the next full hour. */
+export function nextHour(now: Date = new Date()) {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + 1);
 }
