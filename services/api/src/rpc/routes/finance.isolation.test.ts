@@ -39,6 +39,12 @@ const cases: Case[] = [
   { route: 'GET /accounts/all', status: 200, ownerSees: true },
   { route: 'GET /accounts/get', input: ({ owner: o }) => ({ id: o.accountId }), status: 404 },
   {
+    route: 'POST /accounts/create',
+    input: () => ({ accountType: 'cash', currencyCode: 'USD', name: 'Mine alone' }),
+    status: 201,
+  },
+  { route: 'POST /accounts/delete', input: ({ owner: o }) => ({ id: o.accountId }), status: 404 },
+  {
     route: 'POST /accounts/update',
     input: ({ owner: o }) => ({ id: o.accountId, name: 'Taken' }),
     status: 404,
@@ -72,6 +78,28 @@ const cases: Case[] = [
     status: 200,
     body: { data: [] },
     ownerSees: true,
+  },
+  { route: 'GET /transactions/get', input: ({ owner: o }) => ({ id: o.filedId }), status: 404 },
+  {
+    route: 'POST /transactions/create',
+    input: ({ owner: o }) => ({
+      accountId: o.accountId,
+      amount: -1,
+      date: '2026-11-10',
+      description: 'Planted',
+    }),
+    status: 404,
+  },
+  {
+    route: 'POST /transactions/create',
+    input: ({ owner: o, stranger: s }) => ({
+      accountId: s.accountId,
+      amount: -1,
+      categoryId: o.categoryId,
+      date: '2026-11-10',
+      description: 'Borrowed category',
+    }),
+    status: 404,
   },
   {
     route: 'POST /transactions/update',
