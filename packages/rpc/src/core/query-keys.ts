@@ -174,6 +174,25 @@ export const queryKeys = {
     listInvites: (listId: string) => ['places', 'invites', 'list', listId] as const,
   },
 
+  career: {
+    all: ['career'] as const,
+    profile: ['career', 'profile'] as const,
+    socialLinks: ['career', 'social-links'] as const,
+    engagements: {
+      list: ['career', 'engagements', 'list'] as const,
+      detail: (id: string) => ['career', 'engagements', 'detail', id] as const,
+    },
+    projects: {
+      all: ['career', 'projects'] as const,
+      list: ['career', 'projects', 'list'] as const,
+      detail: (id: string) => ['career', 'projects', 'detail', id] as const,
+    },
+    skills: ['career', 'skills'] as const,
+    testimonials: ['career', 'testimonials'] as const,
+    education: ['career', 'education'] as const,
+    certifications: ['career', 'certifications'] as const,
+  },
+
   telegram: {
     connection: ['telegram', 'connection'] as const,
   },

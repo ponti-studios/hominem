@@ -1,0 +1,144 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-career
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-career
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: career-now
+      timeoutMs: 15000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Analytical Engines
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: career-open-work
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: career-experience
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: 'Programmer, Analytical Engines · Mar 2024 – Present'
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: career-work-add
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: career-work-title
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: career-work-title
+  - tool: keyboard
+    args:
+      text: Argent role
+      delayMs: 120
+  - tap:
+      id: career-work-company
+  - tool: keyboard
+    args:
+      text: Argent Works
+      delayMs: 120
+  - tap:
+      id: career-work-editor-save
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: career-work-title
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Argent role
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Argent role, Argent Works' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: career-work-edit
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: career-work-edit
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: career-work-editor-save
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - scroll-to:
+      target:
+        id: career-work-editor-delete
+  - await:
+      idle: true
+  - tap:
+      id: career-work-editor-delete
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Delete role?
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Delete$' }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: career-work-editor-delete
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: career-work-add
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Argent role
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Translator
+      timeoutMs: 10000
