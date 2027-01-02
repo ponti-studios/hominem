@@ -1,287 +1,216 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type React from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 
-const mocks = vi.hoisted(() => {
-  const params: { id?: string | string[] } = { id: 'acct-c' };
-  return {
-    back: vi.fn(),
-    params,
-    push: vi.fn(),
-    useFinanceAccount: vi.fn(),
-    useFinanceAccounts: vi.fn(),
-  };
-});
-
-vi.mock('expo-router', () => ({
-  Stack: { Screen: () => null },
-  useLocalSearchParams: () => mocks.params,
-  useRouter: () => ({ back: mocks.back, push: mocks.push }),
-}));
-vi.mock(
-  '@ponti-studios/ui/native',
-  async () => (await import('../../mocks/native')).nativeListModuleMock,
-);
-vi.mock('react-native', () => ({
-  ActivityIndicator: ({ color }: { color?: string }) => (
-    <div data-color={color} data-testid="spinner" />
-  ),
-  Pressable: ({
-    accessibilityLabel,
-    accessibilityState,
-    children,
-    onPress,
-    testID,
-  }: {
-    accessibilityLabel?: string;
-    accessibilityState?: { expanded?: boolean };
-    children: React.ReactNode;
-    onPress?: () => void;
-    testID?: string;
-  }) => (
-    <button
-      aria-expanded={accessibilityState?.expanded}
-      aria-label={accessibilityLabel}
-      data-testid={testID}
-      onClick={onPress}
-    >
-      {children}
-    </button>
-  ),
-  RefreshControl: () => null,
-  ScrollView: ({ children, testID }: { children: React.ReactNode; testID?: string }) => (
-    <div data-testid={testID}>{children}</div>
-  ),
-  View: ({ children, testID }: { children: React.ReactNode; testID?: string }) => (
-    <div data-testid={testID}>{children}</div>
-  ),
-}));
-vi.mock('~/components/theme', async () => (await import('../../mocks/theme')).themeModuleMock);
-vi.mock('~/components/ui/icon', () => ({
-  default: ({ name }: { name: string }) => <span data-testid={`icon-${name}`} />,
-}));
-vi.mock('~/components/ui/EmptyState', () => ({
-  EmptyState: ({
-    action,
-    description,
-    title,
-  }: {
-    action?: { label: string; onPress: () => void };
-    description?: string;
-    title: string;
-  }) => (
-    <div>
-      <h2>{title}</h2>
-      {description ? <p>{description}</p> : null}
-      {action ? <button onClick={action.onPress}>{action.label}</button> : null}
-    </div>
-  ),
-}));
-vi.mock('~/services/finance/use-finance-accounts', () => ({
-  useFinanceAccount: mocks.useFinanceAccount,
-  useFinanceAccounts: mocks.useFinanceAccounts,
-}));
+import { checking, coffee, payroll } from '../../fixtures/finance-ledger';
+import { listQueries, refuse } from '../../mocks/finance-ledger-api';
+import {
+  actionLabels,
+  alertSpy,
+  answerPrompt,
+  chooseAction,
+  confirmAlert,
+  lastPrompt,
+} from '../../mocks/native-app';
+import { route, router } from '../../mocks/native-app-setup';
+import { get, server } from '../../mocks/places-api';
+import { renderScreen, sent, setUpFinanceApi, wasSent } from '../../utils/finance-screen';
 
 const { FinanceAccountsScreen } = await import('~/components/finance/FinanceAccountsScreen');
 const { FinanceAccountScreen } = await import('~/components/finance/FinanceAccountScreen');
+const { NewAccountScreen } = await import('~/components/finance/NewAccountScreen');
 
-const checking = {
-  accountType: 'checking',
-  archived: false,
-  currencyCode: 'USD',
-  currentBalance: 1234.56,
-  id: 'acct-c',
-  name: 'Checking',
-  transactions: [],
-  userId: 'user-1',
-};
-const savings = {
-  ...checking,
-  accountType: 'savings',
-  currentBalance: 5000,
-  id: 'acct-s',
-  name: 'Savings',
-};
-const oldCard = {
-  ...checking,
-  accountType: 'credit_card',
-  archived: true,
-  currentBalance: -200,
-  id: 'acct-old',
-  name: 'Old Card',
-};
-
-function queryResult(overrides: Record<string, unknown> = {}) {
-  return {
-    data: undefined,
-    error: null,
-    isError: false,
-    isPending: false,
-    isRefetching: false,
-    refetch: vi.fn(),
-    ...overrides,
-  };
-}
+setUpFinanceApi();
 
 describe('FinanceAccountsScreen', () => {
-  beforeEach(() => {
-    mocks.useFinanceAccounts.mockReturnValue(queryResult({ data: [savings, checking] }));
-  });
-
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
-  it('lists active accounts alphabetically and opens their detail route', () => {
-    render(<FinanceAccountsScreen />);
-
-    expect(screen.queryByText('2 accounts')).toBeNull();
+  it('lists active accounts alphabetically and opens them', async () => {
+    renderScreen(<FinanceAccountsScreen />);
+    fireEvent.click(await screen.findByTestId('finance-account-row-acct-c'));
     expect(
       screen.getAllByTestId(/^finance-account-row-/).map((row) => row.getAttribute('data-testid')),
     ).toEqual(['finance-account-row-acct-c', 'finance-account-row-acct-s']);
     expect(screen.getByText('$1,234.56')).toBeTruthy();
-    expect(screen.getAllByText('Checking').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Savings').length).toBeGreaterThan(0);
-
-    fireEvent.click(screen.getByTestId('finance-account-row-acct-c'));
-    expect(mocks.push).toHaveBeenCalledWith('/(protected)/finance/accounts/acct-c');
+    expect(router.push).toHaveBeenCalledWith('/(protected)/finance/accounts/acct-c');
   });
 
-  it('keeps archived accounts behind a toggle', () => {
-    mocks.useFinanceAccounts.mockReturnValue(queryResult({ data: [savings, checking, oldCard] }));
-    render(<FinanceAccountsScreen />);
-
+  it('keeps archived accounts behind a toggle', async () => {
+    renderScreen(<FinanceAccountsScreen />);
+    const toggle = await screen.findByTestId('finance-archived-toggle');
     expect(screen.queryByTestId('finance-account-row-acct-old')).toBeNull();
-    const toggle = screen.getByTestId('finance-archived-toggle');
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByTestId('finance-account-row-acct-old')).toBeTruthy();
     expect(screen.getByText('Credit card · Archived')).toBeTruthy();
-
     fireEvent.click(toggle);
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByTestId('finance-account-row-acct-old')).toBeNull();
   });
 
-  it('shows loading, error and empty states', () => {
-    const refetch = vi.fn();
-    mocks.useFinanceAccounts.mockReturnValueOnce(queryResult({ isPending: true }));
-    const { rerender } = render(<FinanceAccountsScreen />);
+  it('leads to every transaction and to a new account', async () => {
+    renderScreen(<FinanceAccountsScreen />);
+    fireEvent.click(await screen.findByTestId('finance-open-transactions'));
+    expect(router.push).toHaveBeenLastCalledWith('/(protected)/finance/transactions');
+    fireEvent.click(screen.getByTestId('finance-account-add'));
+    expect(router.push).toHaveBeenLastCalledWith('/(protected)/finance/accounts/new');
+  });
+
+  it('shows loading, error and empty states', async () => {
+    server.use(get('/api/finance/accounts/all', { accounts: 'broken' }));
+    renderScreen(<FinanceAccountsScreen />);
     expect(screen.getByTestId('spinner')).toBeTruthy();
-
-    mocks.useFinanceAccounts.mockReturnValue(
-      queryResult({ error: new Error('Network down'), isError: true, refetch }),
-    );
-    rerender(<FinanceAccountsScreen />);
-    expect(screen.getByText('Accounts unavailable')).toBeTruthy();
-    expect(screen.getByText('Network down')).toBeTruthy();
+    await screen.findByText('Accounts unavailable');
+    server.use(get('/api/finance/accounts/all', { accounts: [] }));
     fireEvent.click(screen.getByText('Try again'));
-    expect(refetch).toHaveBeenCalledOnce();
-
-    mocks.useFinanceAccounts.mockReturnValue(queryResult({ data: [] }));
-    rerender(<FinanceAccountsScreen />);
-    expect(screen.getByText('No accounts yet')).toBeTruthy();
+    await screen.findByText('No accounts yet');
+    fireEvent.click(screen.getByText('Add account'));
+    expect(router.push).toHaveBeenCalledWith('/(protected)/finance/accounts/new');
   });
 });
 
 describe('FinanceAccountScreen', () => {
-  const transactions = [
-    {
-      accountId: 'acct-c',
-      amount: -4.5,
-      currencyCode: 'USD',
-      description: 'Coffee',
-      id: 'tx-1',
-      merchantName: null,
-      postedOn: '2026-12-30',
-      userId: 'user-1',
-    },
-    {
-      accountId: 'acct-c',
-      amount: 2500,
-      currencyCode: 'USD',
-      description: '  ',
-      id: 'tx-2',
-      merchantName: 'Acme Payroll',
-      postedOn: '2026-12-29',
-      userId: 'user-1',
-    },
-  ];
+  async function open(id = 'acct-c') {
+    route.params = { id };
+    renderScreen(<FinanceAccountScreen />);
+    return screen.findByTestId('finance-account-balance');
+  }
 
-  beforeEach(() => {
-    mocks.params = { id: 'acct-c' };
-    mocks.useFinanceAccount.mockReturnValue(queryResult({ data: { ...checking, transactions } }));
-  });
+  async function openMenu() {
+    // Fix balance appears once the books have answered.
+    await waitFor(() => {
+      fireEvent.click(screen.getByTestId('finance-account-menu'));
+      expect(actionLabels()).toContain('Fix balance');
+    });
+  }
 
-  afterEach(() => {
-    cleanup();
-    vi.clearAllMocks();
-  });
-
-  it('renders the account summary and its transactions', () => {
-    render(<FinanceAccountScreen />);
-
-    expect(mocks.useFinanceAccount).toHaveBeenCalledWith('acct-c');
+  it('shows only the balance above its own transactions', async () => {
+    expect((await open()).textContent).toBe('$1,234.56');
+    const row = await screen.findByTestId('finance-transaction-row-tx-1');
+    expect(row.textContent).toBe('Coffee-$4.50Dec 30, 2026');
     expect(screen.queryByText('checking')).toBeNull();
     expect(screen.queryByText('USD')).toBeNull();
-    expect(screen.queryByTestId('icon-landmark')).toBeNull();
-    expect(screen.queryByTestId('icon-coins')).toBeNull();
-    expect(screen.getByTestId('finance-account-balance').textContent).toBe('$1,234.56');
-    expect(screen.queryByText('2 transactions')).toBeNull();
-    expect(screen.getByText('Coffee')).toBeTruthy();
-    expect(screen.getByText('Dec 30, 2026')).toBeTruthy();
-    expect(screen.getByText('-$4.50')).toBeTruthy();
-    expect(screen.getByText('Acme Payroll')).toBeTruthy();
-    expect(screen.getByText('$2,500.00')).toBeTruthy();
+    expect(listQueries[0]?.getAll('accountIds')).toEqual(['acct-c']);
+    fireEvent.click(row);
+    expect(router.push).toHaveBeenCalledWith('/(protected)/finance/transactions/tx-1');
   });
 
-  it('marks an archived account without showing type or currency', () => {
-    mocks.useFinanceAccount.mockReturnValue(
-      queryResult({ data: { ...savings, archived: true, transactions: [] } }),
-    );
-    render(<FinanceAccountScreen />);
-
-    expect(screen.getByTestId('icon-archivebox')).toBeTruthy();
+  it('marks an archived account and offers to bring it back', async () => {
+    await open('acct-old');
     expect(screen.getByText('Archived')).toBeTruthy();
-    expect(screen.queryByText('savings')).toBeNull();
-    expect(screen.queryByText('USD')).toBeNull();
-    expect(screen.queryByTestId('icon-piggy.bank')).toBeNull();
+    await openMenu();
+    expect(actionLabels()).not.toContain('Add transaction');
+    chooseAction('Unarchive');
+    expect(await sent('/accounts/update')).toEqual({ archived: false, id: 'acct-old' });
   });
 
-  it('shows an empty transaction state', () => {
-    mocks.useFinanceAccount.mockReturnValue(
-      queryResult({ data: { ...checking, transactions: [] } }),
+  it('renames and changes the type', async () => {
+    await open();
+    await openMenu();
+    chooseAction('Rename');
+    expect(lastPrompt().value).toBe('Checking');
+    answerPrompt('Everyday');
+    expect(await sent('/accounts/update')).toEqual({ id: 'acct-c', name: 'Everyday' });
+    await openMenu();
+    chooseAction('Change type');
+    chooseAction('Savings');
+    await waitFor(async () =>
+      expect(await sent('/accounts/update')).toEqual({ id: 'acct-c', type: 'savings' }),
     );
-    render(<FinanceAccountScreen />);
-
-    expect(screen.getByText('No transactions for this account yet.')).toBeTruthy();
   });
 
-  it('goes back when a missing id cannot be loaded', () => {
-    mocks.params = {};
-    mocks.useFinanceAccount.mockReturnValue(
-      queryResult({ error: new Error('Missing account id'), isError: true }),
-    );
-    render(<FinanceAccountScreen />);
+  it('shows the gap to the bank before posting what closes it', async () => {
+    await open();
+    await openMenu();
+    chooseAction('Fix balance');
+    expect(lastPrompt()).toMatchObject({ title: 'Bank balance', value: '1200.00' });
+    answerPrompt('1,187.66');
+    expect(alertSpy.mock.lastCall?.slice(0, 2)).toEqual([
+      'Fix balance?',
+      'Adds an adjustment of -$12.34.',
+    ]);
+    expect(wasSent('/ledger/adjustment')).toBe(false);
+    confirmAlert();
+    expect(await sent('/ledger/adjustment')).toMatchObject({
+      accountId: 'acct-c',
+      force: true,
+      targetBalance: 1187.66,
+    });
+  });
 
-    expect(mocks.useFinanceAccount).toHaveBeenCalledWith(undefined);
+  it('asks for what is owed on a card, and keeps the figure when posting fails', async () => {
+    server.use(
+      get('/api/finance/ledger/accounts/:id', { balance: -200 }),
+      refuse('/ledger/adjustment', 'Books are closed.'),
+    );
+    await open('acct-old');
+    await openMenu();
+    chooseAction('Fix balance');
+    expect(lastPrompt()).toMatchObject({ title: 'Amount owed', value: '200.00' });
+    answerPrompt('200');
+    expect(alertSpy).toHaveBeenLastCalledWith('Already matches');
+    answerPrompt('250');
+    confirmAlert();
+    expect(await sent('/ledger/adjustment')).toMatchObject({ targetBalance: -250 });
+    await waitFor(() =>
+      expect(lastPrompt()).toMatchObject({ message: 'Books are closed.', value: '250' }),
+    );
+  });
+
+  it('deletes an empty account after confirming, and never one with history', async () => {
+    await open();
+    await openMenu();
+    chooseAction('Delete');
+    confirmAlert();
+    expect(await sent('/accounts/delete')).toEqual({ id: 'acct-c' });
+    await waitFor(() => expect(router.back).toHaveBeenCalledOnce());
+  });
+
+  it('does not offer to delete an account with transactions', async () => {
+    server.use(get('/api/finance/accounts/get', { ...checking, transactions: [coffee, payroll] }));
+    await open();
+    await openMenu();
+    expect(actionLabels()).not.toContain('Delete');
+  });
+
+  it('offers a retry on failure, and a way back without an id', async () => {
+    route.params = { id: 'missing' };
+    const { unmount } = renderScreen(<FinanceAccountScreen />);
+    await screen.findByText('Account unavailable');
+    server.use(get('/api/finance/accounts/get', checking));
     fireEvent.click(screen.getByText('Try again'));
-    expect(mocks.back).toHaveBeenCalledOnce();
+    await screen.findByTestId('finance-account-balance');
+    unmount();
+    route.params = {};
+    renderScreen(<FinanceAccountScreen />);
+    fireEvent.click(screen.getByText('Go back'));
+    expect(router.back).toHaveBeenCalledOnce();
+  });
+});
+
+describe('NewAccountScreen', () => {
+  it('creates an account in the currency already used', async () => {
+    renderScreen(<NewAccountScreen />);
+    const save = screen.getByTestId('new-account-save');
+    expect(save).toHaveProperty('disabled', true);
+    fireEvent.change(screen.getByTestId('new-account-name'), { target: { value: 'Rainy day ' } });
+    fireEvent.click(screen.getByTestId('new-account-type'));
+    chooseAction('Savings');
+    await waitFor(() => expect(screen.getByText('USD')).toBeTruthy());
+    fireEvent.click(save);
+    expect(await sent('/accounts/create')).toEqual({
+      accountType: 'savings',
+      currencyCode: 'USD',
+      name: 'Rainy day',
+    });
+    await waitFor(() => expect(router.back).toHaveBeenCalledOnce());
   });
 
-  it('offers a retry on failure', () => {
-    const refetch = vi.fn();
-    mocks.useFinanceAccount.mockReturnValue(
-      queryResult({ error: new Error('Forbidden'), isError: true, refetch }),
-    );
-    render(<FinanceAccountScreen />);
-
-    expect(screen.getByText('Account unavailable')).toBeTruthy();
-    expect(screen.getByText('Forbidden')).toBeTruthy();
-    fireEvent.click(screen.getByText('Try again'));
-    expect(refetch).toHaveBeenCalledOnce();
+  it('says why it could not be saved and keeps the name', async () => {
+    server.use(refuse('/accounts/create', 'You already have "Checking".'));
+    renderScreen(<NewAccountScreen />);
+    fireEvent.change(screen.getByTestId('new-account-name'), { target: { value: 'Checking' } });
+    fireEvent.click(screen.getByTestId('new-account-currency'));
+    fireEvent.click(screen.getByTestId('new-account-currencies-option-EUR'));
+    fireEvent.click(screen.getByTestId('new-account-save'));
+    expect(await sent('/accounts/create')).toMatchObject({ currencyCode: 'EUR' });
+    await screen.findByText('Not saved. You already have "Checking".');
+    expect(screen.getByTestId('new-account-name')).toHaveProperty('value', 'Checking');
   });
 });

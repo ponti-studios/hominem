@@ -17,6 +17,8 @@ import {
   getFinanceMonthRoute,
   getFinancePlanItemRoute,
   getFinanceTransactionRoute,
+  getFinanceNewTransactionRoute,
+  getFinanceTransactionsRoute,
   getPlaceRoute,
   getTimeBlockRoute,
 } from '~/services/navigation/routes';
@@ -55,6 +57,17 @@ describe('protected routes', () => {
     expect(getFinanceMonthRoute('2026-12')).toBe('/(protected)/finance/analytics/2026-12');
     expect(getFinancePlanItemRoute()).toBe('/(protected)/finance/planner/item');
     expect(getFinancePlanItemRoute('a b')).toBe('/(protected)/finance/planner/item?id=a%20b');
+  });
+
+  it('builds transaction routes with their filters', () => {
+    expect(getFinanceTransactionRoute('tx 1')).toBe('/(protected)/finance/transactions/tx%201');
+    expect(getFinanceTransactionsRoute({ category: 'Food & drink', type: 'expense' })).toBe(
+      '/(protected)/finance/transactions?category=Food%20%26%20drink&type=expense',
+    );
+    expect(getFinanceNewTransactionRoute()).toBe('/(protected)/finance/transactions/new');
+    expect(getFinanceNewTransactionRoute('a 1')).toBe(
+      '/(protected)/finance/transactions/new?account=a%201',
+    );
   });
 
   it('maps saved place links and leaves web-only Places pages inert', () => {

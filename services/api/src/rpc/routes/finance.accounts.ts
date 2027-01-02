@@ -2,12 +2,17 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 
 import {
+  createFinanceAccount,
+  deleteFinanceAccount,
   getFinanceAccount,
   listAllFinanceAccounts,
   listFinanceAccounts,
   updateFinanceAccount,
 } from '../../application/finance-accounts.service';
-import { financeAccountsOutputSchema } from '../../schemas/finance.schema';
+import {
+  financeAccountCreateInputSchema,
+  financeAccountsOutputSchema,
+} from '../../schemas/finance.schema';
 import type { AppContext } from '../middleware/auth';
 import { authMiddleware } from '../middleware/auth';
 import { zValidator } from '../validator';
@@ -22,6 +27,12 @@ const accountListSchema = z.object({
 
 const accountGetSchema = z.object({
   id: z.string().uuid(),
+});
+
+const accountCreateSchema = financeAccountCreateInputSchema.pick({
+  accountType: true,
+  currencyCode: true,
+  name: true,
 });
 
 const accountUpdateSchema = z.object({
@@ -39,6 +50,12 @@ export const accountsRoutes = new Hono<AppContext>()
   })
   .get('/get', authMiddleware, zValidator('query', accountGetSchema), async (c) => {
     return c.json(await getFinanceAccount(c.get('auth')!.userId, c.req.valid('query').id));
+  })
+  .post('/create', authMiddleware, zValidator('json', accountCreateSchema), async (c) => {
+    return c.json(await createFinanceAccount(c.get('auth')!.userId, c.req.valid('json')), 201);
+  })
+  .post('/delete', authMiddleware, zValidator('json', accountGetSchema), async (c) => {
+    return c.json(await deleteFinanceAccount(c.get('auth')!.userId, c.req.valid('json').id), 200);
   })
   .post('/update', authMiddleware, zValidator('json', accountUpdateSchema), async (c) => {
     return c.json(await updateFinanceAccount(c.get('auth')!.userId, c.req.valid('json')), 200);

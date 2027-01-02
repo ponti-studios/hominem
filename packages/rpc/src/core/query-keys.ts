@@ -124,6 +124,7 @@ export const queryKeys = {
       list: ['finance', 'accounts', 'list'] as const,
       full: ['finance', 'accounts', 'all'] as const,
       detail: (id: string) => ['finance', 'accounts', 'get', id] as const,
+      ledger: (id: string) => ['finance', 'accounts', 'ledger', id] as const,
     },
     categories: {
       all: ['finance', 'categories'] as const,
@@ -133,6 +134,10 @@ export const queryKeys = {
       options: ['finance', 'transactions', 'options'] as const,
       list: (options: FinanceTransactionListKeyOptions) =>
         ['finance', 'transactions', 'list', options] as const,
+      pages: ['finance', 'transactions', 'pages'] as const,
+      paged: (query: Record<string, unknown>) =>
+        ['finance', 'transactions', 'pages', query] as const,
+      detail: (id: string) => ['finance', 'transactions', 'get', id] as const,
       paletteSearch: (query: string) =>
         ['finance', 'transactions', 'palette-search', query] as const,
     },

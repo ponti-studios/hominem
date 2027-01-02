@@ -36,6 +36,10 @@ export const FINANCE_RUNWAY_ROUTE = '/(protected)/finance/runway';
 export const FINANCE_PLANNER_ROUTE = '/(protected)/finance/planner';
 export const FINANCE_BUDGETS_ROUTE = '/(protected)/finance/budgets';
 
+export const FINANCE_NEW_ACCOUNT_ROUTE = '/(protected)/finance/accounts/new';
+export const FINANCE_TRANSFERS_ROUTE = '/(protected)/finance/transactions/transfers';
+export const FINANCE_CATEGORIES_ROUTE = '/(protected)/finance/categories';
+
 export const PLACES_ROUTE = '/(protected)/places';
 
 export const CAREER_ROUTE = '/(protected)/career';
@@ -97,6 +101,27 @@ export function getFinanceMonthRoute(month: string) {
 export function getFinancePlanItemRoute(id?: string) {
   const route = '/(protected)/finance/planner/item';
   return id ? `${route}?id=${encodeURIComponent(id)}` : route;
+}
+
+/** The transactions list, opened with filters on it. */
+export function getFinanceTransactionsRoute(filters: {
+  account?: string;
+  category?: string;
+  from?: string;
+  status?: 'uncategorized' | 'excluded';
+  tag?: string;
+  to?: string;
+  type?: 'income' | 'expense' | 'transfer';
+}) {
+  const query = Object.entries(filters).map(
+    ([key, value]) => `${key}=${encodeURIComponent(value)}`,
+  );
+  return `${FINANCE_TRANSACTIONS_ROUTE}?${query.join('&')}`;
+}
+
+export function getFinanceNewTransactionRoute(accountId?: string) {
+  const route = `${FINANCE_TRANSACTIONS_ROUTE}/new`;
+  return accountId ? `${route}?account=${encodeURIComponent(accountId)}` : route;
 }
 
 export function getPlaceRoute(id: string) {

@@ -3,6 +3,7 @@ import Activity from 'lucide-react-native/icons/activity';
 import AlignLeft from 'lucide-react-native/icons/align-left';
 import Archive from 'lucide-react-native/icons/archive';
 import ArrowDown from 'lucide-react-native/icons/arrow-down';
+import ArrowLeftRight from 'lucide-react-native/icons/arrow-left-right';
 import ArrowUp from 'lucide-react-native/icons/arrow-up';
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
 import AudioLines from 'lucide-react-native/icons/audio-lines';
@@ -92,6 +93,7 @@ import StickyNote from 'lucide-react-native/icons/sticky-note';
 import Strikethrough from 'lucide-react-native/icons/strikethrough';
 import Sun from 'lucide-react-native/icons/sun';
 import SwitchCamera from 'lucide-react-native/icons/switch-camera';
+import Tag from 'lucide-react-native/icons/tag';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import TriangleAlert from 'lucide-react-native/icons/triangle-alert';
 import Undo2 from 'lucide-react-native/icons/undo-2';
@@ -108,6 +110,7 @@ export const iconMap = {
   'arrow.clockwise.circle': RefreshCw,
   'arrow.down': ArrowDown,
   'arrow.down.right.and.arrow.up.left': Minimize2,
+  'arrow.left.arrow.right': ArrowLeftRight,
   'arrow.triangle.2.circlepath': RefreshCw,
   'arrow.up': ArrowUp,
   'arrow.up.circle.fill': CircleArrowUp,
@@ -201,6 +204,7 @@ export const iconMap = {
   'text.viewfinder': ScanText,
   'textformat.size.larger': Heading,
   star: Star,
+  tag: Tag,
   trash: Trash2,
   tray: Inbox,
   'wand.and.sparkles': WandSparkles,

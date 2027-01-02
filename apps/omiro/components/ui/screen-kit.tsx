@@ -480,6 +480,7 @@ export function ChoiceRow<T extends string>({
 
 /** A date in a row, with the system's compact picker. Days are local; send them as `YYYY-MM-DD`. */
 export function DateRow({
+  clearable = true,
   label,
   maximumDate,
   minimumDate,
@@ -487,6 +488,7 @@ export function DateRow({
   testID,
   value,
 }: {
+  clearable?: boolean;
   label: string;
   maximumDate?: Date;
   minimumDate?: Date;
@@ -520,14 +522,16 @@ export function DateRow({
         testID={testID}
         value={value}
       />
-      <IconButton
-        accessibilityLabel={`Clear ${label.toLowerCase()}`}
-        onPress={() => onChange(null)}
-        testID={`${testID}-clear`}
-        variant="plain"
-      >
-        <AppIcon name="xmark" size={14} />
-      </IconButton>
+      {clearable ? (
+        <IconButton
+          accessibilityLabel={`Clear ${label.toLowerCase()}`}
+          onPress={() => onChange(null)}
+          testID={`${testID}-clear`}
+          variant="plain"
+        >
+          <AppIcon name="xmark" size={14} />
+        </IconButton>
+      ) : null}
     </Row>
   );
 }

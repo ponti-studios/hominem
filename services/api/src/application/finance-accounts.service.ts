@@ -1,6 +1,10 @@
 import { db } from '@hominem/db/core';
-import { NotFoundError } from '@hominem/db/errors';
-import { getFinanceAccountList } from '@hominem/finance-services';
+import { NotFoundError, ValidationError } from '@hominem/db/errors';
+import {
+  createOrGetAccount,
+  deleteEmptyAccount,
+  getFinanceAccountList,
+} from '@hominem/finance-services';
 
 async function getAccountBalances(accountIds: string[]): Promise<Map<string, number>> {
   if (accountIds.length === 0) {
@@ -106,6 +110,32 @@ export async function getFinanceAccount(userId: string, accountId: string) {
     ...normalizeAccountRow(account, balance),
     transactions: transactions.map(normalizeTransactionRow),
   };
+}
+
+export async function createFinanceAccount(
+  userId: string,
+  input: { accountType: string; currencyCode: string; name: string },
+) {
+  const result = await createOrGetAccount({
+    userId,
+    ...input,
+    status: 'open',
+    includeInNetWorth: true,
+    dryRun: false,
+  });
+  if (!result.created || !result.id) {
+    throw new ValidationError(`You already have "${result.name}".`);
+  }
+  return { id: result.id, name: result.name };
+}
+
+export async function deleteFinanceAccount(userId: string, accountId: string) {
+  const result = await deleteEmptyAccount(accountId, userId);
+  if (result.transactionCount > 0) {
+    throw new ValidationError('This account has transactions. Archive it instead.');
+  }
+  if (!result.account) throw new NotFoundError('Account not found');
+  return { success: true };
 }
 
 export async function updateFinanceAccount(
