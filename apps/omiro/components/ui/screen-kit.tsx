@@ -59,6 +59,7 @@ export function AppScreen({
   return (
     <ScrollView
       ref={scrollRef}
+      automaticallyAdjustKeyboardInsets
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic"
       keyboardDismissMode="interactive"
@@ -239,7 +240,7 @@ export function GroupRow({
       paddingHorizontal={14}
       paddingVertical={8}
       row
-      accessibilityLabel={accessibilityLabel ?? title}
+      accessibilityLabel={accessibilityLabel ?? [title, subtitle].filter(Boolean).join(', ')}
       onPress={onPress}
       testID={testID}
     >
@@ -380,18 +381,26 @@ export function Notice({ children }: { children: ReactNode }) {
 }
 
 export function HeaderAction({
+  disabled = false,
   icon = 'plus',
   label,
   onPress,
   testID,
 }: {
+  disabled?: boolean;
   icon?: IconName;
   label: string;
   onPress: () => void;
   testID: string;
 }) {
   return (
-    <IconButton accessibilityLabel={label} onPress={onPress} testID={testID} variant="plain">
+    <IconButton
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      testID={testID}
+      variant="plain"
+    >
       <AppIcon name={icon} size={22} />
     </IconButton>
   );

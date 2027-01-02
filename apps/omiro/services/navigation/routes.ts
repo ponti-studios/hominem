@@ -33,12 +33,43 @@ export const FINANCE_ACCOUNTS_ROUTE = '/(protected)/finance/accounts';
 
 export const PLACES_ROUTE = '/(protected)/places';
 
+export const CAREER_ROUTE = '/(protected)/career';
+export const CAREER_APPLICATIONS_ROUTE = '/(protected)/career/applications';
+export const CAREER_PROFILE_ROUTE = '/(protected)/career/profile';
+export const CAREER_ABOUT_ROUTE = '/(protected)/career/profile/about';
+export const CAREER_WORK_ROUTE = '/(protected)/career/work';
+export const CAREER_PROJECTS_ROUTE = '/(protected)/career/projects';
+export const CAREER_SKILLS_ROUTE = '/(protected)/career/skills';
+export const CAREER_TESTIMONIALS_ROUTE = '/(protected)/career/testimonials';
+
 export function getHealthSymptomRoute(id: string) {
   return `/(protected)/health/symptoms/${encodeURIComponent(id)}`;
 }
 
 export function getFinanceAccountRoute(id: string) {
   return `/(protected)/finance/accounts/${encodeURIComponent(id)}`;
+}
+
+export function getCareerWorkRoute(id: string) {
+  return `${CAREER_WORK_ROUTE}/${encodeURIComponent(id)}`;
+}
+
+export function getCareerProjectRoute(id: string) {
+  return `${CAREER_PROJECTS_ROUTE}/${encodeURIComponent(id)}`;
+}
+
+const CAREER_EDITORS = {
+  certification: '/(protected)/career/profile/certification',
+  education: '/(protected)/career/profile/education',
+  project: '/(protected)/career/projects/edit',
+  skill: '/(protected)/career/skills/edit',
+  testimonial: '/(protected)/career/testimonials/edit',
+  work: '/(protected)/career/work/edit',
+} as const;
+
+/** With an id the editor changes that record; without one it makes a new one. */
+export function getCareerEditorRoute(editor: keyof typeof CAREER_EDITORS, id?: string) {
+  return id ? `${CAREER_EDITORS[editor]}?id=${encodeURIComponent(id)}` : CAREER_EDITORS[editor];
 }
 
 export function getPlaceRoute(id: string) {

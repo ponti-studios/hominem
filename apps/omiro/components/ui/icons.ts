@@ -10,6 +10,7 @@ import Bold from 'lucide-react-native/icons/bold';
 import Bookmark from 'lucide-react-native/icons/bookmark';
 import Braces from 'lucide-react-native/icons/braces';
 import Brain from 'lucide-react-native/icons/brain';
+import Briefcase from 'lucide-react-native/icons/briefcase';
 import Bug from 'lucide-react-native/icons/bug';
 import Calendar from 'lucide-react-native/icons/calendar';
 import CalendarPlus from 'lucide-react-native/icons/calendar-plus';
@@ -38,6 +39,7 @@ import EyeOff from 'lucide-react-native/icons/eye-off';
 import File from 'lucide-react-native/icons/file';
 import FileSearch from 'lucide-react-native/icons/file-search';
 import FileText from 'lucide-react-native/icons/file-text';
+import Folder from 'lucide-react-native/icons/folder';
 import Globe from 'lucide-react-native/icons/globe';
 import Heading from 'lucide-react-native/icons/heading';
 import Heart from 'lucide-react-native/icons/heart';
@@ -115,6 +117,7 @@ export const iconMap = {
   bold: Bold,
   bookmark: Bookmark,
   brain: Brain,
+  briefcase: Briefcase,
   'bubble.left': MessageCircle,
   'bubble.left.and.exclamationmark.bubble.right': MessageSquareWarning,
   calendar: Calendar,
@@ -148,6 +151,7 @@ export const iconMap = {
   'eye.slash': EyeOff,
   faceid: ScanFace,
   'figure.run': PersonStanding,
+  folder: Folder,
   'fork.knife': Utensils,
   gearshape: Settings,
   globe: Globe,
