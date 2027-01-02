@@ -2,6 +2,8 @@ import type { AuthUser as User } from '@ponti-studios/auth/types';
 import { createMMKV } from 'react-native-mmkv';
 import { z } from 'zod';
 
+import { clearBrainDumpDraft } from '~/services/navigation/launch-state';
+
 import { MediaSchema, SettingsSchema, UserProfileSchema } from '../../validation/schemas';
 import type { Media, Settings } from '../../validation/schemas';
 
@@ -107,6 +109,7 @@ export const createMMKVStore = async () => {
       storage.remove(KEYS.userProfile);
       storage.remove(KEYS.settings);
       storage.remove(KEYS.media);
+      clearBrainDumpDraft();
       return true;
     },
   };

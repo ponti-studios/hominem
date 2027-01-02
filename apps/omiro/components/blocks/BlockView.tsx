@@ -2,16 +2,17 @@ import { parseBlock, type Block } from '@hominem/chat';
 
 import { AppText } from '~/components/ui/app-text';
 
+import { CaptureBlockView } from './CaptureBlockView';
 import { ChartBlockView } from './ChartBlockView';
 import { ListBlockView } from './ListBlockView';
 import { StatsBlockView } from './StatsBlockView';
 import { TimelineBlockView } from './TimelineBlockView';
 
-type DrawableBlock = Exclude<Block, { type: 'capture' }>;
-
 // Adding a type to the catalog fails typecheck here until it can be drawn.
-function renderBlock(block: DrawableBlock): React.ReactNode {
+function renderBlock(block: Block): React.ReactNode {
   switch (block.type) {
+    case 'capture':
+      return <CaptureBlockView block={block} key={block.id} />;
     case 'chart':
       return <ChartBlockView block={block} />;
     case 'list':
@@ -38,15 +39,6 @@ export function BlockView({ input }: { input: unknown }) {
     return (
       <AppText variant="body" testID="block-fallback">
         {parsed.fallback}
-      </AppText>
-    );
-  }
-  // Capture proposals are reviewed on the web; the phone reads the server fallback until it
-  // has its own review flow.
-  if (parsed.block.type === 'capture') {
-    return (
-      <AppText variant="body" testID="block-fallback">
-        {parsed.block.fallback}
       </AppText>
     );
   }

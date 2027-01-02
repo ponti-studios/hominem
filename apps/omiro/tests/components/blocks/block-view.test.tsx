@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { CaptureBlock } from '@hominem/chat';
 import capture from '@hominem/chat/fixtures/blocks/capture.json';
 import empty from '@hominem/chat/fixtures/blocks/empty.json';
 import groceries from '@hominem/chat/fixtures/blocks/groceries.json';
@@ -53,6 +54,11 @@ vi.mock('react-native', () => ({
     <div aria-label={accessibilityLabel} data-style={JSON.stringify(style)} data-testid={testID}>
       {children}
     </div>
+  ),
+}));
+vi.mock('~/components/blocks/CaptureBlockView', () => ({
+  CaptureBlockView: ({ block }: { block: CaptureBlock }) => (
+    <div data-testid="block-capture">{block.data.title}</div>
   ),
 }));
 vi.mock('~/components/theme', async () => (await import('../../mocks/theme')).themeModuleMock);
@@ -148,10 +154,11 @@ describe('BlockView', () => {
     expect(screen.getByTestId('block-fallback').textContent).toBe(unknownType.fallback);
   });
 
-  it('shows the server fallback for a capture proposal it cannot review yet', () => {
+  it('opens a capture proposal for review', () => {
     render(<BlockView input={capture} />);
 
-    expect(screen.getByTestId('block-fallback').textContent).toBe(capture.fallback);
+    expect(screen.getByTestId('block-capture').textContent).toBe(capture.data.title);
+    expect(screen.queryByTestId('block-fallback')).toBeNull();
   });
 
   it('opens linked rows through native routes and leaves unknown web paths inert', () => {

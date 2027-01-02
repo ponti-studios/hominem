@@ -627,6 +627,7 @@ const t = {
       enhanceTextA11y: 'Enhance text with AI',
       openChatA11y: 'Open chat',
       saveNoteA11y: 'Save note',
+      brainDump: 'Brain dump',
       planA11y: 'Plan with your calendar',
       attachLabel: 'Attach',
       enhanceLabel: 'Enhance',
