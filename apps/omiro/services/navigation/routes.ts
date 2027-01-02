@@ -28,6 +28,7 @@ export const HEALTH_MEDICATION_ROUTE = '/(protected)/health/medication';
 export const HEALTH_KITCHEN_ROUTE = '/(protected)/health/kitchen';
 export const HEALTH_BODY_ROUTE = '/(protected)/health/body';
 
+export const FINANCE_ROUTE = '/(protected)/finance';
 export const FINANCE_ACCOUNTS_ROUTE = '/(protected)/finance/accounts';
 
 export const PLACES_ROUTE = '/(protected)/places';

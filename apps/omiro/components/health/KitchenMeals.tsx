@@ -3,9 +3,9 @@ import { Alert, TextInput } from 'react-native';
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
+import { Badge, RowGroup, InputRow, GroupRow } from '~/components/ui/screen-kit';
 
 import { slugify } from './health-tools';
-import { HealthBadge, HealthGroup, HealthInputRow, HealthRow } from './health-ui';
 
 type Meal = KitchenSnapshot['meals'][number];
 
@@ -19,9 +19,9 @@ export function KitchenMealList({
   onUndo: (meal: Meal) => void;
 }) {
   return (
-    <HealthGroup>
+    <RowGroup>
       {meals.map((entry) => (
-        <HealthRow
+        <GroupRow
           key={entry.id}
           muted={entry.undone}
           onPress={
@@ -38,7 +38,7 @@ export function KitchenMealList({
           title={entry.label}
           trailing={
             entry.undone ? (
-              <HealthBadge tone="warn">Undone</HealthBadge>
+              <Badge tone="warn">Undone</Badge>
             ) : entry.reversible ? (
               <AppText variant="chip" tone="primaryText">
                 Undo
@@ -47,7 +47,7 @@ export function KitchenMealList({
           }
         />
       ))}
-    </HealthGroup>
+    </RowGroup>
   );
 }
 
@@ -78,21 +78,21 @@ export function KitchenMealForm({
   const available = stock.filter((item) => item.quantity > 0);
   return (
     <>
-      <HealthGroup>
-        <HealthInputRow
+      <RowGroup>
+        <InputRow
           maxLength={100}
           onChangeText={onMeal}
           placeholder="Meal name"
           testID="health-kitchen-meal-name"
           value={meal}
         />
-      </HealthGroup>
-      <HealthGroup title="Used">
+      </RowGroup>
+      <RowGroup title="Used">
         {available.map((item) => {
           const picked = Object.hasOwn(parts, item.id);
           const slug = slugify(item.name);
           return (
-            <HealthRow
+            <GroupRow
               accessibilityLabel={picked ? `Remove ${item.name}` : `Add ${item.name} to meal`}
               key={item.id}
               muted={!picked}
@@ -132,7 +132,7 @@ export function KitchenMealForm({
             />
           );
         })}
-      </HealthGroup>
+      </RowGroup>
     </>
   );
 }

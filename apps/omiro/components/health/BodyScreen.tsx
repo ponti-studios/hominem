@@ -6,6 +6,7 @@ import Svg, { Polyline } from 'react-native-svg';
 import { useAppTheme, useStyles } from '~/components/theme';
 import { Button } from '~/components/ui/button';
 import { Column } from '~/components/ui/layout';
+import { RowGroup, Hero, Notice, GroupRow, AppScreen } from '~/components/ui/screen-kit';
 import {
   useAutoHealthKitSync,
   useHealthKitConnect,
@@ -24,7 +25,6 @@ import {
   weightSummary,
   workoutTitle,
 } from './health-tools';
-import { HealthGroup, HealthHero, HealthNotice, HealthRow, HealthScreen } from './health-ui';
 
 const SPARK_WIDTH = 320;
 const SPARK_HEIGHT = 56;
@@ -97,7 +97,7 @@ function bodySubtitle(summary: ReturnType<typeof weightSummary>) {
 function WorkoutRow({ workout, trailingColor }: { workout: HealthWorkout; trailingColor: string }) {
   const trailing = workoutTrailing(workout);
   return (
-    <HealthRow
+    <GroupRow
       subtitle={workoutSubtitle(workout)}
       testID={`health-workout-${workout.id}`}
       title={workoutTitle(workout.activityType)}
@@ -111,11 +111,11 @@ function WorkoutsGroup({ workouts }: { workouts: HealthWorkout[] }) {
     trailing: { ...theme.textVariants.subhead, color: theme.colors.mutedForeground },
   }));
   return (
-    <HealthGroup title={workouts.length > 0 ? 'Workouts' : undefined} testID="health-body-workouts">
+    <RowGroup title={workouts.length > 0 ? 'Workouts' : undefined} testID="health-body-workouts">
       {workouts.map((workout) => (
         <WorkoutRow key={workout.id} workout={workout} trailingColor={styles.trailing.color} />
       ))}
-    </HealthGroup>
+    </RowGroup>
   );
 }
 
@@ -148,15 +148,15 @@ export function BodyScreen() {
 
   if (status.data === 'unavailable') {
     return (
-      <HealthScreen testID="health-body-screen">
-        <HealthHero muted overline="Apple Health" value="Not available" />
-      </HealthScreen>
+      <AppScreen testID="health-body-screen">
+        <Hero muted overline="Apple Health" value="Not available" />
+      </AppScreen>
     );
   }
 
   return (
-    <HealthScreen onRefresh={refresh} refreshing={syncing && connected} testID="health-body-screen">
-      <HealthHero
+    <AppScreen onRefresh={refresh} refreshing={syncing && connected} testID="health-body-screen">
+      <Hero
         muted={!summary}
         overline="Weight"
         sub={bodySubtitle(summary)}
@@ -164,9 +164,7 @@ export function BodyScreen() {
         value={bodyWeightValue(summary, status.isError, connected)}
       />
 
-      {failed ? (
-        <HealthNotice>Couldn’t sync with Apple Health. Pull down to retry.</HealthNotice>
-      ) : null}
+      {failed ? <Notice>Couldn’t sync with Apple Health. Pull down to retry.</Notice> : null}
 
       <Sparkline values={trend} />
 
@@ -185,6 +183,6 @@ export function BodyScreen() {
       )}
 
       <WorkoutsGroup workouts={workouts} />
-    </HealthScreen>
+    </AppScreen>
   );
 }

@@ -1,3 +1,4 @@
+import DateTimePicker from '@expo/ui/community/datetime-picker';
 import {
   Children,
   type ComponentProps,
@@ -6,10 +7,19 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Pressable, RefreshControl, ScrollView, type ScrollViewInstance, View } from 'react-native';
+import {
+  ActionSheetIOS,
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  type ScrollViewInstance,
+  View,
+} from 'react-native';
 
 import { hairline, useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
+import { EmptyState } from '~/components/ui/EmptyState';
 import AppIcon, { type IconName } from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
 import { Column, Row } from '~/components/ui/layout';
@@ -17,9 +27,14 @@ import { PressableRow } from '~/components/ui/pressable-row';
 import { Surface } from '~/components/ui/surface';
 import { TextField } from '~/components/ui/text-field';
 
-export type HealthTone = 'good' | 'warn' | 'bad';
+/**
+ * The parts every app inside Omiro builds its screens from: a scrolling screen, grouped rows with
+ * hairlines, a headline figure, inputs and header actions.
+ */
 
-export function HealthScreen({
+export type BadgeTone = 'good' | 'warn' | 'bad';
+
+export function AppScreen({
   children,
   onRefresh,
   refreshing = false,
@@ -65,7 +80,7 @@ export function HealthScreen({
   );
 }
 
-export function HealthLabel({ children }: { children: ReactNode }) {
+export function GroupLabel({ children }: { children: ReactNode }) {
   const styles = useStyles(() => ({
     label: { fontWeight: '600', paddingHorizontal: 6 },
   }));
@@ -81,7 +96,7 @@ export function HealthLabel({ children }: { children: ReactNode }) {
   );
 }
 
-export function HealthGroup({
+export function RowGroup({
   children,
   testID,
   title,
@@ -100,7 +115,7 @@ export function HealthGroup({
   }
   return (
     <Column gap={8}>
-      {title ? <HealthLabel>{title}</HealthLabel> : null}
+      {title ? <GroupLabel>{title}</GroupLabel> : null}
       <Surface shadow={false} style={styles.group} testID={testID}>
         {rows.map((row, index) => (
           <Fragment key={row.key}>
@@ -113,7 +128,7 @@ export function HealthGroup({
   );
 }
 
-export function HealthBadge({ children, tone }: { children: ReactNode; tone: HealthTone }) {
+export function Badge({ children, tone }: { children: ReactNode; tone: BadgeTone }) {
   const { accent, accentForeground, destructiveSubtle, destructiveText, warning, warningText } =
     useAppTheme().colors;
   const palette = {
@@ -141,7 +156,7 @@ export function HealthBadge({ children, tone }: { children: ReactNode; tone: Hea
   );
 }
 
-export function HealthRow({
+export function GroupRow({
   accessibilityLabel,
   leading,
   muted = false,
@@ -233,7 +248,7 @@ export function HealthRow({
   );
 }
 
-export function HealthHero({
+export function Hero({
   muted = false,
   overline,
   sub,
@@ -272,7 +287,7 @@ export function HealthHero({
   );
 }
 
-export function HealthSegmented<T extends string>({
+export function Segmented<T extends string>({
   onChange,
   options,
   value,
@@ -319,7 +334,7 @@ export function HealthSegmented<T extends string>({
 
 type TextFieldProps = ComponentProps<typeof TextField>;
 
-export function HealthInputRow({
+export function InputRow({
   label,
   multiline = false,
   style,
@@ -350,7 +365,7 @@ export function HealthInputRow({
   );
 }
 
-export function HealthNotice({ children }: { children: ReactNode }) {
+export function Notice({ children }: { children: ReactNode }) {
   return (
     <AppText
       paddingHorizontal={6}
@@ -364,7 +379,7 @@ export function HealthNotice({ children }: { children: ReactNode }) {
   );
 }
 
-export function HealthHeaderAction({
+export function HeaderAction({
   icon = 'plus',
   label,
   onPress,
@@ -379,5 +394,131 @@ export function HealthHeaderAction({
     <IconButton accessibilityLabel={label} onPress={onPress} testID={testID} variant="plain">
       <AppIcon name={icon} size={22} />
     </IconButton>
+  );
+}
+
+/** The spinner, or the failure with a way to retry, for a screen whose data has not arrived. */
+export function ScreenStatus({
+  error,
+  onRetry,
+  title,
+}: {
+  error: boolean;
+  onRetry: () => void;
+  title: string;
+}) {
+  const { mutedForeground } = useAppTheme().colors;
+  if (error) {
+    return (
+      <EmptyState
+        action={{ label: 'Try again', onPress: onRetry }}
+        icon="exclamationmark.triangle.fill"
+        title={title}
+      />
+    );
+  }
+  return (
+    <Column align="center" paddingVertical={40}>
+      <ActivityIndicator color={mutedForeground} />
+    </Column>
+  );
+}
+
+/** A list row that turns a choice into a system sheet of options. */
+export function ChoiceRow<T extends string>({
+  label,
+  onChange,
+  options,
+  testID,
+  value,
+}: {
+  label: string;
+  onChange: (next: T) => void;
+  options: readonly { label: string; value: T }[];
+  testID: string;
+  value: T | null;
+}) {
+  const current = options.find((option) => option.value === value)?.label ?? 'None';
+  return (
+    <GroupRow
+      accessibilityLabel={`${label}, ${current}`}
+      onPress={() =>
+        ActionSheetIOS.showActionSheetWithOptions(
+          {
+            cancelButtonIndex: options.length,
+            options: [...options.map((option) => option.label), 'Cancel'],
+            title: label,
+          },
+          (index) => {
+            const chosen = options[index];
+            if (chosen) {
+              onChange(chosen.value);
+            }
+          },
+        )
+      }
+      testID={testID}
+      title={label}
+      trailing={
+        <AppText numberOfLines={1} tone="mutedForeground" variant="subhead">
+          {current}
+        </AppText>
+      }
+      trailingIcon="chevron"
+    />
+  );
+}
+
+/** A date in a row, with the system's compact picker. Days are local; send them as `YYYY-MM-DD`. */
+export function DateRow({
+  label,
+  maximumDate,
+  minimumDate,
+  onChange,
+  testID,
+  value,
+}: {
+  label: string;
+  maximumDate?: Date;
+  minimumDate?: Date;
+  onChange: (next: Date | null) => void;
+  testID: string;
+  value: Date | null;
+}) {
+  if (!value) {
+    return (
+      <GroupRow
+        onPress={() => onChange(new Date())}
+        testID={testID}
+        title={label}
+        trailing={
+          <AppText tone="mutedForeground" variant="subhead">
+            Add
+          </AppText>
+        }
+      />
+    );
+  }
+  return (
+    <Row align="center" gap={8} minHeight={52} paddingHorizontal={14}>
+      <AppText fill>{label}</AppText>
+      <DateTimePicker
+        display="compact"
+        maximumDate={maximumDate}
+        minimumDate={minimumDate}
+        mode="date"
+        onValueChange={(_, next) => onChange(next)}
+        testID={testID}
+        value={value}
+      />
+      <IconButton
+        accessibilityLabel={`Clear ${label.toLowerCase()}`}
+        onPress={() => onChange(null)}
+        testID={`${testID}-clear`}
+        variant="plain"
+      >
+        <AppIcon name="xmark" size={14} />
+      </IconButton>
+    </Row>
   );
 }

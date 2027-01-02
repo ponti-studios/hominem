@@ -7,10 +7,10 @@ import { Button } from '~/components/ui/button';
 import { Chip } from '~/components/ui/chip';
 import { FadeScrollRow } from '~/components/ui/fade-scroll-row';
 import { Row } from '~/components/ui/layout';
+import { RowGroup, InputRow, GroupLabel, AppScreen } from '~/components/ui/screen-kit';
 import { useCreateHealthAppointment } from '~/services/health/use-health-appointments';
 
 import { defaultVisitTime, toVisitDateTime, visitQuickTimes } from './health-tools';
-import { HealthGroup, HealthInputRow, HealthLabel, HealthScreen } from './health-ui';
 
 export function NewAppointmentScreen() {
   const router = useRouter();
@@ -47,32 +47,32 @@ export function NewAppointmentScreen() {
   };
 
   return (
-    <HealthScreen testID="health-new-appointment-screen">
-      <HealthGroup>
-        <HealthInputRow
+    <AppScreen testID="health-new-appointment-screen">
+      <RowGroup>
+        <InputRow
           label="Clinician"
           placeholder="Name or practice"
           onChangeText={setDoctorName}
           testID="health-appointment-doctor-input"
           value={doctorName}
         />
-        <HealthInputRow
+        <InputRow
           label="Specialty"
           onChangeText={setSpecialty}
           placeholder="Optional"
           testID="health-appointment-specialty-input"
           value={specialty}
         />
-        <HealthInputRow
+        <InputRow
           label="Location"
           onChangeText={setLocation}
           placeholder="Optional"
           testID="health-appointment-location-input"
           value={location}
         />
-      </HealthGroup>
+      </RowGroup>
 
-      <HealthLabel>When</HealthLabel>
+      <GroupLabel>When</GroupLabel>
       <FadeScrollRow>
         {quickTimes.map((option) => (
           <Chip
@@ -87,7 +87,7 @@ export function NewAppointmentScreen() {
           />
         ))}
       </FadeScrollRow>
-      <HealthGroup>
+      <RowGroup>
         <Row align="center" gap={12} padding={12}>
           <DateTimePicker
             display="compact"
@@ -114,7 +114,7 @@ export function NewAppointmentScreen() {
             value={visitDate}
           />
         </Row>
-      </HealthGroup>
+      </RowGroup>
 
       <Button
         disabled={!trimmedName || saving}
@@ -126,6 +126,6 @@ export function NewAppointmentScreen() {
         size="lg"
         testID="health-appointment-save"
       />
-    </HealthScreen>
+    </AppScreen>
   );
 }

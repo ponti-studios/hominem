@@ -1,17 +1,17 @@
 import { useState } from 'react';
 
 import { AppText } from '~/components/ui/app-text';
+import { RowGroup, Hero, InputRow, AppScreen } from '~/components/ui/screen-kit';
 
 import { medicationSupply } from './health-tools';
-import { HealthGroup, HealthHero, HealthInputRow, HealthScreen } from './health-ui';
 
 export function MedicationScreen() {
   const [supply, setSupply] = useState('');
   const [dose, setDose] = useState('');
   const result = medicationSupply(supply, dose);
   return (
-    <HealthScreen testID="health-medication-screen">
-      <HealthHero
+    <AppScreen testID="health-medication-screen">
+      <Hero
         muted={!result.valid}
         overline="Doses left"
         testID="health-medication-result"
@@ -22,8 +22,8 @@ export function MedicationScreen() {
         }
         value={result.valid ? String(result.fullDoses) : '–'}
       />
-      <HealthGroup>
-        <HealthInputRow
+      <RowGroup>
+        <InputRow
           keyboardType="decimal-pad"
           label="Left"
           onChangeText={setSupply}
@@ -31,7 +31,7 @@ export function MedicationScreen() {
           testID="health-medication-supply-input"
           value={supply}
         />
-        <HealthInputRow
+        <InputRow
           keyboardType="decimal-pad"
           label="Per dose"
           onChangeText={setDose}
@@ -39,10 +39,10 @@ export function MedicationScreen() {
           testID="health-medication-dose-input"
           value={dose}
         />
-      </HealthGroup>
+      </RowGroup>
       <AppText paddingHorizontal={6} variant="footnote" tone="mutedForeground">
         Same units for both. Ask your pharmacist about usable doses.
       </AppText>
-    </HealthScreen>
+    </AppScreen>
   );
 }

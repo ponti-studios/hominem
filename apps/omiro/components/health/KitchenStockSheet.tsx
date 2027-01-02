@@ -8,10 +8,10 @@ import { BottomSheet } from '~/components/ui/bottom-sheet';
 import { Button } from '~/components/ui/button';
 import { Chip } from '~/components/ui/chip';
 import { Row, Column } from '~/components/ui/layout';
+import { RowGroup, InputRow, Notice, Segmented } from '~/components/ui/screen-kit';
 import { useKitchenEdits, type KitchenEdit } from '~/services/health/use-health-kitchen';
 
 import { parseKitchenAmount, slugify } from './health-tools';
-import { HealthGroup, HealthInputRow, HealthNotice, HealthSegmented } from './health-ui';
 
 const UNITS: KitchenUnit[] = ['g', 'ml', 'each', 'packs'];
 
@@ -127,7 +127,7 @@ function StockModeControl({
   onModeChange: (mode: 'restock' | 'count') => void;
 }) {
   return (
-    <HealthSegmented
+    <Segmented
       onChange={onModeChange}
       options={[
         {
@@ -159,8 +159,8 @@ function NewStockFields({
 }) {
   return (
     <>
-      <HealthGroup>
-        <HealthInputRow
+      <RowGroup>
+        <InputRow
           autoCorrect={false}
           maxLength={100}
           onChangeText={onNameChange}
@@ -168,7 +168,7 @@ function NewStockFields({
           testID="health-kitchen-item-name"
           value={name}
         />
-      </HealthGroup>
+      </RowGroup>
       <Row gap={8} wrap>
         {UNITS.map((candidate) => (
           <Chip
@@ -253,7 +253,7 @@ function SheetBody({
   return (
     <Column gap={16}>
       <AppText variant="title2">{item ? item.name : 'New item'}</AppText>
-      {error ? <HealthNotice>{error}</HealthNotice> : null}
+      {error ? <Notice>{error}</Notice> : null}
       {item ? (
         <StockModeControl item={item} mode={mode} onModeChange={changeMode} />
       ) : (

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
+import { ControlRow } from '~/components/ui/control-row';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
 import { WEB_BASE_URL } from '~/constants';
@@ -18,7 +19,6 @@ import {
 } from '~/services/places/use-place-sharing';
 
 import { ActionTile } from './ActionTile';
-import { ControlRow } from './ControlRow';
 import { confirmRemoval, promptForInvitee, promptForRename } from './prompts';
 
 function share(path: string) {

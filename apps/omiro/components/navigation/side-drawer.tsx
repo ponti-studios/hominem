@@ -4,6 +4,7 @@ import { useCallback, type ReactNode } from 'react';
 import { ActionSheetIOS, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppsGrid } from '~/components/navigation/apps-grid';
 import { setSideDrawerOpen, useSideDrawerOpen } from '~/components/navigation/side-drawer-store';
 import { useAppTheme, useStyles, withAlpha } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
@@ -15,13 +16,10 @@ import { usePin, useSidebar, type SidebarItem } from '~/services/inbox/use-sideb
 import {
   CHAT_ROUTE,
   getContentRoute,
-  HEALTH_ROUTE,
   NEW_CHAT_ROUTE,
   NEW_NOTE_ROUTE,
   NOTES_ROUTE,
-  PLACES_ROUTE,
   SETTINGS_ROUTE,
-  TASKS_ROUTE,
 } from '~/services/navigation/routes';
 import t from '~/translations';
 
@@ -115,13 +113,6 @@ function DrawerMenu() {
       gap: 10,
       height: 44,
       paddingHorizontal: 12,
-    },
-    tasks: {
-      alignItems: 'center',
-      borderRadius: borderRadii.md,
-      height: 44,
-      justifyContent: 'center',
-      width: 44,
     },
   }));
 
@@ -234,6 +225,13 @@ function DrawerMenu() {
         </Row>
       </Column>
 
+      <AppsGrid
+        onOpen={(route) => {
+          setSideDrawerOpen(false);
+          router.push(route);
+        }}
+      />
+
       <ScrollView
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
@@ -280,42 +278,6 @@ function DrawerMenu() {
         >
           <AppIcon name="gearshape" size={20} tintColor={foreground} />
           <AppText variant="callout">{t.sidebar.settings}</AppText>
-        </Pressable>
-        <Pressable
-          accessibilityLabel="Places"
-          accessibilityRole="button"
-          onPress={() => {
-            setSideDrawerOpen(false);
-            router.push(PLACES_ROUTE);
-          }}
-          style={styles.tasks}
-          testID="side-drawer-places"
-        >
-          <AppIcon name="mappin.and.ellipse" size={22} tintColor={foreground} />
-        </Pressable>
-        <Pressable
-          accessibilityLabel="Health"
-          accessibilityRole="button"
-          onPress={() => {
-            setSideDrawerOpen(false);
-            router.push(HEALTH_ROUTE);
-          }}
-          style={styles.tasks}
-          testID="side-drawer-health"
-        >
-          <AppIcon name="heart" size={22} tintColor={foreground} />
-        </Pressable>
-        <Pressable
-          accessibilityLabel={t.sidebar.tasks}
-          accessibilityRole="button"
-          onPress={() => {
-            setSideDrawerOpen(false);
-            router.push(TASKS_ROUTE);
-          }}
-          style={styles.tasks}
-          testID="side-drawer-tasks"
-        >
-          <AppIcon name="checkmark.circle" size={22} tintColor={foreground} />
         </Pressable>
       </View>
     </Column>

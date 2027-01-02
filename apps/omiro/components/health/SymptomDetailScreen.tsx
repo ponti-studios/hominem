@@ -9,6 +9,16 @@ import { ActionMenu } from '~/components/ui/action-menu';
 import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import { Row } from '~/components/ui/layout';
+import {
+  RowGroup,
+  HeaderAction,
+  Hero,
+  InputRow,
+  GroupLabel,
+  Notice,
+  AppScreen,
+  type BadgeTone,
+} from '~/components/ui/screen-kit';
 import { useNetworkStatus } from '~/hooks/use-network-status';
 import { useSaveIndicator } from '~/hooks/use-save-indicator';
 import {
@@ -19,16 +29,6 @@ import {
 } from '~/services/health/use-health-symptoms';
 
 import { painTone, sinceLabel } from './health-tools';
-import {
-  HealthGroup,
-  HealthHeaderAction,
-  HealthHero,
-  HealthInputRow,
-  HealthLabel,
-  HealthNotice,
-  HealthScreen,
-  type HealthTone,
-} from './health-ui';
 
 const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
@@ -56,7 +56,7 @@ function PainScale({
     labelOn: { color: theme.colors.primaryForeground },
   }));
   const tone = painTone(value);
-  const fill: Record<HealthTone, string> = {
+  const fill: Record<BadgeTone, string> = {
     good: primary,
     warn: warning,
     bad: destructive,
@@ -165,13 +165,13 @@ function SymptomDetailContent({ symptom }: { symptom: HealthSymptom }) {
   };
 
   return (
-    <HealthScreen testID="health-symptom-detail">
+    <AppScreen testID="health-symptom-detail">
       <Stack.Screen
         options={{
           headerRight: () => (
             <View style={{ alignItems: 'center', flexDirection: 'row' }}>
               <SaveStatusDot indicator={saveIndicator} />
-              <HealthHeaderAction
+              <HeaderAction
                 icon="ellipsis"
                 label="Symptom actions"
                 onPress={() => setMenuOpen(true)}
@@ -201,14 +201,14 @@ function SymptomDetailContent({ symptom }: { symptom: HealthSymptom }) {
         visible={menuOpen}
       />
 
-      <HealthHero
+      <Hero
         overline={symptom.resolvedAt ? 'Resolved' : sinceLabel(symptom.createdAt)}
         value={symptom.name}
       />
 
-      {error ? <HealthNotice>{error}</HealthNotice> : null}
+      {error ? <Notice>{error}</Notice> : null}
 
-      <HealthLabel>Pain</HealthLabel>
+      <GroupLabel>Pain</GroupLabel>
       <PainScale
         onChange={(next) => {
           setPainLevel(next);
@@ -217,8 +217,8 @@ function SymptomDetailContent({ symptom }: { symptom: HealthSymptom }) {
         value={painLevel}
       />
 
-      <HealthGroup title="Notes">
-        <HealthInputRow
+      <RowGroup title="Notes">
+        <InputRow
           multiline
           onBlur={() => {
             if (notes !== (symptom.notes ?? '')) {
@@ -230,7 +230,7 @@ function SymptomDetailContent({ symptom }: { symptom: HealthSymptom }) {
           testID="health-symptom-notes-input"
           value={notes}
         />
-      </HealthGroup>
+      </RowGroup>
 
       {symptom.resolvedAt ? null : (
         <Button
@@ -244,7 +244,7 @@ function SymptomDetailContent({ symptom }: { symptom: HealthSymptom }) {
           testID="health-symptom-resolve"
         />
       )}
-    </HealthScreen>
+    </AppScreen>
   );
 }
 
@@ -256,8 +256,8 @@ export function SymptomDetailScreen() {
 
   if (!symptom) {
     return (
-      <HealthScreen testID="health-symptom-missing">
-        <HealthHero muted overline="Symptom" value={isPending ? '…' : 'Not found'} />
+      <AppScreen testID="health-symptom-missing">
+        <Hero muted overline="Symptom" value={isPending ? '…' : 'Not found'} />
         {isPending ? null : (
           <Button
             label="Back"
@@ -266,7 +266,7 @@ export function SymptomDetailScreen() {
             variant="secondary"
           />
         )}
-      </HealthScreen>
+      </AppScreen>
     );
   }
 
