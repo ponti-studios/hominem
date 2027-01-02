@@ -1,9 +1,18 @@
 version: 2
 steps:
   - run: sidebar-navigation.yaml
-  - tool: open-url
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
     args:
-      url: hakumi-dev:///places
+      condition: visible
+      selector:
+        identifier: side-drawer-places
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-places
   - tool: await-ui-element
     args:
       condition: visible
