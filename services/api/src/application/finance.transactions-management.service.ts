@@ -382,8 +382,8 @@ export async function updateFinanceTransaction(userId: string, id: string, data:
       .updateTable('app.financeTransactions')
       .set({
         amount,
-        // Only a new amount decides the type again: editing the note on a transfer leaves it a transfer.
-        ...(amount === Number(existing.amount)
+        // The sign only tells spending from income. Transfers and adjustments stay what they are.
+        ...(existing.transactionType === 'transfer' || existing.transactionType === 'adjustment'
           ? {}
           : { transactionType: amount < 0 ? 'debit' : 'credit' }),
         ...(data.description !== undefined ? { description: data.description } : {}),
