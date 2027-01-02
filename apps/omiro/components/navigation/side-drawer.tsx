@@ -19,6 +19,7 @@ import {
   NEW_CHAT_ROUTE,
   NEW_NOTE_ROUTE,
   NOTES_ROUTE,
+  PLACES_ROUTE,
   SETTINGS_ROUTE,
   TASKS_ROUTE,
 } from '~/services/navigation/routes';
@@ -279,6 +280,18 @@ function DrawerMenu() {
         >
           <AppIcon name="gearshape" size={20} tintColor={foreground} />
           <AppText variant="callout">{t.sidebar.settings}</AppText>
+        </Pressable>
+        <Pressable
+          accessibilityLabel="Places"
+          accessibilityRole="button"
+          onPress={() => {
+            setSideDrawerOpen(false);
+            router.push(PLACES_ROUTE);
+          }}
+          style={styles.tasks}
+          testID="side-drawer-places"
+        >
+          <AppIcon name="mappin.and.ellipse" size={22} tintColor={foreground} />
         </Pressable>
         <Pressable
           accessibilityLabel="Health"

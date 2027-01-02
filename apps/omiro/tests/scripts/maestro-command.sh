@@ -110,6 +110,8 @@ mv "$env_file_tmp" "$env_file"
 EXPO_NO_DOTENV=1 EXPO_PUBLIC_API_BASE_URL="$simulator_api_url" APP_ENV=e2e pnpm exec expo start --dev-client --clear --port "$METRO_PORT" --host lan >"$METRO_LOG" 2>&1 &
 metro_pid=$!
 
+# The Argent flows sign in as a different account from the Maestro ones.
+[[ "${OMIRO_E2E_RUNNER:-maestro}" == argent ]] && export E2E_TEST_EMAIL=test@hominem.localhost
 EXPO_PUBLIC_API_BASE_URL="$simulator_api_url" "$SCRIPT_DIR/seed.sh" ||
   echo 'seed failed; flows that need data may not find any' >&2
 

@@ -111,6 +111,7 @@
     "@vitest/coverage-v8": "catalog:",
     "babel-preset-expo": "58.0.20",
     "jsdom": "catalog:",
+    "msw": "^2.15.0",
     "oxlint-config-universe": "^0.2.0",
     "react-dom": "catalog:",
     "typescript": "catalog:"

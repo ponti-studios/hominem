@@ -164,6 +164,14 @@ export const queryKeys = {
     transferPairs: ['finance', 'transfer-pairs'] as const,
   },
 
+  places: {
+    all: ['places'] as const,
+    list: ['places', 'list'] as const,
+    lists: ['places', 'lists'] as const,
+    detail: (id: string) => ['places', 'detail', id] as const,
+    visits: (id: string) => ['places', 'visits', id] as const,
+  },
+
   telegram: {
     connection: ['telegram', 'connection'] as const,
   },

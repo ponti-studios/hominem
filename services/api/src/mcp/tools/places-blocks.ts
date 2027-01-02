@@ -10,6 +10,8 @@ import {
   visitLogOutputSchema,
 } from '../../schemas/places-mcp.schema';
 
+const placeHref = (placeId: string) => `/places/${placeId}`;
+
 const optionalText = (value: string | null | undefined) => value?.trim() || undefined;
 
 function ratingValue(rating: number | null | undefined) {
@@ -35,6 +37,7 @@ export function savedPlacesBlock(output: unknown): BlockDraft | null {
         title: place.name,
         subtitle: optionalText(place.address),
         value: ratingValue(place.rating),
+        href: placeHref(place.id),
       })),
       totalRows: parsed.data.count,
     },
@@ -63,6 +66,7 @@ export function placesListGetBlock(output: unknown): BlockDraft | null {
         title: place.name,
         subtitle: optionalText(place.address),
         value: ratingValue(place.rating),
+        href: place.placeId ? placeHref(place.placeId) : undefined,
       })),
       totalRows: places.length,
     },
@@ -95,6 +99,7 @@ export function placeCreateBlock(output: unknown): BlockDraft | null {
             title: place.name,
             subtitle: optionalText(place.address),
             value: ratingValue(place.rating),
+            href: placeHref(place.id),
           },
         ],
         totalRows: 1,
@@ -113,6 +118,7 @@ export function placeCreateBlock(output: unknown): BlockDraft | null {
       title: item.name,
       subtitle: optionalText(item.address),
       value: ratingValue(item.rating),
+      href: item.placeId ? placeHref(item.placeId) : undefined,
     })),
   );
   return {

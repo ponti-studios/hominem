@@ -7,6 +7,7 @@ import ArrowUp from 'lucide-react-native/icons/arrow-up';
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
 import AudioLines from 'lucide-react-native/icons/audio-lines';
 import Bold from 'lucide-react-native/icons/bold';
+import Bookmark from 'lucide-react-native/icons/bookmark';
 import Braces from 'lucide-react-native/icons/braces';
 import Brain from 'lucide-react-native/icons/brain';
 import Bug from 'lucide-react-native/icons/bug';
@@ -37,6 +38,7 @@ import EyeOff from 'lucide-react-native/icons/eye-off';
 import File from 'lucide-react-native/icons/file';
 import FileSearch from 'lucide-react-native/icons/file-search';
 import FileText from 'lucide-react-native/icons/file-text';
+import Globe from 'lucide-react-native/icons/globe';
 import Heading from 'lucide-react-native/icons/heading';
 import Heart from 'lucide-react-native/icons/heart';
 import HeartPulse from 'lucide-react-native/icons/heart-pulse';
@@ -49,6 +51,7 @@ import Italic from 'lucide-react-native/icons/italic';
 import List from 'lucide-react-native/icons/list';
 import ListChecks from 'lucide-react-native/icons/list-checks';
 import ListOrdered from 'lucide-react-native/icons/list-ordered';
+import LocateFixed from 'lucide-react-native/icons/locate-fixed';
 import Lock from 'lucide-react-native/icons/lock';
 import LogOut from 'lucide-react-native/icons/log-out';
 import MapPin from 'lucide-react-native/icons/map-pin';
@@ -58,9 +61,11 @@ import MessageCircle from 'lucide-react-native/icons/message-circle';
 import MessageSquareWarning from 'lucide-react-native/icons/message-square-warning';
 import Mic from 'lucide-react-native/icons/mic';
 import Minimize2 from 'lucide-react-native/icons/minimize-2';
+import Navigation from 'lucide-react-native/icons/navigation';
 import Pause from 'lucide-react-native/icons/pause';
 import Pencil from 'lucide-react-native/icons/pencil';
 import PersonStanding from 'lucide-react-native/icons/person-standing';
+import Phone from 'lucide-react-native/icons/phone';
 import Pill from 'lucide-react-native/icons/pill';
 import Pin from 'lucide-react-native/icons/pin';
 import PinOff from 'lucide-react-native/icons/pin-off';
@@ -79,6 +84,7 @@ import SlidersHorizontal from 'lucide-react-native/icons/sliders-horizontal';
 import Sparkles from 'lucide-react-native/icons/sparkles';
 import Square from 'lucide-react-native/icons/square';
 import SquarePen from 'lucide-react-native/icons/square-pen';
+import Star from 'lucide-react-native/icons/star';
 import StickyNote from 'lucide-react-native/icons/sticky-note';
 import Strikethrough from 'lucide-react-native/icons/strikethrough';
 import Sun from 'lucide-react-native/icons/sun';
@@ -103,9 +109,11 @@ export const iconMap = {
   'arrow.up': ArrowUp,
   'arrow.up.circle.fill': CircleArrowUp,
   'arrow.up.left.and.arrow.down.right': Maximize2,
+  'arrow.triangle.turn.up.right.diamond': Navigation,
   'arrow.up.right': ArrowUpRight,
   'arrow.uturn.backward': Undo2,
   bold: Bold,
+  bookmark: Bookmark,
   brain: Brain,
   'bubble.left': MessageCircle,
   'bubble.left.and.exclamationmark.bubble.right': MessageSquareWarning,
@@ -142,6 +150,7 @@ export const iconMap = {
   'figure.run': PersonStanding,
   'fork.knife': Utensils,
   gearshape: Settings,
+  globe: Globe,
   heart: Heart,
   'heart.text.square': HeartPulse,
   'increase.indent': IndentIncrease,
@@ -149,6 +158,7 @@ export const iconMap = {
   italic: Italic,
   'keyboard.chevron.compact.down': ChevronDown,
   ladybug: Bug,
+  location: LocateFixed,
   'line.3.horizontal': Menu,
   'list.bullet': List,
   'list.number': ListOrdered,
@@ -163,6 +173,7 @@ export const iconMap = {
   'person.2': Users,
   'person.crop.circle': CircleUser,
   pills: Pill,
+  phone: Phone,
   photo: Image,
   pin: Pin,
   'pin.slash': PinOff,
@@ -183,6 +194,7 @@ export const iconMap = {
   'text.quote': Quote,
   'text.viewfinder': ScanText,
   'textformat.size.larger': Heading,
+  star: Star,
   trash: Trash2,
   tray: Inbox,
   'wand.and.sparkles': WandSparkles,

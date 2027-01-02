@@ -1,0 +1,59 @@
+import type { PlaceDetailOutput, PlaceList } from '@hominem/rpc/types';
+
+export const boroughMarket: PlaceDetailOutput = {
+  address: '8 Southwark St, London SE1 1TL, UK',
+  businessStatus: null,
+  createdAt: '2026-12-29T00:00:00.000Z',
+  description: null,
+  googleMapsId: 'manual-borough-market',
+  id: 'place-1',
+  imageUrl: null,
+  latitude: 51.5055,
+  longitude: -0.091,
+  name: 'Borough Market',
+  openingHours: 'Tue to Sun',
+  phoneNumber: '+44 20 7407 1002',
+  photos: null,
+  priceLevel: null,
+  rating: 4.6,
+  types: ['food_market'],
+  updatedAt: '2026-12-29T00:00:00.000Z',
+  userId: 'user-1',
+  websiteUri: 'https://boroughmarket.org.uk/',
+};
+
+const ana = { email: 'ana@example.com', id: 'user-2', image: null, name: 'Ana' };
+
+/** A shared list holding a place the other person saved. */
+export const sharedList: PlaceList = {
+  createdAt: '2026-12-29T00:00:00.000Z',
+  createdBy: ana,
+  description: null,
+  hasAccess: true,
+  id: 'list-1',
+  isOwnList: false,
+  isPublic: false,
+  name: 'Rome',
+  ownerId: 'user-2',
+  places: [
+    {
+      addedBy: ana,
+      address: 'Via dei Giubbonari 21, Roma',
+      description: null,
+      googleMapsId: 'google-1',
+      id: 'item-1',
+      imageUrl: null,
+      itemAddedAt: '2026-12-29T00:00:00.000Z',
+      latitude: 41.8945,
+      longitude: 12.474,
+      name: 'Roscioli',
+      photos: null,
+      placeId: 'place-9',
+      rating: null,
+      type: 'PLACE',
+      types: null,
+    },
+  ],
+  updatedAt: '2026-12-29T00:00:00.000Z',
+  users: [ana],
+};

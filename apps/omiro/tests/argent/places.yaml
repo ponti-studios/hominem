@@ -1,0 +1,145 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-places
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-places
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: places-search
+      timeoutMs: 15000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Borough Market
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: Bankside
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Park bench
+      timeoutMs: 10000
+  - tap:
+      id: places-list-all
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Park bench
+      timeoutMs: 10000
+  - tap:
+      id: places-search
+  - await:
+      idle: true
+  - tool: keyboard
+    args:
+      text: shard
+      delayMs: 120
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: On the map
+      timeoutMs: 15000
+  - tool: keyboard
+    args:
+      key: enter
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^The Shard, .*London Bridge' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: place-save
+      timeoutMs: 10000
+  - tap:
+      id: place-save
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: visit-star-4
+      timeoutMs: 10000
+  - tap:
+      id: visit-star-4
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: visit-submit
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: visit-submit
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: visit-submit
+      timeoutMs: 10000
+  - scroll-to:
+      target:
+        id: place-remove
+  - await:
+      idle: true
+  - tap:
+      id: place-remove
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Remove The Shard?
+      timeoutMs: 10000
+  - tap:
+      text: { matches: '^Remove$' }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: place-close
+      timeoutMs: 10000
+  - tap:
+      id: places-search-clear
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: On the map
+      timeoutMs: 10000
+  - tap:
+      text: { matches: '^Borough Market, .*Food market' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: place-ask
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: place-ask
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-chat-composer-input
+      timeoutMs: 10000

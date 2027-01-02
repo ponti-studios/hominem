@@ -128,6 +128,10 @@ function ProtectedShell() {
                       options={{ headerShown: false, gestureEnabled: false }}
                     />
                     <Stack.Screen
+                      name="places"
+                      options={{ headerShown: false, gestureEnabled: false }}
+                    />
+                    <Stack.Screen
                       name="time/[source]/[id]"
                       options={{
                         contentStyle: { backgroundColor: background },
