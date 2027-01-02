@@ -1,0 +1,186 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-career
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-career
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Applications
+      timeoutMs: 15000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Applications' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: applications-search
+      timeoutMs: 15000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Platform Engineer
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: applications-filter-wishlist
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Platform Engineer
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Globex
+      timeoutMs: 10000
+  - tap:
+      id: applications-filter-all
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Platform Engineer
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: application-new
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: application-company-input
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: application-company-input
+  - tool: keyboard
+    args:
+      text: Argent Fixture Co
+      delayMs: 120
+  - tap:
+      id: application-title-input
+  - tool: keyboard
+    args:
+      text: Test Engineer
+      delayMs: 120
+  - tap:
+      id: application-save
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: application-hero
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Start screening
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: application-next
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Got an offer
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - scroll-to:
+      target:
+        id: application-note-add
+  - await:
+      idle: true
+  - tap:
+      id: application-note-add
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: application-note-input
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tool: keyboard
+    args:
+      text: Call on Friday
+      delayMs: 120
+  - tap:
+      id: application-note-save
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: application-note-input
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Call on Friday
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: application-menu
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: application-menu-list-delete
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: application-menu-list-delete
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Delete this application?
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Delete$' }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: application-hero
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: applications-search
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Argent Fixture Co
+      timeoutMs: 10000

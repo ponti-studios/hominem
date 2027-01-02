@@ -54,6 +54,17 @@ else
   echo 'seed: added 3 places'
 fi
 
+# --- Career applications ---
+# The API answers with the saved application when a posting link is already tracked, so posting these
+# again changes nothing.
+seed_application() {
+  api -X POST "$API_URL/api/career/applications/create" -d "$1" >/dev/null
+}
+seed_application '{"company":"Acme","title":"Platform Engineer","status":"SCREENING","appliedAt":"2026-05-14","location":"London","source":"Ashby","salaryExpectation":120000,"salaryCurrency":"GBP","jobPostingUrl":"https://jobs.example.com/e2e-acme","postingText":"Acme is hiring a platform engineer to run its deployment pipeline, mentor two engineers and own reliability for the services its customers depend on."}'
+seed_application '{"company":"Globex","title":"Globex","status":"WISHLIST","jobPostingUrl":"https://jobs.example.com/e2e-globex"}'
+echo 'seed: saved 2 job applications'
+# --- End career applications ---
+
 # A second person shares a list with the e2e user. Inviting again reopens an answered invite, so every
 # run has one waiting.
 invitee="${E2E_USER_EMAIL:?}"

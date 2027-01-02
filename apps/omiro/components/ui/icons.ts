@@ -10,6 +10,7 @@ import Bold from 'lucide-react-native/icons/bold';
 import Bookmark from 'lucide-react-native/icons/bookmark';
 import Braces from 'lucide-react-native/icons/braces';
 import Brain from 'lucide-react-native/icons/brain';
+import Briefcase from 'lucide-react-native/icons/briefcase';
 import Bug from 'lucide-react-native/icons/bug';
 import Calendar from 'lucide-react-native/icons/calendar';
 import CalendarPlus from 'lucide-react-native/icons/calendar-plus';
@@ -19,6 +20,7 @@ import Check from 'lucide-react-native/icons/check';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import Circle from 'lucide-react-native/icons/circle';
 import CircleAlert from 'lucide-react-native/icons/circle-alert';
 import CircleArrowUp from 'lucide-react-native/icons/circle-arrow-up';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
@@ -119,6 +121,7 @@ export const iconMap = {
   'bubble.left.and.exclamationmark.bubble.right': MessageSquareWarning,
   calendar: Calendar,
   'calendar.badge.plus': CalendarPlus,
+  briefcase: Briefcase,
   camera: Camera,
   'camera.rotate': SwitchCamera,
   'chart.bar': ChartColumn,
@@ -129,6 +132,7 @@ export const iconMap = {
   'chevron.down': ChevronDown,
   'chevron.left': ChevronLeft,
   'chevron.right': ChevronRight,
+  circle: Circle,
   'circle.lefthalf.filled': Contrast,
   clock: Clock,
   cpu: Cpu,

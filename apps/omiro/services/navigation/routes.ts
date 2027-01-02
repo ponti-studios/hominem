@@ -33,12 +33,22 @@ export const FINANCE_ACCOUNTS_ROUTE = '/(protected)/finance/accounts';
 
 export const PLACES_ROUTE = '/(protected)/places';
 
+export const CAREER_ROUTE = '/(protected)/career';
+export const CAREER_APPLICATIONS_ROUTE = '/(protected)/career/applications';
+export const CAREER_NEW_APPLICATION_ROUTE = '/(protected)/career/applications/new';
+export const CAREER_RESUME_ROUTE = '/(protected)/career/resume';
+
 export function getHealthSymptomRoute(id: string) {
   return `/(protected)/health/symptoms/${encodeURIComponent(id)}`;
 }
 
 export function getFinanceAccountRoute(id: string) {
   return `/(protected)/finance/accounts/${encodeURIComponent(id)}`;
+}
+
+export function getCareerApplicationRoute(id: string, screen?: 'edit' | 'resume') {
+  const route = `/(protected)/career/applications/${encodeURIComponent(id)}`;
+  return screen ? `${route}/${screen}` : route;
 }
 
 export function getPlaceRoute(id: string) {

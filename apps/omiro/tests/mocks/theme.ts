@@ -10,6 +10,7 @@ import {
 const theme = { borderRadii, colors: lightColors, shadows, spacing, textVariants };
 
 export const themeModuleMock = {
+  hairline: 1,
   fontFamilies,
   useAppTheme: () => theme,
   useStyles: <T>(factory: (current: typeof theme) => T): T => factory(theme),
