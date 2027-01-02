@@ -1,0 +1,211 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-finance
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-finance
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: finance-open-transactions
+      timeoutMs: 15000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Rainy day
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: finance-open-transactions
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: transactions-search
+      timeoutMs: 15000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Market Hall
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: transactions-add
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-transaction-amount
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: new-transaction-amount
+  - tool: keyboard
+    args:
+      text: '12.50'
+      delayMs: 120
+  - tap:
+      id: new-transaction-description
+  - tool: keyboard
+    args:
+      text: Argent lunch
+      delayMs: 120
+  - tap:
+      id: new-transaction-account
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: new-transaction-accounts
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Everyday$' }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: new-transaction-accounts
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: new-transaction-save
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: new-transaction-amount
+      timeoutMs: 15000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Argent lunch
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Argent lunch, ' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: transaction-amount-edit
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: transaction-category
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: transaction-categories
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Groceries' }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: transaction-categories
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: 'Category, Groceries'
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: transaction-delete
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Delete this transaction?
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Delete$' }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: transaction-amount-edit
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Argent lunch
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: transactions-transfers
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: transfers-screen
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Not a transfer
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Not a transfer$' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: transfers-undo
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Not a transfer
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: transfers-undo
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Not a transfer
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: transfers-undo
+      timeoutMs: 10000
