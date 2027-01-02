@@ -30,6 +30,11 @@ export const HEALTH_BODY_ROUTE = '/(protected)/health/body';
 
 export const FINANCE_ROUTE = '/(protected)/finance';
 export const FINANCE_ACCOUNTS_ROUTE = '/(protected)/finance/accounts';
+export const FINANCE_TRANSACTIONS_ROUTE = '/(protected)/finance/transactions';
+export const FINANCE_ANALYTICS_ROUTE = '/(protected)/finance/analytics';
+export const FINANCE_RUNWAY_ROUTE = '/(protected)/finance/runway';
+export const FINANCE_PLANNER_ROUTE = '/(protected)/finance/planner';
+export const FINANCE_BUDGETS_ROUTE = '/(protected)/finance/budgets';
 
 export const PLACES_ROUTE = '/(protected)/places';
 
@@ -39,6 +44,21 @@ export function getHealthSymptomRoute(id: string) {
 
 export function getFinanceAccountRoute(id: string) {
   return `/(protected)/finance/accounts/${encodeURIComponent(id)}`;
+}
+
+export function getFinanceTransactionRoute(id: string) {
+  return `/(protected)/finance/transactions/${encodeURIComponent(id)}`;
+}
+
+/** `month` is YYYY-MM. */
+export function getFinanceMonthRoute(month: string) {
+  return `/(protected)/finance/analytics/${encodeURIComponent(month)}`;
+}
+
+/** One planned item, or a new one when there is no id. */
+export function getFinancePlanItemRoute(id?: string) {
+  const route = '/(protected)/finance/planner/item';
+  return id ? `${route}?id=${encodeURIComponent(id)}` : route;
 }
 
 export function getPlaceRoute(id: string) {

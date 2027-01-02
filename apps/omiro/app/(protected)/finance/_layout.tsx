@@ -10,9 +10,9 @@ export default function FinanceLayout() {
   return (
     <Stack screenOptions={headerOptions}>
       <Stack.Screen
-        name="accounts/index"
+        name="index"
         options={{
-          title: 'Accounts',
+          title: 'Finance',
           headerLeft: () => (
             <IconButton
               accessibilityLabel="Open menu"
@@ -26,8 +26,36 @@ export default function FinanceLayout() {
         }}
       />
       <Stack.Screen
+        name="accounts/index"
+        options={{ title: 'Accounts', headerBackButtonDisplayMode: 'minimal' }}
+      />
+      <Stack.Screen
         name="accounts/[id]"
         options={{ title: 'Account', headerBackButtonDisplayMode: 'minimal' }}
+      />
+      <Stack.Screen
+        name="analytics/index"
+        options={{ title: 'Analytics', headerBackButtonDisplayMode: 'minimal' }}
+      />
+      <Stack.Screen
+        name="analytics/[month]"
+        options={{ title: 'Month', headerBackButtonDisplayMode: 'minimal' }}
+      />
+      <Stack.Screen
+        name="runway"
+        options={{ title: 'Runway', headerBackButtonDisplayMode: 'minimal' }}
+      />
+      <Stack.Screen
+        name="budgets"
+        options={{ title: 'Budgets', headerBackButtonDisplayMode: 'minimal' }}
+      />
+      <Stack.Screen
+        name="planner/index"
+        options={{ title: 'Planner', headerBackButtonDisplayMode: 'minimal' }}
+      />
+      <Stack.Screen
+        name="planner/item"
+        options={{ presentation: 'formSheet', sheetGrabberVisible: true, title: 'Planned' }}
       />
     </Stack>
   );
