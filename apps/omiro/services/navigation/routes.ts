@@ -33,6 +33,11 @@ export const FINANCE_ACCOUNTS_ROUTE = '/(protected)/finance/accounts';
 
 export const PLACES_ROUTE = '/(protected)/places';
 
+export const SUGGESTIONS_ROUTE = '/(protected)/suggestions';
+export const FINDINGS_ROUTE = '/(protected)/suggestions/findings';
+
+export const BRAIN_DUMP_ROUTE = '/(protected)/brain-dump';
+
 export function getHealthSymptomRoute(id: string) {
   return `/(protected)/health/symptoms/${encodeURIComponent(id)}`;
 }
@@ -43,6 +48,10 @@ export function getFinanceAccountRoute(id: string) {
 
 export function getPlaceRoute(id: string) {
   return `/(protected)/places/${encodeURIComponent(id)}`;
+}
+
+export function getFindingRoute(goalId: string) {
+  return `/(protected)/suggestions/${encodeURIComponent(goalId)}`;
 }
 
 // Matching a UUID keeps web-only siblings such as /places/lists and /places/visits inert.

@@ -132,6 +132,14 @@ function ProtectedShell() {
                       options={{ headerShown: false, gestureEnabled: false }}
                     />
                     <Stack.Screen
+                      name="suggestions"
+                      options={{ headerShown: false, gestureEnabled: false }}
+                    />
+                    <Stack.Screen
+                      name="brain-dump"
+                      options={{ presentation: 'modal', title: 'Brain dump' }}
+                    />
+                    <Stack.Screen
                       name="time/[source]/[id]"
                       options={{
                         contentStyle: { backgroundColor: background },
