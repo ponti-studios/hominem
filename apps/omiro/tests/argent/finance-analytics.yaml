@@ -44,22 +44,3 @@ steps:
         text: Biggest change
   - await:
       idle: true
-  - scroll-to:
-      target:
-        text: { matches: 'spent, 6 transactions' }
-  - await:
-      idle: true
-  - tap:
-      text: { matches: 'spent, 6 transactions' }
-  - tool: await-ui-element
-    args:
-      condition: visible
-      selector:
-        identifier: finance-month-net
-      timeoutMs: 15000
-  - tool: await-ui-element
-    args:
-      condition: visible
-      selector:
-        text: Top merchant
-      timeoutMs: 10000

@@ -1,0 +1,40 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-finance
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-finance
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: finance-net-worth
+      timeoutMs: 15000
+  - scroll-to:
+      target:
+        id: finance-open-month
+  - await:
+      idle: true
+  - tap:
+      id: finance-open-month
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: finance-month-net
+      timeoutMs: 15000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Income
+      timeoutMs: 10000
