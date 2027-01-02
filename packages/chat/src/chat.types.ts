@@ -16,6 +16,8 @@ export interface ChatMessageItem {
   isStreaming?: boolean;
   audio?: { url: string; mimeType: string } | null;
   images?: { id: string; url: string }[];
+  /** Attachments that are neither pictures nor audio. */
+  files?: { id: string; name: string; url: string }[];
   failed?: boolean;
   error?: string | null;
 }

@@ -7,7 +7,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { createChatMessageStyles } from '~/components/chat/chat-message.styles';
 import { lightTheme } from '~/components/theme';
 
+const openURL = vi.hoisted(() => vi.fn());
+vi.mock('expo-linking', () => ({ openURL }));
+vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0 }) }));
+vi.mock(
+  '~/components/ui/icon-button',
+  async () => (await import('../../mocks/pressables')).iconButtonMock,
+);
 vi.mock('~/components/theme', () => ({
+  useAppTheme: () => ({ colors: {} }),
+  useStyles: () => ({}),
+  withAlpha: () => '',
   lightTheme: {
     colors: {
       background: 'background',
@@ -103,6 +113,42 @@ describe('ChatMessageBubble', () => {
     expect(screen.getByTestId('chat-message-image-file-1').getAttribute('src')).toBe(
       'file:///photo.jpg',
     );
+  });
+
+  it('opens a photo full screen and closes it', () => {
+    render(
+      <ChatMessageBubble
+        isNewlyFailed={false}
+        isUser
+        message={message({ role: 'user', images: [{ id: 'file-9', url: 'file:///big.jpg' }] })}
+        reducedMotion
+        showDebug={false}
+        styles={styles}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('chat-message-photo-file-9'));
+    expect(screen.getByTestId('chat-photo-viewer').getAttribute('src')).toBe('file:///big.jpg');
+    fireEvent.click(screen.getByTestId('chat-photo-close'));
+    expect(screen.queryByTestId('chat-photo-viewer')).toBeNull();
+  });
+
+  it('opens a file sent with a message', () => {
+    openURL.mockResolvedValue(true);
+    render(
+      <ChatMessageBubble
+        isNewlyFailed={false}
+        isUser
+        message={message({
+          role: 'user',
+          files: [{ id: 'pdf', name: 'Lease.pdf', url: 'https://files.test/lease.pdf' }],
+        })}
+        reducedMotion
+        showDebug={false}
+        styles={styles}
+      />,
+    );
+    fireEvent.click(screen.getByText('Lease.pdf'));
+    expect(openURL).toHaveBeenCalledWith('https://files.test/lease.pdf');
   });
 
   it('renders no empty text line for a photo-only user message', () => {

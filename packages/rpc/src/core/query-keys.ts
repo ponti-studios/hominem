@@ -62,6 +62,8 @@ export const queryKeys = {
     details: ['chats', 'detail'] as const,
     active: chatActive,
     messages: (chatId: string, limit = 50) => ['chats', 'messages', { chatId, limit }] as const,
+    /** Whether a chat has messages older than its latest page. */
+    hasEarlier: (chatId: string) => ['chats', 'has-earlier', chatId] as const,
     messageSearch: (chatId: string, query: string) =>
       ['chats', 'messages', 'search', { chatId, query }] as const,
     sources: (chatId: string) => ['chats', 'sources', chatId] as const,

@@ -12,11 +12,13 @@ import {
 
 import { fontFamilies, useAppTheme, useStyles } from '~/components/theme';
 import { borderRadii } from '~/components/theme/tokens';
+import { Button } from '~/components/ui/button';
 import AppIcon from '~/components/ui/icon';
 import { PressableScale } from '~/components/ui/pressable-scale';
 import { Surface } from '~/components/ui/surface';
 import type { ChatGenerationState } from '~/services/chat/chat-generation';
 import { countRender } from '~/services/perf/stream-perf';
+import t from '~/translations';
 
 import { MessageEditModal } from './chat-message-edit-modal';
 import { ChatMessageListRow } from './chat-message-list-row';
@@ -97,6 +99,13 @@ const ITEM_SEPARATOR_HEIGHT = 20;
 const itemSeparatorStyle = { height: ITEM_SEPARATOR_HEIGHT };
 const ItemSeparator = () => <View style={itemSeparatorStyle} />;
 
+interface EarlierMessages {
+  hasMore: boolean;
+  ids: ReadonlySet<string>;
+  isLoading: boolean;
+  onLoad: () => void;
+}
+
 interface ChatMessageListProps {
   isMessagesLoading: boolean;
   displayMessages: ChatMessageItem[];
@@ -112,6 +121,7 @@ interface ChatMessageListProps {
   bottomInset?: number;
   generation?: ChatGenerationState | null;
   footer?: React.ReactNode;
+  earlier?: EarlierMessages;
 }
 
 function useChatMessageListStyles() {
@@ -232,6 +242,7 @@ export function ChatMessageList({
   bottomInset = 0,
   generation,
   footer,
+  earlier,
 }: ChatMessageListProps) {
   countRender('ChatMessageList');
   const { foreground, styles } = useChatMessageListStyles();
@@ -269,6 +280,7 @@ export function ChatMessageList({
   });
   const { announcedMessagesRef, didInitializeAnnouncementsRef } = useChatMessageListLifecycle({
     displayMessages,
+    earlierIds: earlier?.ids,
     renderedMessages,
     isMessagesLoading,
     showSearch: search.isOpen,
@@ -286,9 +298,12 @@ export function ChatMessageList({
     [],
   );
 
+  const earlierIds = earlier?.ids;
   const renderRow = useCallback(
     (item: ChatMessageItem) => {
-      const previousMessage = announcedMessagesRef.current.get(item.renderKey ?? item.id);
+      const previousMessage =
+        announcedMessagesRef.current.get(item.renderKey ?? item.id) ??
+        (earlierIds?.has(item.id) ? item : undefined);
       return (
         <ChatMessageListRow
           message={item}
@@ -322,6 +337,7 @@ export function ChatMessageList({
       editing.requestEdit,
       didInitializeAnnouncementsRef,
       announcedMessagesRef,
+      earlierIds,
       hasSearchQuery,
     ],
   );
@@ -383,6 +399,18 @@ export function ChatMessageList({
           // they opened the menu.
           scrollsToTop={false}
           ListEmptyComponent={listEmptyComponent}
+          ListHeaderComponent={
+            earlier?.hasMore && hasList && !hasSearchQuery ? (
+              <Button
+                label={t.chat.earlier.load}
+                loading={earlier.isLoading}
+                onPress={earlier.onLoad}
+                size="sm"
+                testID="chat-load-earlier"
+                variant="ghost"
+              />
+            ) : null
+          }
           ListFooterComponent={
             <ChatMessageListFooter
               onFooterLayout={onFooterLayout}

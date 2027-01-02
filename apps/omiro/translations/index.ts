@@ -179,6 +179,17 @@ const t = {
     tapToRetry: 'Tap to retry',
     retryMessageA11y: 'Retry sending message',
     attachedPhotoA11y: 'Attached photo',
+    closePhotoA11y: 'Close photo',
+    fileOpenFailed: 'Could not open this file',
+    answerFailed: 'Could not send your answer',
+    earlier: { load: 'Earlier messages', failed: 'Could not load earlier messages' },
+    code: { label: 'Code', copy: 'Copy code', copied: 'Copied' },
+    rename: {
+      title: 'Rename chat',
+      cancel: 'Cancel',
+      save: 'Save',
+      failed: 'Could not rename this chat',
+    },
     responseInterrupted: 'Response interrupted',
     input: {
       messagePlaceholder: 'Message Omiro',

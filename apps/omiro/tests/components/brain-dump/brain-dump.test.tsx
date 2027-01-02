@@ -16,13 +16,10 @@ interface VoiceOptions {
   setMessage: (message: string) => void;
 }
 
-const mocks = vi.hoisted(() => ({
-  back: vi.fn(),
-  push: vi.fn(),
-  stored: { value: '' },
-  sync: vi.fn(),
-  voice: { current: null as VoiceOptions | null },
-}));
+const mocks = vi.hoisted(() => {
+  const voice: { current: VoiceOptions | null } = { current: null };
+  return { back: vi.fn(), push: vi.fn(), stored: { value: '' }, sync: vi.fn(), voice };
+});
 
 vi.mock('react-native', async () => (await import('../../mocks/react-native')).reactNativeMock());
 vi.mock('react-native-keyboard-controller', async () => ({
