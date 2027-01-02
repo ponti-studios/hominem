@@ -1,13 +1,8 @@
 const { defineModulePlugin } = require('../../plugins/defineModulePlugin');
 
-// Home-screen quick actions, and web links that open in the app (the web side is
-// apps/web/app/routes/apple-app-site-association.ts). The quick action types must match the ones OmiroSystemAppDelegateSubscriber handles.
+// Home-screen quick actions. The types must match the ones OmiroSystemAppDelegateSubscriber handles.
 module.exports = defineModulePlugin({
   name: 'omiro-system',
-  appIdCapabilities: ['ASSOCIATED_DOMAINS'],
-  entitlements: {
-    'com.apple.developer.associated-domains': ['applinks:omiro.ponti.io'],
-  },
   infoPlist: {
     UIApplicationShortcutItems: [
       {
