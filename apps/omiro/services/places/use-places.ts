@@ -5,6 +5,7 @@ import type {
   PlaceDetailOutput,
   PlacesListOutput,
   PlaceVisitsOutput,
+  UpdateVisitInput,
 } from '@hominem/rpc/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -135,6 +136,28 @@ export function useLogVisit(placeId: string) {
   return useMutation({
     mutationFn: async (input: LogVisitInput) => {
       await client.api.places[':id'].visits.$post({ param: { id: placeId }, json: input });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.places.visits(placeId) }),
+  });
+}
+
+export function useUpdateVisit(placeId: string) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ input, visitId }: { input: UpdateVisitInput; visitId: string }) => {
+      await client.api.places.visits[':visitId'].$patch({ param: { visitId }, json: input });
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.places.visits(placeId) }),
+  });
+}
+
+export function useDeleteVisit(placeId: string) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (visitId: string) => {
+      await client.api.places.visits[':visitId'].$delete({ param: { visitId } });
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.places.visits(placeId) }),
   });

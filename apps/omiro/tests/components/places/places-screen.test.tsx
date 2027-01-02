@@ -2,13 +2,14 @@
 import { HonoProvider } from '@hominem/rpc/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
 import type React from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MapFocus, MapPin } from '~/modules/omiro-maps';
 import type { AppleMapPlace } from '~/services/location/apple-maps';
 
-import { boroughMarket } from '../../fixtures/places';
+import { boroughMarket, pendingInvite, visit } from '../../fixtures/places';
 import { API, get, placesHandlers, requests, server } from '../../mocks/places-api';
 
 interface MapProps {
@@ -28,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   prompt: vi.fn(),
   push: vi.fn(),
   searchNear: vi.fn(),
+  share: vi.fn(),
   sheetVisible: { current: false },
 }));
 
@@ -73,7 +75,24 @@ vi.mock('react-native', () => {
       </button>
     ),
     ScrollView: Box,
+    Share: { share: mocks.share },
     StyleSheet: { absoluteFill: {} },
+    Switch: ({
+      onValueChange,
+      testID,
+      value,
+    }: {
+      onValueChange: (value: boolean) => void;
+      testID: string;
+      value: boolean;
+    }) => (
+      <input
+        checked={value}
+        data-testid={testID}
+        onChange={(event) => onValueChange(event.target.checked)}
+        type="checkbox"
+      />
+    ),
     Text: Box,
     View: Box,
   };
@@ -117,6 +136,11 @@ vi.mock('~/components/places/PlacesSheet', () => ({
   },
   useSheetInset: () => 300,
 }));
+vi.mock(
+  '~/components/ui/pressable-row',
+  async () => (await import('../../mocks/pressables')).pressableRowMock,
+);
+vi.mock('~/constants', () => ({ WEB_BASE_URL: 'https://web.test' }));
 vi.mock('~/services/auth/auth-provider', () => ({
   useAuth: () => ({ currentUser: { id: 'user-1' } }),
 }));
@@ -154,6 +178,7 @@ beforeEach(() => {
   mocks.focused = true;
   mocks.openURL.mockResolvedValue(true);
   mocks.searchNear.mockResolvedValue([]);
+  mocks.share.mockResolvedValue({});
 });
 
 afterEach(() => {
@@ -321,5 +346,111 @@ describe('PlacesScreen', () => {
     mocks.focused = false;
     renderScreen();
     expect(mocks.sheetVisible.current).toBe(false);
+  });
+});
+
+describe('visits', () => {
+  beforeEach(() => server.use(get('/api/places/place-1/visits', [visit])));
+
+  it('edits a visit without touching its time of day', async () => {
+    renderScreen('place-1');
+    fireEvent.click(await screen.findByTestId('place-visit-visit-1'));
+    fireEvent.change(screen.getByTestId('visit-note'), { target: { value: 'Go late' } });
+    fireEvent.click(screen.getAllByTestId('visit-submit').at(-1)!);
+    expect(await sent('PATCH /api/places/visits/visit-1')).toEqual({
+      visitNotes: 'Go late',
+      visitRating: 4,
+    });
+    expect(await screen.findByTestId('place-visit-visit-1')).toBeTruthy();
+  });
+
+  it('deletes a visit only after confirming', async () => {
+    renderScreen('place-1');
+    fireEvent.click(await screen.findByTestId('place-visit-visit-1'));
+    fireEvent.click(screen.getByTestId('visit-delete'));
+    expect(requests.some((request) => request.call.startsWith('DELETE'))).toBe(false);
+    act(() => mocks.alert.mock.calls[0]?.[2][1].onPress());
+    await sent('DELETE /api/places/visits/visit-1');
+  });
+});
+
+describe('sharing lists', () => {
+  async function openList(id: string) {
+    renderScreen();
+    fireEvent.click(await screen.findByTestId(`places-list-${id}`));
+    fireEvent.click(screen.getByTestId('places-list-options'));
+  }
+
+  it('invites someone and hands over the link to pass on', async () => {
+    await openList('list-2');
+    fireEvent.click(screen.getByTestId('list-invite'));
+    act(() => mocks.prompt.mock.calls[0]?.[2][1].onPress(' ben@example.com '));
+    expect(await sent('POST /api/lists/list-2/invites')).toEqual({
+      invitedUserEmail: 'ben@example.com',
+    });
+    await waitFor(() =>
+      expect(mocks.share).toHaveBeenCalledWith({ url: 'https://web.test/share/invite/token-1' }),
+    );
+  });
+
+  it('says why an invite failed', async () => {
+    await openList('list-2');
+    server.use(
+      http.post(`${API}/api/lists/list-2/invites`, () =>
+        HttpResponse.json({ message: 'You cannot invite yourself' }, { status: 409 }),
+      ),
+    );
+    fireEvent.click(screen.getByTestId('list-invite'));
+    act(() => mocks.prompt.mock.calls[0]?.[2][1].onPress('me@example.com'));
+    await waitFor(() =>
+      expect(mocks.alert).toHaveBeenCalledWith(
+        'Could not invite them',
+        'You cannot invite yourself',
+      ),
+    );
+    expect(mocks.share).not.toHaveBeenCalled();
+  });
+
+  it('takes back an invite, removes a person, and turns the public link off', async () => {
+    await openList('list-2');
+    fireEvent.click(await screen.findByTestId('list-revoke-invite-1'));
+    await sent('DELETE /api/lists/list-2/invites/invite-1');
+    fireEvent.click(screen.getByTestId('list-remove-user-2'));
+    act(() => mocks.alert.mock.calls[0]?.[2][1].onPress());
+    await sent('DELETE /api/lists/list-2/collaborators/user-2');
+    fireEvent.click(screen.getByTestId('list-public'));
+    expect(await sent('PATCH /api/lists/list-2')).toEqual({ isPublic: false });
+  });
+
+  it('deletes a list after confirming and goes back to all places', async () => {
+    await openList('list-2');
+    fireEvent.click(screen.getByTestId('list-delete'));
+    act(() => mocks.alert.mock.calls[0]?.[2][1].onPress());
+    await sent('DELETE /api/lists/list-2');
+    expect(await screen.findByTestId('place-row-place-1')).toBeTruthy();
+  });
+
+  it('only shows people on a list someone else owns', async () => {
+    await openList('list-1');
+    expect(screen.getByTestId('list-person-user-2')).toBeTruthy();
+    for (const id of ['list-invite', 'list-delete', 'list-remove-user-2', 'list-public']) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
+    expect(requests.some(({ call }) => call === 'GET /api/lists/list-1/invites')).toBe(false);
+  });
+
+  it('joins a shared list and shows it, or declines', async () => {
+    server.use(get('/api/lists/invites/received', [pendingInvite]));
+    renderScreen();
+    fireEvent.click(await screen.findByTestId('places-invite-accept-invite-1'));
+    expect(await sent('POST /api/lists/invites/accept')).toEqual({
+      listId: 'list-1',
+      token: 'token-1',
+    });
+    expect(await screen.findByTestId('place-row-place-9')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('places-list-all'));
+    fireEvent.click(await screen.findByTestId('places-invite-decline-invite-1'));
+    await sent('POST /api/lists/invites/decline');
   });
 });

@@ -24,6 +24,12 @@ export function toDayInput(date: Date) {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+/** The same calendar day in local time, for a date picker. */
+export function visitDayToLocal(value: string) {
+  const [year = 0, month = 1, day = 1] = value.slice(0, 10).split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
 const METERS_PER_MILE = 1609.344;
 const METERS_PER_FOOT = 0.3048;
 

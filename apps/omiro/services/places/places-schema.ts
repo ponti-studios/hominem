@@ -92,3 +92,17 @@ export const placeVisitsSchema = z.array(
     updatedAt: z.string(),
   }),
 ) satisfies z.ZodType<PlaceVisitsOutput>;
+
+export const placeInviteSchema = z.object({
+  id: z.string(),
+  listId: z.string(),
+  invitedUserEmail: nullableText,
+  token: z.string(),
+  status: z.string(),
+  list: z.object({ name: z.string() }).optional(),
+  invitingUser: z.object({ email: nullableText, name: nullableText.optional() }).optional(),
+});
+
+export const placeInvitesSchema = z.array(placeInviteSchema);
+
+export type PlaceInvite = z.infer<typeof placeInviteSchema>;

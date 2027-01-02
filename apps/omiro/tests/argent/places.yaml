@@ -109,8 +109,12 @@ steps:
       selector:
         text: Remove The Shard?
       timeoutMs: 10000
+  - await:
+      idle: true
   - tap:
       text: { matches: '^Remove$' }
+  - await:
+      idle: true
   - tool: await-ui-element
     args:
       condition: hidden

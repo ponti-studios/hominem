@@ -57,3 +57,40 @@ export const sharedList: PlaceList = {
   updatedAt: '2026-12-29T00:00:00.000Z',
   users: [ana],
 };
+
+export const ownList: PlaceList = {
+  ...sharedList,
+  createdBy: { email: 'me@example.com', id: 'user-1', image: null, name: 'Me' },
+  id: 'list-2',
+  isOwnList: true,
+  isPublic: true,
+  name: 'Bankside',
+  ownerId: 'user-1',
+  places: [],
+};
+
+export const pendingInvite = {
+  id: 'invite-1',
+  invitedUserEmail: 'ben@example.com',
+  invitingUser: { email: 'ana@example.com', name: 'Ana' },
+  list: { name: 'Rome' },
+  listId: 'list-1',
+  status: 'pending',
+  token: 'token-1',
+};
+
+/** Logged with a time of day, as visits from elsewhere can be. */
+export const visit = {
+  createdAt: '2026-05-14T18:30:00.000Z',
+  date: '2026-05-14T18:30:00.000Z',
+  description: null,
+  id: 'visit-1',
+  people: [],
+  placeId: 'place-1',
+  tags: [],
+  title: 'Dinner',
+  updatedAt: '2026-05-14T18:30:00.000Z',
+  visitNotes: 'Go early',
+  visitRating: 4,
+  visitReview: null,
+};

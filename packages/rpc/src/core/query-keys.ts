@@ -170,6 +170,8 @@ export const queryKeys = {
     lists: ['places', 'lists'] as const,
     detail: (id: string) => ['places', 'detail', id] as const,
     visits: (id: string) => ['places', 'visits', id] as const,
+    receivedInvites: ['places', 'invites', 'received'] as const,
+    listInvites: (listId: string) => ['places', 'invites', 'list', listId] as const,
   },
 
   telegram: {

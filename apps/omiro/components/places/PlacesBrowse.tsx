@@ -14,6 +14,7 @@ import type { PlaceLists } from '~/services/places/places-schema';
 
 import { formatRating } from './places-format';
 import type { MapPlace } from './places-model';
+import { ReceivedInvites } from './ReceivedInvites';
 
 interface PlacesBrowseProps {
   distanceTo: (place: MapPlace) => string | null;
@@ -25,6 +26,7 @@ interface PlacesBrowseProps {
   listId: string | null;
   lists: PlaceLists;
   onCreateList: () => void;
+  onManageList: () => void;
   onOpen: (place: MapPlace) => void;
   onQueryChange: (query: string) => void;
   onRetry: () => void;
@@ -95,6 +97,7 @@ export function PlacesBrowse({
   listId,
   lists,
   onCreateList,
+  onManageList,
   onOpen,
   onQueryChange,
   onRetry,
@@ -118,7 +121,14 @@ export function PlacesBrowse({
       paddingRight: 44,
     },
     clear: { position: 'absolute', right: 24 },
-    chips: { paddingHorizontal: 16, paddingVertical: 14 },
+    chips: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: 8,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+    },
+    manage: { backgroundColor: theme.colors.secondary, borderRadius: theme.borderRadii.pill },
     fill: { flex: 1 },
     content: { gap: 18, paddingHorizontal: 16 },
     section: { gap: 8 },
@@ -163,25 +173,38 @@ export function PlacesBrowse({
         <View style={styles.chips} />
       ) : (
         <View style={styles.chips}>
-          <FadeScrollRow>
-            <Chip
-              label="All"
-              onPress={() => onSelectList(null)}
-              testID="places-list-all"
-              tone={listId === null ? 'selected' : 'tonal'}
-            />
-            {lists.map((list) => (
+          <View style={styles.fill}>
+            <FadeScrollRow>
               <Chip
-                icon={list.users.length > 0 ? 'person.2' : undefined}
-                key={list.id}
-                label={list.name}
-                onPress={() => onSelectList(list.id)}
-                testID={`places-list-${list.id}`}
-                tone={listId === list.id ? 'selected' : 'tonal'}
+                label="All"
+                onPress={() => onSelectList(null)}
+                testID="places-list-all"
+                tone={listId === null ? 'selected' : 'tonal'}
               />
-            ))}
-            <Chip icon="plus" label="New list" onPress={onCreateList} testID="places-new-list" />
-          </FadeScrollRow>
+              {lists.map((list) => (
+                <Chip
+                  icon={list.users.length > 0 ? 'person.2' : undefined}
+                  key={list.id}
+                  label={list.name}
+                  onPress={() => onSelectList(list.id)}
+                  testID={`places-list-${list.id}`}
+                  tone={listId === list.id ? 'selected' : 'tonal'}
+                />
+              ))}
+              <Chip icon="plus" label="New list" onPress={onCreateList} testID="places-new-list" />
+            </FadeScrollRow>
+          </View>
+          {listId ? (
+            <IconButton
+              accessibilityLabel="List options"
+              onPress={onManageList}
+              style={styles.manage}
+              testID="places-list-options"
+              variant="plain"
+            >
+              <AppIcon name="ellipsis" size={18} />
+            </IconButton>
+          ) : null}
         </View>
       )}
       <ScrollView
@@ -190,6 +213,7 @@ export function PlacesBrowse({
         keyboardShouldPersistTaps="handled"
         style={styles.fill}
       >
+        {searching || listId ? null : <ReceivedInvites onJoined={onSelectList} />}
         {isPending && !searching ? <ActivityIndicator color={mutedForeground} /> : null}
         {isError ? (
           <View style={styles.center}>

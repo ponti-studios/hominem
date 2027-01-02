@@ -29,7 +29,7 @@ import {
   usePlaces,
 } from '~/services/places/use-places';
 
-import { promptForListName } from './new-list-prompt';
+import { ListCard } from './ListCard';
 import { PlaceCard } from './PlaceCard';
 import { formatDistance } from './places-format';
 import {
@@ -42,6 +42,7 @@ import {
 } from './places-model';
 import { PlacesBrowse } from './PlacesBrowse';
 import { PlacesSheet, useSheetInset, type SheetStop } from './PlacesSheet';
+import { promptForListName } from './prompts';
 
 const WORLD: MapRegion = { latitude: 20, longitude: 0, latitudeDelta: 120, longitudeDelta: 120 };
 
@@ -102,6 +103,7 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
   const [stop, setStop] = useState<SheetStop>('half');
   const [query, setQuery] = useState('');
   const [listId, setListId] = useState<string | null>(null);
+  const [managing, setManaging] = useState(false);
   const [here, setHere] = useState<MapCoordinate | null>(null);
   const [movedFocus, setMovedFocus] = useState<MapFocus | null>(null);
   const [selection, setSelection] = useState<{ id: string; found: MapPlace | null } | null>(
@@ -176,6 +178,7 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
     here && place.coordinate ? formatDistance(metersBetween(here, place.coordinate), metric) : null;
 
   function open(place: MapPlace) {
+    setManaging(false);
     setSelection({ id: place.id, found: place.savedId ? null : place });
     setMovedFocus((current) => focusOn(`place:${place.id}`, [place]) ?? current);
     setStop('half');
@@ -301,6 +304,16 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
               <ActivityIndicator color={colors.mutedForeground} />
             )}
           </View>
+        ) : managing && list ? (
+          <ListCard
+            key={list.id}
+            list={list}
+            onClose={() => setManaging(false)}
+            onDeleted={() => {
+              setManaging(false);
+              selectList(null);
+            }}
+          />
         ) : (
           <PlacesBrowse
             distanceTo={distanceTo}
@@ -312,6 +325,7 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
             listId={list?.id ?? null}
             lists={lists}
             onCreateList={addList}
+            onManageList={() => setManaging(true)}
             onOpen={open}
             onQueryChange={setQuery}
             onRetry={() => {
