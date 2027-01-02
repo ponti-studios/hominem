@@ -1,4 +1,7 @@
 import type { ConvertedResumeData } from '@hominem/career-services';
+import type { InferRequestType, InferResponseType } from 'hono/client';
+
+import type { HonoClient } from '../core/api-client';
 
 export type { ConvertedResumeData };
 
@@ -111,3 +114,69 @@ export interface CareerSlugAvailabilityResult {
   isAvailable?: boolean;
   message?: string;
 }
+
+type _CareerClient = HonoClient['api']['career'];
+
+export type CareerProfileOutput = InferResponseType<
+  _CareerClient['profile']['detail']['$get'],
+  200
+>;
+export type CareerProfile = NonNullable<CareerProfileOutput['profile']>;
+export type CareerProfileUpdateInput = InferRequestType<_CareerClient['profile']['$patch']>['json'];
+
+export type CareerSocialLinksOutput = InferResponseType<_CareerClient['social-links']['$get'], 200>;
+export type CareerSocialLinks = NonNullable<CareerSocialLinksOutput['socialLinks']>;
+export type CareerSocialLinksInput = InferRequestType<
+  _CareerClient['social-links']['save']['$post']
+>['json'];
+
+export type CareerEngagementsOutput = InferResponseType<_CareerClient['engagements']['$get'], 200>;
+export type CareerEngagement = CareerEngagementsOutput['engagements'][number];
+export type CareerEngagementCreateInput = InferRequestType<
+  _CareerClient['engagements']['create']['$post']
+>['json'];
+export type CareerEngagementUpdateInput = InferRequestType<
+  _CareerClient['engagements']['update']['$post']
+>['json'];
+
+export type CareerProjectsOutput = InferResponseType<_CareerClient['projects']['$get'], 200>;
+export type CareerProject = CareerProjectsOutput['projects'][number];
+export type CareerProjectCreateInput = InferRequestType<
+  _CareerClient['projects']['create']['$post']
+>['json'];
+export type CareerProjectUpdateInput = InferRequestType<
+  _CareerClient['projects']['update']['$post']
+>['json'];
+
+export type CareerSkillsOutput = InferResponseType<_CareerClient['skills']['$get'], 200>;
+export type CareerSkill = CareerSkillsOutput['skills'][number];
+export type CareerSkillCreateInput = InferRequestType<
+  _CareerClient['skills']['create']['$post']
+>['json'];
+export type CareerSkillUpdateInput = InferRequestType<
+  _CareerClient['skills']['update']['$post']
+>['json'];
+
+export type CareerTestimonialsOutput = InferResponseType<
+  _CareerClient['testimonials']['$get'],
+  200
+>;
+export type CareerTestimonial = CareerTestimonialsOutput['testimonials'][number];
+export type CareerTestimonialCreateInput = InferRequestType<
+  _CareerClient['testimonials']['create']['$post']
+>['json'];
+
+export type CareerEducationOutput = InferResponseType<_CareerClient['education']['$get'], 200>;
+export type CareerEducation = CareerEducationOutput['education'][number];
+export type CareerEducationCreateInput = InferRequestType<
+  _CareerClient['education']['create']['$post']
+>['json'];
+
+export type CareerCertificationsOutput = InferResponseType<
+  _CareerClient['certifications']['$get'],
+  200
+>;
+export type CareerCertification = CareerCertificationsOutput['certifications'][number];
+export type CareerCertificationCreateInput = InferRequestType<
+  _CareerClient['certifications']['create']['$post']
+>['json'];

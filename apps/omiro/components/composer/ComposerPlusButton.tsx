@@ -1,8 +1,10 @@
 import { REPLY_STYLES } from '@hominem/chat/reply-profile';
+import { useRouter } from 'expo-router';
 import { memo, useState } from 'react';
 
 import { ChatSettingsSheet } from '~/components/chat/chat-settings-sheet';
 import { useChatReplyStyle } from '~/hooks/use-chat-reply-prefs';
+import { BRAIN_DUMP_ROUTE } from '~/services/navigation/routes';
 import { appendScannedText } from '~/services/system/scan-text';
 import t from '~/translations';
 
@@ -45,6 +47,7 @@ function ComposerPlusButtonComponent({
     voice,
     onChangeMessage,
   });
+  const router = useRouter();
   const [isReplyStyleOpen, setIsReplyStyleOpen] = useState(false);
   const replyStyleName = REPLY_STYLES[useChatReplyStyle()].name;
   const isChat = composerProps.mode === 'chat' || composerProps.entryMode === 'chat';
@@ -55,6 +58,12 @@ function ComposerPlusButtonComponent({
       <ComposerAttachButton
         disabled={!canPickMedia}
         extraOptions={[
+          {
+            key: 'brain-dump',
+            icon: 'brain' as const,
+            label: t.inboxComposer.composer.brainDump,
+            onPress: () => router.push(BRAIN_DUMP_ROUTE),
+          },
           ...(hasContent && canOpenEnhance
             ? [
                 {

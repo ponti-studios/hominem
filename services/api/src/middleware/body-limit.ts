@@ -8,9 +8,17 @@ const DEFAULT_MAX_BYTES = 1 * MB;
 const UPLOAD_MAX_BYTES = 25 * MB;
 const VOICE_MAX_BYTES = 12 * MB;
 
+const UPLOAD_PATHS = new Set([
+  '/api/files',
+  '/api/files/',
+  '/api/career/documents',
+  '/api/career/profile/image',
+  '/api/career/resume/analyze',
+  '/api/career/resume/convert',
+]);
+
 function maxBodyBytesFor(method: string, path: string) {
-  if (method === 'POST' && (path === '/api/files' || path === '/api/files/'))
-    return UPLOAD_MAX_BYTES;
+  if (method === 'POST' && UPLOAD_PATHS.has(path)) return UPLOAD_MAX_BYTES;
   if (method === 'POST' && path === '/api/voice/transcribe') return VOICE_MAX_BYTES;
   return DEFAULT_MAX_BYTES;
 }

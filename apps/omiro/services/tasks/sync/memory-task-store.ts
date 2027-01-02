@@ -27,7 +27,11 @@ export function createMemoryTaskStore(): TaskStore {
       tasks.set(task.id, task);
     },
     removeTask: (id) => {
-      tasks.delete(id);
+      for (const task of tasks.values()) {
+        if (task.id === id || task.parentTaskId === id) {
+          tasks.delete(task.id);
+        }
+      }
     },
     getCursor: () => cursor,
     setCursor: (next) => {

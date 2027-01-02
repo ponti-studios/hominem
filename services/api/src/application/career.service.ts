@@ -47,6 +47,7 @@ import {
   careerWorklogEntrySchema,
   careerWorklogUpdateDataSchema,
 } from '../schemas/career.schema';
+import { signCareerDocumentUrl } from './career-documents.service';
 
 export async function getCareerProfile(ownerUserId: string) {
   const profile = await CareerRepository.getProfile(db, ownerUserId);
@@ -358,6 +359,12 @@ export async function getCareerApplicationDetail(ownerUserId: string, id: string
       resumeUrl: detail.resumeUrl,
       coverLetterUrl: detail.coverLetterUrl,
       jobPostingUrl: detail.jobPostingUrl,
+      externalId: detail.externalId,
+      postedAt: detail.postedAt,
+      postingText: detail.postingText,
+      salaryMin: detail.salaryMin,
+      salaryMax: detail.salaryMax,
+      salaryCurrency: detail.salaryCurrency,
       salaryExpectation: detail.salaryExpectation,
       notes: detail.notes,
       stages: detail.stages.map((s) => ({
@@ -733,6 +740,19 @@ export async function addCareerApplicationNote(
   return { id: note.id, content: note.content, createdAt: String(note.createdAt) };
 }
 
+export async function updateCareerApplicationNote(
+  ownerUserId: string,
+  applicationId: string,
+  id: string,
+  content: string,
+) {
+  if (!(await CareerRepository.applicationBelongsToOwner(db, ownerUserId, applicationId))) {
+    return null;
+  }
+  const note = await ApplicationNotesRepository.update(db, applicationId, id, content);
+  return note && { id: note.id, content: note.content, createdAt: String(note.createdAt) };
+}
+
 export async function removeCareerApplicationNote(
   ownerUserId: string,
   applicationId: string,
@@ -752,7 +772,14 @@ export async function listCareerApplicationFiles(ownerUserId: string, applicatio
     return null;
   }
   const files = await ApplicationFilesRepository.list(db, applicationId);
-  return { files: files.map(toApplicationFileDto) };
+  return {
+    files: await Promise.all(
+      files.map(async (file) => ({
+        ...toApplicationFileDto(file),
+        fileUrl: await signCareerDocumentUrl(ownerUserId, file),
+      })),
+    ),
+  };
 }
 
 export async function addCareerApplicationFile(

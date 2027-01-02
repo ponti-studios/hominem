@@ -20,6 +20,12 @@ steps:
           id: chat-menu-button
   - when:
       visible:
+        id: note-menu-button
+    steps:
+      - tap:
+          id: note-menu-button
+  - when:
+      visible:
         id: new-chat-menu-button
     steps:
       - tap:
@@ -100,6 +106,29 @@ steps:
       id: auth-otp-input-container
   - script:
       path: ../scripts/argent-otp.mjs
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: One-time verification code
+      timeoutMs: 15000
+  - await:
+      idle: true
+  # The app reopens the last thread, which is a note when an earlier flow stopped in one.
+  - when:
+      visible:
+        id: note-menu-button
+    steps:
+      - tap:
+          id: note-menu-button
+      - tool: await-ui-element
+        args:
+          condition: visible
+          selector:
+            identifier: side-drawer-new-chat
+          timeoutMs: 10000
+      - tap:
+          id: side-drawer-new-chat
   - tool: await-ui-element
     args:
       condition: visible

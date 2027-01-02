@@ -94,3 +94,28 @@ export const visit = {
   visitRating: 4,
   visitReview: null,
 };
+
+/** One visit to a place that is still saved, and an older one whose place is gone. */
+export const pastVisits = [
+  {
+    ...visit,
+    people: ['Ana'],
+    place: {
+      address: boroughMarket.address,
+      id: boroughMarket.id,
+      imageUrl: null,
+      latitude: boroughMarket.latitude,
+      longitude: boroughMarket.longitude,
+      name: boroughMarket.name,
+    },
+    tags: ['lunch'],
+  },
+  {
+    ...visit,
+    date: '2026-03-02T00:00:00.000Z',
+    id: 'visit-2',
+    placeId: '',
+    title: 'Pop-up bakery',
+    visitRating: null,
+  },
+];

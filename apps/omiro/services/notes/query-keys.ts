@@ -9,6 +9,7 @@ export const chatKeys = {
   resumableChats: queryKeys.chats.sessions,
   archivedChats: queryKeys.chats.archived,
   messages: queryKeys.chats.messages,
+  hasEarlier: queryKeys.chats.hasEarlier,
   messageSearch: queryKeys.chats.messageSearch,
   detail: queryKeys.chats.detail,
   activeChat: queryKeys.chats.active,

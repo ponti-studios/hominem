@@ -1,0 +1,100 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - tap:
+      id: composer-attach-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: composer-attach-menu-brain-dump
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: composer-attach-menu-brain-dump
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: brain-dump-text
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: brain-dump-text
+  - tool: keyboard
+    args:
+      text: Argent dump task. Remember Argent note fixture
+      delayMs: 120
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: brain-dump-text
+      expectedText: Argent dump task. Remember Argent note fixture
+      timeoutMs: 10000
+  - tap:
+      id: brain-dump-organize
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: 1 task, 1 note
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: draft-edit-task-0
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: draft-title
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: draft-done
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: draft-title
+      timeoutMs: 10000
+  - tap:
+      id: draft-keep-task-0
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Save 1
+      timeoutMs: 10000
+  - tap:
+      id: brain-dump-save
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: brain-dump-open-notes
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: brain-dump-open-tasks
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: brain-dump-open-notes
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: note-title-input
+      expectedText: Argent note fixture
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - run: ../argent-fragments/note-delete.yaml

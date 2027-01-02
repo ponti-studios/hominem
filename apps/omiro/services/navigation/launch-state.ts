@@ -7,6 +7,7 @@ import type { LastThread, ResumeTarget } from './routes';
 
 const ALL_DRAFT_KEY = 'workspace-feed-draft-v1';
 const NEW_CHAT_DRAFT_KEY = 'workspace-new-chat-draft-v1';
+const BRAIN_DUMP_DRAFT_KEY = 'brain-dump-draft-v1';
 const CHAT_DRAFT_PREFIX = 'workspace-chat-draft-v1:';
 const RESUME_TARGET_KEY = 'workspace-resume-artifact-v1';
 const LAST_THREAD_KEY = 'workspace-last-thread-v1';
@@ -69,6 +70,18 @@ export function writeNewChatDraft(value: string) {
 
 export function clearNewChatDraft() {
   clearDraft(NEW_CHAT_DRAFT_KEY);
+}
+
+export function readBrainDumpDraft(): string {
+  return readDraft(BRAIN_DUMP_DRAFT_KEY);
+}
+
+export function writeBrainDumpDraft(value: string) {
+  writeDraft(BRAIN_DUMP_DRAFT_KEY, value);
+}
+
+export function clearBrainDumpDraft() {
+  clearDraft(BRAIN_DUMP_DRAFT_KEY);
 }
 
 export function readChatDraft(chatId: string): string {

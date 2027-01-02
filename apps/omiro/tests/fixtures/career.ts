@@ -1,0 +1,143 @@
+import type {
+  CareerCertification,
+  CareerEducation,
+  CareerEngagement,
+  CareerProfile,
+  CareerProject,
+  CareerSkill,
+  CareerTestimonial,
+} from '@hominem/rpc/types';
+
+export const profile: CareerProfile = {
+  availabilityStatus: false,
+  copyright: null,
+  email: 'ada@example.com',
+  firstName: 'Ada',
+  headline: 'Engineer',
+  id: 'profile-1',
+  industry: null,
+  initials: null,
+  isPublic: false,
+  lastName: 'Lovelace',
+  linkedinUrl: null,
+  location: 'London',
+  openToRemote: false,
+  phone: null,
+  profileImageUrl: null,
+  slug: null,
+  summary: 'Builds engines.',
+  tagline: null,
+  title: null,
+  twitterHandles: null,
+  websites: null,
+};
+
+export const currentRole: CareerEngagement = {
+  address: null,
+  company: 'Analytical Engines',
+  contactName: 'Charles',
+  contactPhone: '+44 20 7946 0000',
+  currency: 'GBP',
+  description: 'Wrote the first program.',
+  endDate: null,
+  id: 'work-1',
+  isCurrent: true,
+  kind: 'EMPLOYMENT',
+  location: 'London',
+  reasonForLeaving: null,
+  salaryHigh: 15_000_000,
+  salaryLow: 12_000_000,
+  source: null,
+  startDate: '2024-03-01',
+  title: 'Programmer',
+  url: 'https://engines.test',
+};
+
+export const pastRole: CareerEngagement = {
+  ...currentRole,
+  company: 'Royal Society',
+  contactName: null,
+  contactPhone: null,
+  endDate: '2023-12-01',
+  id: 'work-2',
+  isCurrent: false,
+  salaryHigh: null,
+  salaryLow: null,
+  startDate: '2022-01-01',
+  title: 'Translator',
+  url: null,
+};
+
+export const project: CareerProject = {
+  description: 'Computes Bernoulli numbers.',
+  endDate: null,
+  engagements: [
+    { company: 'Analytical Engines', id: 'work-1', kind: 'EMPLOYMENT', title: 'Programmer' },
+  ],
+  githubUrl: null,
+  id: 'project-1',
+  isFeatured: false,
+  isVisible: true,
+  liveUrl: 'https://note-g.test',
+  organization: null,
+  shortDescription: 'A program',
+  sortOrder: 0,
+  startDate: null,
+  status: 'IN_PROGRESS',
+  technologies: ['Cards', 'Gears'],
+  title: 'Note G',
+  videoUrl: null,
+};
+
+export const skill: CareerSkill = {
+  aiDerived: false,
+  category: 'technical',
+  description: null,
+  id: 'skill-1',
+  isVisible: true,
+  level: 85,
+  name: 'Mathematics',
+  proof: null,
+  sortOrder: 0,
+  worklogEntryIds: [],
+  yearsOfExperience: 9,
+};
+
+export const testimonial: CareerTestimonial = {
+  avatarUrl: null,
+  company: 'Royal Society',
+  content: 'The enchantress of number.',
+  id: 'testimonial-1',
+  isVerified: false,
+  isVisible: true,
+  linkedinUrl: null,
+  name: 'Charles Babbage',
+  rating: null,
+  sortOrder: 0,
+  title: 'Fellow',
+};
+
+export const education: CareerEducation = {
+  activities: null,
+  degree: 'Tutoring',
+  endDate: null,
+  fieldOfStudy: 'Mathematics',
+  id: 'education-1',
+  notes: null,
+  school: 'De Morgan',
+  startDate: '2018-09-01',
+};
+
+export const certification: CareerCertification = {
+  category: null,
+  description: null,
+  expirationDate: null,
+  id: 'certification-1',
+  issueDate: '2021-05-01',
+  issuingOrganization: 'Royal Society',
+  isVisible: true,
+  name: 'Fellowship',
+  positionId: null,
+  sortOrder: 0,
+  status: null,
+};

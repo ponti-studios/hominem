@@ -132,6 +132,30 @@ function ProtectedShell() {
                       options={{ headerShown: false, gestureEnabled: false }}
                     />
                     <Stack.Screen
+                      name="career"
+                      options={{ headerShown: false, gestureEnabled: false }}
+                    />
+                    <Stack.Screen
+                      name="collections"
+                      options={{ headerShown: false, gestureEnabled: false }}
+                    />
+                    <Stack.Screen
+                      name="add-to-collection"
+                      options={{
+                        presentation: 'formSheet',
+                        sheetGrabberVisible: true,
+                        title: 'Add to collection',
+                      }}
+                    />
+                    <Stack.Screen
+                      name="suggestions"
+                      options={{ headerShown: false, gestureEnabled: false }}
+                    />
+                    <Stack.Screen
+                      name="brain-dump"
+                      options={{ presentation: 'modal', title: 'Brain dump' }}
+                    />
+                    <Stack.Screen
                       name="time/[source]/[id]"
                       options={{
                         contentStyle: { backgroundColor: background },

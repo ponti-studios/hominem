@@ -126,6 +126,22 @@ describe('reminders import', () => {
     expect(deleteReminder).not.toHaveBeenCalled();
   });
 
+  it('imports a reminder with a start and a due time as a slot', async () => {
+    const { importer, create } = setup({
+      list: [
+        reminder('r1', { startAt: '2026-11-17T09:00:00.000Z', dueAt: '2026-11-17T10:00:00.000Z' }),
+      ],
+    });
+    await importer.importAll();
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        startAt: '2026-11-17T09:00:00.000Z',
+        endAt: '2026-11-17T10:00:00.000Z',
+        dueAt: '2026-11-17T10:00:00.000Z',
+      }),
+    );
+  });
+
   it('imports nothing when access is refused', async () => {
     const { importer, create } = setup({ permission: 'denied' });
     expect(await importer.importAll()).toBe(0);

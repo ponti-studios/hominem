@@ -92,11 +92,14 @@ describe('task service (local first)', () => {
       fields: {
         title: 'Once',
         description: null,
+        priority: 'medium',
         dueAt: DUE,
         scheduledStartAt: null,
         scheduledEndAt: null,
+        durationMinutes: null,
         location: null,
       },
+      parentTaskId: null,
     });
 
     await service.sync();
@@ -212,25 +215,106 @@ describe('pulling changes', () => {
     expect(server.rows.get(task.id)?.title).toBe('Local edit');
   });
 
-  it('merges a block into startAt/dueAt and back', async () => {
+  it('keeps a slot and a deadline apart, both ways', async () => {
     const { service, server } = setup();
     const task = service.create({
       title: 'Focus',
       startAt: '2026-10-07T09:00:00.000Z',
-      dueAt: '2026-10-07T10:30:00.000Z',
+      endAt: '2026-10-07T10:30:00.000Z',
     });
     await service.sync();
 
     expect(server.rows.get(task.id)).toMatchObject({
       scheduledStartAt: '2026-10-07T09:00:00.000Z',
       scheduledEndAt: '2026-10-07T10:30:00.000Z',
-      dueAt: '2026-10-07T10:30:00.000Z',
+      dueAt: null,
     });
-    server.editElsewhere(task.id, { title: 'Focus!' });
+    server.editElsewhere(task.id, { dueAt: DUE });
     await service.sync();
     expect(service.get(task.id)).toMatchObject({
       startAt: '2026-10-07T09:00:00.000Z',
-      dueAt: '2026-10-07T10:30:00.000Z',
+      endAt: '2026-10-07T10:30:00.000Z',
+      dueAt: DUE,
     });
+  });
+
+  it('leaves fields alone that only another device edited', async () => {
+    const { service, server } = setup();
+    const task = service.create({ title: 'Shared', dueAt: DUE });
+    await service.sync();
+    server.editElsewhere(task.id, { description: 'From the web', priority: 'high' });
+
+    service.update(task.id, { title: 'Renamed here' });
+    await service.sync();
+
+    expect(service.get(task.id)).toMatchObject({
+      notes: 'From the web',
+      priority: 'high',
+      title: 'Renamed here',
+    });
+  });
+
+  it('queues nothing for an edit that changes nothing', async () => {
+    const { service, store } = setup();
+    const task = service.create({ title: 'Same' });
+    await service.sync();
+    service.update(task.id, { title: 'Same', dueAt: null });
+    expect(store.listOps()).toEqual([]);
+  });
+});
+
+describe('subtasks', () => {
+  it('sends a subtask made offline after its parent, and both survive', async () => {
+    const { service, server } = setup();
+    server.setOffline(true);
+    const parent = service.create({ title: 'Move house' });
+    const child = service.create({ title: 'Book a van', parentTaskId: parent.id });
+
+    server.setOffline(false);
+    await service.sync();
+
+    expect(server.rows.get(child.id)?.parentTaskId).toBe(parent.id);
+    expect(service.get(child.id)?.parentTaskId).toBe(parent.id);
+  });
+
+  it('removes subtasks with their parent', async () => {
+    const { service, server } = setup();
+    const parent = service.create({ title: 'Move house' });
+    const child = service.create({ title: 'Book a van', parentTaskId: parent.id });
+    await service.sync();
+
+    service.remove(parent.id);
+    expect(service.list()).toEqual([]);
+    await service.sync();
+
+    expect(server.rows.get(child.id)?.deletedAt).not.toBeNull();
+    expect(service.list()).toEqual([]);
+  });
+
+  it('holds a subtask back while its parent is refused', async () => {
+    const { service, server, store } = setup();
+    server.refuseCreates({ status: 400, message: 'Invalid task' });
+    const parent = service.create({ title: 'Refused' });
+    const child = service.create({ title: 'Waiting', parentTaskId: parent.id });
+
+    await service.sync();
+
+    expect(server.calls).not.toContain(`create:${child.id}`);
+    expect(store.listOps().map((op) => op.status)).toEqual(['failed', 'pending']);
+  });
+
+  it('drops a subtask whose parent was deleted on another device', async () => {
+    const { service, server, store } = setup();
+    const parent = service.create({ title: 'Gone' });
+    await service.sync();
+    server.setOffline(true);
+    const child = service.create({ title: 'Too late', parentTaskId: parent.id });
+    server.deleteElsewhere(parent.id);
+
+    server.setOffline(false);
+    await service.sync();
+
+    expect(service.get(child.id)).toBeNull();
+    expect(store.listOps()).toEqual([]);
   });
 });

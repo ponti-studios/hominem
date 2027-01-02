@@ -15,10 +15,12 @@ const TASK: StoredTask = {
   deletedAt: null,
   dueAt: null,
   id: 't1',
-  listTitle: null,
+  parentTaskId: null,
+  endAt: null,
+  durationMinutes: null,
   location: null,
   notes: null,
-  priority: 'none',
+  priority: 'medium',
   startAt: null,
   status: 'pending',
   title: 'Task',
@@ -35,22 +37,33 @@ function fakeService(task: Partial<StoredTask> | null) {
 
 describe('snoozePatch', () => {
   it('moves a single-time task an hour on from now', () => {
-    expect(snoozePatch({ startAt: null, dueAt: '2026-11-17T08:00:00.000Z' }, NOW)).toEqual({
+    expect(snoozePatch({ ...TASK, dueAt: '2026-11-17T08:00:00.000Z' }, NOW)).toEqual({
       dueAt: '2026-11-17T10:00:00.000Z',
     });
   });
 
   it('moves a time block and keeps its length', () => {
     expect(
-      snoozePatch({ startAt: '2026-11-17T08:00:00.000Z', dueAt: '2026-11-17T08:45:00.000Z' }, NOW),
-    ).toEqual({ startAt: '2026-11-17T10:00:00.000Z', dueAt: '2026-11-17T10:45:00.000Z' });
-  });
-
-  it('keeps an open-ended block open-ended', () => {
-    expect(snoozePatch({ startAt: '2026-11-17T08:00:00.000Z', dueAt: null }, NOW)).toEqual({
+      snoozePatch(
+        { ...TASK, startAt: '2026-11-17T08:00:00.000Z', endAt: '2026-11-17T08:45:00.000Z' },
+        NOW,
+      ),
+    ).toEqual({
       startAt: '2026-11-17T10:00:00.000Z',
+      endAt: '2026-11-17T10:45:00.000Z',
+      durationMinutes: 45,
       dueAt: null,
     });
+  });
+
+  it('leaves the deadline of a time block alone', () => {
+    const block = {
+      ...TASK,
+      startAt: '2026-11-17T08:00:00.000Z',
+      endAt: '2026-11-17T08:45:00.000Z',
+      dueAt: '2026-11-20T12:00:00.000Z',
+    };
+    expect(snoozePatch(block, NOW)).toMatchObject({ dueAt: '2026-11-20T12:00:00.000Z' });
   });
 });
 

@@ -6,21 +6,21 @@ import { Keyboard } from 'react-native';
 import { AppText } from '~/components/ui/app-text';
 import { Button } from '~/components/ui/button';
 import {
+  Badge,
+  RowGroup,
+  HeaderAction,
+  Notice,
+  GroupRow,
+  AppScreen,
+  Segmented,
+} from '~/components/ui/screen-kit';
+import {
   useHealthKitchen,
   useKitchenEdits,
   type KitchenEdit,
 } from '~/services/health/use-health-kitchen';
 
 import { parseKitchenAmount, slugify } from './health-tools';
-import {
-  HealthBadge,
-  HealthGroup,
-  HealthHeaderAction,
-  HealthNotice,
-  HealthRow,
-  HealthScreen,
-  HealthSegmented,
-} from './health-ui';
 import { KitchenMealForm, KitchenMealList } from './KitchenMeals';
 import { KitchenStockSheet, type StockSheetTarget } from './KitchenStockSheet';
 import { messageFor, useKitchenSave } from './use-kitchen-save';
@@ -41,18 +41,18 @@ function KitchenStockList({
   stock: KitchenStock[];
 }) {
   return (
-    <HealthGroup testID="health-kitchen-stock">
+    <RowGroup testID="health-kitchen-stock">
       {stock.map((item) => {
         const tone = stockTone(item);
         return (
-          <HealthRow
+          <GroupRow
             key={item.id}
             onPress={() => onSelect(item)}
             testID={`health-kitchen-item-${slugify(item.name)}`}
             title={item.name}
             trailing={
               tone ? (
-                <HealthBadge tone={tone}>Out</HealthBadge>
+                <Badge tone={tone}>Out</Badge>
               ) : (
                 <AppText
                   variant="subhead"
@@ -63,7 +63,7 @@ function KitchenStockList({
           />
         );
       })}
-    </HealthGroup>
+    </RowGroup>
   );
 }
 
@@ -72,7 +72,7 @@ function KitchenTabs({ tab, onSwitch }: { tab: KitchenTab; onSwitch: (tab: Kitch
     return null;
   }
   return (
-    <HealthSegmented<'stock' | 'activity'>
+    <Segmented<'stock' | 'activity'>
       onChange={onSwitch}
       options={[
         { key: 'stock', label: 'Stock', testID: 'health-kitchen-tab-stock' },
@@ -116,11 +116,11 @@ function resolveKitchenError(sheet: StockSheetTarget | null, error: string, quer
 
 function KitchenLoading() {
   return (
-    <HealthScreen testID={SCREEN_TEST_ID}>
+    <AppScreen testID={SCREEN_TEST_ID}>
       <AppText variant="subhead" tone="mutedForeground">
         …
       </AppText>
-    </HealthScreen>
+    </AppScreen>
   );
 }
 
@@ -181,8 +181,8 @@ export function KitchenScreen() {
 
   if (snapshotQuery.isError && !snapshot) {
     return (
-      <HealthScreen testID={SCREEN_TEST_ID}>
-        <HealthNotice>{messageFor(snapshotQuery.error, 'Kitchen couldn’t load.')}</HealthNotice>
+      <AppScreen testID={SCREEN_TEST_ID}>
+        <Notice>{messageFor(snapshotQuery.error, 'Kitchen couldn’t load.')}</Notice>
         <Button
           label="Try again"
           onPress={() => {
@@ -190,7 +190,7 @@ export function KitchenScreen() {
           }}
           testID="health-kitchen-retry"
         />
-      </HealthScreen>
+      </AppScreen>
     );
   }
 
@@ -200,7 +200,7 @@ export function KitchenScreen() {
   const shownError = resolveKitchenError(sheet, error, queryError);
 
   return (
-    <HealthScreen
+    <AppScreen
       onRefresh={() => {
         void snapshotQuery.refetch();
       }}
@@ -211,7 +211,7 @@ export function KitchenScreen() {
         options={{
           headerRight: () =>
             tab === 'meal' ? null : (
-              <HealthHeaderAction
+              <HeaderAction
                 label="New item"
                 onPress={() => setSheet({ kind: 'new' })}
                 testID="health-kitchen-new-item"
@@ -222,7 +222,7 @@ export function KitchenScreen() {
 
       <KitchenTabs onSwitch={switchTo} tab={tab} />
 
-      {shownError ? <HealthNotice>{shownError}</HealthNotice> : null}
+      {shownError ? <Notice>{shownError}</Notice> : null}
 
       {tab === 'stock' ? (
         <>
@@ -285,6 +285,6 @@ export function KitchenScreen() {
         onSave={saveStock}
         target={sheet}
       />
-    </HealthScreen>
+    </AppScreen>
   );
 }

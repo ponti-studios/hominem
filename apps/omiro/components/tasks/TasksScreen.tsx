@@ -1,12 +1,13 @@
 import { listSuggestions } from '@hominem/rpc/task-change';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ComposerDock, useComposerDockMetrics } from '~/components/composer/ComposerDock';
 import { useStyles } from '~/components/theme';
 import { Chip } from '~/components/ui/chip';
+import { ALL_TASKS_ROUTE } from '~/services/navigation/routes';
 import { useRemindersImport } from '~/services/tasks/import/use-reminders-import';
 import type { TaskListItem } from '~/services/tasks/task-types';
 import { useTaskComplete } from '~/services/tasks/use-task-complete';
@@ -19,13 +20,21 @@ import { ImportPrompt } from './ImportPrompt';
 import { InboxRow } from './InboxRow';
 import { MoveSheet } from './MoveSheet';
 import type { CommandReply, CommandResult } from './task-command-reply';
-import { getInboxTasks, groupTasks, moveToDayPatch, type TaskSections } from './task-time';
+import {
+  dayAndTimeLabel,
+  getInboxTasks,
+  groupTasks,
+  moveToDayPatch,
+  subtaskProgress,
+  type TaskSections,
+} from './task-time';
 import { TaskCommandBox } from './TaskCommandBox';
 import { TaskDetailSheet } from './TaskDetailSheet';
 import { TaskRow } from './TaskList';
 import { TaskSectionHeader } from './TaskSectionHeader';
 import { TodayClearCard } from './TodayClearCard';
 
+type SubtaskProgress = ReturnType<typeof subtaskProgress>;
 type TasksStyles = ReturnType<typeof useTasksScreenStyles>;
 
 function useTasksScreenStyles() {
@@ -153,12 +162,14 @@ function TodaySection({
   freshIds,
   onOpen,
   onToggle,
+  progress,
   sections,
   showToday,
 }: {
   freshIds: ReadonlySet<string>;
   onOpen: (task: TaskListItem) => void;
   onToggle: (task: TaskListItem) => void;
+  progress: SubtaskProgress;
   sections: TaskSections;
   showToday: boolean;
 }) {
@@ -178,6 +189,7 @@ function TodaySection({
           key={task.id}
           onOpen={onOpen}
           onToggle={onToggle}
+          subtasks={progress.get(task.id)}
         />
       ))}
     </>
@@ -187,13 +199,17 @@ function TodaySection({
 function UpcomingSection({
   freshIds,
   onOpen,
+  onShowAll,
   onToggle,
+  progress,
   sections,
   styles,
 }: {
   freshIds: ReadonlySet<string>;
   onOpen: (task: TaskListItem) => void;
+  onShowAll: () => void;
   onToggle: (task: TaskListItem) => void;
+  progress: SubtaskProgress;
   sections: TaskSections;
   styles: TasksStyles;
 }) {
@@ -210,10 +226,14 @@ function UpcomingSection({
           key={task.id}
           onOpen={onOpen}
           onToggle={onToggle}
+          subtasks={progress.get(task.id)}
+          when={dayAndTimeLabel(task)}
         />
       ))}
       {sections.moreThisWeek > 0 ? (
-        <Text style={styles.more}>{`+${sections.moreThisWeek} this week`}</Text>
+        <Pressable accessibilityRole="button" onPress={onShowAll} testID="tasks-more">
+          <Text style={styles.more}>{`+${sections.moreThisWeek} this week`}</Text>
+        </Pressable>
       ) : null}
     </>
   );
@@ -227,7 +247,9 @@ function AllTasksSection({
   onMove,
   onOpen,
   onOpenInbox,
+  onShowAll,
   onToggle,
+  progress,
   reminders,
   sections,
   showToday,
@@ -240,7 +262,9 @@ function AllTasksSection({
   onMove: (task: TaskListItem) => void;
   onOpen: (task: TaskListItem) => void;
   onOpenInbox: () => void;
+  onShowAll: () => void;
   onToggle: (task: TaskListItem) => void;
+  progress: SubtaskProgress;
   reminders: ReturnType<typeof useRemindersImport>;
   sections: TaskSections;
   showToday: boolean;
@@ -269,13 +293,16 @@ function AllTasksSection({
         freshIds={freshIds}
         onOpen={onOpen}
         onToggle={onToggle}
+        progress={progress}
         sections={sections}
         showToday={showToday}
       />
       <UpcomingSection
         freshIds={freshIds}
         onOpen={onOpen}
+        onShowAll={onShowAll}
         onToggle={onToggle}
+        progress={progress}
         sections={sections}
         styles={styles}
       />
@@ -349,12 +376,12 @@ export function TasksScreen() {
   const styles = useTasksScreenStyles();
   const sections = groupTasks(tasks);
   const inboxCount = getInboxTasks(tasks).length;
-  const detailTask = tasks.find((task) => task.id === detailTaskId) ?? null;
   const movingTask = tasks.find((task) => task.id === movingTaskId) ?? null;
   const foundTasks = found
     ? found.ids.flatMap((id) => tasks.find((task) => task.id === id) ?? [])
     : [];
   const freshIds = new Set(fresh);
+  const progress = subtaskProgress(tasks);
   const openTitles = [...sections.carriedOver, ...sections.today, ...sections.upcoming]
     .concat(getInboxTasks(tasks))
     .map((task) => task.title);
@@ -416,7 +443,9 @@ export function TasksScreen() {
             onMove={(moved) => setMovingTaskId(moved.id)}
             onOpen={open}
             onOpenInbox={() => router.push('/tasks/place')}
+            onShowAll={() => router.push(ALL_TASKS_ROUTE)}
             onToggle={toggle}
+            progress={progress}
             reminders={reminders}
             sections={sections}
             showToday={showToday}
@@ -435,16 +464,11 @@ export function TasksScreen() {
       />
       <TaskDetailSheet
         onClose={() => setDetailTaskId(null)}
-        onError={() => undefined}
-        onMove={(moved) => {
-          setDetailTaskId(null);
-          setTimeout(() => setMovingTaskId(moved.id), 300);
-        }}
         onTaskDeleted={(reply) => {
           setDetailTaskId(null);
           setCarried((previous) => ({ key: (previous?.key ?? 0) + 1, reply }));
         }}
-        task={detailTask}
+        taskId={detailTaskId}
       />
       <MoveSheet
         onClose={() => setMovingTaskId(null)}

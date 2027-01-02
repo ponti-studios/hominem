@@ -22,9 +22,11 @@ interface PlacesBrowseProps {
   isError: boolean;
   isPending: boolean;
   isSearchError: boolean;
+  inviteToken?: string;
   isSearching: boolean;
   listId: string | null;
   lists: PlaceLists;
+  onAdd: () => void;
   onCreateList: () => void;
   onManageList: () => void;
   onOpen: (place: MapPlace) => void;
@@ -34,6 +36,7 @@ interface PlacesBrowseProps {
   onSearchFocus: () => void;
   onSearchSubmit: () => void;
   onSelectList: (listId: string | null) => void;
+  onShowVisits: () => void;
   places: MapPlace[];
   query: string;
 }
@@ -93,9 +96,11 @@ export function PlacesBrowse({
   isError,
   isPending,
   isSearchError,
+  inviteToken,
   isSearching,
   listId,
   lists,
+  onAdd,
   onCreateList,
   onManageList,
   onOpen,
@@ -105,6 +110,7 @@ export function PlacesBrowse({
   onSearchFocus,
   onSearchSubmit,
   onSelectList,
+  onShowVisits,
   places,
   query,
 }: PlacesBrowseProps) {
@@ -204,7 +210,17 @@ export function PlacesBrowse({
             >
               <AppIcon name="ellipsis" size={18} />
             </IconButton>
-          ) : null}
+          ) : (
+            <IconButton
+              accessibilityLabel="Visits"
+              onPress={onShowVisits}
+              style={styles.manage}
+              testID="places-visits"
+              variant="plain"
+            >
+              <AppIcon name="clock" size={18} />
+            </IconButton>
+          )}
         </View>
       )}
       <ScrollView
@@ -213,7 +229,9 @@ export function PlacesBrowse({
         keyboardShouldPersistTaps="handled"
         style={styles.fill}
       >
-        {searching || listId ? null : <ReceivedInvites onJoined={onSelectList} />}
+        {searching || listId ? null : (
+          <ReceivedInvites linkedToken={inviteToken} onJoined={onSelectList} />
+        )}
         {isPending && !searching ? <ActivityIndicator color={mutedForeground} /> : null}
         {isError ? (
           <View style={styles.center}>
@@ -264,6 +282,19 @@ export function PlacesBrowse({
           <AppText textAlign="center" tone="mutedForeground">
             {empty}
           </AppText>
+        ) : null}
+        {searching && !isSearching ? (
+          <NativeList>
+            <NativeListRow
+              leading=<AppIcon name="plus" size={18} tintColor={mutedForeground} />
+              onPress={() => {
+                Keyboard.dismiss();
+                onAdd();
+              }}
+              testID="places-add"
+              title={`Add “${query.trim()}”`}
+            />
+          </NativeList>
         ) : null}
       </ScrollView>
     </View>

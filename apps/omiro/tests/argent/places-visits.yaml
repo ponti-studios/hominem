@@ -1,0 +1,136 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-places
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-places
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: places-visits
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: places-visits
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: May 2026
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Borough Market, May 14, 2026' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: place-ask
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: place-close
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: visits-close
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: visits-close
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: places-search
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: places-search
+  - tool: keyboard
+    args:
+      text: Argent bench
+      delayMs: 120
+  - scroll-to:
+      target:
+        id: places-add
+  - await:
+      idle: true
+  - tap:
+      id: places-add
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: new-place-name
+      expectedText: Argent bench
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: new-place-save
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: visit-star-4
+      timeoutMs: 10000
+  - tool: gesture-swipe
+    args:
+      fromX: 0.5
+      fromY: 0.6
+      toX: 0.5
+      toY: 0.12
+  - await:
+      idle: true
+  - scroll-to:
+      target:
+        id: place-remove
+  - await:
+      idle: true
+  - tap:
+      id: place-remove
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Remove Argent bench?
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Remove$' }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: place-close
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: places-list-all
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Argent bench
+      timeoutMs: 10000

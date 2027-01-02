@@ -3,13 +3,14 @@ import { HonoProvider } from '@hominem/rpc/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
+import { useImperativeHandle } from 'react';
 import type React from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MapFocus, MapPin } from '~/modules/omiro-maps';
 import type { AppleMapPlace } from '~/services/location/apple-maps';
 
-import { boroughMarket, pendingInvite, visit } from '../../fixtures/places';
+import { boroughMarket, pendingInvite, sharedList, visit } from '../../fixtures/places';
 import { API, get, placesHandlers, requests, server } from '../../mocks/places-api';
 
 interface MapProps {
@@ -25,6 +26,7 @@ let mapProps: MapProps | null = null;
 const mocks = vi.hoisted(() => ({
   alert: vi.fn(),
   focused: true,
+  locate: vi.fn(),
   openURL: vi.fn(),
   prompt: vi.fn(),
   push: vi.fn(),
@@ -74,6 +76,21 @@ vi.mock('react-native', () => {
         {children}
       </button>
     ),
+    FlatList: ({
+      data,
+      ListEmptyComponent,
+      renderItem,
+    }: {
+      data: unknown[];
+      ListEmptyComponent: React.ReactNode;
+      renderItem: (row: { item: unknown }) => React.ReactNode;
+    }) => (
+      <div>
+        {data.length === 0
+          ? ListEmptyComponent
+          : data.map((item, index) => <div key={index}>{renderItem({ item })}</div>)}
+      </div>
+    ),
     ScrollView: Box,
     Share: { share: mocks.share },
     StyleSheet: { absoluteFill: {} },
@@ -102,6 +119,7 @@ vi.mock('~/components/ui/icon', () => ({ default: () => null }));
 vi.mock('~/components/ui/fade-scroll-row', () => ({
   FadeScrollRow: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
+vi.mock('~/components/ui/EmptyState', () => ({ EmptyState: () => null }));
 vi.mock('~/components/ui/text-field', () => ({
   TextField: ({
     onChangeText,
@@ -147,7 +165,8 @@ vi.mock('~/services/auth/auth-provider', () => ({
 vi.mock('~/modules/omiro-maps', () => ({
   default: { searchNear: mocks.searchNear },
   LookAround: () => null,
-  PlacesMap: (props: MapProps) => {
+  PlacesMap: ({ ref, ...props }: MapProps & { ref?: React.Ref<unknown> }) => {
+    useImperativeHandle(ref, () => ({ showUserLocation: mocks.locate }));
     mapProps = props;
     return null;
   },
@@ -189,12 +208,12 @@ afterEach(() => {
 
 afterAll(() => server.close());
 
-function renderScreen(initialPlaceId?: string) {
+function renderScreen(initialPlaceId?: string, inviteToken?: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
       <HonoProvider config={{ baseUrl: API }} queryClient={queryClient}>
-        <PlacesScreen initialPlaceId={initialPlaceId} />
+        <PlacesScreen initialPlaceId={initialPlaceId} inviteToken={inviteToken} />
       </HonoProvider>
     </QueryClientProvider>,
   );
@@ -364,6 +383,22 @@ describe('visits', () => {
     expect(await screen.findByTestId('place-visit-visit-1')).toBeTruthy();
   });
 
+  it('edits who was there, its tags and its title, and sends only what changed', async () => {
+    renderScreen('place-1');
+    fireEvent.click(await screen.findByTestId('place-visit-visit-1'));
+    fireEvent.change(screen.getByTestId('visit-people'), { target: { value: 'Ana, Ben , Ana,' } });
+    fireEvent.change(screen.getByTestId('visit-tags'), { target: { value: 'lunch' } });
+    fireEvent.change(screen.getByTestId('visit-title'), { target: { value: '' } });
+    fireEvent.click(screen.getAllByTestId('visit-submit').at(-1)!);
+    expect(await sent('PATCH /api/places/visits/visit-1')).toEqual({
+      people: ['Ana', 'Ben'],
+      tags: ['lunch'],
+      title: 'Borough Market',
+      visitNotes: 'Go early',
+      visitRating: 4,
+    });
+  });
+
   it('deletes a visit only after confirming', async () => {
     renderScreen('place-1');
     fireEvent.click(await screen.findByTestId('place-visit-visit-1'));
@@ -371,6 +406,101 @@ describe('visits', () => {
     expect(requests.some((request) => request.call.startsWith('DELETE'))).toBe(false);
     act(() => mocks.alert.mock.calls[0]?.[2][1].onPress());
     await sent('DELETE /api/places/visits/visit-1');
+  });
+});
+
+describe('visit history', () => {
+  async function openVisits() {
+    renderScreen();
+    await screen.findByTestId('place-row-place-1');
+    fireEvent.click(screen.getByTestId('places-visits'));
+    await screen.findByTestId('visit-row-visit-1');
+  }
+
+  it('groups every visit by month, opens its place and comes back to the same search', async () => {
+    await openVisits();
+    expect(screen.getByText('May 2026')).toBeTruthy();
+    expect(screen.getByTestId('visit-row-visit-1').getAttribute('aria-label')).toBe(
+      'Borough Market, May 14, 2026 · Dinner · With Ana, ★ 4.0',
+    );
+    expect(screen.getByTestId('visit-row-visit-2')).toHaveProperty('disabled', true);
+    expect(map().pins.map((pin) => pin.id)).toEqual(['place-1']);
+
+    fireEvent.change(screen.getByTestId('visits-search'), { target: { value: 'ana lunch' } });
+    expect(screen.queryByText('March 2026')).toBeNull();
+    fireEvent.click(screen.getByTestId('visit-row-visit-1'));
+    expect(screen.getByTestId('place-name').textContent).toBe('Borough Market');
+    fireEvent.click(screen.getByTestId('place-close'));
+    expect(screen.getByTestId('visits-search')).toHaveProperty('value', 'ana lunch');
+    fireEvent.click(screen.getByTestId('visits-close'));
+    expect(screen.getByTestId('places-browse')).toBeTruthy();
+  });
+
+  it('says when there are none, and offers a retry when they do not load', async () => {
+    server.use(get('/api/places/visits', {}, 500));
+    renderScreen();
+    await screen.findByTestId('place-row-place-1');
+    fireEvent.click(screen.getByTestId('places-visits'));
+    const retry = await screen.findByTestId('visits-retry');
+    server.use(get('/api/places/visits', []));
+    fireEvent.click(retry);
+    expect(await screen.findByText('No visits yet')).toBeTruthy();
+  });
+});
+
+describe('adding a place by hand', () => {
+  async function startAdding() {
+    renderScreen();
+    await screen.findByTestId('place-row-place-1');
+    fireEvent.change(screen.getByTestId('places-search'), { target: { value: 'Nan’s house' } });
+    fireEvent.click(await screen.findByTestId('places-add'));
+  }
+
+  it('takes the words searched for as its name and finds the address on the map', async () => {
+    await startAdding();
+    mocks.searchNear.mockResolvedValue([appleCafe]);
+    expect(screen.getByTestId('new-place-name')).toHaveProperty('value', 'Nan’s house');
+    fireEvent.change(screen.getByTestId('new-place-address'), { target: { value: '2 Park St' } });
+    fireEvent.click(await screen.findByTestId('new-place-suggestion-0'));
+    expect(map().pins).toContainEqual(expect.objectContaining({ id: 'draft', saved: false }));
+    expect(map().focus?.key).toBe('draft:51.5052,-0.0915');
+    fireEvent.click(screen.getByTestId('new-place-save'));
+    expect(await sent('POST /api/places')).toEqual({
+      address: '2 Park St, London',
+      googleMapsId: expect.stringMatching(/^manual-[0-9a-f-]{36}$/),
+      latitude: 51.5052,
+      longitude: -0.0915,
+      name: 'Nan’s house',
+    });
+    expect(await screen.findByTestId('place-card')).toBeTruthy();
+    expect(map().pins.some((pin) => pin.id === 'draft')).toBe(false);
+  });
+
+  it('can be where the phone is', async () => {
+    await startAdding();
+    fireEvent.click(screen.getByTestId('new-place-here'));
+    expect(mocks.locate).toHaveBeenCalledOnce();
+    act(() => map().onUserLocation({ nativeEvent: { latitude: 51.5, longitude: -0.1 } }));
+    fireEvent.click(screen.getByTestId('new-place-save'));
+    expect(await sent('POST /api/places')).toMatchObject({
+      address: null,
+      latitude: 51.5,
+      longitude: -0.1,
+    });
+  });
+
+  it('keeps what was typed and the same id when saving fails', async () => {
+    server.use(http.post(`${API}/api/places`, () => HttpResponse.json({}, { status: 500 })));
+    await startAdding();
+    fireEvent.click(screen.getByTestId('new-place-save'));
+    await waitFor(() => expect(mocks.alert).toHaveBeenCalledWith('Could not save this place'));
+    expect(screen.getByTestId('new-place-name')).toHaveProperty('value', 'Nan’s house');
+    fireEvent.click(screen.getByTestId('new-place-save'));
+    await waitFor(() =>
+      expect(requests.filter(({ call }) => call === 'POST /api/places')).toHaveLength(2),
+    );
+    const [first, second] = requests.filter(({ call }) => call === 'POST /api/places');
+    expect(second?.body).toEqual(first?.body);
   });
 });
 
@@ -422,6 +552,36 @@ describe('sharing lists', () => {
     expect(await sent('PATCH /api/lists/list-2')).toEqual({ isPublic: false });
   });
 
+  it('edits the description of your own list, and can clear it', async () => {
+    await openList('list-2');
+    fireEvent.click(screen.getByTestId('list-edit-description'));
+    act(() => mocks.prompt.mock.calls[0]?.[2][1].onPress(' Near the river '));
+    expect(await sent('PATCH /api/lists/list-2')).toEqual({ description: 'Near the river' });
+    requests.length = 0;
+    fireEvent.click(screen.getByTestId('list-edit-description'));
+    act(() => mocks.prompt.mock.calls[1]?.[2][1].onPress(''));
+    expect(await sent('PATCH /api/lists/list-2')).toEqual({ description: null });
+  });
+
+  it('takes a place someone else saved out of a shared list after confirming', async () => {
+    renderScreen();
+    fireEvent.click(await screen.findByTestId('places-list-list-1'));
+    fireEvent.click(screen.getByTestId('place-row-place-9'));
+    fireEvent.click(screen.getByTestId('place-remove-from-list-1'));
+    expect(requests.some((request) => request.call.startsWith('DELETE'))).toBe(false);
+    act(() => mocks.alert.mock.calls[0]?.[2][1].onPress());
+    await sent('DELETE /api/places/place-9/lists/list-1');
+    await waitFor(() => expect(screen.queryByTestId('place-card')).toBeNull());
+  });
+
+  it('does not offer that on a list you can only look at', async () => {
+    server.use(get('/api/lists', [{ ...sharedList, hasAccess: false }]));
+    renderScreen();
+    fireEvent.click(await screen.findByTestId('places-list-list-1'));
+    fireEvent.click(screen.getByTestId('place-row-place-9'));
+    expect(screen.queryByTestId('place-remove-from-list-1')).toBeNull();
+  });
+
   it('deletes a list after confirming and goes back to all places', async () => {
     await openList('list-2');
     fireEvent.click(screen.getByTestId('list-delete'));
@@ -452,5 +612,12 @@ describe('sharing lists', () => {
     fireEvent.click(screen.getByTestId('places-list-all'));
     fireEvent.click(await screen.findByTestId('places-invite-decline-invite-1'));
     await sent('POST /api/lists/invites/decline');
+  });
+
+  it('says so when an opened invite link is no longer waiting for you', async () => {
+    renderScreen(undefined, 'spent-token');
+    await waitFor(() =>
+      expect(mocks.alert).toHaveBeenCalledWith('Invite not found', expect.any(String)),
+    );
   });
 });

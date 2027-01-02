@@ -42,6 +42,7 @@ import { useNoteFormatting } from '~/hooks/use-note-formatting';
 import { type SaveIndicator, useSaveIndicator } from '~/hooks/use-save-indicator';
 import { useRetrySaveOnReconnect } from '~/hooks/use-save-retry';
 import { useInlineEnhance } from '~/services/ai';
+import { isNotFoundError } from '~/services/api/is-not-found-error';
 import { normalizeChatTitle, useAddChatSource, useStartChat } from '~/services/chat';
 import { isOfflineUnavailable } from '~/services/chat/chat-errors';
 import { useIsPinned, usePin } from '~/services/inbox/use-sidebar';
@@ -50,7 +51,11 @@ import {
   clearResumeTarget,
   writeResumeTarget,
 } from '~/services/navigation/launch-state';
-import { getContentRoute, NEW_CHAT_ROUTE } from '~/services/navigation/routes';
+import {
+  getAddNoteToCollectionRoute,
+  getContentRoute,
+  NEW_CHAT_ROUTE,
+} from '~/services/navigation/routes';
 import { readChatNoteSeed } from '~/services/notes/chat-note-seed';
 import { useNoteDelete } from '~/services/notes/use-note-delete';
 import { useNoteQuery } from '~/services/notes/use-note-query';
@@ -291,6 +296,11 @@ function NoteDetailEditor({
   const { save, flushSave, detachFile, saveStatus } = useNoteEditor(noteId, onCreated);
   const { mutate: deleteNote } = useNoteDelete({ noteId });
 
+  const leaveNote = useCallback(() => {
+    clearLastThread(noteId);
+    router.replace(NEW_CHAT_ROUTE);
+  }, [noteId, router]);
+
   const handleDeleteNote = useCallback(() => {
     Alert.alert(t.inbox.item.deleteNote.title, t.inbox.item.deleteNote.message, [
       { text: t.inbox.item.deleteNote.cancel, style: 'cancel' },
@@ -299,15 +309,12 @@ function NoteDetailEditor({
         style: 'destructive',
         onPress: () => {
           deleteNote(undefined, {
-            onSuccess: () => {
-              clearLastThread(noteId);
-              router.replace(NEW_CHAT_ROUTE);
-            },
+            onSuccess: leaveNote,
           });
         },
       },
     ]);
-  }, [deleteNote, noteId, router]);
+  }, [deleteNote, leaveNote]);
 
   if (isInitialLoading) {
     return (
@@ -334,12 +341,17 @@ function NoteDetailEditor({
           showsVerticalScrollIndicator={false}
         >
           <EmptyState
-            action={{
-              label: t.notes.editor.loadErrorRetry,
-              onPress: () => {
-                void refetch();
-              },
-            }}
+            // The app opens on the last note, so one that is gone must not be opened again.
+            action={
+              isNotFoundError(error)
+                ? { label: t.chat.goBack, onPress: leaveNote }
+                : {
+                    label: t.notes.editor.loadErrorRetry,
+                    onPress: () => {
+                      void refetch();
+                    },
+                  }
+            }
             icon="arrow.clockwise.circle"
             title={error ? t.notes.editor.loadErrorTitle : t.notes.editor.missingNoteTitle}
           />
@@ -451,6 +463,7 @@ function NoteActionsMenu({
   isPinned,
   isStartingChat,
   onClose,
+  onCollect,
   onDeleteNote,
   onExportPdf,
   onStartChat,
@@ -461,6 +474,7 @@ function NoteActionsMenu({
   isPinned: boolean;
   isStartingChat: boolean;
   onClose: () => void;
+  onCollect: () => void;
   onDeleteNote: () => void;
   onExportPdf: () => void;
   onStartChat: () => void;
@@ -495,6 +509,12 @@ function NoteActionsMenu({
               onPress: onStartChat,
             },
             {
+              key: 'collect',
+              icon: 'square.stack',
+              label: t.notes.editor.addToCollection,
+              onPress: onCollect,
+            },
+            {
               key: 'export-pdf',
               icon: 'square.and.arrow.up',
               label: t.notes.editor.exportPdf,
@@ -523,6 +543,7 @@ function NoteEditorHeader({
   isPreviewing,
   isStartingChat,
   onCloseActions,
+  onCollect,
   onDeleteNote,
   onExportPdf,
   onOpenActions,
@@ -539,6 +560,7 @@ function NoteEditorHeader({
   isPreviewing: boolean;
   isStartingChat: boolean;
   onCloseActions: () => void;
+  onCollect: () => void;
   onDeleteNote: () => void;
   onExportPdf: () => void;
   onOpenActions: () => void;
@@ -588,6 +610,7 @@ function NoteEditorHeader({
         isPinned={isPinned}
         isStartingChat={isStartingChat}
         onClose={onCloseActions}
+        onCollect={onCollect}
         onDeleteNote={onDeleteNote}
         onExportPdf={onExportPdf}
         onStartChat={onStartChat}
@@ -1226,6 +1249,7 @@ function NoteEditorBody({
         isPreviewing={isPreviewing}
         isStartingChat={isStartingChat}
         onCloseActions={() => setShowActionsMenu(false)}
+        onCollect={() => router.push(getAddNoteToCollectionRoute(note.id))}
         onDeleteNote={onDeleteNote}
         onExportPdf={() => {
           shareNoteAsPdf(store.get().title, store.get().content).catch(() =>

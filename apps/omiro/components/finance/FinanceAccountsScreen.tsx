@@ -2,15 +2,16 @@ import type { AccountWithTransactions } from '@hominem/rpc/finance';
 import { NativeList, NativeListRow } from '@ponti-studios/ui/native';
 import { Stack, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { EmptyState } from '~/components/ui/EmptyState';
 import AppIcon from '~/components/ui/icon';
 import { PressableRow } from '~/components/ui/pressable-row';
+import { AppScreen, HeaderAction, ScreenStatus } from '~/components/ui/screen-kit';
 import { useFinanceAccounts } from '~/services/finance/use-finance-accounts';
-import { getFinanceAccountRoute } from '~/services/navigation/routes';
+import { FINANCE_NEW_ACCOUNT_ROUTE, getFinanceAccountRoute } from '~/services/navigation/routes';
 
 import { formatAccountType, formatFinanceMoney } from './finance-format';
 
@@ -63,7 +64,6 @@ export function FinanceAccountsScreen() {
       paddingHorizontal: theme.spacing['2xl'],
       paddingTop: 8,
     },
-    center: { alignItems: 'center', justifyContent: 'center', paddingVertical: 40 },
     archivedSection: { gap: 10 },
     archivedToggle: {
       alignItems: 'center',
@@ -92,12 +92,13 @@ export function FinanceAccountsScreen() {
     [accounts],
   );
   const openAccount = (accountId: string) => router.push(getFinanceAccountRoute(accountId));
+  const addAccount = () => router.push(FINANCE_NEW_ACCOUNT_ROUTE);
 
   if (isPending) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.mutedForeground} />
-      </View>
+      <AppScreen>
+        <ScreenStatus error={false} onRetry={refetch} title="Accounts" />
+      </AppScreen>
     );
   }
 
@@ -120,7 +121,7 @@ export function FinanceAccountsScreen() {
   if (accounts.length === 0) {
     return (
       <EmptyState
-        description="Finance accounts show up here once they are connected or imported."
+        action={{ label: 'Add account', onPress: addAccount }}
         icon="dollarsign.circle"
         title="No accounts yet"
       />
@@ -141,7 +142,14 @@ export function FinanceAccountsScreen() {
       showsVerticalScrollIndicator={false}
       testID="finance-accounts-screen"
     >
-      <Stack.Screen options={{ title: 'Accounts' }} />
+      <Stack.Screen
+        options={{
+          title: 'Accounts',
+          headerRight: () => (
+            <HeaderAction label="Add account" onPress={addAccount} testID="finance-account-add" />
+          ),
+        }}
+      />
       {activeAccounts.length > 0 ? (
         <AccountRows accounts={activeAccounts} onOpen={openAccount} />
       ) : null}

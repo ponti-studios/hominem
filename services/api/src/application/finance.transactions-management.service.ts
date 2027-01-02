@@ -5,12 +5,14 @@ import { FinanceRulingRepository } from '@hominem/db/finance';
 import { normalizeRulingMerchant } from '@hominem/finance-services/rulings';
 import { refreshTransactionMoney } from '@hominem/finance-services/transaction-money';
 import {
+  createTransaction,
   getTransactionTagIds,
   replaceTransactionTags,
 } from '@hominem/finance-services/transactions';
 
 import { NotFoundError, ValidationError } from '../errors';
 import { rulingRulebookSchema } from '../schemas/finance.rulings.schema';
+import { searchTransactions } from './finance.service';
 
 type BatchAction =
   | { action: 'category'; categoryId: string; tagIds?: string[] }
@@ -251,6 +253,54 @@ export async function updateFinanceTransactions(userId: string, ids: string[], i
   });
 }
 
+export async function getFinanceTransaction(userId: string, id: string) {
+  const { data } = await searchTransactions(userId, { id, limit: 1 });
+  const [transaction] = data;
+  if (!transaction) throw new NotFoundError('Transaction not found');
+  return transaction;
+}
+
+/** A transaction typed in by hand, in its account's own currency. */
+export async function createFinanceTransaction(
+  userId: string,
+  input: {
+    accountId: string;
+    amount: number;
+    categoryId?: string | null;
+    date: string;
+    description: string;
+    notes?: string | null;
+  },
+) {
+  const account = await db
+    .selectFrom('app.financeAccounts')
+    .select('currencyCode')
+    .where('id', '=', input.accountId)
+    .where('userId', '=', userId)
+    .executeTakeFirst();
+  if (!account) throw new NotFoundError('Account not found');
+  if (input.categoryId) {
+    const category = await db
+      .selectFrom('app.financeCategories')
+      .select('id')
+      .where('id', '=', input.categoryId)
+      .where('userId', '=', userId)
+      .executeTakeFirst();
+    if (!category) throw new NotFoundError('Category not found');
+  }
+  const { id } = await createTransaction({
+    userId,
+    accountId: input.accountId,
+    amount: input.amount,
+    currencyCode: account.currencyCode,
+    description: input.description,
+    postedOn: input.date,
+    ...(input.categoryId ? { categoryId: input.categoryId, categorySetBy: 'person' } : {}),
+    ...(input.notes ? { notes: input.notes, notesSetBy: 'person' } : {}),
+  });
+  return { id };
+}
+
 interface TransactionEdit {
   accountId?: string;
   amount?: number | string;
@@ -332,7 +382,10 @@ export async function updateFinanceTransaction(userId: string, id: string, data:
       .updateTable('app.financeTransactions')
       .set({
         amount,
-        transactionType: amount < 0 ? 'debit' : 'credit',
+        // The sign only tells spending from income. Transfers and adjustments stay what they are.
+        ...(existing.transactionType === 'transfer' || existing.transactionType === 'adjustment'
+          ? {}
+          : { transactionType: amount < 0 ? 'debit' : 'credit' }),
         ...(data.description !== undefined ? { description: data.description } : {}),
         ...(data.date !== undefined ? { postedOn: data.date } : {}),
         ...(data.accountId !== undefined ? { accountId: data.accountId } : {}),

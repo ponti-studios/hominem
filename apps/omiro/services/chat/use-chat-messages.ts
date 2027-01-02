@@ -1,7 +1,7 @@
 import { chatMessageToolCallsSchema, type ChatMessageItem } from '@hominem/chat';
 import { useApiClient } from '@hominem/rpc/react';
 import type { Chat, ChatMessageDto as RpcChatMessage } from '@hominem/rpc/types';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { chatKeys } from '../notes/query-keys';
 
@@ -16,6 +16,12 @@ export function toMessageOutput(message: RpcChatMessage): ChatMessageItem | null
   const audioFile = message.files?.find((file) => file.type === 'audio');
   const images = (message.files ?? []).flatMap((file) =>
     file.type === 'image' && file.url ? [{ id: file.fileId ?? file.url, url: file.url }] : [],
+  );
+
+  const files = (message.files ?? []).flatMap((file) =>
+    file.type === 'file' && file.url && /^https?:\/\//i.test(file.url)
+      ? [{ id: file.fileId ?? file.url, name: file.filename ?? 'File', url: file.url }]
+      : [],
   );
 
   return {
@@ -33,12 +39,14 @@ export function toMessageOutput(message: RpcChatMessage): ChatMessageItem | null
         ? { url: audioFile.url, mimeType: audioFile.mimeType }
         : null,
     ...(images.length > 0 ? { images } : {}),
+    ...(files.length > 0 ? { files } : {}),
     ...(message.blocks?.length ? { blocks: message.blocks } : {}),
   };
 }
 
 export const useChatMessages = ({ chatId }: { chatId: string }) => {
   const client = useApiClient();
+  const queryClient = useQueryClient();
   return useQuery<ChatMessageItem[]>({
     queryKey: chatKeys.messages(chatId),
     queryFn: async () => {
@@ -47,6 +55,11 @@ export const useChatMessages = ({ chatId }: { chatId: string }) => {
         query: { limit: String(CHAT_MESSAGES_LIMIT) },
       });
       const messages = await res.json();
+      // Counted here because tool messages are dropped from the list below.
+      queryClient.setQueryData<boolean>(
+        chatKeys.hasEarlier(chatId),
+        messages.length === CHAT_MESSAGES_LIMIT,
+      );
 
       return toMessageList(messages);
     },
@@ -71,7 +84,7 @@ export const useActiveChat = (chatId?: string | null) => {
   });
 };
 
-function toMessageList(messages: RpcChatMessage[]): ChatMessageItem[] {
+export function toMessageList(messages: RpcChatMessage[]): ChatMessageItem[] {
   return messages.flatMap((message) => {
     const output = toMessageOutput(message);
     return output ? [output] : [];

@@ -4,8 +4,12 @@ vars:
 steps:
   - run: sidebar-navigation.yaml
   - run: ../argent-fragments/note-create.yaml
+  - await:
+      idle: true
   - tap:
       id: note-title-input
+  - await:
+      idle: true
   - tool: keyboard
     args:
       text: Argent edited note
@@ -40,12 +44,9 @@ steps:
       idle: true
   - tap:
       id: new-chat-menu-button
-  - tool: await-ui-element
-    args:
-      condition: visible
-      selector:
+  - scroll-to:
+      target:
         text: Argent edited note
-      timeoutMs: 10000
   - await:
       idle: true
   - tap:

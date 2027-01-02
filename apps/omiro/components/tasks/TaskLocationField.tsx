@@ -179,6 +179,18 @@ export function TaskLocationField({
     }
   }
 
+  // Folding the row away or closing the sheet unmounts a focused field without blurring it.
+  const latestCommit = useRef(commit);
+  useEffect(() => {
+    latestCommit.current = commit;
+  });
+  useEffect(
+    () => () => {
+      void latestCommit.current();
+    },
+    [],
+  );
+
   async function chooseSuggestion(place: AppleMapPlace) {
     selecting.current = true;
     input.current?.blur();
@@ -199,9 +211,6 @@ export function TaskLocationField({
 
   return (
     <Column gap={8}>
-      <AppText variant="overline" tone="mutedForeground">
-        Location
-      </AppText>
       <TextField
         accessibilityLabel="Location"
         blurOnSubmit

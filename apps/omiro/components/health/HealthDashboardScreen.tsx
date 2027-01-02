@@ -4,6 +4,15 @@ import { useState } from 'react';
 
 import { ActionMenu } from '~/components/ui/action-menu';
 import { AppText } from '~/components/ui/app-text';
+import {
+  Badge,
+  RowGroup,
+  HeaderAction,
+  Hero,
+  Notice,
+  GroupRow,
+  AppScreen,
+} from '~/components/ui/screen-kit';
 import { useHealthAppointments } from '~/services/health/use-health-appointments';
 import { useHealthKitchen } from '~/services/health/use-health-kitchen';
 import { useHealthSymptoms } from '~/services/health/use-health-symptoms';
@@ -29,15 +38,6 @@ import {
   visitHeadline,
   weightSummary,
 } from './health-tools';
-import {
-  HealthBadge,
-  HealthGroup,
-  HealthHeaderAction,
-  HealthHero,
-  HealthNotice,
-  HealthRow,
-  HealthScreen,
-} from './health-ui';
 
 function nextVisit(appointments: HealthAppointment[]) {
   return appointments
@@ -100,7 +100,7 @@ function DashboardHero({
 }) {
   const value = loading ? '…' : next ? visitHeadline(next.date, next.time) : 'None booked';
   return (
-    <HealthHero
+    <Hero
       muted={!next}
       overline="Next visit"
       sub={next ? [next.doctorName, next.specialty].filter(Boolean).join(' · ') : undefined}
@@ -118,12 +118,12 @@ function SymptomRow({
 }) {
   const tone = painTone(symptom.painLevel);
   return (
-    <HealthRow
+    <GroupRow
       onPress={() => router.push(getHealthSymptomRoute(symptom.id))}
       subtitle={sinceLabel(symptom.createdAt)}
       testID={`health-symptom-row-${symptom.id}`}
       title={symptom.name}
-      trailing={tone ? <HealthBadge tone={tone}>{symptom.painLevel}</HealthBadge> : null}
+      trailing={tone ? <Badge tone={tone}>{symptom.painLevel}</Badge> : null}
       trailingIcon="chevron"
     />
   );
@@ -144,12 +144,12 @@ function SymptomsGroup({
   const allCount = active.length > 3 ? symptoms.length : resolvedCount;
   const showAll = resolvedCount > 0 || active.length > 3;
   return (
-    <HealthGroup title="Symptoms">
+    <RowGroup title="Symptoms">
       {active.slice(0, 3).map((symptom) => (
         <SymptomRow key={symptom.id} router={router} symptom={symptom} />
       ))}
       {active.length === 0 ? (
-        <HealthRow
+        <GroupRow
           leading="plus"
           onPress={() => router.push(HEALTH_SYMPTOMS_ROUTE)}
           testID="health-open-symptoms"
@@ -158,16 +158,16 @@ function SymptomsGroup({
         />
       ) : null}
       {showAll ? (
-        <HealthRow
+        <GroupRow
           muted
           onPress={() => router.push(HEALTH_SYMPTOMS_ROUTE)}
           testID="health-open-symptoms-all"
           title={allLabel}
-          trailing={<HealthBadge tone="good">{allCount}</HealthBadge>}
+          trailing={<Badge tone="good">{allCount}</Badge>}
           trailingIcon="chevron"
         />
       ) : null}
-    </HealthGroup>
+    </RowGroup>
   );
 }
 
@@ -181,16 +181,16 @@ function ToolsGroup({
   weight: ReturnType<typeof weightSummary>;
 }) {
   return (
-    <HealthGroup title="Tools">
-      <HealthRow
+    <RowGroup title="Tools">
+      <GroupRow
         leading="fork.knife"
         onPress={() => router.push(HEALTH_KITCHEN_ROUTE)}
         testID="health-open-kitchen"
         title="Kitchen"
-        trailing={stockCount > 0 ? <HealthBadge tone="good">{stockCount}</HealthBadge> : undefined}
+        trailing={stockCount > 0 ? <Badge tone="good">{stockCount}</Badge> : undefined}
         trailingIcon="chevron"
       />
-      <HealthRow
+      <GroupRow
         leading="figure.run"
         onPress={() => router.push(HEALTH_BODY_ROUTE)}
         testID="health-open-body"
@@ -204,14 +204,14 @@ function ToolsGroup({
         }
         trailingIcon="chevron"
       />
-      <HealthRow
+      <GroupRow
         leading="pills"
         onPress={() => router.push(HEALTH_MEDICATION_ROUTE)}
         testID="health-open-medication"
         title="Medication"
         trailingIcon="chevron"
       />
-    </HealthGroup>
+    </RowGroup>
   );
 }
 
@@ -240,7 +240,7 @@ export function HealthDashboardScreen() {
   };
 
   return (
-    <HealthScreen
+    <AppScreen
       onRefresh={refreshAll}
       refreshing={symptomsQuery.isRefetching || appointmentsQuery.isRefetching}
       testID="health-screen"
@@ -248,25 +248,25 @@ export function HealthDashboardScreen() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <HealthHeaderAction label="Add" onPress={() => setAddOpen(true)} testID="health-add" />
+            <HeaderAction label="Add" onPress={() => setAddOpen(true)} testID="health-add" />
           ),
         }}
       />
       <AddMenu onClose={() => setAddOpen(false)} router={router} visible={addOpen} />
 
-      {failed ? <HealthNotice>Couldn’t open your records. Pull down to retry.</HealthNotice> : null}
+      {failed ? <Notice>Couldn’t open your records. Pull down to retry.</Notice> : null}
 
       <DashboardHero loading={loading} next={next} />
       {!loading && !next ? (
-        <HealthGroup>
-          <HealthRow
+        <RowGroup>
+          <GroupRow
             leading="calendar.badge.plus"
             onPress={() => router.push(HEALTH_NEW_APPOINTMENT_ROUTE)}
             testID="health-open-appointments"
             title="Add a visit"
             trailingIcon="chevron"
           />
-        </HealthGroup>
+        </RowGroup>
       ) : null}
 
       <SymptomsGroup
@@ -276,6 +276,6 @@ export function HealthDashboardScreen() {
         symptoms={symptoms}
       />
       <ToolsGroup router={router} stockCount={stockCount} weight={weight} />
-    </HealthScreen>
+    </AppScreen>
   );
 }

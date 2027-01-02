@@ -1,5 +1,4 @@
 import type { ChatMessageItem } from '@hominem/chat';
-import { Image } from 'expo-image';
 import { useMemo } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -9,6 +8,7 @@ import AppIcon from '~/components/ui/icon';
 import { useStreamingMessageText } from '~/services/chat/streaming-text-store';
 import t from '~/translations';
 
+import { MessageAttachments } from './chat-message-attachments';
 import { MessageContent } from './chat-message-content';
 import { MessageDebug } from './chat-message-debug';
 import type { ChatMessageStyles } from './chat-message.styles';
@@ -31,29 +31,10 @@ function getBannerAnimations(reducedMotion: boolean, isNewlyFailed: boolean) {
   return { bannerEntering: isNewlyFailed ? entering : undefined, bannerExiting: exiting };
 }
 
-function MessageImages({
-  images,
-  styles,
-}: {
-  images: ChatMessageItem['images'];
-  styles: ChatMessageStyles;
-}) {
-  if (!images?.length) {
-    return null;
-  }
-  return (
-    <View style={styles.imageRow}>
-      {images.map((image) => (
-        <Image
-          accessibilityLabel={t.chat.attachedPhotoA11y}
-          contentFit="cover"
-          key={image.id}
-          source={{ uri: image.url }}
-          style={styles.image}
-          testID={`chat-message-image-${image.id}`}
-        />
-      ))}
-    </View>
+/** Whether the bubble holds something to press, which one merged element would hide from VoiceOver. */
+function hasInnerControls(message: ChatMessageItem) {
+  return Boolean(
+    message.images?.length || message.files?.length || /^\s*(```|~~~)/m.test(message.message),
   );
 }
 
@@ -79,14 +60,14 @@ export function ChatMessageBubble({
 
   return (
     <Pressable
-      accessible={!schedule?.reason}
+      accessible={!schedule?.reason && !hasInnerControls(message)}
       accessibilityHint={isUser ? t.chat.youLabel : t.chat.assistantLabel}
       onPress={isStreaming ? undefined : () => onActivate?.(message.id)}
       style={[isUser ? styles.userBubble : styles.assistantBubble, isUser && styles.continuous]}
       testID={`chat-message-${message.id}`}
     >
       <View style={styles.content}>
-        <MessageImages images={message.images} styles={styles} />
+        <MessageAttachments files={message.files} images={message.images} styles={styles} />
         {hideUserText ? null : (
           <MessageContent
             content={message.message}

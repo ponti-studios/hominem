@@ -100,8 +100,8 @@ appId: com.pontistudios.hakumi.dev
 # The sheet has the same box, about that one task
 - hideKeyboard
 - scrollUntilVisible:
-    element: 'Water the ferns'
-- tapOn: 'Water the ferns'
+    element: 'Water the ferns.*'
+- tapOn: 'Water the ferns.*'
 - extendedWaitUntil:
     visible:
       id: 'task-detail'

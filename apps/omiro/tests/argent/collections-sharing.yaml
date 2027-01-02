@@ -1,0 +1,87 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-collections
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-collections
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Invites
+      timeoutMs: 15000
+  - await:
+      idle: true
+  - echo: Join what someone else shared, and only look
+  - tap:
+      text: { matches: '^Join$' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: collection-details
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Rome shelf
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: collection-add
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: collection-details
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: collection-leave
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: collection-invite
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - echo: Leave again
+  - tap:
+      id: collection-leave
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: 'Leave Rome shelf?'
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Leave$' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: collections-new
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Rome shelf
+      timeoutMs: 10000

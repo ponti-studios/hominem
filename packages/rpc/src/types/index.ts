@@ -1,5 +1,6 @@
 export * from './ai.types';
 export * from './capture.types';
+export * from './career-applications.types';
 export * from './career.types';
 export * from './chat.types';
 export * from './collections.types';

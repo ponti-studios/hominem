@@ -18,7 +18,8 @@ type AnalyticsFilters = {
 function analyticsFilters(
   input: Omit<AnalyticsFilters, 'currencyCode'> & { currencyCode?: string | undefined },
 ) {
-  const parsed = financeTransactionQueryContractSchema.parse(input);
+  // A caller's `limit` counts chart buckets or ranked rows, not the page of transactions this schema caps.
+  const parsed = financeTransactionQueryContractSchema.parse({ ...input, limit: undefined });
   const tagIds = parsed.tagIds ?? [];
   const tagNames = parsed.tagNames ?? [];
   const tagMatch =

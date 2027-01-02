@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { redirectSystemPath } from '~/app/+native-intent';
+vi.mock('~/constants', () => ({ WEB_BASE_URL: 'https://web.hominem.localhost' }));
+
+const { redirectSystemPath } = await import('~/app/+native-intent');
 
 describe('native Time intents', () => {
   it('rewrites task deep links to the Tasks list route', () => {
@@ -43,5 +45,24 @@ describe('native Time intents', () => {
     expect(redirectSystemPath({ initial: false, path: 'verify?email=a%40b.co&token=123456' })).toBe(
       '/(auth)?email=a%40b.co&token=123456',
     );
+  });
+});
+
+describe('links to the web app', () => {
+  const open = (path: string) =>
+    redirectSystemPath({ initial: true, path: `https://web.hominem.localhost${path}` });
+
+  it('opens an invite, a place and an account in the app', () => {
+    const id = '01a254be-4cd2-7446-ac68-7d575a4e7501';
+    expect(open('/share/invite/abc123')).toBe('/(protected)/places?invite=abc123');
+    expect(open(`/places/${id}`)).toBe(`/(protected)/places/${id}`);
+    expect(open('/finance/accounts/acct-1')).toBe('/(protected)/finance/accounts/acct-1');
+  });
+
+  it('falls back to the closest screen', () => {
+    expect(open('/places/lists/list-1')).toBe('/(protected)/places');
+    expect(open('/finance/planner?x=1')).toBe('/(protected)/finance');
+    expect(open('/tasks/task-1')).toBe('/(protected)/(tabs)/tasks');
+    expect(open('/')).toBe('/(protected)');
   });
 });

@@ -7,6 +7,7 @@ import { renderHookWithQueryClient } from '../../utils/render-hook';
 const mockSignOut = vi.fn();
 const mockClearPersistedQueryCache = vi.fn();
 const mockClearAllData = vi.fn();
+const mockClearSavedPlans = vi.hoisted(() => vi.fn());
 const mockClearTaskData = vi.fn();
 const mockCaptureEvent = vi.fn();
 const mockCaptureFailure = vi.fn();
@@ -19,6 +20,7 @@ vi.mock('~/services/query-persistence', () => ({
   clearPersistedQueryCache: mockClearPersistedQueryCache,
 }));
 
+vi.mock('~/services/finance/use-plan', () => ({ clearSavedPlans: mockClearSavedPlans }));
 vi.mock('~/services/tasks/task-service-instance', () => ({
   clearTaskData: mockClearTaskData,
 }));
@@ -51,6 +53,7 @@ describe('useSignOut', () => {
     expect(clearSpy).toHaveBeenCalledTimes(1);
     expect(mockClearPersistedQueryCache).toHaveBeenCalledTimes(1);
     expect(mockClearAllData).toHaveBeenCalledTimes(1);
+    expect(mockClearSavedPlans).toHaveBeenCalledTimes(1);
     expect(mockClearTaskData).toHaveBeenCalledTimes(1);
     expect(mockCaptureEvent).toHaveBeenCalledWith(
       'auth_sign_out_succeeded',

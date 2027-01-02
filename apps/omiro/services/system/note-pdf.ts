@@ -34,7 +34,14 @@ export function pdfFileName(title: string): string {
   );
 }
 
-export async function shareNoteAsPdf(title: string, content: string) {
-  const uri = await OmiroSystem.renderPdf(pdfFileName(title), buildNoteHtml(title, content));
+async function sharePdf(fileName: string, html: string) {
+  const uri = await OmiroSystem.renderPdf(pdfFileName(fileName), html);
   await Sharing.shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
 }
+
+export const shareNoteAsPdf = (title: string, content: string) =>
+  sharePdf(title, buildNoteHtml(title, content));
+
+/** A document that carries its own heading, so the file name stays out of the page. */
+export const shareDocumentAsPdf = (fileName: string, content: string) =>
+  sharePdf(fileName, buildNoteHtml('', content));

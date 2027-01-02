@@ -83,8 +83,11 @@ steps:
     args:
       condition: visible
       selector:
-        text: Argent note fixture
+        identifier: side-drawer-new-chat
       timeoutMs: 10000
+  - scroll-to:
+      target:
+        text: Argent note fixture
   - await:
       idle: true
   - tap:

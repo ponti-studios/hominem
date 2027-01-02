@@ -88,6 +88,10 @@ export type AccountsAllData = {
 
 type _AccountListEndpoint = HonoClient['api']['finance']['accounts']['list']['$get'];
 export type AccountListOutput = InferResponseType<_AccountListEndpoint, 200>;
+type _AccountCreateEndpoint = HonoClient['api']['finance']['accounts']['create']['$post'];
+export type AccountCreateInput = InferRequestType<_AccountCreateEndpoint>['json'];
+type _AccountLedgerEndpoint = HonoClient['api']['finance']['ledger']['accounts'][':id']['$get'];
+export type AccountLedgerOutput = InferResponseType<_AccountLedgerEndpoint, 200>;
 export type AccountGetOutput = AccountWithTransactions;
 export type AccountUpdateOutput = AccountData;
 export type AccountAllOutput = AccountsAllData;
@@ -111,6 +115,19 @@ type _TransactionListEndpoint = HonoClient['api']['finance']['transactions']['li
 export type TransactionListOutput = InferResponseType<_TransactionListEndpoint, 200>;
 type _TransactionOptionsEndpoint = HonoClient['api']['finance']['transactions']['options']['$get'];
 export type TransactionOptionsOutput = InferResponseType<_TransactionOptionsEndpoint, 200>;
+
+type _TransactionGetEndpoint = HonoClient['api']['finance']['transactions']['get']['$get'];
+export type TransactionGetOutput = InferResponseType<_TransactionGetEndpoint, 200>;
+type _TransactionCreateEndpoint = HonoClient['api']['finance']['transactions']['create']['$post'];
+export type TransactionCreateInput = InferRequestType<_TransactionCreateEndpoint>['json'];
+type _TransactionUpdateEndpoint = HonoClient['api']['finance']['transactions']['update']['$post'];
+export type TransactionEditInput = InferRequestType<_TransactionUpdateEndpoint>['json']['data'];
+type _TransactionBatchEndpoint = HonoClient['api']['finance']['transactions']['batch']['$post'];
+export type TransactionBatchAction = InferRequestType<_TransactionBatchEndpoint>['json']['action'];
+type _TransferPairsEndpoint = HonoClient['api']['finance']['ledger']['transfers']['$get'];
+export type TransferPairsOutput = InferResponseType<_TransferPairsEndpoint, 200>;
+type _CategoriesEndpoint = HonoClient['api']['finance']['categories']['list']['$get'];
+export type ManagedCategoriesOutput = InferResponseType<_CategoriesEndpoint, 200>;
 
 export type TransactionUpdateOutput = TransactionData;
 

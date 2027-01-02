@@ -4,11 +4,11 @@ import { Alert } from 'react-native';
 
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
+import { Badge, RowGroup, InputRow, GroupRow, AppScreen } from '~/components/ui/screen-kit';
 import { useCreateHealthSymptom, useHealthSymptoms } from '~/services/health/use-health-symptoms';
 import { getHealthSymptomRoute } from '~/services/navigation/routes';
 
 import { painTone, sinceLabel } from './health-tools';
-import { HealthBadge, HealthGroup, HealthInputRow, HealthRow, HealthScreen } from './health-ui';
 
 export function SymptomsScreen() {
   const router = useRouter();
@@ -42,7 +42,7 @@ export function SymptomsScreen() {
   const renderRow = (symptom: (typeof symptoms)[number]) => {
     const tone = painTone(symptom.painLevel);
     return (
-      <HealthRow
+      <GroupRow
         key={symptom.id}
         onPress={() => router.push(getHealthSymptomRoute(symptom.id))}
         subtitle={
@@ -53,9 +53,7 @@ export function SymptomsScreen() {
         testID={`health-symptom-row-${symptom.id}`}
         title={symptom.name}
         trailing={
-          tone && !symptom.resolvedAt ? (
-            <HealthBadge tone={tone}>{symptom.painLevel}</HealthBadge>
-          ) : null
+          tone && !symptom.resolvedAt ? <Badge tone={tone}>{symptom.painLevel}</Badge> : null
         }
         trailingIcon="chevron"
       />
@@ -63,15 +61,15 @@ export function SymptomsScreen() {
   };
 
   return (
-    <HealthScreen
+    <AppScreen
       onRefresh={() => {
         void refetch();
       }}
       refreshing={isRefetching}
       testID="health-symptoms-screen"
     >
-      <HealthGroup>
-        <HealthInputRow
+      <RowGroup>
+        <InputRow
           autoCapitalize="none"
           maxLength={200}
           onChangeText={setName}
@@ -98,25 +96,23 @@ export function SymptomsScreen() {
           }
           value={name}
         />
-      </HealthGroup>
+      </RowGroup>
 
-      <HealthGroup title={active.length > 0 ? 'Active' : undefined}>
-        {active.map(renderRow)}
-      </HealthGroup>
+      <RowGroup title={active.length > 0 ? 'Active' : undefined}>{active.map(renderRow)}</RowGroup>
 
       {resolved.length > 0 ? (
-        <HealthGroup>
-          <HealthRow
+        <RowGroup>
+          <GroupRow
             muted
             onPress={() => setShowResolved((open) => !open)}
             testID="health-symptoms-resolved"
             title="Resolved"
-            trailing={<HealthBadge tone="good">{resolved.length}</HealthBadge>}
+            trailing={<Badge tone="good">{resolved.length}</Badge>}
             trailingIcon="chevron"
           />
           {showResolved ? resolved.map(renderRow) : null}
-        </HealthGroup>
+        </RowGroup>
       ) : null}
-    </HealthScreen>
+    </AppScreen>
   );
 }

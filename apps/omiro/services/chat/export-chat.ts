@@ -68,7 +68,7 @@ export function exportFileName(
   return `${safe || fallback} ${day}.md`;
 }
 
-async function shareMarkdownFile(fileName: string, content: string): Promise<void> {
+export async function shareMarkdownFile(fileName: string, content: string): Promise<void> {
   const cache = FileSystem.cacheDirectory;
   if (!cache) {
     throw new Error('No cache directory is available for the export.');

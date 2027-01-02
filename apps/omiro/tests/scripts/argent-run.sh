@@ -8,6 +8,8 @@ API_URL="${EXPO_PUBLIC_API_BASE_URL:-http://localhost:4040}"
 booted_udid="${STUDIO_SIM:-$(xcrun simctl list devices booted -j | jq -r '[.devices[][] | select(.state == "Booted") | .udid][0] // empty')}"
 [[ -n "$booted_udid" ]] || { echo 'argent: no iOS simulator is booted' >&2; exit 1; }
 xcrun simctl get_app_container "$booted_udid" "$APP_ID" app >/dev/null || { echo "argent: $APP_ID is not installed" >&2; exit 1; }
+# Expo's floating tools button sits on top of the header's right-hand buttons and takes their taps.
+xcrun simctl spawn "$booted_udid" defaults write "$APP_ID" EXDevMenuShowFloatingActionButton -bool false
 status_json="$(curl --fail --silent --show-error --max-time 5 "$API_URL/api/status")"
 [[ "$(jq -r '.providers.ai' <<<"$status_json")" == scripted && "$(jq -r '.providers.email' <<<"$status_json")" == scripted ]] || { echo 'argent: the API must use scripted AI and email providers' >&2; exit 1; }
 [[ $# -gt 0 ]] || set -- "$APP_DIR/tests/argent"

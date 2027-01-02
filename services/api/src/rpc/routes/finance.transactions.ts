@@ -7,6 +7,8 @@ import {
 } from '../../application/finance.pagination';
 import { searchTransactions } from '../../application/finance.service';
 import {
+  createFinanceTransaction,
+  getFinanceTransaction,
   listFinanceTransactionOptions,
   dismissFinanceTransfer,
   pairFinanceTransfers,
@@ -67,6 +69,15 @@ const transactionListSchema = z
     max: z.string().optional(),
   });
 
+const transactionCreateSchema = z.object({
+  accountId: z.uuid(),
+  amount: z.number().refine((amount) => amount !== 0, 'Enter an amount.'),
+  categoryId: z.uuid().nullable().optional(),
+  date: z.iso.date(),
+  description: z.string().trim().min(1).max(500),
+  notes: z.string().max(2000).nullable().optional(),
+});
+
 const transactionUpdateSchema = z.object({
   id: z.string().uuid(),
   data: z.object({
@@ -107,6 +118,32 @@ const transferUnlinkSchema = z.object({
   keepAsTransfer: z.array(z.string().uuid()).max(2).optional(),
 });
 
+type FoundTransaction = Awaited<ReturnType<typeof searchTransactions>>['data'][number];
+
+function toTransactionRow(row: FoundTransaction) {
+  return {
+    id: row.id,
+    userId: row.userId,
+    accountId: row.accountId,
+    amount: row.amount,
+    description: row.description,
+    postedOn: row.postedOn,
+    merchantName: row.merchantName,
+    currencyCode: row.currencyCode,
+    accountName: row.accountName,
+    transactionType: row.transactionType,
+    categoryId: row.categoryId,
+    categoryName: row.categoryName,
+    tags: row.tags,
+    notes: row.notes,
+    counterpartId: row.counterpartId,
+    recurring: row.recurring,
+    pending: row.pending,
+    excluded: row.excluded,
+    source: row.source,
+  };
+}
+
 export const transactionsRoutes = new Hono<AppContext>()
   .get('/options', authMiddleware, async (c) =>
     c.json(await listFinanceTransactionOptions(c.get('auth')!.userId)),
@@ -139,33 +176,20 @@ export const transactionsRoutes = new Hono<AppContext>()
     });
     return c.json(
       {
-        data: result.data.map((row) => ({
-          id: row.id,
-          userId: row.userId,
-          accountId: row.accountId,
-          amount: row.amount,
-          description: row.description,
-          postedOn: row.postedOn,
-          merchantName: row.merchantName,
-          currencyCode: row.currencyCode,
-          accountName: row.accountName,
-          transactionType: row.transactionType,
-          categoryId: row.categoryId,
-          categoryName: row.categoryName,
-          tags: row.tags,
-          notes: row.notes,
-          counterpartId: row.counterpartId,
-          recurring: row.recurring,
-          pending: row.pending,
-          excluded: row.excluded,
-          source: row.source,
-        })),
+        data: result.data.map(toTransactionRow),
         filteredCount: result.filteredCount,
         totalUserCount: result.totalUserCount,
         nextCursor: result.nextCursor,
       },
       200,
     );
+  })
+  .get('/get', authMiddleware, zValidator('query', z.object({ id: z.uuid() })), async (c) => {
+    const { id } = c.req.valid('query');
+    return c.json(toTransactionRow(await getFinanceTransaction(c.get('auth')!.userId, id)), 200);
+  })
+  .post('/create', authMiddleware, zValidator('json', transactionCreateSchema), async (c) => {
+    return c.json(await createFinanceTransaction(c.get('auth')!.userId, c.req.valid('json')), 201);
   })
   .post('/update', authMiddleware, zValidator('json', transactionUpdateSchema), async (c) => {
     const userId = c.get('auth')!.userId;

@@ -4,8 +4,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppTheme, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
+import { ControlRow } from '~/components/ui/control-row';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
+import { confirmRemoval } from '~/components/ui/prompts';
 import { WEB_BASE_URL } from '~/constants';
 import type { PlaceInvite, PlaceLists } from '~/services/places/places-schema';
 import {
@@ -18,8 +20,7 @@ import {
 } from '~/services/places/use-place-sharing';
 
 import { ActionTile } from './ActionTile';
-import { ControlRow } from './ControlRow';
-import { confirmRemoval, promptForInvitee, promptForRename } from './prompts';
+import { promptForDescription, promptForInvitee, promptForRename } from './prompts';
 
 function share(path: string) {
   void Share.share({ url: `${WEB_BASE_URL}${path}` }).catch(() =>
@@ -94,6 +95,11 @@ export function ListCard({ list, onClose, onDeleted }: ListCardProps) {
           <AppText accessibilityRole="header" numberOfLines={2} testID="list-name" variant="title2">
             {list.name}
           </AppText>
+          {list.description ? (
+            <AppText tone="mutedForeground" testID="list-description" variant="subhead">
+              {list.description}
+            </AppText>
+          ) : null}
           {list.isOwnList || !owner ? null : (
             <AppText tone="mutedForeground" variant="subhead">
               {`Shared by ${owner}`}
@@ -212,7 +218,21 @@ export function ListCard({ list, onClose, onDeleted }: ListCardProps) {
         ) : null}
         {list.isOwnList ? (
           <NativeList accessibilityLabel="Settings">
-            <ControlRow title="Anyone with the link">
+            <NativeListRow
+              chevron
+              disabled={updateList.isPending}
+              onPress={() =>
+                promptForDescription(list.description, (description) =>
+                  updateList.mutate(
+                    { description: description || null },
+                    { onError: onUpdateError },
+                  ),
+                )
+              }
+              testID="list-edit-description"
+              title={list.description ? 'Edit description' : 'Add description'}
+            />
+            <ControlRow divider title="Anyone with the link">
               <Switch
                 accessibilityLabel="Anyone with the link can view"
                 disabled={updateList.isPending}

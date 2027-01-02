@@ -1,4 +1,5 @@
 import { NativeList } from '@ponti-studios/ui/native';
+import { useEffect, useMemo, useRef } from 'react';
 import { Alert, View } from 'react-native';
 
 import { useStyles } from '~/components/theme';
@@ -7,8 +8,27 @@ import { Button } from '~/components/ui/button';
 import { useAnswerInvite, useReceivedInvites } from '~/services/places/use-place-sharing';
 
 /** Lists other people want to share. Takes no space when there are none. */
-export function ReceivedInvites({ onJoined }: { onJoined: (listId: string) => void }) {
-  const { data: invites = [] } = useReceivedInvites();
+export function ReceivedInvites({
+  linkedToken,
+  onJoined,
+}: {
+  /** From an opened invite link, which may be spent or meant for another address. */
+  linkedToken?: string;
+  onJoined: (listId: string) => void;
+}) {
+  const { data, isFetchedAfterMount } = useReceivedInvites();
+  const invites = useMemo(() => data ?? [], [data]);
+  // Judged once, on arrival: answering the invite also takes it off this list.
+  const judged = useRef(false);
+  useEffect(() => {
+    if (linkedToken === undefined || !isFetchedAfterMount || judged.current) {
+      return;
+    }
+    judged.current = true;
+    if (!invites.some((invite) => invite.token === linkedToken)) {
+      Alert.alert('Invite not found', 'It was answered, taken back, or sent to another address.');
+    }
+  }, [invites, isFetchedAfterMount, linkedToken]);
   const answer = useAnswerInvite();
   const styles = useStyles((theme) => ({
     row: {

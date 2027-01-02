@@ -113,4 +113,26 @@ describe('useChatMessageListLifecycle', () => {
     });
     expect(announceForAccessibility).toHaveBeenCalledWith('New assistant message.');
   });
+
+  it('says nothing about history loaded before the messages on screen', () => {
+    const latest = message('latest', 'assistant');
+    const earlier = message('earlier', 'user');
+    const onNewUserMessage = vi.fn();
+    const { rerender } = renderHook(
+      ({ messages }: { messages: ChatMessageItem[] }) =>
+        useChatMessageListLifecycle({
+          displayMessages: messages,
+          earlierIds: new Set(['earlier']),
+          renderedMessages: messages,
+          isMessagesLoading: false,
+          showSearch: false,
+          hasSearchQuery: false,
+          onNewUserMessage,
+        }),
+      { initialProps: { messages: [latest] } },
+    );
+    rerender({ messages: [earlier, latest] });
+    expect(announceForAccessibility).not.toHaveBeenCalled();
+    expect(onNewUserMessage).not.toHaveBeenCalled();
+  });
 });

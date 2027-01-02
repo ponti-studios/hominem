@@ -62,6 +62,8 @@ export const queryKeys = {
     details: ['chats', 'detail'] as const,
     active: chatActive,
     messages: (chatId: string, limit = 50) => ['chats', 'messages', { chatId, limit }] as const,
+    /** Whether a chat has messages older than its latest page. */
+    hasEarlier: (chatId: string) => ['chats', 'has-earlier', chatId] as const,
     messageSearch: (chatId: string, query: string) =>
       ['chats', 'messages', 'search', { chatId, query }] as const,
     sources: (chatId: string) => ['chats', 'sources', chatId] as const,
@@ -92,6 +94,8 @@ export const queryKeys = {
   collections: {
     all: ['collections'] as const,
     detail: (id: string) => ['collections', id] as const,
+    pages: ['collections', 'pages'] as const,
+    membership: ['collections', 'membership'] as const,
   },
 
   collaborationInvites: {
@@ -124,6 +128,7 @@ export const queryKeys = {
       list: ['finance', 'accounts', 'list'] as const,
       full: ['finance', 'accounts', 'all'] as const,
       detail: (id: string) => ['finance', 'accounts', 'get', id] as const,
+      ledger: (id: string) => ['finance', 'accounts', 'ledger', id] as const,
     },
     categories: {
       all: ['finance', 'categories'] as const,
@@ -133,6 +138,10 @@ export const queryKeys = {
       options: ['finance', 'transactions', 'options'] as const,
       list: (options: FinanceTransactionListKeyOptions) =>
         ['finance', 'transactions', 'list', options] as const,
+      pages: ['finance', 'transactions', 'pages'] as const,
+      paged: (query: Record<string, unknown>) =>
+        ['finance', 'transactions', 'pages', query] as const,
+      detail: (id: string) => ['finance', 'transactions', 'get', id] as const,
       paletteSearch: (query: string) =>
         ['finance', 'transactions', 'palette-search', query] as const,
     },
@@ -156,6 +165,7 @@ export const queryKeys = {
         ['finance', 'analyze', 'spending-time-series', options] as const,
     },
     runway: {
+      forecast: ['finance', 'runway-forecast'] as const,
       settings: ['finance', 'runway-settings'] as const,
     },
     affordability: {
@@ -169,9 +179,44 @@ export const queryKeys = {
     list: ['places', 'list'] as const,
     lists: ['places', 'lists'] as const,
     detail: (id: string) => ['places', 'detail', id] as const,
+    /** Every visits query, so a change to one visit refreshes its place and the history. */
+    allVisits: ['places', 'visits'] as const,
+    visitHistory: ['places', 'visits', 'history'] as const,
     visits: (id: string) => ['places', 'visits', id] as const,
     receivedInvites: ['places', 'invites', 'received'] as const,
     listInvites: (listId: string) => ['places', 'invites', 'list', listId] as const,
+  },
+
+  career: {
+    all: ['career'] as const,
+    profile: ['career', 'profile'] as const,
+    socialLinks: ['career', 'social-links'] as const,
+    engagements: {
+      list: ['career', 'engagements', 'list'] as const,
+      detail: (id: string) => ['career', 'engagements', 'detail', id] as const,
+    },
+    projects: {
+      all: ['career', 'projects'] as const,
+      list: ['career', 'projects', 'list'] as const,
+      detail: (id: string) => ['career', 'projects', 'detail', id] as const,
+    },
+    skills: ['career', 'skills'] as const,
+    testimonials: ['career', 'testimonials'] as const,
+    education: ['career', 'education'] as const,
+    certifications: ['career', 'certifications'] as const,
+    applications: {
+      all: ['career', 'applications'] as const,
+      lists: ['career', 'applications', 'list'] as const,
+      list: (status: string | null) => ['career', 'applications', 'list', status] as const,
+      detail: (id: string) => ['career', 'applications', 'detail', id] as const,
+      notes: (id: string) => ['career', 'applications', 'notes', id] as const,
+      files: (id: string) => ['career', 'applications', 'files', id] as const,
+    },
+    resume: {
+      documents: ['career', 'resume', 'documents'] as const,
+      job: ['career', 'resume', 'job'] as const,
+      analysis: (jobId: string | null) => ['career', 'resume', 'analysis', jobId] as const,
+    },
   },
 
   telegram: {

@@ -1,48 +1,19 @@
-import { Alert } from 'react-native';
+import { promptForText } from '~/components/ui/prompts';
 
-function prompt(
-  title: string,
-  action: string,
-  onValue: (value: string) => void,
-  { keyboard, value }: { keyboard?: 'email-address'; value?: string } = {},
-) {
-  Alert.prompt(
-    title,
-    undefined,
-    [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: action,
-        onPress: (typed?: string) => {
-          const trimmed = typed?.trim();
-          if (trimmed) {
-            onValue(trimmed);
-          }
-        },
-      },
-    ],
-    'plain-text',
-    value,
-    keyboard,
-  );
-}
+export { confirmRemoval } from '~/components/ui/prompts';
 
 export const promptForListName = (onName: (name: string) => void) =>
-  prompt('New list', 'Create', onName);
+  promptForText('New list', 'Create', onName);
 
 export const promptForRename = (current: string, onName: (name: string) => void) =>
-  prompt('Rename list', 'Save', onName, { value: current });
+  promptForText('Rename list', 'Save', onName, { value: current });
 
 export const promptForInvitee = (onEmail: (email: string) => void) =>
-  prompt('Invite by email', 'Invite', onEmail, { keyboard: 'email-address' });
+  promptForText('Invite by email', 'Invite', onEmail, { keyboard: 'email-address' });
 
-export function confirmRemoval(
-  title: string,
-  onConfirm: () => void,
-  { action = 'Remove', message }: { action?: string; message?: string } = {},
-) {
-  Alert.alert(title, message, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: action, style: 'destructive', onPress: onConfirm },
-  ]);
-}
+/** Clearing the description is allowed, so unlike the others an empty answer is saved. */
+export const promptForDescription = (
+  current: string | null,
+  onDescription: (description: string) => void,
+) =>
+  promptForText('Description', 'Save', onDescription, { allowEmpty: true, value: current ?? '' });

@@ -9,6 +9,7 @@ import ReanimatedSwipeable, {
 import { fontFamilies, useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { Column } from '~/components/ui/layout';
+import { RowGroup, HeaderAction, Notice, AppScreen } from '~/components/ui/screen-kit';
 import {
   useHealthAppointments,
   useRemoveHealthAppointment,
@@ -22,7 +23,6 @@ import {
   slugify,
   visitDateBlock,
 } from './health-tools';
-import { HealthGroup, HealthHeaderAction, HealthNotice, HealthScreen } from './health-ui';
 
 function VisitRow({
   appointment,
@@ -155,7 +155,7 @@ export function AppointmentsScreen() {
   };
 
   return (
-    <HealthScreen
+    <AppScreen
       onRefresh={() => {
         void refetch();
       }}
@@ -165,7 +165,7 @@ export function AppointmentsScreen() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <HealthHeaderAction
+            <HeaderAction
               label="Add a visit"
               onPress={() => router.push(HEALTH_NEW_APPOINTMENT_ROUTE)}
               testID="health-appointment-new"
@@ -173,9 +173,9 @@ export function AppointmentsScreen() {
           ),
         }}
       />
-      {isError ? <HealthNotice>Couldn’t open visits. Pull down to retry.</HealthNotice> : null}
+      {isError ? <Notice>Couldn’t open visits. Pull down to retry.</Notice> : null}
 
-      <HealthGroup title={upcoming.length > 0 ? 'Upcoming' : undefined}>
+      <RowGroup title={upcoming.length > 0 ? 'Upcoming' : undefined}>
         {upcoming.map((appointment) => (
           <VisitRow
             appointment={appointment}
@@ -183,13 +183,13 @@ export function AppointmentsScreen() {
             onRemove={() => confirmRemove(appointment)}
           />
         ))}
-      </HealthGroup>
+      </RowGroup>
 
-      <HealthGroup title={past.length > 0 ? 'Past' : undefined}>
+      <RowGroup title={past.length > 0 ? 'Past' : undefined}>
         {past.map((appointment) => (
           <VisitRow appointment={appointment} key={appointment.id} past />
         ))}
-      </HealthGroup>
-    </HealthScreen>
+      </RowGroup>
+    </AppScreen>
   );
 }

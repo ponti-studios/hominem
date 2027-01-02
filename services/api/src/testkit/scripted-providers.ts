@@ -180,6 +180,27 @@ function scriptedTimeBlock(userText: string) {
   return block;
 }
 
+// Deterministic brain dump sorting (see apps/omiro/tests/argent/brain-dump.yaml): a sentence that
+// starts with "remember" becomes a note, any other a task.
+function scriptedBrainDump(userText: string) {
+  const dump = userText.slice(userText.indexOf('\n\n') + 2);
+  const sentences = dump
+    .split(/[.\n]/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+  const remembered = /^remember /i;
+  return {
+    tasks: sentences.filter((sentence) => !remembered.test(sentence)).map((title) => ({ title })),
+    notes: sentences
+      .filter((sentence) => remembered.test(sentence))
+      .map((sentence) => {
+        const title = sentence.replace(remembered, '');
+        return { title, content: title };
+      }),
+    question: null,
+  };
+}
+
 const responseFormatSchema = z.object({
   json_schema: z.object({ name: z.string().optional() }).optional(),
   jsonSchema: z.object({ name: z.string().optional() }).optional(),
@@ -338,10 +359,12 @@ function openRouterResponseBody(request: OpenRouterRequest) {
       ? JSON.stringify(scriptedTimeBlock(context.userText))
       : structuredName === 'task_command'
         ? JSON.stringify(scriptedTaskCommand(context.userText))
-        : JSON.stringify({
-            capabilities: ['collections'],
-            requiresLookup: /collection/i.test(context.userText),
-          })
+        : structuredName === 'brain_dump_extraction'
+          ? JSON.stringify(scriptedBrainDump(context.userText))
+          : JSON.stringify({
+              capabilities: ['collections'],
+              requiresLookup: /collection/i.test(context.userText),
+            })
     : content;
   const isInitialConfirmationRejection =
     /SCRIPT:CONFIRM_REJECT/i.test(context.userText) && !context.hasToolResult;
