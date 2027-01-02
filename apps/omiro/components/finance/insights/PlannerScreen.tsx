@@ -160,7 +160,7 @@ function AssumptionsSheet({
         />
         <InputRow
           keyboardType="decimal-pad"
-          label="Keep"
+          label="Reserve"
           onChangeText={(text) => {
             setReserveText(text);
             void plan.setReserve(Math.max(0, parseAmount(text) ?? 0));

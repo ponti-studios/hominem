@@ -1,0 +1,121 @@
+version: 2
+steps:
+  - run: sidebar-navigation.yaml
+  - tap:
+      id: new-chat-menu-button
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: side-drawer-finance
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: side-drawer-finance
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: finance-net-worth
+      timeoutMs: 15000
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: finance-pace-chart
+      timeoutMs: 15000
+  - echo: Plan a purchase and watch the lowest point answer it
+  - scroll-to:
+      target:
+        id: finance-open-planner
+  - await:
+      idle: true
+  - tap:
+      id: finance-open-planner
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: finance-plan-chart
+      timeoutMs: 15000
+  - await:
+      idle: true
+  - tap:
+      id: finance-plan-add
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: finance-plan-amount
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: finance-plan-amount
+  - tool: keyboard
+    args:
+      text: '450'
+      delayMs: 120
+  - tap:
+      id: finance-plan-name
+  - tool: keyboard
+    args:
+      text: Argent trip
+      delayMs: 120
+  - tool: await-ui-element
+    args:
+      condition: text
+      selector:
+        identifier: finance-plan-name
+      expectedText: Argent trip
+      timeoutMs: 5000
+  - tap:
+      id: finance-plan-save
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: finance-plan-amount
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - scroll-to:
+      target:
+        text: { matches: '^Argent trip, ' }
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Argent trip, ' }
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        identifier: finance-plan-delete
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      id: finance-plan-delete
+  - tool: await-ui-element
+    args:
+      condition: visible
+      selector:
+        text: Delete Argent trip?
+      timeoutMs: 10000
+  - await:
+      idle: true
+  - tap:
+      text: { matches: '^Delete$' }
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        identifier: finance-plan-delete
+      timeoutMs: 10000
+  - tool: await-ui-element
+    args:
+      condition: hidden
+      selector:
+        text: Argent trip
+      timeoutMs: 10000

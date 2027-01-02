@@ -6,6 +6,7 @@ import {
   NEW_CHAT_ROUTE,
   CHAT_ROUTE,
   FINANCE_ACCOUNTS_ROUTE,
+  FINANCE_TRANSACTIONS_ROUTE,
   NOTES_ROUTE,
   PLACES_ROUTE,
   SETTINGS_ROUTE,
@@ -13,6 +14,9 @@ import {
   getChatBlockRoute,
   getContentRoute,
   getFinanceAccountRoute,
+  getFinanceMonthRoute,
+  getFinancePlanItemRoute,
+  getFinanceTransactionRoute,
   getPlaceRoute,
   getTimeBlockRoute,
 } from '~/services/navigation/routes';
@@ -43,6 +47,14 @@ describe('protected routes', () => {
     );
     expect(getChatBlockRoute('//evil.example/accounts')).toBeNull();
     expect(getChatBlockRoute('https://evil.example/accounts')).toBeNull();
+  });
+
+  it('builds the Finance routes other screens link to', () => {
+    expect(FINANCE_TRANSACTIONS_ROUTE).toBe('/(protected)/finance/transactions');
+    expect(getFinanceTransactionRoute('tx 1')).toBe('/(protected)/finance/transactions/tx%201');
+    expect(getFinanceMonthRoute('2026-12')).toBe('/(protected)/finance/analytics/2026-12');
+    expect(getFinancePlanItemRoute()).toBe('/(protected)/finance/planner/item');
+    expect(getFinancePlanItemRoute('a b')).toBe('/(protected)/finance/planner/item?id=a%20b');
   });
 
   it('maps saved place links and leaves web-only Places pages inert', () => {

@@ -63,3 +63,51 @@ list_id="$(api "$API_URL/api/lists" | jq -r '[.[] | select(.name == "Rome trip")
 [[ -n "$list_id" ]] || list_id="$(api -X POST "$API_URL/api/lists" -d '{"name":"Rome trip"}' | jq -r '.id')"
 api -X POST "$API_URL/api/lists/$list_id/invites" -d "{\"invitedUserEmail\":\"$invitee\"}" >/dev/null
 echo 'seed: shared a list with the e2e user'
+
+# Finance insights. The API cannot create accounts or transactions outside MCP, so those rows go in
+# directly, and only into the end-to-end database. They are replaced on every run because the
+# screens are about this month and the last one.
+if [[ "${DATABASE_URL%%\?*}" == *_e2e ]]; then
+  psql "$DATABASE_URL" -q -v ON_ERROR_STOP=1 -v owner="${E2E_USER_ID:?}" <<'SQL' || { echo 'seed: could not add finance data' >&2; exit 1; }
+begin;
+insert into app.user_profiles (user_id, primary_currency) values (:'owner', 'USD') on conflict (user_id) do nothing;
+delete from app.tag_assignments using app.tags tag
+  where tag.id = tag_id and tag.owner_userid = :'owner' and tag.slug = 'insights-food';
+delete from app.finance_accounts where user_id = :'owner' and csv_import_key like 'e2e-insights-%';
+insert into app.finance_accounts (user_id, name, account_type, currency_code, csv_import_key) values
+  (:'owner', 'Insights Checking', 'checking', 'USD', 'e2e-insights-checking'),
+  (:'owner', 'Insights Card', 'credit_card', 'USD', 'e2e-insights-card');
+insert into app.finance_categories (user_id, name)
+  select :'owner', 'Insights Groceries'
+  where not exists (select 1 from app.finance_categories where user_id = :'owner' and name = 'Insights Groceries');
+insert into app.tags (owner_userid, name, slug, path) values (:'owner', 'Insights food', 'insights-food', 'insights_food')
+  on conflict do nothing;
+insert into app.finance_budgets (user_id, category_id, amount_cents, cadence)
+  select :'owner', id, 25000, 'monthly' from app.finance_categories where user_id = :'owner' and name = 'Insights Groceries'
+  on conflict do nothing;
+with months as (
+  select (date_trunc('month', current_date) - make_interval(months => back))::date as first from generate_series(0, 5) as back
+), rows (day, account, amount, merchant, recurring) as (
+  values (0, 'checking', 3200, 'Acme Payroll', false), (0, 'checking', -1450, 'Park Rent', true),
+         (3, 'card', -82.4, 'Green Grocer', false), (9, 'card', -46.15, 'Corner Cafe', false),
+         (17, 'card', -120, 'City Transit', true), (23, 'card', -64.9, 'Green Grocer', false)
+)
+insert into app.finance_transactions (user_id, account_id, category_id, amount, transaction_type, merchant_name, posted_on, recurring)
+  select :'owner', account.id, category.id, rows.amount, case when rows.amount < 0 then 'debit' else 'credit' end,
+         rows.merchant, months.first + rows.day, rows.recurring
+  from months cross join rows
+  join app.finance_accounts account on account.user_id = :'owner' and account.csv_import_key = 'e2e-insights-' || rows.account
+  left join app.finance_categories category on category.user_id = :'owner' and category.name = 'Insights Groceries'
+    and rows.merchant = 'Green Grocer'
+  where months.first + rows.day <= current_date;
+insert into app.tag_assignments (tag_id, entity_id, entity_table)
+  select tag.id, entry.id, 'app.finance_transactions'::regclass
+  from app.finance_transactions entry
+  join app.finance_accounts account on account.id = entry.account_id and account.csv_import_key like 'e2e-insights-%'
+  join app.tags tag on tag.owner_userid = :'owner' and tag.slug = 'insights-food'
+  where entry.user_id = :'owner' and entry.merchant_name in ('Green Grocer', 'Corner Cafe');
+commit;
+SQL
+  api -X POST "$API_URL/api/finance/runway/settings/currency" -d '{"currencyCode":"USD"}' >/dev/null
+  echo 'seed: added finance accounts and six months of transactions'
+fi

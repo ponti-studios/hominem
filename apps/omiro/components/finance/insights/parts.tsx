@@ -48,6 +48,7 @@ export function Figure({
       gap={2}
       paddingHorizontal={6}
       paddingTop={2}
+      testID={testID}
     >
       <AppText tone="mutedForeground" variant="subhead">
         {label}
@@ -57,7 +58,6 @@ export function Figure({
         minimumFontScale={0.6}
         numberOfLines={1}
         style={styles.value}
-        testID={testID}
         tone={tone}
         variant="balance"
       >

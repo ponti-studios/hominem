@@ -36,7 +36,14 @@ function PaceFigure({
   const { mutedForeground, primary } = useAppTheme().colors;
   const value = amount === null ? '—' : formatFinanceMoney(amount, currency);
   return (
-    <Column accessible accessibilityLabel={`${label}, ${value}`} fill gap={2} minWidth={0}>
+    <Column
+      accessible
+      accessibilityLabel={`${label}, ${value}`}
+      fill
+      gap={2}
+      minWidth={0}
+      testID={testID}
+    >
       <Row align="center" gap={6}>
         <Svg height={2} width={16}>
           <Line
@@ -57,7 +64,6 @@ function PaceFigure({
         adjustsFontSizeToFit
         numberOfLines={1}
         numeric
-        testID={testID}
         tone={dashed ? 'mutedForeground' : 'foreground'}
         variant="title2"
       >
