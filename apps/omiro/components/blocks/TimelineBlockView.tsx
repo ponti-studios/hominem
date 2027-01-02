@@ -5,6 +5,7 @@ import { useStyles } from '~/components/theme';
 import { AppText } from '~/components/ui/app-text';
 import { Row, Column } from '~/components/ui/layout';
 import { Surface } from '~/components/ui/surface';
+import t from '~/translations';
 
 /** A rail of items in order: dots for dated ones, numbers for steps. */
 export function TimelineBlockView({ block }: { block: TimelineBlock }) {
@@ -47,7 +48,7 @@ export function TimelineBlockView({ block }: { block: TimelineBlock }) {
             {entry.time ? (
               <View style={styles.dot} />
             ) : (
-              <AppText variant="headline" tone="primary">
+              <AppText numeric variant="headline" tone="primary">
                 {index + 1}
               </AppText>
             )}
@@ -69,7 +70,9 @@ export function TimelineBlockView({ block }: { block: TimelineBlock }) {
         </Row>
       ))}
       {hidden > 0 ? (
-        <AppText variant="footnote" tone="mutedForeground">{`${hidden} more not shown`}</AppText>
+        <AppText variant="footnote" tone="mutedForeground">
+          {t.blocks.notShown(hidden)}
+        </AppText>
       ) : null}
     </Surface>
   );

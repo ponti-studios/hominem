@@ -9,7 +9,7 @@ import { AppText } from '~/components/ui/app-text';
 import { getChatBlockRoute } from '~/services/navigation/routes';
 import t from '~/translations';
 
-import { formatBlockDay, formatBlockValue } from './format';
+import { formatBlockDay, formatBlockValue, isFigure } from './format';
 
 const COLLAPSED_ROWS = 5;
 // Past this text size an amount beside a name squeezes the name to a few letters a line.
@@ -68,7 +68,7 @@ export function ListBlockView({ block }: { block: ListBlock }) {
           </AppText>
         </View>
         {total ? (
-          <AppText numeric variant="headline">
+          <AppText numeric={isFigure(total)} variant="headline">
             {formatBlockValue(total)}
           </AppText>
         ) : null}
@@ -108,8 +108,8 @@ export function ListBlockView({ block }: { block: ListBlock }) {
                 testID={`block-row-${row.id}`}
                 title={row.title}
                 trailing={
-                  value ? (
-                    <AppText numeric variant="body">
+                  row.value ? (
+                    <AppText numeric={isFigure(row.value)} variant="body">
                       {value}
                     </AppText>
                   ) : undefined

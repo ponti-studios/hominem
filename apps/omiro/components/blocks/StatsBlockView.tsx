@@ -5,7 +5,7 @@ import { AppText } from '~/components/ui/app-text';
 import { Row } from '~/components/ui/layout';
 import { Surface } from '~/components/ui/surface';
 
-import { formatBlockValue } from './format';
+import { formatBlockValue, isFigure } from './format';
 
 /** One figure per line, so a long amount never gets squeezed at any text size. */
 export function StatsBlockView({ block }: { block: StatsBlock }) {
@@ -41,10 +41,12 @@ export function StatsBlockView({ block }: { block: StatsBlock }) {
             key={index}
             testID={`block-fact-${index}`}
           >
-            <AppText variant="body" tone="mutedForeground">
+            <AppText flexShrink={1} variant="body" tone="mutedForeground">
               {fact.label}
             </AppText>
-            <AppText variant="headline">{value}</AppText>
+            <AppText flexShrink={1} numeric={isFigure(fact.value)} variant="headline">
+              {value}
+            </AppText>
           </Row>
         );
       })}

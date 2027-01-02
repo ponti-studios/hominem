@@ -1,8 +1,23 @@
-import type { BlockValue } from '@hominem/chat';
+import type { BlockValue, ChartUnit } from '@hominem/chat';
 import { formatCurrency } from '@hominem/utils';
 
 export function formatBlockValue(value: BlockValue): string {
   return value.kind === 'money' ? formatCurrency(value.amount, value.currency) : value.text;
+}
+
+/** A number, perhaps with a short unit, takes the numeric face. Words, names and dates do not. */
+export function isFigure(value: BlockValue): boolean {
+  return value.kind === 'money' || /^[^\p{L}]*\d[^\p{L}]*\p{L}{0,4}$/u.test(value.text);
+}
+
+const pointFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+
+export function formatPoint(value: number, unit: ChartUnit): string {
+  if (unit.kind === 'money') {
+    return formatCurrency(value, unit.currency);
+  }
+  const amount = pointFormat.format(value);
+  return unit.suffix ? `${amount} ${unit.suffix}` : amount;
 }
 
 const dayFormat = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short' });
