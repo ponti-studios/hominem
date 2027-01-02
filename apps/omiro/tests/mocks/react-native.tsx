@@ -10,7 +10,7 @@ export const LAYOUT_WIDTH = 310;
 interface BoxProps {
   accessibilityLabel?: string;
   accessibilityValue?: { text: string };
-  children?: ReactNode | ((state: { pressed: boolean }) => ReactNode);
+  children?: ReactNode;
   onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
   onBlur?: () => void;
   onFocus?: () => void;
@@ -44,12 +44,13 @@ const Box = ({
         })
       }
     >
-      {typeof children === 'function' ? children({ pressed: false }) : children}
+      {children}
     </div>
   );
 };
 
-interface PressableProps extends BoxProps {
+interface PressableProps extends Omit<BoxProps, 'children'> {
+  children?: ReactNode | ((state: { pressed: boolean }) => ReactNode);
   accessibilityState?: { checked?: boolean; expanded?: boolean; selected?: boolean };
   disabled?: boolean;
   label?: string;
