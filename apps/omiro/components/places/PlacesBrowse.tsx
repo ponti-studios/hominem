@@ -1,4 +1,3 @@
-import type { PlaceListsOutput } from '@hominem/rpc/types';
 import { NativeList, NativeListRow } from '@ponti-studios/ui/native';
 import { ActivityIndicator, Keyboard, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +10,7 @@ import { FadeScrollRow } from '~/components/ui/fade-scroll-row';
 import AppIcon from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
 import { TextField } from '~/components/ui/text-field';
+import type { PlaceLists } from '~/services/places/places-schema';
 
 import { formatRating } from './places-format';
 import type { MapPlace } from './places-model';
@@ -23,7 +23,7 @@ interface PlacesBrowseProps {
   isSearchError: boolean;
   isSearching: boolean;
   listId: string | null;
-  lists: PlaceListsOutput;
+  lists: PlaceLists;
   onCreateList: () => void;
   onOpen: (place: MapPlace) => void;
   onQueryChange: (query: string) => void;

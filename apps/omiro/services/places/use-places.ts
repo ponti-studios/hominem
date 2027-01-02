@@ -3,25 +3,32 @@ import type {
   LogVisitInput,
   PlaceCreateInput,
   PlaceDetailOutput,
-  PlaceListsOutput,
   PlacesListOutput,
   PlaceVisitsOutput,
 } from '@hominem/rpc/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import {
+  placeListsSchema,
+  placeSchema,
+  placesSchema,
+  placeVisitsSchema,
+  type PlaceLists,
+} from './places-schema';
+
 export function usePlaces() {
   const client = useApiClient();
   return useQuery<PlacesListOutput>({
     queryKey: queryKeys.places.list,
-    queryFn: async () => (await client.api.places.$get()).json(),
+    queryFn: async () => placesSchema.parse(await (await client.api.places.$get()).json()),
   });
 }
 
 export function usePlaceLists() {
   const client = useApiClient();
-  return useQuery<PlaceListsOutput>({
+  return useQuery<PlaceLists>({
     queryKey: queryKeys.places.lists,
-    queryFn: async () => (await client.api.lists.$get()).json(),
+    queryFn: async () => placeListsSchema.parse(await (await client.api.lists.$get()).json()),
   });
 }
 
@@ -34,7 +41,8 @@ export function usePlace(id: string | undefined) {
       if (!id) {
         throw new Error('Place id is required');
       }
-      return (await client.api.places[':id'].$get({ param: { id } })).json();
+      const response = await client.api.places[':id'].$get({ param: { id } });
+      return placeSchema.parse(await response.json());
     },
   });
 }
@@ -48,7 +56,8 @@ export function usePlaceVisits(id: string | undefined) {
       if (!id) {
         throw new Error('Place id is required');
       }
-      return (await client.api.places[':id'].visits.$get({ param: { id } })).json();
+      const response = await client.api.places[':id'].visits.$get({ param: { id } });
+      return placeVisitsSchema.parse(await response.json());
     },
   });
 }
@@ -58,7 +67,7 @@ export function useSavePlace() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: PlaceCreateInput) =>
-      (await client.api.places.$post({ json: input })).json(),
+      placeSchema.parse(await (await client.api.places.$post({ json: input })).json()),
     onSuccess: (place) => {
       queryClient.setQueryData<PlaceDetailOutput>(queryKeys.places.detail(place.id), place);
       return queryClient.invalidateQueries({ queryKey: queryKeys.places.list });
@@ -70,8 +79,9 @@ export function useDeletePlace() {
   const client = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) =>
-      (await client.api.places[':id'].$delete({ param: { id } })).json(),
+    mutationFn: async (id: string) => {
+      await client.api.places[':id'].$delete({ param: { id } });
+    },
     // Not awaited: waiting for the lists would unmount the open card before its own callback
     // could close it.
     onSuccess: (_, id) => {
@@ -112,7 +122,9 @@ export function useCreatePlaceList() {
   const client = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (name: string) => (await client.api.lists.$post({ json: { name } })).json(),
+    mutationFn: async (name: string) => {
+      await client.api.lists.$post({ json: { name } });
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.places.lists }),
   });
 }
@@ -121,8 +133,9 @@ export function useLogVisit(placeId: string) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: LogVisitInput) =>
-      (await client.api.places[':id'].visits.$post({ param: { id: placeId }, json: input })).json(),
+    mutationFn: async (input: LogVisitInput) => {
+      await client.api.places[':id'].visits.$post({ param: { id: placeId }, json: input });
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.places.visits(placeId) }),
   });
 }

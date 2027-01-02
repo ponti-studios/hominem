@@ -1,7 +1,8 @@
-import type { PlaceCreateInput, PlaceDetailOutput, PlaceListPlace } from '@hominem/rpc/types';
+import type { PlaceCreateInput, PlaceDetailOutput } from '@hominem/rpc/types';
 
 import type { MapCoordinate } from '~/modules/omiro-maps';
 import type { AppleMapPlace } from '~/services/location/apple-maps';
+import type { PlaceListItem } from '~/services/places/places-schema';
 
 /** One place on the map or in the sheet, whether it is saved or only found by search. */
 export interface MapPlace {
@@ -39,7 +40,7 @@ export function categoryLabel(raw: string | null | undefined): string | null {
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : null;
 }
 
-export function fromSaved(place: PlaceDetailOutput | PlaceListPlace): MapPlace {
+export function fromSaved(place: PlaceDetailOutput | PlaceListItem): MapPlace {
   const id = 'placeId' in place ? place.placeId : place.id;
   return {
     id,

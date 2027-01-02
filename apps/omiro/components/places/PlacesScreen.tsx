@@ -19,6 +19,7 @@ import {
   type MapRegion,
   type PlacesMapRef,
 } from '~/modules/omiro-maps';
+import { useAuth } from '~/services/auth/auth-provider';
 import { NEW_CHAT_ROUTE } from '~/services/navigation/routes';
 import { usePlaceSearch } from '~/services/places/use-place-search';
 import {
@@ -82,6 +83,7 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
   const drawerOpen = useSideDrawerOpen();
   const { top } = useSafeAreaInsets();
   const { colors } = useAppTheme();
+  const { currentUser } = useAuth();
   const styles = useStyles((theme) => ({
     screen: { backgroundColor: theme.colors.background, flex: 1 },
     controls: {
@@ -126,17 +128,24 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
   }, [lists, mine]);
   const list = lists.find((candidate) => candidate.id === listId);
   const searching = query.trim().length > 0;
-  const shown = useMemo(() => {
-    if (searching) {
-      return known.filter((place) => matchesQuery(place, query));
+  // Apple knows more about a place than the saved text does, so its match for a saved place shows
+  // that saved record, whether or not the words typed appear in it.
+  const { found, shown } = useMemo(() => {
+    if (!searching) {
+      return { found: [], shown: list ? list.places.map(fromSaved) : mine };
     }
-    return list ? list.places.map(fromSaved) : mine;
-  }, [known, list, mine, query, searching]);
-  const found = useMemo(
-    () =>
-      searching ? search.results.map(fromApple).filter((place) => !findSaved(place, known)) : [],
-    [known, search.results, searching],
-  );
+    const saved = new Set(known.filter((place) => matchesQuery(place, query)));
+    const unsaved: MapPlace[] = [];
+    for (const result of search.results.map(fromApple)) {
+      const match = findSaved(result, known);
+      if (match) {
+        saved.add(match);
+      } else {
+        unsaved.push(result);
+      }
+    }
+    return { found: unsaved, shown: [...saved] };
+  }, [known, list, mine, query, search.results, searching]);
 
   const selected = selection
     ? (known.find((place) => place.id === selection.id) ??
@@ -256,7 +265,11 @@ export function PlacesScreen({ initialPlaceId }: { initialPlaceId?: string }) {
       <PlacesSheet onStopChange={setStop} stop={stop} visible={isFocused && !drawerOpen}>
         {selection && selected ? (
           <PlaceCard
-            canEdit={mine.some((place) => place.id === selected.id)}
+            // The list stops at 200 places, so an older one of yours is recognised by its owner.
+            canEdit={
+              mine.some((place) => place.id === selected.id) ||
+              (detail.data !== undefined && detail.data.userId === currentUser?.id)
+            }
             detail={detail.data}
             distance={distanceTo(selected)}
             key={selected.id}

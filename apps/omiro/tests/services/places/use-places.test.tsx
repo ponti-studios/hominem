@@ -1,72 +1,71 @@
 // @vitest-environment jsdom
-import { act, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { HonoProvider } from '@hominem/rpc/react';
+import { QueryClient } from '@tanstack/react-query';
+import { act, cleanup, waitFor } from '@testing-library/react';
+import { http } from 'msw';
+import type { ReactNode } from 'react';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useDeletePlace, usePlace, usePlaces, usePlaceVisits } from '~/services/places/use-places';
+
+import { boroughMarket } from '../../fixtures/places';
+import { API, get, placesHandlers, requests, server } from '../../mocks/places-api';
 import { renderHookWithQueryClient } from '../../utils/render-hook';
 
-const mocks = vi.hoisted(() => ({
-  get: vi.fn(),
-  list: vi.fn(),
-  remove: vi.fn(),
-  visits: vi.fn(),
-}));
+// The provider brings its own query client, so it is given one that does not retry.
+function render<T>(hook: () => T) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <HonoProvider config={{ baseUrl: API }} queryClient={queryClient}>
+      {children}
+    </HonoProvider>
+  );
+  return renderHookWithQueryClient(hook, { queryClient, wrapper });
+}
 
-vi.mock('@hominem/rpc/react', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@hominem/rpc/react')>()),
-  useApiClient: () => ({
-    api: {
-      places: {
-        $get: mocks.list,
-        ':id': { $delete: mocks.remove, $get: mocks.get, visits: { $get: mocks.visits } },
-      },
-    },
-  }),
-}));
-
-const { useDeletePlace, usePlace, usePlaces, usePlaceVisits } =
-  await import('~/services/places/use-places');
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeEach(() => {
+  requests.length = 0;
+  server.use(...placesHandlers);
+});
+afterEach(() => {
+  cleanup();
+  server.resetHandlers();
+});
+afterAll(() => server.close());
 
 describe('places queries', () => {
-  beforeEach(() => {
-    vi.resetAllMocks();
+  it('loads the saved places, one place and its visits', async () => {
+    const list = render(() => usePlaces());
+    const place = render(() => usePlace(boroughMarket.id));
+    const visits = render(() => usePlaceVisits(boroughMarket.id));
+    await waitFor(() => expect(list.result.current.data).toEqual([boroughMarket]));
+    await waitFor(() => expect(place.result.current.data).toEqual(boroughMarket));
+    await waitFor(() => expect(visits.result.current.data).toEqual([]));
   });
 
-  it('loads the saved places', async () => {
-    mocks.list.mockResolvedValueOnce({ json: async () => [{ id: 'place-1' }] });
-    const { result } = renderHookWithQueryClient(() => usePlaces());
-    await waitFor(() => expect(result.current.data).toEqual([{ id: 'place-1' }]));
-  });
-
-  it('loads one place and its visits by id', async () => {
-    mocks.get.mockResolvedValueOnce({ json: async () => ({ id: 'place-1' }) });
-    mocks.visits.mockResolvedValueOnce({ json: async () => [{ id: 'visit-1' }] });
-    const place = renderHookWithQueryClient(() => usePlace('place-1'));
-    const visits = renderHookWithQueryClient(() => usePlaceVisits('place-1'));
-    await waitFor(() => expect(place.result.current.data).toEqual({ id: 'place-1' }));
-    await waitFor(() => expect(visits.result.current.data).toEqual([{ id: 'visit-1' }]));
-    expect(mocks.get).toHaveBeenCalledWith({ param: { id: 'place-1' } });
-    expect(mocks.visits).toHaveBeenCalledWith({ param: { id: 'place-1' } });
+  it('turns a malformed or failed response into an error', async () => {
+    server.use(get('/api/places', { places: [] }), get('/api/places/missing', {}, 404));
+    const list = render(() => usePlaces());
+    const place = render(() => usePlace('missing'));
+    await waitFor(() => expect(list.result.current.isError).toBe(true));
+    await waitFor(() => expect(place.result.current.isError).toBe(true));
+    expect(list.result.current.data).toBeUndefined();
   });
 
   it('stays idle without an id', () => {
-    renderHookWithQueryClient(() => usePlace(undefined));
-    renderHookWithQueryClient(() => usePlaceVisits(undefined));
-    expect(mocks.get).not.toHaveBeenCalled();
-    expect(mocks.visits).not.toHaveBeenCalled();
+    render(() => usePlace(undefined));
+    render(() => usePlaceVisits(undefined));
+    expect(requests).toEqual([]);
   });
 
   it('finishes a delete without waiting for the list, so the open card can close first', async () => {
-    mocks.list.mockResolvedValueOnce({ json: async () => [{ id: 'place-1' }] });
-    mocks.list.mockReturnValue(new Promise(() => {}));
-    mocks.remove.mockResolvedValueOnce({ json: async () => ({ success: true }) });
-    const { result } = renderHookWithQueryClient(() => ({
-      list: usePlaces(),
-      remove: useDeletePlace(),
-    }));
+    const { result } = render(() => ({ list: usePlaces(), remove: useDeletePlace() }));
     await waitFor(() => expect(result.current.list.isSuccess).toBe(true));
+    // The refetch never answers.
+    server.use(http.get(`${API}/api/places`, () => new Promise<never>(() => {})));
     const onSuccess = vi.fn();
-    act(() => result.current.remove.mutate('place-1', { onSuccess }));
+    act(() => result.current.remove.mutate(boroughMarket.id, { onSuccess }));
     await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
-    expect(mocks.list).toHaveBeenCalledTimes(2);
   });
 });

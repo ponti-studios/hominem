@@ -1,4 +1,4 @@
-import type { PlaceDetailOutput, PlaceListsOutput } from '@hominem/rpc/types';
+import type { PlaceDetailOutput } from '@hominem/rpc/types';
 import { NativeList, NativeListRow } from '@ponti-studios/ui/native';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
@@ -13,6 +13,7 @@ import AppIcon, { type IconName } from '~/components/ui/icon';
 import { IconButton } from '~/components/ui/icon-button';
 import { PressableScale } from '~/components/ui/pressable-scale';
 import { LookAround, type MapCoordinate } from '~/modules/omiro-maps';
+import type { PlaceLists } from '~/services/places/places-schema';
 import { useDeletePlace, useSavePlace, useSetPlaceInList } from '~/services/places/use-places';
 
 import { formatRating, phoneUrl, placePhotoUrl, webUrl } from './places-format';
@@ -134,7 +135,7 @@ interface PlaceCardProps {
   canEdit: boolean;
   detail: PlaceDetailOutput | undefined;
   distance: string | null;
-  lists: PlaceListsOutput;
+  lists: PlaceLists;
   onAsk: () => void;
   onClose: () => void;
   onCreateList: () => void;
