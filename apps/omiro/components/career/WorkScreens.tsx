@@ -15,6 +15,7 @@ import {
   InputRow,
   RowGroup,
 } from '~/components/ui/screen-kit';
+import { usePullToRefresh } from '~/hooks/use-pull-to-refresh';
 import {
   useCareerEngagement,
   useCareerEngagements,
@@ -45,7 +46,6 @@ import {
   PeriodRows,
   Prose,
   useDraft,
-  usePullRefresh,
   WithRecord,
 } from './career-kit';
 import { CareerList } from './CareerList';
@@ -92,7 +92,7 @@ function WorkDetail({
   refetch: () => Promise<unknown>;
 }) {
   const router = useRouter();
-  const { onRefresh, refreshing } = usePullRefresh(refetch);
+  const { onRefresh, refreshing } = usePullToRefresh(refetch);
   const pay = formatPay(engagement);
   const { address, contactName, contactPhone, location, source, url } = engagement;
   return (

@@ -41,6 +41,8 @@ export const CAREER_WORK_ROUTE = '/(protected)/career/work';
 export const CAREER_PROJECTS_ROUTE = '/(protected)/career/projects';
 export const CAREER_SKILLS_ROUTE = '/(protected)/career/skills';
 export const CAREER_TESTIMONIALS_ROUTE = '/(protected)/career/testimonials';
+export const CAREER_NEW_APPLICATION_ROUTE = '/(protected)/career/applications/new';
+export const CAREER_RESUME_ROUTE = '/(protected)/career/resume';
 
 export function getHealthSymptomRoute(id: string) {
   return `/(protected)/health/symptoms/${encodeURIComponent(id)}`;
@@ -70,6 +72,11 @@ const CAREER_EDITORS = {
 /** With an id the editor changes that record; without one it makes a new one. */
 export function getCareerEditorRoute(editor: keyof typeof CAREER_EDITORS, id?: string) {
   return id ? `${CAREER_EDITORS[editor]}?id=${encodeURIComponent(id)}` : CAREER_EDITORS[editor];
+}
+
+export function getCareerApplicationRoute(id: string, screen?: 'edit' | 'resume') {
+  const route = `/(protected)/career/applications/${encodeURIComponent(id)}`;
+  return screen ? `${route}/${screen}` : route;
 }
 
 export function getPlaceRoute(id: string) {

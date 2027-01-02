@@ -10,6 +10,7 @@ const app = new Hono()
   .use('*', requestBodyLimit())
   .post('/anything', async (c) => c.text(String((await c.req.text()).length)))
   .post('/api/files', async (c) => c.text(String((await c.req.text()).length)))
+  .post('/api/career/*', async (c) => c.text(String((await c.req.text()).length)))
   .post('/api/voice/transcribe', async (c) => c.text(String((await c.req.text()).length)));
 
 const post = (path: string, size: number) =>
@@ -27,6 +28,14 @@ describe('request body limit', () => {
   it('allows bigger bodies on the file upload route', async () => {
     expect((await post('/api/files', 2 * 1024 * 1024)).status).toBe(200);
   });
+
+  it.each(['documents', 'profile/image', 'resume/analyze', 'resume/convert'])(
+    'allows bigger bodies on career/%s and nowhere else in career',
+    async (route) => {
+      expect((await post(`/api/career/${route}`, 2 * 1024 * 1024)).status).toBe(200);
+      expect((await post('/api/career/applications/create', 2 * 1024 * 1024)).status).toBe(413);
+    },
+  );
 
   it('allows voice clips over 1 MB on the transcription route', async () => {
     expect((await post('/api/voice/transcribe', 2 * 1024 * 1024)).status).toBe(200);

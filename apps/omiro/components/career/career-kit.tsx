@@ -20,18 +20,6 @@ import {
   ScreenStatus,
 } from '~/components/ui/screen-kit';
 
-/** The pull-to-refresh spinner belongs to a pull, not to the quiet refresh after every save. */
-export function usePullRefresh(refetch: () => Promise<unknown>) {
-  const [refreshing, setRefreshing] = useState(false);
-  return {
-    onRefresh: () => {
-      setRefreshing(true);
-      void refetch().finally(() => setRefreshing(false));
-    },
-    refreshing,
-  };
-}
-
 /** A row that shows one value and edits it when tapped. */
 export function ValueRow({
   label,

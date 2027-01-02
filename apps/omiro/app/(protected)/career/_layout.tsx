@@ -39,6 +39,12 @@ export default function CareerLayout() {
       <Stack.Screen name="skills/edit" options={{ title: 'Skill' }} />
       <Stack.Screen name="testimonials/index" options={{ title: 'Testimonials' }} />
       <Stack.Screen name="testimonials/edit" options={{ title: 'Testimonial' }} />
+      <Stack.Screen name="applications/index" options={{ title: 'Applications' }} />
+      <Stack.Screen name="applications/new" options={{ title: 'New application' }} />
+      <Stack.Screen name="applications/[id]/index" options={{ title: '' }} />
+      <Stack.Screen name="applications/[id]/edit" options={{ title: 'Edit' }} />
+      <Stack.Screen name="applications/[id]/resume" options={{ title: 'Résumé' }} />
+      <Stack.Screen name="resume" options={{ title: 'Import résumé' }} />
     </Stack>
   );
 }

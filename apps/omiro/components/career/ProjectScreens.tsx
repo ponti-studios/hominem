@@ -18,6 +18,7 @@ import {
   InputRow,
   RowGroup,
 } from '~/components/ui/screen-kit';
+import { usePullToRefresh } from '~/hooks/use-pull-to-refresh';
 import {
   useCareerEngagements,
   useCareerProject,
@@ -41,15 +42,7 @@ import {
   projectSubtitle,
   toWebAddress,
 } from './career-format';
-import {
-  EditorScreen,
-  LinkRow,
-  PeriodRows,
-  Prose,
-  useDraft,
-  usePullRefresh,
-  WithRecord,
-} from './career-kit';
+import { EditorScreen, LinkRow, PeriodRows, Prose, useDraft, WithRecord } from './career-kit';
 import { CareerList } from './CareerList';
 
 export function ProjectListScreen() {
@@ -99,7 +92,7 @@ function ProjectDetail({
 }) {
   const router = useRouter();
   const save = useSaveCareerProject();
-  const { onRefresh, refreshing } = usePullRefresh(refetch);
+  const { onRefresh, refreshing } = usePullToRefresh(refetch);
   const { description, engagements, githubUrl, liveUrl, technologies } = project;
   return (
     <AppScreen onRefresh={onRefresh} refreshing={refreshing} testID="career-project-detail">

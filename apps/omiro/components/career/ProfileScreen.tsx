@@ -24,6 +24,7 @@ import {
   ScreenStatus,
 } from '~/components/ui/screen-kit';
 import { WEB_BASE_URL } from '~/constants';
+import { usePullToRefresh } from '~/hooks/use-pull-to-refresh';
 import {
   useCareerCertifications,
   useCareerEducation,
@@ -45,14 +46,7 @@ import {
   toSlug,
   toSocialValue,
 } from './career-format';
-import {
-  EditorScreen,
-  LinkRow,
-  useDraft,
-  usePullRefresh,
-  ValueRow,
-  WithRecord,
-} from './career-kit';
+import { EditorScreen, LinkRow, useDraft, ValueRow, WithRecord } from './career-kit';
 import { alertWithRetry, promptForText } from './prompts';
 
 const PHOTO_SIZE = 96;
@@ -490,7 +484,7 @@ export function ProfileScreen() {
   const links = useCareerSocialLinks();
   const education = useCareerEducation();
   const certifications = useCareerCertifications();
-  const { onRefresh, refreshing } = usePullRefresh(() =>
+  const { onRefresh, refreshing } = usePullToRefresh(() =>
     Promise.all([profile, links, education, certifications].map((query) => query.refetch())),
   );
   return (

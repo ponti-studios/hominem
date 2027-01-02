@@ -292,6 +292,12 @@ export const careerApplicationDetailSchema = z.object({
       resumeUrl: z.string().nullable(),
       coverLetterUrl: z.string().nullable(),
       jobPostingUrl: z.string().nullable(),
+      externalId: z.string().nullable(),
+      postedAt: z.string().nullable(),
+      postingText: z.string().nullable(),
+      salaryMin: z.number().nullable(),
+      salaryMax: z.number().nullable(),
+      salaryCurrency: z.string().nullable(),
       salaryExpectation: z.number().nullable(),
       notes: z.string().nullable(),
       stages: z.array(
@@ -752,6 +758,11 @@ export const careerWorklogUpdateOutputSchema = z.object({
 // -- Application notes --
 
 export const careerApplicationNoteCreateSchema = z.object({
+  content: z.string().min(1),
+});
+
+export const careerApplicationNoteUpdateSchema = z.object({
+  id: z.string().uuid(),
   content: z.string().min(1),
 });
 

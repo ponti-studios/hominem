@@ -12,6 +12,7 @@ import {
   RowGroup,
   ScreenStatus,
 } from '~/components/ui/screen-kit';
+import { usePullToRefresh } from '~/hooks/use-pull-to-refresh';
 import { useAuth } from '~/services/auth/auth-provider';
 import { useCareerProfile, useUpdateCareerProfile } from '~/services/career/use-career-profile';
 import { useCareerSkills, useCareerTestimonials } from '~/services/career/use-career-skills';
@@ -20,13 +21,14 @@ import {
   CAREER_APPLICATIONS_ROUTE,
   CAREER_PROFILE_ROUTE,
   CAREER_PROJECTS_ROUTE,
+  CAREER_RESUME_ROUTE,
   CAREER_SKILLS_ROUTE,
   CAREER_TESTIMONIALS_ROUTE,
   CAREER_WORK_ROUTE,
 } from '~/services/navigation/routes';
 
 import { orNull, splitName } from './career-format';
-import { useDraft, usePullRefresh } from './career-kit';
+import { useDraft } from './career-kit';
 
 /** Shown in place of the headline until there is a profile. The rest of Career works without one. */
 function StartProfile() {
@@ -138,7 +140,7 @@ export function CareerScreen() {
   const projects = useCareerProjects();
   const skills = useCareerSkills();
   const testimonials = useCareerTestimonials();
-  const { onRefresh, refreshing } = usePullRefresh(() =>
+  const { onRefresh, refreshing } = usePullToRefresh(() =>
     Promise.all(
       [profile, engagements, projects, skills, testimonials].map((query) => query.refetch()),
     ),
@@ -176,6 +178,13 @@ export function CareerScreen() {
           onPress={() => router.push(CAREER_APPLICATIONS_ROUTE)}
           testID="career-open-applications"
           title="Applications"
+          trailingIcon="chevron"
+        />
+        <GroupRow
+          leading="doc.text"
+          onPress={() => router.push(CAREER_RESUME_ROUTE)}
+          testID="career-open-resume"
+          title="Import résumé"
           trailingIcon="chevron"
         />
       </RowGroup>

@@ -1,6 +1,8 @@
 import { documentStorageService, type FileObject } from '@hominem/storage';
 import { logger } from '@hominem/telemetry';
 
+import { signFileUrl } from './file-urls';
+
 const UUID_PREFIX = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:-|\.|$)/i;
 
 export interface CareerDocument {
@@ -46,6 +48,22 @@ export async function listCareerDocuments(ownerUserId: string): Promise<CareerDo
     });
     return [];
   }
+}
+
+/**
+ * A short-lived link to a stored document. Callers save file URLs as free text, so only a key under
+ * this owner's own documents is ever signed; any other URL is returned as it was saved.
+ */
+export async function signCareerDocumentUrl(
+  ownerUserId: string,
+  file: { fileName: string; fileType: string | null; fileUrl: string },
+): Promise<string> {
+  const key = documentStorageService.keyFromStoredUrl(file.fileUrl);
+  if (!key || !documentStorageService.isOwnedFilePath(ownerUserId, key)) return file.fileUrl;
+  return signFileUrl(file.fileUrl, {
+    originalName: file.fileName,
+    ...(file.fileType ? { mimetype: file.fileType } : {}),
+  });
 }
 
 export async function deleteCareerDocument(ownerUserId: string, fileId: string) {

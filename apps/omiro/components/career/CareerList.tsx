@@ -8,8 +8,9 @@ import { EmptyState } from '~/components/ui/EmptyState';
 import type { IconName } from '~/components/ui/icon';
 import { Column } from '~/components/ui/layout';
 import { HeaderAction, Notice, ScreenStatus } from '~/components/ui/screen-kit';
+import { usePullToRefresh } from '~/hooks/use-pull-to-refresh';
 
-import { usePullRefresh } from './career-kit';
+import {} from './career-kit';
 
 interface ListQuery<T> {
   data: T[] | undefined;
@@ -40,7 +41,7 @@ export function CareerList<T extends { id: string }>({
   unavailable: string;
 }) {
   const { mutedForeground } = useAppTheme().colors;
-  const { onRefresh, refreshing } = usePullRefresh(query.refetch);
+  const { onRefresh, refreshing } = usePullToRefresh(query.refetch);
   const styles = useStyles((theme) => ({
     content: {
       flexGrow: 1,

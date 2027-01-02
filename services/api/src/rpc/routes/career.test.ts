@@ -276,6 +276,15 @@ describe('career application create/update/delete routes', () => {
     });
     await expect(updated.json()).resolves.toMatchObject(offered);
 
+    await postJson(app, '/career/applications/update', {
+      id: createdBody.id,
+      data: { postingText: 'Build the thing.', salaryMin: 90000, salaryCurrency: 'GBP' },
+    });
+    const detail = await app.request(`/career/applications/${createdBody.id}`);
+    await expect(detail.json()).resolves.toMatchObject({
+      application: { postingText: 'Build the thing.', salaryMin: 90000, salaryCurrency: 'GBP' },
+    });
+
     const again = await postJson(app, '/career/applications/create', posting);
     await expect(again.json()).resolves.toMatchObject(offered);
   });
@@ -487,6 +496,20 @@ describe('career application notes and files', () => {
     const body = await listed.json();
     expect(body.notes.some((n: { id: string }) => n.id === id)).toBe(true);
 
+    const updated = await postJson(app, `/career/applications/${applicationId}/notes/update`, {
+      id,
+      content: 'Panel booked.',
+    });
+    expect(updated.status).toBe(200);
+    await expect(updated.json()).resolves.toMatchObject({ id, content: 'Panel booked.' });
+
+    const intrusion = await postJson(
+      createApp(otherUserId),
+      `/career/applications/${applicationId}/notes/update`,
+      { id, content: 'Should not be allowed.' },
+    );
+    expect(intrusion.status).toBe(404);
+
     const deleted = await postJson(app, `/career/applications/${applicationId}/notes/delete`, {
       id,
     });
@@ -500,6 +523,30 @@ describe('career application notes and files', () => {
       content: 'Should not be allowed.',
     });
     expect(attempt.status).toBe(404);
+  });
+
+  it('signs links to the owner’s stored documents and no one else’s', async () => {
+    const app = createApp(userId);
+    const stored = [userId, otherUserId].map((id) => `/files/users/${id}/documents/cv.pdf`);
+    const ids: string[] = [];
+    for (const fileUrl of stored) {
+      const created = await postJson(app, `/career/applications/${applicationId}/files/create`, {
+        fileName: 'cv.pdf',
+        fileUrl,
+        fileType: 'application/pdf',
+      });
+      ids.push((await created.json()).id);
+    }
+
+    const listed = await app.request(`/career/applications/${applicationId}/files`);
+    const { files } = await listed.json();
+    const urls = ids.map((id) => files.find((file: { id: string }) => file.id === id).fileUrl);
+    expect(urls[0]).toMatch(/^https:.*documents\/cv\.pdf\?ttl=300/);
+    expect(urls[1]).toBe(stored[1]);
+
+    for (const id of ids) {
+      await postJson(app, `/career/applications/${applicationId}/files/delete`, { id });
+    }
   });
 
   it('round-trips a file on an owned application', async () => {

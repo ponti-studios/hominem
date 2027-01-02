@@ -12,12 +12,14 @@ import {
   removeCareerApplicationNote,
   removeCareerApplication,
   updateCareerApplication,
+  updateCareerApplicationNote,
 } from '../../application/career.service';
 import {
   careerApplicationFileCreateSchema,
   careerApplicationFileDeleteSchema,
   careerApplicationNoteCreateSchema,
   careerApplicationNoteDeleteSchema,
+  careerApplicationNoteUpdateSchema,
   careerApplicationsQuerySchema,
   careerApplicationCreateSchema,
   careerApplicationDeleteSchema,
@@ -74,6 +76,17 @@ export const careerApplicationsRoutes = new Hono<AppContext>()
     );
     if (!note) throw new NotFoundError('Application not found');
     return c.json(note, 201);
+  })
+  .post('/:id/notes/update', zValidator('json', careerApplicationNoteUpdateSchema), async (c) => {
+    const { id, content } = c.req.valid('json');
+    const note = await updateCareerApplicationNote(
+      c.get('auth')!.userId,
+      c.req.param('id'),
+      id,
+      content,
+    );
+    if (!note) throw new NotFoundError('Note not found');
+    return c.json(note);
   })
   .post('/:id/notes/delete', zValidator('json', careerApplicationNoteDeleteSchema), async (c) => {
     const userId = c.get('auth')!.userId;
