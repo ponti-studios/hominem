@@ -1,3 +1,12 @@
+import {
+  lowestPoint,
+  lowTone,
+  projectCash,
+  starterPlan,
+  type LowPoint,
+  type PlanItem,
+  type PlanRepeat,
+} from '@hominem/utils/finance';
 import { List, ListHeader } from '@ponti-studios/ui/data-display';
 import { type Tone, ResultPanel } from '@ponti-studios/ui/feedback';
 import { FormSection, SelectField } from '@ponti-studios/ui/forms';
@@ -17,13 +26,6 @@ import {
   useSaveAffordabilityCurrency,
 } from '~/modules/finance/hooks/use-affordability';
 import { currencySymbol, formatCurrency } from '~/modules/finance/lib/number.utils';
-import {
-  lowestPoint,
-  projectCash,
-  type LowPoint,
-  type PlanItem,
-  type PlanRepeat,
-} from '~/modules/finance/lib/plan';
 import { clearPlan, loadPlan, savePlan } from '~/modules/finance/lib/plan-storage';
 import { shortDate } from '~/modules/finance/lib/transfers';
 
@@ -39,47 +41,10 @@ const REPEAT_NOTE: Record<PlanRepeat, string | undefined> = {
 
 let nextItemId = 0;
 
-/** First of next month: where a monthly paycheck most likely lands. */
-function firstOfNextMonth(today: string): string {
-  const [year = 1970, month = 1] = today.split('-').map(Number);
-  return new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
-}
-
 function parse(value: string | undefined, fallback: number | null): number | null {
   if (value === undefined || value.trim() === '') return fallback;
   const amount = Number(value);
   return Number.isFinite(amount) && amount >= 0 ? amount : fallback;
-}
-
-function toneFor(low: LowPoint, reserve: number): Tone {
-  if (low.amount < 0) return 'danger';
-  return reserve > 0 && low.amount < reserve ? 'warning' : 'ok';
-}
-
-/** Your usual income and spending start as two repeating rows, so every dollar on the line is a
- * row you can see, edit or split. The first edit makes the list yours. */
-function starterPlan(today: string, income: number | null, expenses: number | null): PlanItem[] {
-  if (!today) return [];
-  const items: PlanItem[] = [];
-  if (income !== null && income > 0) {
-    items.push({
-      id: 'plan-income',
-      name: 'Income',
-      amount: income,
-      date: firstOfNextMonth(today),
-      repeat: 'monthly',
-    });
-  }
-  if (expenses !== null && expenses > 0) {
-    items.push({
-      id: 'plan-spending',
-      name: 'Spending',
-      amount: -Math.round(((expenses * 12) / 52) * 100) / 100,
-      date: today,
-      repeat: 'weekly',
-    });
-  }
-  return items;
 }
 
 function assumptionsFromSaved(saved: NonNullable<ReturnType<typeof loadPlan>>): Assumptions {
@@ -153,7 +118,7 @@ function usePlanMetrics(
     [cash, items, today],
   );
   const low = points ? lowestPoint(points, today) : null;
-  const tone = low ? toneFor(low, reserve) : 'ok';
+  const tone = low ? lowTone(low, reserve) : 'ok';
 
   return { cash, reserve, sorted, points, low, tone };
 }

@@ -34,6 +34,10 @@
       "types": "./build/numbers.d.ts",
       "default": "./src/numbers.ts"
     },
+    "./finance": {
+      "types": "./build/finance/index.d.ts",
+      "default": "./src/finance/index.ts"
+    },
     "./google-maps": {
       "types": "./build/google-maps.d.ts",
       "default": "./src/google-maps.ts"

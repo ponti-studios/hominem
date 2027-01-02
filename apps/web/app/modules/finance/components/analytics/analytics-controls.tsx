@@ -1,3 +1,4 @@
+import { type GroupBy, RANGE_OPTIONS } from '@hominem/utils/finance';
 import { DatePicker, FormSection } from '@ponti-studios/ui/forms';
 import { FiltersSheet } from '@ponti-studios/ui/overlays';
 import { FilterTabs } from '@ponti-studios/ui/primitives';
@@ -6,7 +7,6 @@ import { useState } from 'react';
 
 import { useFinanceTags } from '~/modules/finance/hooks/use-analytics';
 import { useFinanceAccounts } from '~/modules/finance/hooks/use-finance-data';
-import { type GroupBy, RANGE_OPTIONS } from '~/modules/finance/lib/ranges';
 
 const GROUP_OPTIONS = [
   { value: 'month', label: 'Month' },

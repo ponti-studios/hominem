@@ -1,3 +1,4 @@
+import { buildSpendingPace } from '@hominem/utils/finance';
 import { PanelState } from '@ponti-studios/ui/feedback';
 import { SectionCard } from '@ponti-studios/ui/layout';
 import { format, startOfMonth, subDays, subMonths } from 'date-fns';
@@ -17,7 +18,6 @@ import {
 import { useMonthlyStats } from '~/modules/finance/hooks/use-monthly-stats';
 import { useTimeSeriesData } from '~/modules/finance/hooks/use-time-series';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
-import { buildSpendingPace } from '~/modules/finance/lib/overview';
 
 import { BudgetMeters } from './budget-meters';
 

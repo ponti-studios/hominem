@@ -1,4 +1,5 @@
 import type { AccountListOutput } from '@hominem/rpc/finance';
+import { groupAccounts, totalsByCurrency } from '@hominem/utils/finance';
 import { List, ListHeader } from '@ponti-studios/ui/data-display';
 import { SectionCard } from '@ponti-studios/ui/layout';
 import { Button } from '@ponti-studios/ui/primitives';
@@ -9,7 +10,6 @@ import { RowLink } from '~/components/design/lists';
 import { AccountName } from '~/modules/finance/components/accounts/account-name';
 import { labelCardCredit } from '~/modules/finance/lib/match';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
-import { groupAccounts, totalsByCurrency } from '~/modules/finance/lib/overview';
 
 type Account = AccountListOutput['accounts'][number];
 

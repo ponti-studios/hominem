@@ -1,9 +1,9 @@
 import type { AccountListOutput } from '@hominem/rpc/finance';
+import { groupAccounts, totalsByCurrency } from '@hominem/utils/finance';
 import { SectionCard } from '@ponti-studios/ui/layout';
 
 import { labelCardCredit } from '~/modules/finance/lib/match';
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
-import { groupAccounts, totalsByCurrency } from '~/modules/finance/lib/overview';
 
 /** Money in each currency. Currencies don't add up, so the lead one is the big number. */
 function formatTotals(totals: ReturnType<typeof totalsByCurrency>, accountType: string) {

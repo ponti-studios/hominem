@@ -1,5 +1,3 @@
-import { startOfMonth, startOfYear, subMonths } from 'date-fns';
-
 export const RANGE_OPTIONS = [
   { value: '1m', label: '1M' },
   { value: '3m', label: '3M' },
@@ -15,9 +13,14 @@ const MONTHS_BACK = { '1m': 0, '3m': 2, '6m': 5, '12m': 11 };
 
 /** Ranges start on the first of a month, so every bar but the current one is a whole month. */
 export function presetRange(preset: RangePreset, today: Date) {
-  const from =
-    preset === 'ytd' ? startOfYear(today) : startOfMonth(subMonths(today, MONTHS_BACK[preset]));
-  return { from, to: today };
+  const month = preset === 'ytd' ? 0 : today.getMonth() - MONTHS_BACK[preset];
+  return { from: new Date(today.getFullYear(), month, 1), to: today };
+}
+
+/** YYYY-MM-DD in the reader's own calendar: toISOString would slip a day east of Greenwich. */
+export function isoDay(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 export function timesLabel(count: number) {

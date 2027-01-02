@@ -1,8 +1,8 @@
+import { addDays } from '@hominem/utils/finance';
 import { type Tone, toneText } from '@ponti-studios/ui/feedback';
 import { useState, type PointerEvent } from 'react';
 
 import { formatCurrency } from '~/modules/finance/lib/number.utils';
-import { addDays } from '~/modules/finance/lib/plan';
 import { shortDate } from '~/modules/finance/lib/transfers';
 
 const WIDTH = 600;
